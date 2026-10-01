@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morro Acima — v0.1</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- O desenho do jogo -->
+  <canvas id="tela"></canvas>
+
+  <!-- Barra de cima: recursos e tempo -->
+  <div id="barra-topo">
+    <div class="titulo-jogo">Morro Acima <small>v0.1</small></div>
+    <div class="recurso" title="Caixa da comunidade (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
+    <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
+    <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
+    <div class="recurso" title="Satisfação média dos moradores"><span id="r-icone-satisfacao">🙂</span> <b id="r-satisfacao"></b></div>
+    <div class="recurso" title="Tempo">📅 <b id="r-data"></b></div>
+    <div id="velocidades" title="Velocidade do tempo (barra de espaço pausa)">
+      <button data-vel="0">⏸</button><button data-vel="1">▶</button><button data-vel="2">▶▶</button><button data-vel="3">▶▶▶</button>
+    </div>
+    <div class="espaco"></div>
+    <span id="indicador-salvo"></span>
+    <button id="btn-ajuda">❓ Como jogar</button>
+    <button id="btn-novo">🔄 Novo jogo</button>
+  </div>
+
+  <!-- Objetivo atual -->
+  <div id="objetivo">
+    <div class="obj-cabecalho">🎯 Objetivo <span id="obj-progresso"></span></div>
+    <div id="obj-texto"></div>
+    <div class="obj-trilho"><div id="obj-barra"></div></div>
+    <div id="obj-dica"></div>
+    <div id="obj-premio"></div>
+  </div>
+
+  <!-- Informações do quadrado selecionado -->
+  <div id="painel-info" class="escondido"></div>
+
+  <!-- Barra de ferramentas (construções) -->
+  <div id="barra-ferramentas"></div>
+
+  <!-- Mensagens que aparecem e somem -->
+  <div id="mensagens"></div>
+
+  <!-- Dica ao lado do cursor -->
+  <div id="dica-cursor"></div>
+
+  <!-- Janela "Como jogar" -->
+  <div id="modal-ajuda" class="modal escondido">
+    <div class="modal-caixa">
+      <h2>Morro Acima</h2>
+      <p class="sub">Você ajuda a associação de moradores a fazer a comunidade crescer — e aqui a cidade cresce <b>para cima</b>.</p>
+      <ol>
+        <li><b>Escadaria</b> 🪜 — comece encostado na <b>rua</b> (faixa cinza lá embaixo, na beira do mar) e suba o morro. É por ela que as pessoas chegam em casa.</li>
+        <li><b>Barraco</b> 🏠 — construa do lado de uma escadaria. Os moradores chegam sozinhos com o tempo.</li>
+        <li><b>Caixa d'água</b> 💧 — abastece as casas perto dela. Com água, as famílias ficam mais felizes.</li>
+        <li><b>Subir andar</b> ⬆️ — barraco → alvenaria → laje → puxadinho de 2, 3, 4 andares. Mais andares, mais famílias.</li>
+        <li><b>Birosca</b> 🍺 — gera renda e alegra a vizinhança.</li>
+      </ol>
+      <div class="controles">
+        <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
+        <div><b>Zoom:</b> rodinha do mouse</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 7</div>
+        <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
+      </div>
+      <p class="sub">O jogo grava sozinho no navegador.</p>
+      <button id="btn-fechar-ajuda">Bora começar!</button>
+    </div>
+  </div>
+
+  <!-- Os arquivos do jogo (a ordem importa) -->
+  <script src="js/config.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/simulacao.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/desenho.js"></script>
+  <script src="js/interface.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

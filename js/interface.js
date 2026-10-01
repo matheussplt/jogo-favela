@@ -1,0 +1,444 @@
+// =============================================================
+// INTERFACE.JS — Botões, mouse, teclado, painéis e mensagens.
+// =============================================================
+
+const ui = {
+  ferramenta: 'selecionar',
+  hover: null,          // quadrado sob o mouse
+  selecionado: null,    // quadrado clicado com a ferramenta "Olhar"
+  mouse: { x: 0, y: 0 },
+  arrastando: null,     // { botao, x, y, camX, camY, moveu }
+  pintando: false,      // segurando o botão com escadaria/demolir
+  ultimoTileAcao: null,
+};
+
+const $ = id => document.getElementById(id);
+
+// ---------- Mensagens ----------
+
+let ultimaMensagem = { texto: '', quando: 0 };
+function avisar(texto, tipo = 'info') {
+  const agora = performance.now();
+  if (texto === ultimaMensagem.texto && agora - ultimaMensagem.quando < 1500) return; // evita repetir
+  ultimaMensagem = { texto, quando: agora };
+  const caixa = $('mensagens');
+  const div = document.createElement('div');
+  div.className = 'mensagem ' + tipo;
+  div.textContent = texto;
+  caixa.appendChild(div);
+  while (caixa.children.length > 4) caixa.removeChild(caixa.firstChild);
+  setTimeout(() => div.classList.add('sumindo'), 5500);
+  setTimeout(() => div.remove(), 6200);
+}
+
+function mostrarSalvo() {
+  const el = $('indicador-salvo');
+  el.textContent = '💾 Salvo';
+  el.classList.add('visivel');
+  clearTimeout(mostrarSalvo.timer);
+  mostrarSalvo.timer = setTimeout(() => el.classList.remove('visivel'), 1500);
+}
+
+// ---------- Barra de ferramentas ----------
+
+function montarFerramentas() {
+  const barra = $('barra-ferramentas');
+  barra.innerHTML = '';
+  for (const f of FERRAMENTAS) {
+    const botao = document.createElement('button');
+    botao.className = 'ferramenta';
+    botao.dataset.id = f.id;
+    const obra = OBRAS[f.id];
+    botao.title = (obra ? obra.descricao : f.nome) + `  (tecla ${f.tecla})`;
+    if (obra) {
+      const icone = document.createElement('canvas');
+      icone.width = 56; icone.height = 46;
+      desenharIcone(icone, f.id);
+      botao.appendChild(icone);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'icone-texto';
+      span.textContent = f.icone;
+      botao.appendChild(span);
+    }
+    const nome = document.createElement('div');
+    nome.className = 'nome';
+    nome.textContent = f.nome;
+    botao.appendChild(nome);
+    const preco = document.createElement('div');
+    preco.className = 'preco';
+    preco.textContent = obra ? `R$ ${obra.custo}` : f.tecla;
+    botao.appendChild(preco);
+    botao.addEventListener('click', () => escolherFerramenta(f.id));
+    barra.appendChild(botao);
+  }
+  escolherFerramenta(ui.ferramenta);
+}
+
+function escolherFerramenta(id) {
+  ui.ferramenta = id;
+  document.querySelectorAll('.ferramenta').forEach(b => b.classList.toggle('ativa', b.dataset.id === id));
+  canvas.style.cursor = id === 'selecionar' ? 'grab' : 'crosshair';
+  if (id !== 'selecionar') ui.selecionado = null;
+}
+
+// ---------- Ações no mapa ----------
+
+function aplicarFerramenta(t) {
+  if (!t) return;
+  const f = ui.ferramenta;
+  if (f === 'selecionar') ui.selecionado = t;
+  else if (OBRAS[f]) construir(f, t);
+  else if (f === 'subir') subirAndar(t);
+  else if (f === 'demolir') demolir(t);
+}
+
+// Pode fazer a ação no quadrado sob o mouse? (para pintar de branco ou vermelho)
+function avaliarHover() {
+  const t = ui.hover, f = ui.ferramenta;
+  if (!t) return null;
+  if (OBRAS[f]) return podeConstruir(f, t);
+  if (f === 'subir') return podeSubir(t);
+  if (f === 'demolir') return podeDemolir(t);
+  return { ok: true };
+}
+function validadeHover() {
+  const r = avaliarHover();
+  return !r || r.ok;
+}
+
+// ---------- Câmera ----------
+
+// Descobre qual quadrado está sob o mouse.
+// Para construir, só conta o chão (assim dá para clicar atrás de uma casa alta).
+// Para olhar/subir/demolir, a construção inteira conta.
+function tileNaTela(mx, my) {
+  const wx = (mx - camera.x) / camera.zoom, wy = (my - camera.y) / camera.zoom;
+  const contaObras = !OBRAS[ui.ferramenta];
+  for (let i = ordem.length - 1; i >= 0; i--) {
+    const t = ordem[i];
+    const hT = t.h + (contaObras ? alturaObra(t) / HZ : 0);
+    const hex = [
+      projetar(t.x, t.y, hT), projetar(t.x + 1, t.y, hT), projetar(t.x + 1, t.y, FUNDO),
+      projetar(t.x + 1, t.y + 1, FUNDO), projetar(t.x, t.y + 1, FUNDO), projetar(t.x, t.y + 1, hT),
+    ];
+    if (dentroDoPoligono(wx, wy, hex)) return t;
+  }
+  return null;
+}
+
+function dentroDoPoligono(px, py, pts) {
+  let dentro = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+
+function ajustarTamanho() {
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+}
+
+function centralizarCamera() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const alturaMax = Math.max(...estado.tiles.map(t => t.h));
+  const topo = projetar(0, 0, alturaMax + 3), baixo = projetar(N, N, 0);
+  const altura = baixo[1] - topo[1];
+  camera.zoom = Math.max(0.5, Math.min(1.3, (H - 190) / altura, (W - 80) / (N * TW)));
+  const centroY = (topo[1] + baixo[1]) / 2;
+  camera.x = W / 2;
+  camera.y = (H - 60) / 2 + 20 - centroY * camera.zoom;
+}
+
+function mudarZoom(fator, mx, my) {
+  const novo = Math.max(0.45, Math.min(2.6, camera.zoom * fator));
+  // mantém o ponto sob o mouse no mesmo lugar
+  camera.x = mx - (mx - camera.x) * novo / camera.zoom;
+  camera.y = my - (my - camera.y) * novo / camera.zoom;
+  camera.zoom = novo;
+}
+
+// ---------- Mouse e teclado ----------
+
+function ligarControles() {
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', e => {
+    ui.mouse = { x: e.clientX, y: e.clientY };
+    const arrastaMapa = e.button === 1 || e.button === 2 || (e.button === 0 && ui.ferramenta === 'selecionar');
+    if (arrastaMapa) {
+      ui.arrastando = { botao: e.button, x: e.clientX, y: e.clientY, camX: camera.x, camY: camera.y, moveu: false };
+      if (e.button === 0) canvas.style.cursor = 'grabbing';
+    } else if (e.button === 0) {
+      ui.pintando = true;
+      const t = tileNaTela(e.clientX, e.clientY);
+      ui.ultimoTileAcao = t;
+      aplicarFerramenta(t);
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    ui.mouse = { x: e.clientX, y: e.clientY };
+    const a = ui.arrastando;
+    if (a) {
+      const dx = e.clientX - a.x, dy = e.clientY - a.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) a.moveu = true;
+      if (a.moveu) { camera.x = a.camX + dx; camera.y = a.camY + dy; }
+    }
+    if (e.target === canvas) {
+      ui.hover = tileNaTela(e.clientX, e.clientY);
+      // segurar e arrastar constrói várias escadarias seguidas (ou demole várias coisas)
+      if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && (ui.ferramenta === 'escadaria' || ui.ferramenta === 'demolir')) {
+        ui.ultimoTileAcao = ui.hover;
+        aplicarFerramenta(ui.hover);
+      }
+    } else {
+      ui.hover = null;
+    }
+    atualizarDicaCursor();
+  });
+
+  window.addEventListener('mouseup', e => {
+    const a = ui.arrastando;
+    if (a && a.botao === 0 && !a.moveu && e.target === canvas) {
+      aplicarFerramenta(tileNaTela(e.clientX, e.clientY));
+    }
+    if (a && a.botao === 0 && !a.moveu && e.target === canvas && !tileNaTela(e.clientX, e.clientY)) {
+      ui.selecionado = null;
+    }
+    ui.arrastando = null;
+    ui.pintando = false;
+    canvas.style.cursor = ui.ferramenta === 'selecionar' ? 'grab' : 'crosshair';
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    mudarZoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY);
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (!$('modal-ajuda').classList.contains('escondido')) {
+      if (e.key === 'Escape' || e.key === 'Enter') fecharAjuda();
+      return;
+    }
+    const passo = 40;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') camera.x += passo;
+    else if (k === 'arrowright' || k === 'd') camera.x -= passo;
+    else if (k === 'arrowup' || k === 'w') camera.y += passo;
+    else if (k === 'arrowdown' || k === 's') camera.y -= passo;
+    else if (k === '+' || k === '=') mudarZoom(1.15, window.innerWidth / 2, window.innerHeight / 2);
+    else if (k === '-') mudarZoom(1 / 1.15, window.innerWidth / 2, window.innerHeight / 2);
+    else if (k === ' ') { e.preventDefault(); mudarVelocidade(estado.velocidade === 0 ? 1 : 0); }
+    else if (k === 'escape') { escolherFerramenta('selecionar'); ui.selecionado = null; }
+    else {
+      const f = FERRAMENTAS.find(f => f.tecla === k);
+      if (f) escolherFerramenta(f.id);
+    }
+  });
+
+  window.addEventListener('resize', ajustarTamanho);
+
+  document.querySelectorAll('#velocidades button').forEach(b => {
+    b.addEventListener('click', () => mudarVelocidade(Number(b.dataset.vel)));
+  });
+  $('btn-ajuda').addEventListener('click', abrirAjuda);
+  $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
+  $('btn-novo').addEventListener('click', () => {
+    if (confirm('Começar um jogo novo? O morro atual será apagado.')) {
+      apagarJogo();
+      iniciarEstado(novoEstado());
+      centralizarCamera();
+      avisar('Novo jogo começou. Boa sorte!', 'bom');
+      salvarJogo();
+    }
+  });
+
+  // Botões dentro do painel de informações
+  $('painel-info').addEventListener('click', e => {
+    const acao = e.target.dataset.acao;
+    const t = ui.selecionado;
+    if (!acao || !t) return;
+    if (acao === 'subir') subirAndar(t);
+    if (acao === 'demolir') demolir(t);
+    if (acao === 'fechar') ui.selecionado = null;
+    painelAssinatura = ''; // força redesenhar o painel
+  });
+
+  window.addEventListener('beforeunload', salvarJogo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) salvarJogo(); });
+}
+
+function mudarVelocidade(v) {
+  estado.velocidade = v;
+}
+
+// ---------- Ajuda ----------
+
+function abrirAjuda() {
+  $('modal-ajuda').classList.remove('escondido');
+  ui.velocidadeAntesAjuda = estado.velocidade;
+  estado.velocidade = 0;
+}
+function fecharAjuda() {
+  $('modal-ajuda').classList.add('escondido');
+  estado.velocidade = ui.velocidadeAntesAjuda || 1;
+}
+
+// ---------- Dica ao lado do cursor ----------
+
+function atualizarDicaCursor() {
+  const dica = $('dica-cursor');
+  const f = ui.ferramenta;
+  const r = avaliarHover();
+  if (!ui.hover || f === 'selecionar' || !r || ui.arrastando) { dica.style.display = 'none'; return; }
+  let texto = '';
+  if (r.ok) {
+    if (OBRAS[f]) texto = `R$ ${r.custo}` + (r.motivo ? ` · ${r.motivo}` : '');
+    else if (f === 'subir') texto = `${r.proximo.nome} · R$ ${r.custo}`;
+    else if (f === 'demolir') texto = 'Demolir (grátis)';
+  } else {
+    texto = r.motivo;
+  }
+  if (!texto) { dica.style.display = 'none'; return; }
+  dica.textContent = texto;
+  dica.className = r.ok ? 'ok' : 'erro';
+  dica.style.display = 'block';
+  dica.style.left = (ui.mouse.x + 16) + 'px';
+  dica.style.top = (ui.mouse.y + 18) + 'px';
+}
+
+// ---------- Atualização dos números na tela ----------
+
+function formatarDinheiro(v) {
+  return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+}
+
+const textoAnterior = {};
+function escrever(id, texto) {
+  if (textoAnterior[id] !== texto) { $(id).textContent = texto; textoAnterior[id] = texto; }
+}
+
+function atualizarInterface() {
+  const r = resumo();
+  escrever('r-dinheiro', formatarDinheiro(estado.dinheiro));
+  escrever('r-saldo', `(${r.saldo >= 0 ? '+' : '−'}${formatarDinheiro(Math.abs(r.saldo))}/dia)`);
+  escrever('r-populacao', `${r.populacao} moradores`);
+  escrever('r-agua', r.casas ? `Água ${r.aguaPct}%` : 'Água —');
+  escrever('r-satisfacao', r.casas ? `${r.satisfacao}%` : '—');
+  escrever('r-icone-satisfacao', r.satisfacao >= 70 ? '😄' : r.satisfacao >= 40 ? '🙂' : '😟');
+  const hora = String(Math.floor(estado.hora)).padStart(2, '0');
+  escrever('r-data', `Dia ${estado.dia} · ${hora}:00`);
+  document.querySelectorAll('#velocidades button').forEach(b => {
+    b.classList.toggle('ativa', Number(b.dataset.vel) === estado.velocidade);
+  });
+
+  // Objetivo atual
+  const obj = OBJETIVOS[estado.objetivo];
+  if (obj) {
+    const feito = Math.min(obj.alvo, obj.medir());
+    escrever('obj-texto', obj.texto);
+    escrever('obj-progresso', `${feito} / ${obj.alvo}`);
+    escrever('obj-dica', obj.dica);
+    escrever('obj-premio', `Prêmio: ${formatarDinheiro(obj.premio)}`);
+    $('obj-barra').style.width = (feito / obj.alvo * 100) + '%';
+  } else {
+    escrever('obj-texto', 'Todos os objetivos cumpridos! 🎉');
+    escrever('obj-progresso', '');
+    escrever('obj-dica', 'Continue fazendo o morro crescer. Novidades na versão 0.2.');
+    escrever('obj-premio', '');
+    $('obj-barra').style.width = '100%';
+  }
+
+  atualizarPainel();
+}
+
+// ---------- Painel de informações do quadrado selecionado ----------
+
+let painelAssinatura = '';
+function atualizarPainel() {
+  const painel = $('painel-info');
+  const t = ui.selecionado;
+  if (!t) {
+    if (painelAssinatura !== 'vazio') { painel.classList.add('escondido'); painelAssinatura = 'vazio'; }
+    return;
+  }
+  const o = t.obra;
+  // só redesenha quando algo mudou (para não piscar)
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10)]);
+  if (assinatura === painelAssinatura) return;
+  painelAssinatura = assinatura;
+  painel.classList.remove('escondido');
+
+  const sim = v => v ? '<span class="sim">✔ Sim</span>' : '<span class="nao">✘ Não</span>';
+  let titulo = '', linhas = [], botoes = '';
+  const terreno = t.tipo === 'rua' ? 'Rua do asfalto' : t.tipo === 'mata' ? 'Mata atlântica' :
+    (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
+
+  if (!o) {
+    titulo = terreno;
+    if (t.tipo === 'mata') linhas.push('Área de floresta preservada. Aqui não se constrói.');
+    else if (t.tipo === 'rua') linhas.push('A rua lá embaixo, na beira do mar. As escadarias começam aqui.');
+    else {
+      linhas.push(`Altura: ${t.h} degraus`);
+      if (ehIngreme(t)) linhas.push('Construir aqui custa 50% a mais. No futuro, a chuva forte vai ser perigosa nas encostas.');
+      linhas.push('Escolha uma construção na barra de baixo para construir aqui.');
+    }
+  } else if (o.tipo === 'casa') {
+    const nivel = NIVEIS_CASA[o.nivel];
+    titulo = nivel.nome;
+    linhas.push(`👥 Moradores: <b>${o.moradores} / ${t.acesso ? nivel.capacidade : 0}</b>`);
+    linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
+    linhas.push(`💧 Água: ${sim(t.agua)}`);
+    linhas.push(`🍺 Birosca perto: ${sim(t.biroscaPerto)}`);
+    linhas.push(`🙂 Satisfação: <b>${t.satisfacao}%</b>`);
+    linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? ' +' + f.valor : ''}`).join(' · ') + '</div>');
+    linhas.push(`<div class="andares">${desenhoAndares(o.nivel)}</div>`);
+    const r = podeSubir(t);
+    if (NIVEIS_CASA[o.nivel + 1]) {
+      const prox = NIVEIS_CASA[o.nivel + 1];
+      botoes += `<button data-acao="subir" ${r.ok ? '' : 'disabled'}>⬆️ ${prox.nome} · ${formatarDinheiro(custoNoTile(prox.custo, t))}</button>`;
+      if (!r.ok) botoes += `<div class="motivo">${r.motivo}</div>`;
+    } else {
+      linhas.push('Essa casa já está no tamanho máximo desta versão.');
+    }
+  } else if (o.tipo === 'escadaria') {
+    titulo = 'Escadaria';
+    linhas.push(`Ligada à rua: ${sim(t.conectado)}`);
+    if (!t.conectado) linhas.push('Continue a escadaria até encostar na rua lá embaixo.');
+  } else if (o.tipo === 'birosca') {
+    titulo = o.nome || 'Birosca';
+    linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
+    linhas.push(`💰 Renda: <b>${t.acesso ? formatarDinheiro(rendaBirosca(t)) : 'R$ 0'}/dia</b>`);
+    linhas.push('Deixa mais felizes as casas a até 3 quadrados (área amarela).');
+  } else if (o.tipo === 'caixa') {
+    titulo = "Caixa d'água comunitária";
+    const atendidas = contar(c => c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= OBRAS.caixa.raio);
+    linhas.push(`💧 Casas abastecidas: <b>${atendidas}</b>`);
+    linhas.push(`Manutenção: ${formatarDinheiro(OBRAS.caixa.manutencao)}/dia`);
+    linhas.push('Abastece até 3 quadrados de distância (área azul).');
+  }
+  if (o) {
+    const d = podeDemolir(t);
+    botoes += `<button data-acao="demolir" class="secundario" ${d.ok ? '' : 'disabled'} title="${d.ok ? '' : d.motivo}">🔨 Demolir</button>`;
+  }
+
+  painel.innerHTML = `
+    <button class="fechar" data-acao="fechar" title="Fechar">✕</button>
+    <h3>${titulo}</h3>
+    ${o ? `<div class="subtitulo">${terreno}</div>` : ''}
+    ${linhas.map(l => `<div class="linha">${l}</div>`).join('')}
+    <div class="botoes">${botoes}</div>`;
+}
+
+// Mostra a "escadinha" de evolução da casa: ● nível atual, ○ próximos
+function desenhoAndares(nivelAtual) {
+  return NIVEIS_CASA.map((n, i) =>
+    `<span class="${i <= nivelAtual ? 'feito' : ''}" title="${n.nome}">${i <= nivelAtual ? '●' : '○'}</span>`
+  ).join('') + `<small> evolução da casa</small>`;
+}

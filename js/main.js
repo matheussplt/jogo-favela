@@ -1,0 +1,37 @@
+// =============================================================
+// MAIN.JS — Liga tudo e faz o jogo rodar (o "motor").
+// =============================================================
+
+function iniciarEstado(novo) {
+  estado = novo;
+  ordem = ordemDeDesenho();
+  ui.selecionado = null;
+  ui.hover = null;
+  recalcular();
+}
+
+function iniciar() {
+  ajustarTamanho();
+  const gravado = carregarJogo();
+  iniciarEstado(gravado || novoEstado());
+  centralizarCamera();
+  montarFerramentas();
+  ligarControles();
+  if (gravado) {
+    avisar(`Bem-vindo de volta! Dia ${estado.dia}.`, 'bom');
+  } else {
+    abrirAjuda();
+  }
+  let ultimo = performance.now();
+  function quadro(agora) {
+    const dt = Math.min(0.1, (agora - ultimo) / 1000);
+    ultimo = agora;
+    avancarTempo(dt);
+    desenharCena(agora);
+    atualizarInterface();
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+}
+
+iniciar();
