@@ -10,6 +10,7 @@ const ui = {
   arrastando: null,     // { botao, x, y, camX, camY, moveu }
   pintando: false,      // segurando o botão com escadaria/demolir
   ultimoTileAcao: null,
+  mapaTerritorio: false, // modo que pinta as zonas com a cor de cada facção (tecla T)
 };
 
 const $ = id => document.getElementById(id);
@@ -236,6 +237,7 @@ function ligarControles() {
     else if (k === '-') mudarZoom(1 / 1.15, window.innerWidth / 2, window.innerHeight / 2);
     else if (k === ' ') { e.preventDefault(); mudarVelocidade(estado.velocidade === 0 ? 1 : 0); }
     else if (k === 'escape') { escolherFerramenta('selecionar'); ui.selecionado = null; }
+    else if (k === 't') alternarTerritorio();
     else {
       const f = FERRAMENTAS.find(f => f.tecla === k);
       if (f) escolherFerramenta(f.id);
@@ -248,6 +250,7 @@ function ligarControles() {
     b.addEventListener('click', () => mudarVelocidade(Number(b.dataset.vel)));
   });
   $('btn-ajuda').addEventListener('click', abrirAjuda);
+  $('btn-territorio').addEventListener('click', alternarTerritorio);
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
   $('btn-novo').addEventListener('click', () => {
     if (confirm('Começar um jogo novo? O morro atual será apagado.')) {
@@ -272,6 +275,24 @@ function ligarControles() {
 
   window.addEventListener('beforeunload', salvarJogo);
   document.addEventListener('visibilitychange', () => { if (document.hidden) salvarJogo(); });
+}
+
+// Liga/desliga o mapa de território (zonas pintadas com a cor da facção)
+function alternarTerritorio() {
+  ui.mapaTerritorio = !ui.mapaTerritorio;
+  $('btn-territorio').classList.toggle('ativo', ui.mapaTerritorio);
+  const legenda = $('legenda-territorio');
+  legenda.classList.toggle('escondido', !ui.mapaTerritorio);
+  if (!ui.mapaTerritorio) return;
+  const linhas = Object.entries(FACCOES).map(([id, f]) => {
+    const zonas = ZONAS.filter(z => estado.territorio[z.id] === id).map(z => z.nome);
+    return `<div class="faccao" title="${f.estilo}"><span class="cor" style="background:${f.cor}"></span>
+      <b>${f.sigla}</b> ${f.nome}<small>${zonas.length ? zonas.join(', ') : 'sem território'}</small></div>`;
+  });
+  const neutras = ZONAS.filter(z => !estado.territorio[z.id]).map(z => z.nome);
+  linhas.push(`<div class="faccao"><span class="cor neutra"></span><b>—</b> Neutra<small>${neutras.join(', ') || 'nenhuma'}</small></div>`);
+  legenda.innerHTML = '<h4>🗺️ Território</h4>' + linhas.join('') +
+    '<div class="nota">Facções fictícias. Disputas chegam na versão 0.2.</div>';
 }
 
 function mudarVelocidade(v) {
@@ -370,7 +391,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10)]);
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona]]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
   painel.classList.remove('escondido');
@@ -422,6 +443,14 @@ function atualizarPainel() {
     linhas.push(`💧 Casas abastecidas: <b>${atendidas}</b>`);
     linhas.push(`Manutenção: ${formatarDinheiro(OBRAS.caixa.manutencao)}/dia`);
     linhas.push('Abastece até 3 quadrados de distância (área azul).');
+  }
+  // Torcida da casa e zona/facção
+  const clube = clubeDaCasa(o);
+  if (clube) linhas.push(`⚽ Torcida: <b>${clube.nome}</b> — ${clube.apelido}`);
+  if (t.zona) {
+    const f = faccaoDoTile(t);
+    linhas.push(`📍 Zona <b>${zonaPorId(t.zona).nome}</b>: ` +
+      (f ? `<span style="color:${misturar(f.cor, '#ffffff', 0.3)};font-weight:700">${f.nome} (${f.sigla})</span>` : 'neutra'));
   }
   if (o) {
     const d = podeDemolir(t);

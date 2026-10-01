@@ -86,3 +86,17 @@ const NOMES_BIROSCA = [
   'Bar do Zé', 'Birosca da Tia Cida', 'Bar da Laje', 'Mercearia Dois Irmãos',
   'Birosca do Careca', 'Bar Recanto do Morro', 'Birosca da Dona Neide', 'Bar Vista Mar',
 ];
+
+// Os 4 grandes clubes do Rio: só cores, apelidos e pixações (nada de escudos oficiais).
+// Nenhum clube tem ligação com nenhuma facção: a torcida de cada casa é sorteada à parte.
+//   padrao: como ficam as listras na bandeira, no muro e na camisa
+const CLUBES = {
+  flamengo:   { nome: 'Flamengo',   apelido: 'Mengão (rubro-negro)', cores: ['#c8102e', '#111111'],            padrao: 'horizontal',
+                pixos: ['MENGÃO', 'CRF 1895', 'URUBU'] },
+  fluminense: { nome: 'Fluminense', apelido: 'Flu (tricolor)',       cores: ['#7a1f2b', '#ffffff', '#0b6b3a'], padrao: 'tricolor',
+                pixos: ['FLU', 'FFC 1902', 'TRICOLOR'] },
+  vasco:      { nome: 'Vasco',      apelido: 'Vascão (cruz-maltino)', cores: ['#111111', '#ffffff'],           padrao: 'diagonal',
+                pixos: ['VASCÃO', 'CRVG 1898', 'GIGANTE'] },
+  botafogo:   { nome: 'Botafogo',   apelido: 'Fogão (alvinegro)',    cores: ['#111111', '#ffffff'],            padrao: 'vertical',
+                pixos: ['FOGÃO', 'BFR 1904', 'GLORIOSO'] },
+};

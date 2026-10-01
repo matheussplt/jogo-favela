@@ -20,12 +20,13 @@ button { font-family: inherit; cursor: pointer; }
 .espaco { flex: 1; }
 #velocidades { display: flex; gap: 2px; }
 #velocidades button, #barra-topo > button {
+  white-space: nowrap;
   background: rgba(255,255,255,0.1); color: #f4f1ea; border: 1px solid rgba(255,255,255,0.15);
   padding: 5px 9px; border-radius: 6px; font-size: 13px;
 }
 #velocidades button.ativa { background: #f2c94c; color: #222; border-color: #f2c94c; }
 #barra-topo > button:hover, #velocidades button:hover { background: rgba(255,255,255,0.22); }
-#indicador-salvo { font-size: 13px; opacity: 0; transition: opacity 0.4s; color: #b8e0a0; }
+#indicador-salvo { white-space: nowrap; font-size: 13px; opacity: 0; transition: opacity 0.4s; color: #b8e0a0; }
 #indicador-salvo.visivel { opacity: 1; }
 
 /* ----- Objetivo ----- */
@@ -106,3 +107,25 @@ button { font-family: inherit; cursor: pointer; }
 .sinal.branco { background: white; }
 #btn-fechar-ajuda { margin-top: 6px; width: 100%; padding: 12px; font-size: 17px; font-weight: 800; border: none; border-radius: 9px; background: #94c973; color: #1a1a1a; }
 #btn-fechar-ajuda:hover { background: #a8d987; }
+
+/* ----- Território ----- */
+#btn-territorio.ativo { background: #c62828 !important; border-color: #ff8a80 !important; }
+#legenda-territorio {
+  position: fixed; right: 12px; bottom: 120px; width: 250px; z-index: 4;
+  background: rgba(26, 22, 30, 0.9); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  border-top: 4px solid #c62828;
+}
+#legenda-territorio h4 { margin: 0 0 6px; color: #f2c94c; }
+#legenda-territorio .faccao { margin: 5px 0; }
+#legenda-territorio .faccao small { display: block; color: #b0a898; margin-left: 20px; }
+#legenda-territorio .cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+#legenda-territorio .cor.neutra { background: rgba(255,255,255,0.35); }
+#legenda-territorio .nota { margin-top: 6px; font-size: 11px; color: #8f8778; }
+
+/* Ecrãs mais estreitos: barra de cima mais compacta */
+@media (max-width: 1500px) {
+  #barra-topo { gap: 5px; padding: 0 8px; }
+  .titulo-jogo small { display: none; }
+  .recurso { padding: 4px 7px; font-size: 13px; }
+  #velocidades button, #barra-topo > button { padding: 4px 7px; font-size: 12px; }
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Morro Acima — v0.1</title>
+  <title>Morro Acima — v0.2 (em preparação)</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 
   <!-- Barra de cima: recursos e tempo -->
   <div id="barra-topo">
-    <div class="titulo-jogo">Morro Acima <small>v0.1</small></div>
+    <div class="titulo-jogo">Morro Acima <small>v0.2 prévia</small></div>
     <div class="recurso" title="Caixa da comunidade (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
     <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
     <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
@@ -23,8 +23,9 @@
     </div>
     <div class="espaco"></div>
     <span id="indicador-salvo"></span>
-    <button id="btn-ajuda">❓ Como jogar</button>
-    <button id="btn-novo">🔄 Novo jogo</button>
+    <button id="btn-territorio" title="Mostrar quem manda em cada zona (tecla T)">🗺️ Território</button>
+    <button id="btn-ajuda" title="Como jogar">❓ Ajuda</button>
+    <button id="btn-novo" title="Começar um jogo novo">🔄 Novo</button>
   </div>
 
   <!-- Objetivo atual -->
@@ -38,6 +39,9 @@
 
   <!-- Informações do quadrado selecionado -->
   <div id="painel-info" class="escondido"></div>
+
+  <!-- Legenda do mapa de território -->
+  <div id="legenda-territorio" class="escondido"></div>
 
   <!-- Barra de ferramentas (construções) -->
   <div id="barra-ferramentas"></div>
@@ -63,7 +67,7 @@
       <div class="controles">
         <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
         <div><b>Zoom:</b> rodinha do mouse</div>
-        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 7</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 7 · <b>Território:</b> tecla T</div>
         <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
       </div>
       <p class="sub">O jogo grava sozinho no navegador.</p>
@@ -74,6 +78,7 @@
   <!-- Os arquivos do jogo (a ordem importa) -->
   <script src="js/config.js"></script>
   <script src="js/mapa.js"></script>
+  <script src="js/faccoes.js"></script>
   <script src="js/simulacao.js"></script>
   <script src="js/save.js"></script>
   <script src="js/desenho.js"></script>

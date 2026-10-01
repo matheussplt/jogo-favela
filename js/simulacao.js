@@ -6,8 +6,10 @@
 let estado = null; // TUDO do jogo atual fica aqui dentro (é isto que é gravado)
 
 function novoEstado() {
+  const tiles = criarTerreno();
+  atribuirZonas(tiles);
   return {
-    versao: 1,
+    versao: 2,
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -15,7 +17,8 @@ function novoEstado() {
     velocidade: 1,    // 0 = pausa, 1, 2 ou 3
     objetivo: 0,      // índice do objetivo atual
     ultimoSaldo: 0,
-    tiles: criarTerreno(),
+    territorio: { ...TERRITORIO_INICIAL }, // zona → facção que manda (null = neutra)
+    tiles,
   };
 }
 

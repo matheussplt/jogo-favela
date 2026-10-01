@@ -17,6 +17,7 @@ const camera = { x: 0, y: 0, zoom: 1 };
 const FUNDO = -1.5;        // até onde vão as paredes de terra por baixo do mapa
 let ordem = [];            // tiles em ordem de desenho (calculado quando o mapa é criado)
 let pincel = ctx;          // onde estamos desenhando (o canvas principal ou um ícone)
+let tempoAtual = 0;        // milissegundos desde o início (para as bandeiras balançarem)
 
 // ---------- Cores e iluminação (dia / pôr do sol / noite) ----------
 
@@ -314,6 +315,9 @@ function desenharTile(t, raio) {
 
   if (t.tipo === 'rua') desenharRua(t);
 
+  // Território: cor da facção que manda na zona e a fronteira entre zonas
+  if (t.zona) desenharTerritorio(t, [p1, p2, p3, p4]);
+
   // Área de alcance (caixa d'água / birosca)
   if (raio && distancia(t, raio.centro) <= raio.raio && t.tipo !== 'rua') {
     poligono([p1, p2, p3, p4], raio.cor);
@@ -327,6 +331,54 @@ function desenharTile(t, raio) {
   }
   if (t === ui.selecionado && !t.obra) {
     poligono([p1, p2, p3, p4], null, '#ffd23f', 2);
+  }
+}
+
+function desenharTerritorio(t, cantos) {
+  const f = faccaoDoTile(t);
+  const forte = ui.mapaTerritorio;
+  if (f) poligono(cantos, corAlfa(f.cor, forte ? 0.4 : 0.1));
+  else if (forte) poligono(cantos, 'rgba(255,255,255,0.14)');
+  const { x, y, h } = t, e = 0.08;
+  const lados = [
+    [0, -1, [x + e, y + e], [x + 1 - e, y + e]],
+    [1, 0, [x + 1 - e, y + e], [x + 1 - e, y + 1 - e]],
+    [0, 1, [x + 1 - e, y + 1 - e], [x + e, y + 1 - e]],
+    [-1, 0, [x + e, y + 1 - e], [x + e, y + e]],
+  ];
+  const cor = f ? f.cor : '#eeeeee';
+  pincel.setLineDash(forte ? [] : [4, 3]);
+  for (const [dx, dy, a, b] of lados) {
+    const v = tileEm(x + dx, y + dy);
+    if (!v || v.tipo === 'rua' || v.zona === t.zona) continue;
+    const pa = projetar(a[0], a[1], h), pb = projetar(b[0], b[1], h);
+    linha(pa[0], pa[1], pb[0], pb[1], forte ? cor : corAlfa(cor, 0.75), forte ? 2.5 : 1.5);
+  }
+  pincel.setLineDash([]);
+}
+
+// Nome de cada zona e quem manda (só no modo "mapa de território")
+function desenharRotulosZonas() {
+  if (!ui.mapaTerritorio) return;
+  for (const z of ZONAS) {
+    const tiles = estado.tiles.filter(t => t.zona === z.id);
+    if (!tiles.length) continue;
+    let sx = 0, sy = 0;
+    for (const t of tiles) { const p = projetar(t.x + 0.5, t.y + 0.5, t.h); sx += p[0]; sy += p[1]; }
+    const cx = sx / tiles.length, cy = sy / tiles.length - 30;
+    const f = FACCOES[estado.territorio[z.id]];
+    const l1 = z.nome.toUpperCase(), l2 = f ? `${f.sigla} · ${f.nome}` : 'Neutra';
+    pincel.font = 'bold 12px sans-serif';
+    const larg = Math.max(pincel.measureText(l1).width, (pincel.font = '11px sans-serif', pincel.measureText(l2).width)) + 16;
+    poligono([[cx - larg / 2, cy - 14], [cx + larg / 2, cy - 14], [cx + larg / 2, cy + 18], [cx - larg / 2, cy + 18]],
+      'rgba(20,18,26,0.88)', f ? f.cor : '#bbbbbb', 2);
+    pincel.textAlign = 'center';
+    pincel.fillStyle = '#ffffff';
+    pincel.font = 'bold 12px sans-serif';
+    pincel.fillText(l1, cx, cy);
+    pincel.fillStyle = f ? misturar(f.cor, '#ffffff', 0.35) : '#cccccc';
+    pincel.font = '11px sans-serif';
+    pincel.fillText(l2, cx, cy + 13);
   }
 }
 
@@ -395,7 +447,7 @@ function desenharRua(t) {
 function desenharObra(t, noite) {
   const c = projetar(t.x + 0.5, t.y + 0.5, t.h);
   const o = t.obra;
-  if (o.tipo === 'casa') desenharCasa(c[0], c[1], o, noite);
+  if (o.tipo === 'casa') desenharCasa(c[0], c[1], o, noite, faccaoDoTile(t));
   else if (o.tipo === 'escadaria') desenharEscadaria(t);
   else if (o.tipo === 'birosca') desenharBirosca(c[0], c[1], o, noite);
   else if (o.tipo === 'caixa') desenharCaixaDagua(c[0], c[1]);
@@ -469,20 +521,103 @@ function materialDoAndar(o, i, andares) {
   return tijolo;
 }
 
-function desenharCasa(cx, cy, o, noite) {
+function desenharCasa(cx, cy, o, noite, faccao) {
   if (o.nivel === 0) return desenharBarraco(cx, cy, o, noite);
   const def = NIVEIS_CASA[o.nivel];
   const AA = CONFIG.alturaAndar;
+  // Detalhes do térreo: muro pintado do clube, pixação do clube, sigla da facção da zona
+  const clube = clubeDaCasa(o);
+  const muro = clube && rnd(o.var, 82) < 0.25 ? clube : null;
+  const pixoClube = clube && !muro && rnd(o.var, 83) < 0.4 ? clube : null;
+  const pixoFaccao = faccao && rnd(o.var, 85) < 0.45 ? faccao : null;
   let base = 0, s = 0.7;
   for (let i = 0; i < def.andares; i++) {
     // cada andar novo avança um pouquinho para fora: é o "puxadinho"
     s = Math.min(0.88, 0.7 + i * 0.05 + (i > 0 ? rnd(o.var, 10 + i) * 0.03 : 0));
     const mat = materialDoAndar(o, i, def.andares);
-    desenharAndar(cx, cy, s, base, AA, mat, { porta: i === 0, acesa: noite && o.moradores > 0, semente: o.var + i * 31 });
+    const terreo = i === 0;
+    desenharAndar(cx, cy, s, base, AA, mat, {
+      porta: terreo, acesa: noite && o.moradores > 0, semente: o.var + i * 31,
+      muro: terreo ? muro : null, pixoClube: terreo ? pixoClube : null, pixoFaccao: terreo ? pixoFaccao : null,
+      textoPixo: clube ? clube.pixos[Math.floor(rnd(o.var, 84) * clube.pixos.length)] : '',
+    });
     base += AA;
   }
   if (o.nivel === 1) telhadoFibrocimento(cx, cy, s, base, o);
-  else desenharLaje(cx, cy, s, base, o);
+  else desenharLaje(cx, cy, s, base, o, clube);
+}
+
+// Torcida da casa: sorteada pela semente da casa (nada a ver com a facção da zona)
+function clubeDaCasa(o) {
+  if (!o || o.tipo !== 'casa') return null;
+  const r = rnd(o.var, 80);
+  if (r < 0.30) return CLUBES.flamengo;
+  if (r < 0.45) return CLUBES.vasco;
+  if (r < 0.57) return CLUBES.fluminense;
+  if (r < 0.67) return CLUBES.botafogo;
+  return null;
+}
+
+// Pinta um retângulo com as listras do clube (bandeira, muro ou camisa)
+function padraoClube(clube, x, y, l, a) {
+  const [c1, c2, c3] = clube.cores;
+  pincel.fillStyle = C(c1);
+  pincel.fillRect(x, y, l, a);
+  pincel.fillStyle = C(c2);
+  if (clube.padrao === 'horizontal') {          // rubro-negro: listras deitadas
+    for (let i = 1; i < 4; i += 2) pincel.fillRect(x, y + a * i / 4, l, a / 4);
+  } else if (clube.padrao === 'vertical') {      // alvinegro: listras em pé
+    for (let i = 1; i < 5; i += 2) pincel.fillRect(x + l * i / 5, y, l / 5, a);
+  } else if (clube.padrao === 'tricolor') {      // grená, branco, verde, branco, grená
+    [c1, c2, c3, c2, c1].forEach((c, i) => { pincel.fillStyle = C(c); pincel.fillRect(x + l * i / 5, y, l / 5 + 0.3, a); });
+  } else if (clube.padrao === 'diagonal') {      // faixa diagonal branca no preto
+    pincel.beginPath();
+    pincel.moveTo(x, y); pincel.lineTo(x + l * 0.3, y); pincel.lineTo(x + l, y + a * 0.7);
+    pincel.lineTo(x + l, y + a); pincel.lineTo(x + l * 0.7, y + a); pincel.lineTo(x, y + a * 0.3);
+    pincel.closePath();
+    pincel.fill();
+  }
+}
+
+// Prepara o pincel para desenhar "deitado" numa parede (x ao longo da parede, y para baixo)
+function naParede(lado, cx, cy, s, u, v) {
+  const p = pFace(lado, cx, cy, s, u, v);
+  pincel.save();
+  pincel.translate(p[0], p[1]);
+  pincel.transform(1, lado === 'esq' ? 0.5 : -0.5, 0, 1, 0, 0);
+}
+
+// Pixação: texto torto e apertado na parede
+function pixar(lado, cx, cy, s, u, v, texto, cor, tamanho) {
+  naParede(lado, cx, cy, s, u, v);
+  pincel.font = `bold ${tamanho}px Impact, "Arial Narrow", sans-serif`;
+  pincel.textAlign = 'left';
+  const maximo = TW / 2 * s * (1 - u) - 1.5;
+  const largura = pincel.measureText(texto).width;
+  if (largura > maximo) pincel.scale(maximo / largura, 1);
+  pincel.rotate(-0.04);
+  pincel.fillStyle = cor;
+  pincel.fillText(texto, 0, 0);
+  pincel.restore();
+}
+
+function bandeira(x, y, clube) {
+  linha(x, y, x, y - 17, C('#555555'), 1);
+  const onda = Math.sin(tempoAtual / 260 + x * 0.3);
+  pincel.save();
+  pincel.translate(x, y - 17);
+  pincel.transform(1, 0.1 + onda * 0.06, 0, 1, 0, 0);
+  padraoClube(clube, 0, 0, 11, 7);
+  pincel.restore();
+}
+
+function camisa(x, y, clube) {
+  pincel.save();
+  pincel.translate(x - 2.5, y);
+  pincel.fillStyle = C(clube.cores[0]);
+  pincel.fillRect(-1.3, 0, 7.6, 1.8); // mangas
+  padraoClube(clube, 0, 0, 5, 5.5);
+  pincel.restore();
 }
 
 function desenharAndar(cx, cy, s, base, alt, mat, op) {
@@ -499,6 +634,12 @@ function desenharAndar(cx, cy, s, base, alt, mat, op) {
     pincel.lineWidth = 0.8;
     pincel.stroke();
   }
+  // muro pintado com as cores do clube
+  if (op.muro) {
+    naParede('dir', cx, cy, s, 0, base);
+    padraoClube(op.muro, 0, -(alt - 2), TW / 2 * s, alt - 2);
+    pincel.restore();
+  }
   // viga de concreto no topo do andar
   quadFace('esq', cx, cy, s, 0, base + alt - 2, 1, base + alt, C('#a7a39b'));
   quadFace('dir', cx, cy, s, 0, base + alt - 2, 1, base + alt, C('#8e8a83'));
@@ -510,6 +651,9 @@ function desenharAndar(cx, cy, s, base, alt, mat, op) {
   janela('esq', cx, cy, s, 0.55, v1, 0.82, v2, vidro(1));
   janela('dir', cx, cy, s, 0.2, v1, 0.45, v2, vidro(2));
   if (s > 0.76) janela('dir', cx, cy, s, 0.6, v1, 0.84, v2, vidro(3));
+  // pixações no térreo
+  if (op.pixoClube) pixar('dir', cx, cy, s, 0.08, base + 1.5, op.textoPixo, C(op.pixoClube.cores[0] === '#ffffff' ? '#111111' : op.pixoClube.cores[0]), 5);
+  if (op.pixoFaccao) pixar('esq', cx, cy, s, 0.38, base + 1.5, op.pixoFaccao.sigla, C(escurecer(op.pixoFaccao.cor, 0.85)), 4.5);
 }
 
 function janela(lado, cx, cy, s, u1, v1, u2, v2, corVidro) {
@@ -535,7 +679,7 @@ function telhadoFibrocimento(cx, cy, s, base, o) {
 }
 
 // A laje: concreto, ferros de espera (pronta para subir mais), caixa d'água azul, varal e antena
-function desenharLaje(cx, cy, s, base, o) {
+function desenharLaje(cx, cy, s, base, o, clube) {
   caixaIso(cx, cy, s + 0.03, base, 2, C('#9c9890'), C('#85817a'), C('#a8a49c'));
   const yT = cy - base - 2;
   const sl = s + 0.03;
@@ -560,8 +704,12 @@ function desenharLaje(cx, cy, s, base, o) {
     for (let i = 1; i <= 3; i++) {
       const u = i / 4;
       const px = a[0] + (b[0] - a[0]) * u, py = a[1] - 8 + (b[1] - a[1]) * u;
-      pincel.fillStyle = C(CORES_PINTURA[Math.floor(rnd(o.var, 61 + i) * CORES_PINTURA.length)]);
-      pincel.fillRect(px - 1.5, py, 3, 4);
+      if (clube && i <= 2) {
+        camisa(px, py, clube); // camisa do time secando no varal
+      } else {
+        pincel.fillStyle = C(CORES_PINTURA[Math.floor(rnd(o.var, 61 + i) * CORES_PINTURA.length)]);
+        pincel.fillRect(px - 1.5, py, 3, 4);
+      }
     }
   }
   // antena parabólica
@@ -576,6 +724,11 @@ function desenharLaje(cx, cy, s, base, o) {
   // caixa d'água azul (a famosa caixa de polietileno)
   const p = pTopo(cx, yT, sl, -0.45, -0.45);
   cilindro(p[0], p[1], 6, 7, '#1f6fc5');
+  // bandeira do time na laje
+  if (clube && rnd(o.var, 81) > 0.45) {
+    const b = pTopo(cx, yT, sl, 0.75, 0.15);
+    bandeira(b[0], b[1], clube);
+  }
 }
 
 function desenharEscadaria(t) {
@@ -637,7 +790,13 @@ function desenharBirosca(cx, cy, o, noite) {
   pincel.fillStyle = C('#c0392b');
   pincel.font = 'bold 7px sans-serif';
   pincel.textAlign = 'center';
-  pincel.fillText((o.nome || 'Birosca').split(' ')[0].toUpperCase(), cx, yp + 7.5);
+  const letreiro = (o.nome || 'Birosca').split(' ')[0].toUpperCase();
+  const largura = pincel.measureText(letreiro).width;
+  pincel.save();
+  pincel.translate(cx, yp + 7.5);
+  if (largura > 31) pincel.scale(31 / largura, 1); // nome comprido: aperta para caber na placa
+  pincel.fillText(letreiro, 0, 0);
+  pincel.restore();
   // engradados de bebida
   caixaIso(cx + 25, cy + 4, 0.14, 0, 4, C('#d4a017'), C('#a87d0f'), C('#e8b923'));
   caixaIso(cx + 25, cy + 4, 0.14, 4, 4, C('#c0392b'), C('#962d22'), C('#d64535'));
@@ -792,6 +951,7 @@ function desenharCena(tempo) {
   const hora = horaAtual();
   definirIluminacao(hora);
   pincel = ctx;
+  tempoAtual = tempo;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   desenharFundo(W, H, hora, tempo);
 
@@ -804,6 +964,7 @@ function desenharCena(tempo) {
     if (t.obra) desenharObra(t, noite);
   }
   desenharPostes(noite);
+  desenharRotulosZonas();
   desenharAvisos(tempo);
   desenharMarcadores(tempo);
 }

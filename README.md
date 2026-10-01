@@ -1,7 +1,10 @@
-# Morro Acima (v0.1)
+# Morro Acima (v0.2 prévia)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
+E o morro é disputado: cada zona é controlada por uma facção (fictícia) ou é neutra.
+
+> Jogo com temas adultos (disputa de território entre facções). Facções, nomes e siglas são inventados.
 
 ## Como abrir
 
@@ -37,6 +40,27 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - ⚪ **gotinha azul** — casa sem água.
 - Quadrado **vermelho** sob o mouse — não dá para fazer aquilo ali (a dica ao lado do mouse explica o porquê).
 
+### Território (novo na 0.2 prévia)
+
+O morro está dividido em **6 zonas**: Pé do Morro, Grota, Valão, Vila Nova, Pedreira e Mirante.
+Cada zona tem a cor da facção que manda nela (ou fica sem cor, se for neutra).
+
+- Aperte **T** (ou o botão **🗺️ Território**) para ver o mapa de território com os nomes das zonas e a legenda.
+- Clique num quadrado com a ferramenta **Olhar** para ver a zona e quem manda nela.
+- Por enquanto é só o mapa: pontos de venda, disputas e operações policiais chegam na versão 0.2 completa.
+
+| Facção (fictícia) | Sigla | Cor |
+|---|---|---|
+| Frente Rubra | FR | vermelho |
+| Tropa do Mar | TDM | azul |
+| Conexão Dourada | CXD | amarelo |
+| Patrulha do Bairro | PDB | verde-oliva |
+
+### Clubes do Rio
+
+As casas torcem por Flamengo, Fluminense, Vasco ou Botafogo: veja as bandeiras nas lajes, os muros
+pintados, as camisas no estendal e as pixações. Clique numa casa para ver a torcida dela.
+
 ### Evolução de uma casa
 
 | Nível | Capacidade | Custo para chegar | Precisa |
@@ -60,6 +84,7 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 | Várias escadarias seguidas | Segurar o botão e arrastar |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
+| Mapa de território | T |
 
 ## Arquivos
 
@@ -68,6 +93,7 @@ index.html      ← abra este
 estilo.css      ← cores e botões
 js/config.js    ← TODOS os números do jogo (preços, capacidades...)
 js/mapa.js      ← o terreno do morro
+js/faccoes.js   ← facções fictícias e zonas do território
 js/simulacao.js ← as regras (moradores, dinheiro, objetivos)
 js/save.js      ← gravar e carregar
 js/desenho.js   ← os desenhos (casas, céu, mar...)
