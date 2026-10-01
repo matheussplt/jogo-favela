@@ -9,7 +9,7 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 4,
+    versao: 5,
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -28,6 +28,8 @@ function novoEstado() {
     diaLicitacoes: -99,
     obrasFantasma: [],
     licitacoesAssinadas: 0,
+    popMaxima: 0,           // maior população já alcançada (libera comércio novo)
+    mudancasSuburbio: 0,    // famílias que saíram da favela para o subúrbio
     noticias: [],
     preso: false,
     mandato: 1,
@@ -86,6 +88,14 @@ function recalcular() {
       }
     }
     t.beleza = Math.min(BELEZA_MAX, t.beleza);
+  }
+
+  // 4. Empregos, transporte e renda (o motor — ver economia.js)
+  calcularEmpregos();
+
+  // 5. Satisfação de cada casa
+  for (const t of tiles) {
+    if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.satisfacao = fatoresSatisfacao(t).reduce((soma, f) => soma + f.valor, 0);
     t.satisfacao = Math.max(0, Math.min(100, t.satisfacao));
   }
@@ -116,6 +126,9 @@ function fatoresSatisfacao(t) {
   if (tiposPerto) f.push({ texto: `Comércio perto (${tiposPerto} tipo${tiposPerto > 1 ? 's' : ''})`, valor: bonusComercio(t) });
   if (t.beleza) f.push({ texto: 'Praças e árvores', valor: t.beleza });
   if (t.iluminado) f.push({ texto: 'Rua iluminada', valor: 3 });
+  if (t.transporte) f.push({ texto: 'Transporte perto', valor: 4 });
+  if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: -8 });
+  if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
   // facções, tiroteios e operações
@@ -123,6 +136,7 @@ function fatoresSatisfacao(t) {
   if (faccao) {
     const ef = EFEITOS_FACCAO[faccao.tipo];
     f.push({ texto: `${ef.nomeNegocio} da ${faccao.sigla}`, valor: ef.satisfacao });
+    if (faccao.tipo === 'milicia') f.push({ texto: `Gás da Patrulha (+${precoGasMilicia(t.zona)}%)`, valor: -3 });
   }
   if (zonaEmTiroteio(t.zona)) f.push({ texto: 'Tiroteio!', valor: -25 });
   if (zonaEmOperacao(t.zona)) f.push({ texto: 'Operação policial', valor: -15 });
@@ -154,7 +168,9 @@ function resumo() {
       rendaComercio += rendaDaLoja(t);
     }
   }
-  renda += populacao * CONFIG.rendaPorMorador + rendaComercio;
+  // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
+  const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda);
+  renda += impostos + rendaComercio;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
   return {
@@ -166,6 +182,7 @@ function resumo() {
     satisfacao: pesoSat ? Math.round(somaSat / pesoSat) : 50,
     renda,
     rendaComercio,
+    impostos,
     despesa,
     saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
   };
@@ -188,7 +205,8 @@ function rendaDaLoja(t) {
   if (!lojaAberta(t)) return 0; // sem acesso, ou porta de aço baixada (tiroteio/operação)
   const def = OBRAS[t.obra.tipo];
   const ef = efeitosDaZona(t.zona);
-  const fator = 1 + (ef ? ef.comercio : 0); // milícia cobra taxa sobre o comércio
+  let fator = 1 + (ef ? ef.comercio : 0); // milícia cobra taxa sobre o comércio
+  if (def.ganhaComMoto && estado.tiles.some(m => m.obra && m.obra.tipo === 'mototaxi' && distancia(m, t) <= 5)) fator *= 1.5;
   return Math.round((def.rendaBase + clientesDaLoja(t) * def.porCliente) * fator);
 }
 
@@ -215,6 +233,8 @@ function podeConstruir(tipo, t) {
   if (t.tipo === 'mata') return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
   if (t.obra) return { ok: false, motivo: 'Já tem uma construção aqui.' };
   if (tipo === 'caixa' && noSuburbio(t)) return { ok: false, motivo: "O subúrbio já tem água da rede. Caixa d'água é para o morro." };
+  const lugar = motivoLugar(tipo, t);
+  if (lugar) return { ok: false, motivo: lugar };
   if (OBRAS[tipo].precisaPraca && !vizinhos4(t).some(v => v.obra && v.obra.tipo === 'praca')) {
     return { ok: false, motivo: 'A pipoca precisa ficar do lado de uma praça.' };
   }
@@ -237,19 +257,22 @@ function construir(tipo, t) {
   if (tipo === 'casa' && noSuburbio(t)) t.obra.nivel = 1; // casa de subúrbio já é de alvenaria
   if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
   recalcular();
-  if ((tipo === 'casa' || ehComercio(tipo)) && !t.acesso) {
+  if ((tipo === 'casa' || ehComercio(tipo) || OBRAS[tipo].categoria === 'transporte') && !t.acesso) {
     avisar('Essa construção ainda não tem acesso. Ligue-a a uma escadaria que chegue na rua.', 'dica');
   }
   verificarObjetivos();
   return true;
 }
 
+// O prefeito pode pagar para adiantar a obra — mas só até o nível que a família SUSTENTA
+// (emprego + serviços). Senão a casa desceria de novo.
 function podeSubir(t) {
-  if (!t || !t.obra || t.obra.tipo !== 'casa') return { ok: false, motivo: 'Só dá para subir andar em casas.' };
-  const proximo = NIVEIS_CASA[t.obra.nivel + 1];
-  if (!proximo) return { ok: false, motivo: 'Essa casa já está no máximo (4 andares).' };
+  if (!t || !t.obra || t.obra.tipo !== 'casa') return { ok: false, motivo: 'Só dá para subir o nível de casas.' };
+  const proximo = niveisDe(t)[t.obra.nivel + 1];
+  if (!proximo) return { ok: false, motivo: 'Essa casa já está no nível máximo.' };
   if (!t.acesso) return { ok: false, motivo: 'Primeiro a casa precisa de acesso (escadaria até a rua).' };
-  if (proximo.precisaAgua && !t.agua) return { ok: false, motivo: "Para bater laje, a casa precisa de água (caixa d'água por perto)." };
+  const falta = requisitosFaltando(t, t.obra.nivel + 1);
+  if (falta.length) return { ok: false, motivo: 'A família não sustenta esse nível. Falta: ' + falta.join('; ') + '.' };
   const custo = custoNoTile(proximo.custo, t);
   if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
   return { ok: true, custo, proximo };
@@ -260,6 +283,13 @@ function subirAndar(t) {
   if (!r.ok) { avisar(r.motivo, 'erro'); return false; }
   estado.dinheiro -= r.custo;
   t.obra.nivel++;
+  t.obra.declinio = 0;
+  if (noSuburbio(t)) {
+    avisar(`Agora é: ${r.proximo.nome}!`, 'bom');
+    recalcular();
+    verificarObjetivos();
+    return true;
+  }
   const textos = {
     1: 'Trocaram a madeira por tijolo: virou casa de alvenaria!',
     2: 'Bateram a laje! Agora dá pra subir mais.',
@@ -311,7 +341,7 @@ function novoDia() {
   for (const t of estado.tiles) {
     const o = t.obra;
     if (!o || o.tipo !== 'casa') continue;
-    const capacidade = t.acesso ? NIVEIS_CASA[o.nivel].capacidade : 0;
+    const capacidade = t.acesso ? capacidadeDe(t) : 0;
 
     // Segurança muito baixa (tiroteio, operação): algumas famílias vão embora
     if (t.zona && segurancaDaZona(t.zona) < 25 && o.moradores > 0 && Math.random() < 0.35) {
@@ -325,13 +355,10 @@ function novoDia() {
       if (t.satisfacao >= 70) o.moradores = Math.min(capacidade, o.moradores + 2);
       else if (t.satisfacao >= 40) o.moradores += 1;
     }
-
-    // Autoconstrução: os próprios moradores melhoram o barraco quando estão bem
-    if (o.nivel === 0 && t.acesso && o.moradores >= capacidade && t.satisfacao >= 50 && Math.random() < 0.04) {
-      o.nivel = 1;
-      avisar('Os moradores juntaram material e trocaram a madeira por tijolo: um barraco virou casa de alvenaria!', 'bom');
-    }
   }
+  // O motor: casas sobem/descem conforme emprego e serviços; famílias prósperas vão para o subúrbio
+  evoluirCasas();
+  migrarParaSuburbio();
   construcaoIrregularDaMilicia();
   recalcular();
   const r = resumo();
@@ -341,6 +368,7 @@ function novoDia() {
   atualizarFaccoes();
   atualizarPrefeitura();
   recalcular();
+  verificarDesbloqueios();
   verificarObjetivos();
   salvarJogo();
 }
@@ -372,6 +400,12 @@ const OBJETIVOS = [
   { texto: 'Tenha 3 tipos de comércio diferentes', alvo: 3, premio: 300,
     dica: 'Lojas diferentes perto de casa somam satisfação. Lojas iguais coladas dividem os clientes.',
     medir: () => new Set(estado.tiles.filter(t => t.obra && ehComercio(t.obra.tipo) && t.acesso).map(t => t.obra.tipo)).size },
+  { texto: 'Construa um ponto de transporte', alvo: 1, premio: 150,
+    dica: 'Botão 🚌 Transporte: mototáxi no morro, ônibus ou van na rua. Sem transporte, o morador não chega ao emprego.',
+    medir: () => contar(t => ehTransporte(t) && t.acesso) },
+  { texto: 'Dê emprego a 40 moradores', alvo: 40, premio: 250,
+    dica: 'Lojas e transporte dão empregos. Veja no indicador de Procura se falta emprego.',
+    medir: () => economia.empregados },
   { texto: 'Construa uma casa no subúrbio', alvo: 1, premio: 150,
     dica: 'O subúrbio é a parte plana em volta do morro: já tem rua e água da rede.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t)) },
@@ -381,6 +415,9 @@ const OBJETIVOS = [
   { texto: 'Faça um puxadinho de 3 andares', alvo: 1, premio: 400,
     dica: 'Continue subindo andares numa casa com laje.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && t.obra.nivel >= 4) },
+  { texto: 'Uma casa do subúrbio vira prédio', alvo: 1, premio: 500,
+    dica: 'No subúrbio, com emprego (60%), 2 tipos de comércio e transporte perto, a casa vira prédio de 3 andares.',
+    medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t) && t.obra.nivel >= 3) },
   { texto: 'Chegue a 150 moradores', alvo: 150, premio: 600,
     dica: 'Mais casas, mais andares, mais água.',
     medir: () => resumo().populacao },

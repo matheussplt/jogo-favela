@@ -88,7 +88,7 @@ function montarFerramentas() {
     let botao;
     if (f.grupo) {
       ui.escolhaGrupo[f.id] = ui.escolhaGrupo[f.id] || f.grupo[0];
-      botao = criarBotao(f.id, f.nome, `${f.grupo.length} opções ▲`, `${f.nome}: clique para ver as opções (tecla ${f.tecla})`, f.id === 'comercio' ? '🛒' : '🌳');
+      botao = criarBotao(f.id, f.nome, `${f.grupo.length} opções ▲`, `${f.nome}: clique para ver as opções (tecla ${f.tecla})`, f.icone);
     } else {
       const obra = OBRAS[f.id];
       botao = criarBotao(f.id, f.nome, obra ? textoPreco(f.id) : f.tecla,
@@ -111,16 +111,25 @@ function montarSubBarra(grupo) {
   sub.innerHTML = '';
   for (const id of grupo.grupo) {
     const o = OBRAS[id];
-    const botao = criarBotao(id, o.nome, textoPreco(id), o.descricao);
-    botao.addEventListener('click', () => escolherFerramenta(id));
+    const livre = desbloqueado(id);
+    const preco = livre ? textoPreco(id) : `🔒 ${o.desbloqueio} moradores`;
+    const botao = criarBotao(id, o.nome, preco, livre ? o.descricao : `Liberado quando a cidade chegar a ${o.desbloqueio} moradores. ${o.descricao}`);
+    if (!livre) botao.classList.add('bloqueada');
+    botao.addEventListener('click', () => {
+      if (!desbloqueado(id)) { avisar(`${o.nome}: liberado com ${o.desbloqueio} moradores (a cidade já teve ${estado.popMaxima}).`, 'erro'); return; }
+      escolherFerramenta(id);
+    });
     sub.appendChild(botao);
   }
 }
 
 function escolherFerramenta(id) {
-  // clicar num grupo escolhe a última opção usada dele
+  // clicar num grupo escolhe a última opção usada dele (se ainda estiver bloqueada, a primeira livre)
   const f = FERRAMENTAS.find(x => x.id === id);
-  if (f && f.grupo) id = ui.escolhaGrupo[f.id];
+  if (f && f.grupo) {
+    id = ui.escolhaGrupo[f.id];
+    if (!desbloqueado(id)) id = f.grupo.find(desbloqueado) || f.grupo[0];
+  }
   const grupo = grupoDe(id);
   if (grupo) ui.escolhaGrupo[grupo.id] = id;
   ui.ferramenta = id;
@@ -546,6 +555,15 @@ function atualizarInterface() {
 
   atualizarPainel();
   atualizarLegenda();
+  atualizarProcura();
+  // comércio liberado: refaz a segunda barra para tirar o cadeado
+  if (ui.popMaximaVista !== estado.popMaxima) {
+    ui.popMaximaVista = estado.popMaxima;
+    const grupo = grupoDe(ui.ferramenta);
+    subBarraGrupo = null;
+    if (grupo) montarSubBarra(grupo);
+    document.querySelectorAll('#sub-ferramentas .ferramenta').forEach(b => b.classList.toggle('ativa', b.dataset.id === ui.ferramenta));
+  }
 }
 
 // ---------- Painel de informações do quadrado selecionado ----------
@@ -560,7 +578,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza,
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
     estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
@@ -585,9 +603,15 @@ function atualizarPainel() {
       linhas.push('Escolha uma construção na barra de baixo para construir aqui.');
     }
   } else if (o.tipo === 'casa') {
-    const nivel = NIVEIS_CASA[o.nivel];
+    const niveis = niveisDe(t);
+    const nivel = niveis[o.nivel];
     titulo = nivel.nome;
     linhas.push(`👥 Moradores: <b>${o.moradores} / ${t.acesso ? nivel.capacidade : 0}</b>`);
+    if (t.trabalhadores) {
+      linhas.push(`💼 Emprego: <b>${t.empregados} de ${t.trabalhadores}</b> trabalhadores (${Math.round(t.empregoPct * 100)}% contando o bico)`);
+    }
+    linhas.push(`🚌 Transporte perto: ${sim(t.transporte)}` + (t.acessoFora ? ' <small>(chega aos empregos lá fora)</small>' : ''));
+    linhas.push(`💵 Renda da família: <b>${formatarDinheiro(t.rendaFamilia || 0)}/dia</b>`);
     linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
     linhas.push(`💧 Água: ${sim(t.agua)}`);
     const lojasPerto = Object.keys(t.comercioPerto || {}).map(tp => OBRAS[tp].nome);
@@ -595,12 +619,21 @@ function atualizarPainel() {
     if (t.beleza || t.iluminado) linhas.push(`🌳 Praças e enfeites: <b>+${t.beleza + (t.iluminado ? 3 : 0)}</b>`);
     linhas.push(`🙂 Satisfação: <b>${t.satisfacao}%</b>`);
     linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? (f.valor > 0 ? ' +' : ' −') + Math.abs(f.valor) : ''}`).join(' · ') + '</div>');
-    linhas.push(`<div class="andares">${desenhoAndares(o.nivel)}</div>`);
+    linhas.push(`<div class="andares">${desenhoAndares(t)}</div>`);
+    // o motor: até onde a renda e os serviços sustentam a casa
+    const sust = nivelSustentavel(t);
+    if (o.nivel > sust && !o.irregular) {
+      linhas.push(`<div class="alerta">📉 Em decadência (${o.declinio || 0}/${CONFIG.diasParaDecair} dias): falta ${requisitosFaltando(t, o.nivel).join('; ')}.</div>`);
+    } else if (niveis[o.nivel + 1]) {
+      const falta = requisitosFaltando(t, o.nivel + 1);
+      linhas.push(falta.length
+        ? `<div class="falta">Para virar <b>${niveis[o.nivel + 1].nome}</b> falta: ${falta.join('; ')}.</div>`
+        : `<div class="pronto">✔ Pode virar <b>${niveis[o.nivel + 1].nome}</b>: vai subir sozinha quando lotar (ou pague para adiantar).</div>`);
+    }
     const r = podeSubir(t);
-    if (NIVEIS_CASA[o.nivel + 1]) {
-      const prox = NIVEIS_CASA[o.nivel + 1];
-      botoes += `<button data-acao="subir" ${r.ok ? '' : 'disabled'}>⬆️ ${prox.nome} · ${formatarDinheiro(custoNoTile(prox.custo, t))}</button>`;
-      if (!r.ok) botoes += `<div class="motivo">${r.motivo}</div>`;
+    if (niveis[o.nivel + 1]) {
+      const prox = niveis[o.nivel + 1];
+      botoes += `<button data-acao="subir" ${r.ok ? '' : 'disabled'} title="${r.ok ? '' : r.motivo}">⬆️ Adiantar: ${prox.nome} · ${formatarDinheiro(custoNoTile(prox.custo, t))}</button>`;
     } else {
       linhas.push('Essa casa já está no tamanho máximo desta versão.');
     }
@@ -617,9 +650,21 @@ function atualizarPainel() {
     const iguais = contar(c => c !== t && c.obra && c.obra.tipo === o.tipo && distancia(c, t) <= def.raio * 2);
     linhas.push(`👥 Clientes: <b>${clientesDaLoja(t)}</b>` + (iguais ? ` <small>(dividindo com ${iguais} loja${iguais > 1 ? 's' : ''} igual perto)</small>` : ''));
     linhas.push(`💰 Renda: <b>${formatarDinheiro(rendaDaLoja(t))}/dia</b>`);
+    linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas ocupadas`);
     const ef = efeitosDaZona(t.zona);
     if (ef && ef.comercio) linhas.push(`<span class="nao">Taxa da Patrulha: ${Math.round(ef.comercio * 100)}% da renda</span>`);
     linhas.push(`Casas a até ${def.raio} quadrados ficam mais felizes: <b>+${def.bonus}</b> (área amarela).`);
+  } else if (ehTransporte(t)) {
+    const def = OBRAS[o.tipo];
+    titulo = o.nome || def.nome;
+    linhas.push(`<i>${def.nome}</i> — ${def.descricao}`);
+    linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
+    const atendidas = contar(c => c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= def.raio);
+    linhas.push(`🏠 Casas atendidas: <b>${atendidas}</b> (até ${def.raio} quadrados)`);
+    if (def.empregos) linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas`);
+    if (def.vagasFora) linhas.push(`🏙️ Vagas lá fora (Zona Sul/Centro): ${economia.vagasFora - economia.livresFora} de ${economia.vagasFora} ocupadas na cidade`);
+    const f = faccaoDoTile(t);
+    if (f && f.tipo === 'milicia' && o.tipo !== 'onibus') linhas.push(`<span class="nao">Na zona da ${f.sigla}: este transporte é da milícia (tarifa mais cara).</span>`);
   } else if (ehDecoracao(o.tipo)) {
     const def = OBRAS[o.tipo];
     titulo = def.nome;
@@ -683,8 +728,40 @@ function painelDaZona(zonaId) {
 }
 
 // Mostra a "escadinha" de evolução da casa: ● nível atual, ○ próximos
-function desenhoAndares(nivelAtual) {
-  return NIVEIS_CASA.map((n, i) =>
+function desenhoAndares(t) {
+  const niveis = niveisDe(t);
+  const nivelAtual = t.obra.nivel;
+  return niveis.map((n, i) => n === null ? '' :
     `<span class="${i <= nivelAtual ? 'feito' : ''}" title="${n.nome}">${i <= nivelAtual ? '●' : '○'}</span>`
-  ).join('') + `<small> evolução da casa</small>`;
+  ).join('') + `<small> ${noSuburbio(t) ? 'escada social do subúrbio' : 'evolução da casa'}</small>`;
+}
+
+// ---------- Indicador de PROCURA (como o RCI do SimCity) ----------
+
+let procuraQuadro = 0;
+function atualizarProcura() {
+  if (procuraQuadro++ % 20) return; // não precisa recalcular a cada quadro
+  const p = calcularProcura();
+  const itens = [
+    ['moradia', '🏠', 'Moradia', 'Faltam casas: há vagas de emprego sobrando ou as casas estão lotadas.'],
+    ['emprego', '💼', 'Emprego', 'Falta emprego: construa lojas, posto, supermercado ou transporte para os empregos lá fora.'],
+    ['comercio', '🛒', 'Comércio', 'Falta comércio perto das casas (2 tipos ou mais).'],
+    ['transporte', '🚌', 'Transporte', 'Faltam pontos de mototáxi, van ou ônibus perto das casas.'],
+  ];
+  let maior = itens[0];
+  for (const it of itens) if (p[it[0]] > p[maior[0]]) maior = it;
+  const e = economia;
+  const empPct = e.trabalhadores ? Math.round(e.empregados / e.trabalhadores * 100) : 0;
+  const html = itens.map(([chave, icone, nome, dica]) => {
+    const v = Math.round(p[chave] * 100);
+    const cor = v >= 60 ? '#e57373' : v >= 30 ? '#f2c94c' : '#94c973';
+    return `<div class="barra-procura" title="${dica}"><div class="trilho"><div style="height:${v}%;background:${cor}"></div></div><span>${icone}</span><small>${nome}</small></div>`;
+  }).join('');
+  const texto = p[maior[0]] >= 0.3 ? `Falta mais: <b>${maior[1]} ${maior[2]}</b>` : 'A cidade está equilibrada 👍';
+  const assinatura = html + texto + empPct;
+  if (assinatura === ui.procuraAssinatura) return;
+  ui.procuraAssinatura = assinatura;
+  $('procura').innerHTML = `<div class="obj-cabecalho">📊 Procura</div><div class="barras">${html}</div>
+    <div class="procura-texto">${texto}</div>
+    <div class="procura-info">💼 ${e.empregados}/${e.trabalhadores} com emprego (${empPct}%) · vagas livres: ${e.vagasLivres + e.livresFora}</div>`;
 }

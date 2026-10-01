@@ -206,6 +206,228 @@ function desenharPipoca(cx, cy, o, noite, fechada) {
   });
 }
 
+// ---------- Comércio por escala: lojas do morro e do asfalto ----------
+// Todas usam a mesma "casinha de loja"; muda a cor, a placa e o detalhe da frente.
+const ESTILO_LOJA = {
+  padaria:    { cor: '#f6e7c8', placa: 'PADARIA',  fundo: '#a0522d', letra: '#ffffff', toldo: ['#f2c94c', '#f4efe6'] },
+  salao:      { cor: '#e9d5f0', placa: 'SALÃO',    fundo: '#6a1b9a', letra: '#ffffff' },
+  acougue:    { cor: '#f4f1ea', placa: 'AÇOUGUE',  fundo: '#c62828', letra: '#ffffff' },
+  gas:        { cor: '#dfe7ef', placa: 'GÁS',      fundo: '#1e5bb8', letra: '#ffffff' },
+  bebidas:    { cor: '#f2c94c', placa: 'BEBIDAS',  fundo: '#2e7d32', letra: '#ffffff' },
+  oficina:    { cor: '#b9b4aa', placa: 'OFICINA',  fundo: '#333333', letra: '#f2c94c' },
+  lanchonete: { cor: '#fbe3c2', placa: 'LANCHES',  fundo: '#d84315', letra: '#ffffff', toldo: ['#d84315', '#f4efe6'] },
+  farmacia:   { cor: '#f7f9f7', placa: 'FARMÁCIA', fundo: '#2e7d32', letra: '#ffffff' },
+};
+
+function desenharLojaPadrao(cx, cy, o, noite, fechada) {
+  const est = ESTILO_LOJA[o.tipo];
+  const s = 0.7, alt = 17;
+  corpoLoja(cx, cy, s, alt, est.cor, fechada, noite);
+  if (o.tipo === 'acougue') {
+    // azulejo branco com faixa vermelha
+    quadFace('esq', cx, cy, s, 0, alt - 4, 1, alt - 2, C('#c62828'));
+    quadFace('dir', cx, cy, s, 0, alt - 4, 1, alt - 2, C('#a32020'));
+  }
+  if (est.toldo) toldo(cx, cy, s, alt - 2, est.toldo[0], est.toldo[1]);
+  lajeLoja(cx, cy, s, alt);
+  if (!fechada) DETALHE_LOJA[o.tipo](cx, cy, s, o, noite);
+  placaLoja(cx, cy - alt - 21, est.placa, est.fundo, est.letra);
+}
+
+// O detalhe que faz cada loja ser reconhecível
+const DETALHE_LOJA = {
+  padaria(cx, cy, s) {
+    // pães na vitrine
+    pincel.fillStyle = C('#d9a05b');
+    for (let k = 0; k < 6; k++) {
+      const p = pFace('esq', cx, cy, s, 0.18 + k * 0.12, 4);
+      pincel.beginPath(); pincel.ellipse(p[0], p[1] - 1, 2.2, 1.2, 0.4, 0, Math.PI * 2); pincel.fill();
+    }
+  },
+  salao(cx, cy, s) {
+    // poste de barbeiro: listras vermelha, branca e azul
+    const p = pFace('esq', cx, cy, s, 0.06, 2);
+    pincel.fillStyle = C('#f4efe6');
+    pincel.fillRect(p[0] - 1.6, p[1] - 12, 3.2, 12);
+    for (let k = 0; k < 4; k++) {
+      pincel.fillStyle = C(k % 2 ? '#1e5bb8' : '#d32f2f');
+      pincel.fillRect(p[0] - 1.6, p[1] - 11 + k * 3, 3.2, 1.3);
+    }
+    // cadeira de cabeleireiro
+    const c = pFace('esq', cx, cy, s, 0.55, 2);
+    pincel.fillStyle = C('#222222');
+    pincel.fillRect(c[0] - 2, c[1] - 6, 4, 4);
+  },
+  acougue(cx, cy, s) {
+    // peças de carne penduradas
+    for (let k = 0; k < 3; k++) {
+      const p = pFace('esq', cx, cy, s, 0.3 + k * 0.2, 10);
+      linha(p[0], p[1] - 3, p[0], p[1], C('#777777'), 0.6);
+      pincel.fillStyle = C('#b23a3a');
+      pincel.beginPath(); pincel.ellipse(p[0], p[1] + 2.5, 1.8, 3, 0, 0, Math.PI * 2); pincel.fill();
+    }
+  },
+  gas(cx, cy, s) {
+    // pilha de botijões na calçada + a chama azul na placa
+    for (let k = 0; k < 4; k++) cilindro(cx + 18 + (k % 2) * 5, cy + 5 - Math.floor(k / 2) * 3 - (k % 2) * 2, 2.3, 5, '#5b7fa6');
+    pincel.fillStyle = '#4aa3ff';
+    pincel.beginPath();
+    pincel.moveTo(cx - 14, cy - 33); pincel.quadraticCurveTo(cx - 10, cy - 38, cx - 12, cy - 42);
+    pincel.quadraticCurveTo(cx - 17, cy - 37, cx - 14, cy - 33);
+    pincel.fill();
+  },
+  bebidas(cx, cy) {
+    // engradados empilhados
+    for (let k = 0; k < 3; k++) {
+      caixaIso(cx + 22, cy + 4, 0.14, k * 4, 4, C(k % 2 ? '#c0392b' : '#d4a017'), C(k % 2 ? '#962d22' : '#a87d0f'), C(k % 2 ? '#d64535' : '#e8b923'));
+    }
+    caixaIso(cx + 16, cy + 8, 0.14, 0, 4, C('#d4a017'), C('#a87d0f'), C('#e8b923'));
+  },
+  oficina(cx, cy, s) {
+    // moto na calçada e pneus empilhados
+    const p = pFace('esq', cx, cy, s, 0.4, 0);
+    desenharMoto(p[0] - 6, p[1] + 6, '#c62828');
+    for (let k = 0; k < 3; k++) {
+      pincel.strokeStyle = C('#1d1d1d');
+      pincel.lineWidth = 1.6;
+      pincel.beginPath(); pincel.ellipse(cx + 22, cy + 4 - k * 2.2, 3.2, 1.6, 0, 0, Math.PI * 2); pincel.stroke();
+    }
+  },
+  lanchonete(cx, cy, s) {
+    // balcão com banquinhos
+    quadFace('esq', cx, cy, s, 0.1, 0, 0.9, 5, C('#c9b79c'));
+    for (let k = 0; k < 4; k++) {
+      const p = pFace('esq', cx, cy, s, 0.2 + k * 0.2, 0);
+      const bx = p[0] - 5, by = p[1] + 4;
+      linha(bx, by, bx, by - 4, C('#555555'), 0.8);
+      pincel.fillStyle = C('#d32f2f');
+      pincel.beginPath(); pincel.ellipse(bx, by - 4.5, 2, 1, 0, 0, Math.PI * 2); pincel.fill();
+    }
+  },
+  farmacia(cx, cy) {
+    // a cruz verde iluminada
+    const x = cx + 16, y = cy - 30;
+    pincel.fillStyle = '#3ecf5b';
+    pincel.fillRect(x - 1.8, y - 5, 3.6, 10);
+    pincel.fillRect(x - 5, y - 1.8, 10, 3.6);
+    linha(x, y + 5, x, y + 12, C('#666666'), 1);
+  },
+};
+
+// Motinha (mototáxi, oficina): duas rodas, corpo colorido e banco
+function desenharMoto(x, y, cor) {
+  pincel.fillStyle = C('#1d1d1d');
+  pincel.beginPath(); pincel.ellipse(x - 4, y, 2.2, 2.6, 0, 0, Math.PI * 2); pincel.fill();
+  pincel.beginPath(); pincel.ellipse(x + 4, y - 1, 2.2, 2.6, 0, 0, Math.PI * 2); pincel.fill();
+  pincel.fillStyle = C(cor);
+  pincel.beginPath();
+  pincel.moveTo(x - 4, y - 2); pincel.lineTo(x + 3, y - 4); pincel.lineTo(x + 4, y - 6); pincel.lineTo(x - 2, y - 5);
+  pincel.closePath(); pincel.fill();
+  pincel.fillStyle = C('#222222');
+  pincel.fillRect(x - 3, y - 6, 4, 1.4);
+  linha(x + 4, y - 6, x + 5, y - 8, C('#777777'), 0.8);
+}
+
+// Posto de gasolina: cobertura com bombas e a loja de conveniência atrás
+function desenharPosto(t, cx, cy, o, noite, fechada) {
+  const { x, y, h } = t;
+  // piso de concreto com faixas
+  const k = 0.04;
+  poligono([projetar(x + k, y + k, h), projetar(x + 1 - k, y + k, h), projetar(x + 1 - k, y + 1 - k, h), projetar(x + k, y + 1 - k, h)], C('#c9c5bb'));
+  // conveniência no fundo
+  const c = pTopo(cx, cy, 1, -0.5, -0.5);
+  caixaIso(c[0], c[1], 0.4, 0, 12, C('#f1efe9'), C('#d8d4ca'), C('#e2ded4'));
+  quadFace('esq', c[0], c[1], 0.4, 0.15, 0, 0.85, 8, fechada ? C('#8d9196') : noite ? '#ffe9a8' : C('#9fc7c9'));
+  // bombas
+  for (const [fx, fy] of [[0.2, 0.25], [0.45, 0.05]]) {
+    const p = pTopo(cx, cy, 1, fx, fy);
+    caixaIso(p[0], p[1], 0.08, 0, 9, C('#e53935'), C('#b71c1c'), C('#ef5350'));
+    pincel.fillStyle = C('#f5f5f5');
+    pincel.fillRect(p[0] - 1.5, p[1] - 7, 3, 2.5);
+  }
+  // pilares e cobertura
+  for (const [fx, fy] of [[-0.1, 0.55], [0.6, -0.15]]) {
+    const p = pTopo(cx, cy, 1, fx, fy);
+    linha(p[0], p[1], p[0], p[1] - 22, C('#d0d0d0'), 2.2);
+  }
+  caixaIso(cx + 6, cy - 2, 0.62, 22, 3, C('#ff8f00'), C('#e65100'), noite ? '#fff3c4' : C('#f5f5f5'));
+  const nome = (o.nome || 'Posto').replace('Posto ', '').replace('Auto ', '').toUpperCase();
+  placaLoja(cx + 6, cy - 38, nome, '#e65100', '#ffffff');
+}
+
+// Supermercado: caixotão branco com faixa colorida, carrinhos e vagas pintadas no chão
+function desenharSupermercado(t, cx, cy, o, noite, fechada) {
+  const { x, y, h } = t;
+  // vagas de estacionamento (linhas brancas no chão da frente)
+  pincel.beginPath();
+  for (let i = 1; i < 6; i++) {
+    const a = projetar(x + i / 6, y + 0.82, h), b = projetar(x + i / 6, y + 0.98, h);
+    pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+  }
+  pincel.strokeStyle = C('#f5f5f5');
+  pincel.lineWidth = 0.8;
+  pincel.stroke();
+  const s = 0.82, alt = 22;
+  caixaIso(cx - 4, cy - 2, s, 0, alt, C('#f4f2ec'), C('#dcd8ce'), null);
+  quadFace('esq', cx - 4, cy - 2, s, 0, alt - 6, 1, alt - 1, C('#2e7d32'));
+  quadFace('dir', cx - 4, cy - 2, s, 0, alt - 6, 1, alt - 1, C('#1b5e20'));
+  quadFace('esq', cx - 4, cy - 2, s, 0.2, 0, 0.8, 11, fechada ? C('#8d9196') : noite ? '#ffe9a8' : C('#9fc7c9'));
+  caixaIso(cx - 4, cy - 2, s + 0.02, alt, 2, C('#9c9890'), C('#85817a'), C('#b8b4ac'));
+  // carrinhos de compras
+  pincel.strokeStyle = C('#9e9e9e');
+  pincel.lineWidth = 0.8;
+  for (let i = 0; i < 3; i++) {
+    const bx = cx + 14 + i * 4, by = cy + 10 - i * 2;
+    pincel.strokeRect(bx - 2, by - 4, 4, 3);
+    linha(bx - 2, by - 1, bx - 1, by + 1, C('#9e9e9e'), 0.6);
+  }
+  placaLoja(cx - 4, cy - alt - 24, (o.nome || 'Supermercado').toUpperCase(), '#2e7d32', '#ffffff');
+}
+
+// ---------- Transporte ----------
+
+// Ponto de mototáxi: cobertura, banco e as motos esperando (mototaxistas de colete laranja)
+function desenharMototaxi(cx, cy, o, noite, fechada) {
+  // cobertura
+  for (const dx of [-12, 10]) linha(cx + dx, cy + 2, cx + dx, cy - 16, C('#777777'), 1.2);
+  caixaIso(cx - 1, cy - 2, 0.5, 16, 2, C('#ff8f00'), C('#e65100'), C('#ffa726'));
+  if (fechada) return;
+  desenharMoto(cx - 8, cy + 8, '#1e5bb8');
+  desenharMoto(cx + 2, cy + 12, '#c62828');
+  desenharMoto(cx + 12, cy + 6, '#2e7d32');
+  // mototaxista de colete laranja
+  pincel.fillStyle = C('#ff6d00');
+  pincel.fillRect(cx - 2, cy - 4, 4, 6);
+  pincel.fillStyle = C('#5d4037');
+  pincel.beginPath(); pincel.arc(cx, cy - 6, 1.6, 0, Math.PI * 2); pincel.fill();
+  placaLoja(cx, cy - 34, 'MOTOTÁXI', '#e65100', '#ffffff');
+}
+
+// Abrigo de ônibus com banco e placa
+function desenharPontoOnibus(cx, cy, o, noite) {
+  quadFace('dir', cx, cy, 0.5, 0.1, 0, 0.9, 12, 'rgba(160,200,220,0.55)');
+  caixaIso(cx, cy, 0.5, 12, 1.5, C('#5d6b6e'), C('#4a5659'), C('#7a888b'));
+  desenharBanco(cx - 2, cy + 3, true);
+  linha(cx - 18, cy + 4, cx - 18, cy - 20, C('#777777'), 1.2);
+  pincel.fillStyle = C('#1e5bb8');
+  pincel.fillRect(cx - 23, cy - 26, 10, 7);
+  pincel.fillStyle = '#ffffff';
+  pincel.font = 'bold 5px sans-serif';
+  pincel.textAlign = 'center';
+  pincel.fillText('BUS', cx - 18, cy - 21);
+  if (noite) {
+    pincel.fillStyle = 'rgba(255,240,180,0.35)';
+    pincel.fillRect(cx - 14, cy - 14, 28, 12);
+  }
+}
+
+// Ponto de van: a van branca esperando passageiro
+function desenharPontoVan(cx, cy, o, noite, fechada) {
+  if (!fechada) desenharCarro(cx, cy + 4, false, o.var, true);
+  linha(cx + 16, cy + 6, cx + 16, cy - 18, C('#777777'), 1.2);
+  placaLoja(cx + 16, cy - 30, 'VAN', '#f2c94c', '#1a1a1a');
+}
+
 // ---------- Praças e enfeites ----------
 
 function desenharPraca(t, cx, cy, noite) {
@@ -312,55 +534,158 @@ function desenharPoste(cx, cy, noite) {
   pincel.beginPath(); pincel.ellipse(cx + 6, cy - 27.5, 2.6, 1.4, 0, 0, Math.PI * 2); pincel.fill();
 }
 
-// ---------- Casa de subúrbio ----------
-
-// Casa térrea pintada, telhado de telha de barro, muro baixo com portão.
-// Se subir andar (laje, sobrado...) usa o desenho das casas do morro.
+// ---------- Subúrbio: a escada social ----------
+// Nível 1: casa simples com cerquinha · Nível 2: muro alto e portão de garagem
+// Nível 3: prédio baixo de 3 andares (Vila Valqueire / Vila da Penha)
+// Nível 4: prédio de 5 andares com portaria e varandas de vidro esverdeado (Tijuca)
 function desenharCasaSuburbio(t, cx, cy, o, noite) {
   const { x, y, h } = t;
-  const muro = '#e8e1d0';
-  const e = 0.06, alturaMuro = 0.5;
-  // muro de trás (antes da casa)
+  const e = 0.06;
+  const nivel = Math.min(4, Math.max(1, o.nivel));
+  const muro = nivel === 4 ? '#cfcac0' : '#e8e1d0';
+  const alturaMuro = nivel === 1 ? 0.25 : nivel === 2 ? 0.95 : 0.6;
+  // muro/cerca de trás (antes da casa)
   muroIso([x + e, y + e], [x + 1 - e, y + e], h, alturaMuro, muro);
   muroIso([x + e, y + 1 - e], [x + e, y + e], h, alturaMuro, muro);
-  if (o.nivel >= 2) {
-    desenharCasa(cx, cy, o, noite, null);
-  } else {
-    const s = 0.62, alt = 16;
-    const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
-    desenharAndar(cx, cy, s, 0, alt, { cor, tijolo: false }, { porta: true, acesa: noite && o.moradores > 0, semente: o.var });
-    // telhado de quatro águas com telha de barro
-    const a = TW / 2 * (s + 0.1), b = TH / 2 * (s + 0.1), yT = cy - alt;
-    const topo = [cx, yT - 13];
-    poligono([[cx - a, yT], [cx, yT + b], topo], C('#c4613a'));
-    poligono([[cx, yT + b], [cx + a, yT], topo], C('#a14b2c'));
-    // linhas das telhas (paralelas à base)
-    pincel.beginPath();
-    for (let i = 1; i < 4; i++) {
-      const f = i / 4;
-      const p1 = [cx - a + (topo[0] - (cx - a)) * f, yT + (topo[1] - yT) * f];
-      const p2 = [cx + (topo[0] - cx) * f, yT + b + (topo[1] - (yT + b)) * f];
-      const p3 = [cx + a + (topo[0] - (cx + a)) * f, yT + (topo[1] - yT) * f];
-      pincel.moveTo(p1[0], p1[1]); pincel.lineTo(p2[0], p2[1]); pincel.lineTo(p3[0], p3[1]);
-    }
-    pincel.strokeStyle = 'rgba(90,30,10,0.35)';
-    pincel.lineWidth = 0.8;
-    pincel.stroke();
-  }
-  // muro da frente, com portão verde
+
+  if (nivel >= 3) desenharPredio(cx, cy, o, noite, nivel === 4);
+  else desenharCasaTelhado(cx, cy, o, noite, nivel === 2);
+
+  // muro da frente com portão (nível 2+: portão de garagem de ferro)
   muroIso([x + 1 - e, y + e], [x + 1 - e, y + 1 - e], h, alturaMuro, muro);
   muroIso([x + 1 - e, y + 1 - e], [x + 0.62, y + 1 - e], h, alturaMuro, muro);
   muroIso([x + 0.38, y + 1 - e], [x + e, y + 1 - e], h, alturaMuro, muro);
   const g1 = projetar(x + 0.62, y + 1 - e, h), g2 = projetar(x + 0.38, y + 1 - e, h);
-  pincel.beginPath();
-  for (let i = 0; i <= 5; i++) {
-    const px = g1[0] + (g2[0] - g1[0]) * i / 5, py = g1[1] + (g2[1] - g1[1]) * i / 5;
-    pincel.moveTo(px, py); pincel.lineTo(px, py - 5);
+  const alturaPortao = Math.max(5, alturaMuro * HZ);
+  if (nivel === 1) {
+    // portãozinho verde de grade
+    pincel.beginPath();
+    for (let i = 0; i <= 5; i++) {
+      const px = g1[0] + (g2[0] - g1[0]) * i / 5, py = g1[1] + (g2[1] - g1[1]) * i / 5;
+      pincel.moveTo(px, py); pincel.lineTo(px, py - 5);
+    }
+    pincel.moveTo(g1[0], g1[1] - 5); pincel.lineTo(g2[0], g2[1] - 5);
+    pincel.strokeStyle = C('#2e6b3a');
+    pincel.lineWidth = 1;
+    pincel.stroke();
+  } else {
+    // portão de garagem de chapa (ou grade com guarita no prédio de luxo)
+    poligono([g1, g2, [g2[0], g2[1] - alturaPortao], [g1[0], g1[1] - alturaPortao]], C(nivel === 4 ? '#3b4148' : '#7d838a'));
+    pincel.beginPath();
+    for (let k = 2; k < alturaPortao; k += 2) { pincel.moveTo(g1[0], g1[1] - k); pincel.lineTo(g2[0], g2[1] - k); }
+    pincel.strokeStyle = 'rgba(0,0,0,0.25)';
+    pincel.lineWidth = 0.6;
+    pincel.stroke();
   }
-  pincel.moveTo(g1[0], g1[1] - 5); pincel.lineTo(g2[0], g2[1] - 5);
-  pincel.strokeStyle = C('#2e6b3a');
-  pincel.lineWidth = 1;
+}
+
+// Casa térrea pintada com telhado de quatro águas de telha de barro
+function desenharCasaTelhado(cx, cy, o, noite, comGrade) {
+  const s = comGrade ? 0.66 : 0.62, alt = 16;
+  const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
+  desenharAndar(cx, cy, s, 0, alt, { cor, tijolo: false }, { porta: true, acesa: noite && o.moradores > 0, semente: o.var });
+  if (comGrade) {
+    // grade nas janelas (a "casa com muro e portão" do subúrbio)
+    pincel.beginPath();
+    for (const [lado, u1, u2] of [['esq', 0.55, 0.82], ['dir', 0.2, 0.45]]) {
+      for (let u = u1; u <= u2 + 0.001; u += (u2 - u1) / 4) {
+        const a = pFace(lado, cx, cy, s, u, alt * 0.35), b = pFace(lado, cx, cy, s, u, alt * 0.75);
+        pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+      }
+    }
+    pincel.strokeStyle = C('#2b2b2b');
+    pincel.lineWidth = 0.7;
+    pincel.stroke();
+  }
+  const a = TW / 2 * (s + 0.1), b = TH / 2 * (s + 0.1), yT = cy - alt;
+  const topo = [cx, yT - 13];
+  poligono([[cx - a, yT], [cx, yT + b], topo], C('#c4613a'));
+  poligono([[cx, yT + b], [cx + a, yT], topo], C('#a14b2c'));
+  pincel.beginPath();
+  for (let i = 1; i < 4; i++) {
+    const f = i / 4;
+    const p1 = [cx - a + (topo[0] - (cx - a)) * f, yT + (topo[1] - yT) * f];
+    const p2 = [cx + (topo[0] - cx) * f, yT + b + (topo[1] - (yT + b)) * f];
+    const p3 = [cx + a + (topo[0] - (cx + a)) * f, yT + (topo[1] - yT) * f];
+    pincel.moveTo(p1[0], p1[1]); pincel.lineTo(p2[0], p2[1]); pincel.lineTo(p3[0], p3[1]);
+  }
+  pincel.strokeStyle = 'rgba(90,30,10,0.35)';
+  pincel.lineWidth = 0.8;
   pincel.stroke();
+}
+
+// Prédio do subúrbio: térreo de garagem (ou portaria), andares com pastilhas e varandas
+function desenharPredio(cx, cy, o, noite, luxo) {
+  const andares = luxo ? 5 : 3;
+  const s = luxo ? 0.84 : 0.76, AA = 14;
+  const cor = luxo ? ['#d9e2d6', '#e8dccb', '#cfd8e3'][o.var % 3] : CORES_PINTURA[o.var % CORES_PINTURA.length];
+  const acesa = k => noite && o.moradores > 0 && rnd(o.var, k) > 0.35;
+  // térreo
+  caixaIso(cx, cy, s, 0, AA, C('#bdb7ab'), C('#a39d92'), null);
+  if (luxo) {
+    // portaria: porta de vidro iluminada e o porteiro na guarita
+    quadFace('esq', cx, cy, s, 0.3, 0, 0.7, AA - 3, noite ? '#ffe9a8' : C('#9fc7c9'));
+    linha(...pFace('esq', cx, cy, s, 0.5, 0), ...pFace('esq', cx, cy, s, 0.5, AA - 3), C('#5d6b6e'), 1);
+    caixaIso(cx - 20, cy + 6, 0.14, 0, 8, C('#e9e4d8'), C('#c9c3b6'), C('#7a7a7a'));
+  } else {
+    // pilotis com garagem escura
+    quadFace('esq', cx, cy, s, 0.1, 0, 0.45, AA - 3, C('#3a3a3a'));
+    quadFace('esq', cx, cy, s, 0.55, 0, 0.9, AA - 3, C('#3a3a3a'));
+  }
+  quadFace('dir', cx, cy, s, 0.15, 0, 0.85, AA - 3, C('#4a4a4a'));
+  // andares de cima
+  for (let i = 1; i < andares; i++) {
+    const base = i * AA;
+    caixaIso(cx, cy, s, base, AA, C(cor), C(escurecer(cor, 0.8)), null);
+    // pastilhas: uma grade fininha
+    pincel.beginPath();
+    for (const lado of ['esq', 'dir']) {
+      for (let v = base + 2.5; v < base + AA; v += 2.5) {
+        const a = pFace(lado, cx, cy, s, 0, v), b = pFace(lado, cx, cy, s, 1, v);
+        pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+      }
+    }
+    pincel.strokeStyle = 'rgba(255,255,255,0.18)';
+    pincel.lineWidth = 0.5;
+    pincel.stroke();
+    // janelas na lateral
+    janela('dir', cx, cy, s, 0.15, base + 4, 0.4, base + 10, acesa(i * 3) ? '#ffd86b' : C('#3d5266'));
+    janela('dir', cx, cy, s, 0.6, base + 4, 0.85, base + 10, acesa(i * 3 + 1) ? '#ffd86b' : C('#3d5266'));
+    // porta-janela e varanda na frente
+    quadFace('esq', cx, cy, s, 0.15, base + 1, 0.4, base + 10, acesa(i * 3 + 2) ? '#ffd86b' : C('#3d5266'));
+    varanda(cx, cy, s, base, luxo);
+  }
+  // cobertura: laje, caixa d'água e antena
+  const topo = andares * AA;
+  caixaIso(cx, cy, s + 0.02, topo, 2, C('#9c9890'), C('#85817a'), C('#a8a49c'));
+  const p = pTopo(cx, cy - topo - 2, s, -0.4, -0.4);
+  if (luxo) {
+    caixaIso(p[0], p[1] + 4, 0.25, 0, 8, C('#bdb7ab'), C('#a39d92'), C('#cfc9bd'));
+    linha(cx + 10, cy - topo - 2, cx + 10, cy - topo - 14, C('#777777'), 1);
+  } else {
+    cilindro(p[0], p[1], 6, 7, '#1f6fc5');
+  }
+}
+
+// Varanda saindo da parede da frente: laje fininha + guarda-corpo (vidro verde no prédio de luxo)
+function varanda(cx, cy, s, base, luxo) {
+  const ox = -TW / 2 * 0.1, oy = TH / 2 * 0.1;
+  const a = pFace('esq', cx, cy, s, 0.5, base + 1), b = pFace('esq', cx, cy, s, 0.92, base + 1);
+  const a2 = [a[0] + ox, a[1] + oy], b2 = [b[0] + ox, b[1] + oy];
+  poligono([a, b, b2, a2], C('#d8d3c8'));
+  if (luxo) {
+    poligono([a2, b2, [b2[0], b2[1] - 5], [a2[0], a2[1] - 5]], 'rgba(110,180,160,0.55)', C('#e8e8e8'), 0.6);
+  } else {
+    pincel.beginPath();
+    for (let k = 0; k <= 5; k++) {
+      const px = a2[0] + (b2[0] - a2[0]) * k / 5, py = a2[1] + (b2[1] - a2[1]) * k / 5;
+      pincel.moveTo(px, py); pincel.lineTo(px, py - 5);
+    }
+    pincel.moveTo(a2[0], a2[1] - 5); pincel.lineTo(b2[0], b2[1] - 5);
+    pincel.strokeStyle = C('#3a3a3a');
+    pincel.lineWidth = 0.7;
+    pincel.stroke();
+  }
 }
 
 // Murinho de a até b (pontos da grade), com altura em degraus
@@ -395,8 +720,8 @@ function detalhesDaRua(t, aoLongoDeY, cruzamento) {
   }
 }
 
-function desenharCarro(cx, cy, aoLongoDeY, semente) {
-  const kombi = rnd(semente, 3) < 0.35;
+function desenharCarro(cx, cy, aoLongoDeY, semente, forcarKombi) {
+  const kombi = forcarKombi || rnd(semente, 3) < 0.35;
   const cores = ['#c62828', '#f2c94c', '#1e5bb8', '#f1efe9', '#2e7d32', '#6d4c41'];
   const cor = cores[Math.floor(rnd(semente, 4) * cores.length)];
   const comp = 0.24, larg = 0.12;

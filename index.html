@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Morro Acima — v0.3</title>
+  <title>Morro Acima — v0.4</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 
   <!-- Barra de cima: recursos e tempo -->
   <div id="barra-topo">
-    <div class="titulo-jogo">Morro Acima <small>v0.3</small></div>
+    <div class="titulo-jogo">Morro Acima <small>v0.4</small></div>
     <div class="recurso" title="Cofres da prefeitura (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
     <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
     <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
@@ -36,7 +36,8 @@
     <span id="jornal-nome">📰</span> <span id="jornal-texto">Bem-vindo ao Morro Acima.</span>
   </div>
 
-  <!-- Objetivo atual -->
+  <!-- Coluna da esquerda: objetivo atual e indicador de procura -->
+  <div id="coluna-esquerda">
   <div id="objetivo">
     <div class="obj-cabecalho">🎯 Objetivo <span id="obj-progresso"></span></div>
     <div id="obj-texto"></div>
@@ -44,6 +45,10 @@
     <div id="obj-dica"></div>
     <div id="obj-premio"></div>
   </div>
+  <!-- Indicador de procura (o que falta na cidade) -->
+  <div id="procura"></div>
+  </div>
+
 
   <!-- Informações do quadrado selecionado -->
   <div id="painel-info" class="escondido"></div>
@@ -74,14 +79,17 @@
         <li><b>Subir andar</b> ⬆️ — barraco → alvenaria → laje → puxadinho de 2, 3, 4 andares. Mais andares, mais famílias.</li>
         <li><b>Comércio</b> 🛒 — birosca, mercadinho, hortifruti, loja de roupa, loja de celular e pipoca. Lojas diferentes perto de casa = moradores felizes. Lojas iguais coladas dividem os clientes.</li>
         <li><b>Praças</b> 🌳 — praça, árvore, banco e poste deixam o lugar mais bonito e os vizinhos mais felizes.</li>
-        <li><b>Subúrbio</b> 🏡 — a parte plana em volta do morro: já tem rua e água. Casa mais cara, mas sem escadaria.</li>
+        <li><b>Emprego → renda → nível</b> 💼 — lojas e transporte dão empregos. Com emprego e serviços perto, a casa sobe de nível <b>sozinha</b>; sem eles, desce. Clique numa casa para ver o que falta.</li>
+        <li><b>Transporte</b> 🚌 — mototáxi no morro, ônibus e van no asfalto. Sem transporte, o morador só chega a empregos pertinho.</li>
+        <li><b>Subúrbio</b> 🏡 — casa simples → casa com muro → prédio baixo → prédio com portaria. Famílias da favela que prosperam se mudam para lá.</li>
+        <li><b>📊 Procura</b> — as barrinhas à esquerda dizem o que falta na cidade.</li>
         <li><b>Território</b> 🗺️ — cada zona tem dono. Tiroteios fecham biroscas e espantam moradores. Clique numa zona para fazer <b>acordo</b> (dinheiro sujo) ou pedir <b>operação</b>.</li>
         <li><b>Licitações</b> 🏗️ — obra superfaturada = dinheiro rápido. Mas o 🚨 <b>risco da PF</b> sobe. Passou de 40%? Cuidado: pode acabar em cana.</li>
       </ol>
       <div class="controles">
         <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
         <div><b>Zoom:</b> rodinha do mouse</div>
-        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 8 · <b>Território:</b> T · <b>Licitações:</b> L</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 9 e 0 · <b>Território:</b> T · <b>Licitações:</b> L</div>
         <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
       </div>
       <p class="sub">O jogo grava sozinho no navegador. Tudo aqui é sátira: nomes, empresas e facções são inventados.</p>
@@ -129,6 +137,7 @@
   <script src="js/satira.js"></script>
   <script src="js/faccoes.js"></script>
   <script src="js/simulacao.js"></script>
+  <script src="js/economia.js"></script>
   <script src="js/prefeitura.js"></script>
   <script src="js/save.js"></script>
   <script src="js/desenho.js"></script>

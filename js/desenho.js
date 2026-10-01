@@ -583,6 +583,14 @@ function desenharObraEm(t, cx, cy, noite) {
     case 'roupa': desenharLojaRoupa(cx, cy, o, noite, fechada); break;
     case 'celular': desenharLojaCelular(cx, cy, o, noite, fechada); break;
     case 'pipoca': desenharPipoca(cx, cy, o, noite, fechada); break;
+    case 'padaria': case 'salao': case 'acougue': case 'gas': case 'bebidas': case 'oficina':
+    case 'lanchonete': case 'farmacia':
+      desenharLojaPadrao(cx, cy, o, noite, fechada); break;
+    case 'posto': desenharPosto(t, cx, cy, o, noite, fechada); break;
+    case 'supermercado': desenharSupermercado(t, cx, cy, o, noite, fechada); break;
+    case 'mototaxi': desenharMototaxi(cx, cy, o, noite, fechada); break;
+    case 'onibus': desenharPontoOnibus(cx, cy, o, noite); break;
+    case 'van': desenharPontoVan(cx, cy, o, noite, fechada); break;
     case 'praca': desenharPraca(t, cx, cy, noite); break;
     case 'arvore': desenharArvore(cx, cy, o); break;
     case 'banco': desenharBanco(cx, cy, false); break;
@@ -596,10 +604,13 @@ function alturaObra(t) {
   if (!t.obra) return 0;
   const o = t.obra;
   if (o.tipo === 'casa') {
+    if (noSuburbio(t)) return [30, 30, 30, 58, 90][Math.min(4, o.nivel)];
     if (o.nivel === 0) return 20;
-    return NIVEIS_CASA[o.nivel].andares * CONFIG.alturaAndar + (o.nivel >= 2 ? 14 : 4);
+    return NIVEIS_CASA[Math.min(o.nivel, NIVEIS_CASA.length - 1)].andares * CONFIG.alturaAndar + (o.nivel >= 2 ? 14 : 4);
   }
   const alturas = { birosca: 34, mercadinho: 40, hortifruti: 34, roupa: 38, celular: 36, pipoca: 28,
+    padaria: 38, salao: 38, acougue: 38, gas: 38, bebidas: 38, oficina: 38, lanchonete: 38, farmacia: 38,
+    posto: 42, supermercado: 46, mototaxi: 36, onibus: 28, van: 32,
     caixa: 48, praca: 26, arvore: 26, banco: 8, poste: 30 };
   return alturas[o.tipo] || 0;
 }
@@ -1048,7 +1059,7 @@ function desenharAvisos(tempo) {
     if (!t.obra) continue;
     const o = t.obra;
     let tipo = null;
-    if ((o.tipo === 'casa' || ehComercio(o.tipo)) && !t.acesso) tipo = 'acesso';
+    if ((o.tipo === 'casa' || ehComercio(o.tipo) || ehTransporte(t)) && !t.acesso) tipo = 'acesso';
     else if (o.tipo === 'escadaria' && !t.conectado) tipo = 'acesso';
     else if (o.tipo === 'casa' && !t.agua) tipo = 'agua';
     if (!tipo) continue;

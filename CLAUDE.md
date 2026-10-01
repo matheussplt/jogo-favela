@@ -9,15 +9,25 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 - Escreve em português de Portugal; os **textos do jogo são em português do Brasil**.
 - No fim de cada sessão: resumo em 3 linhas (o que foi feito + proposta para a próxima versão).
 
-## Visão do jogo (atualizada na sessão 4)
+## Visão do jogo (atualizada na sessão 5)
 
 **City builder** isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro,
 com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 > **Prioridade (sessão 4): o CITY BUILDER é o centro do jogo.** Facções, licitações e sátira são camadas
 > por cima. Antes de acrescentar mais eventos, garantir que construir, comércio e decoração são bons.
+>
+> **Sessão 5: o MOTOR ECONÓMICO está fechado** — emprego → renda → nível da casa, com escada social.
+> Chuva e desastres só na 0.5.
 
 - **Mecânica central:** a cidade cresce PARA CIMA. Barraco → alvenaria → laje → puxadinho com mais andares.
+- **O MOTOR (como residencial/comercial/industrial do SimCity):** lojas, posto, supermercado e transporte
+  dão EMPREGOS → os empregos dão RENDA às famílias → renda + serviços (água, comércio, transporte, praças)
+  fazem a casa SUBIR de nível sozinha. Se faltar emprego ou serviço, a casa DESCE.
+- **Escada social:** a favela cresce para cima; o subúrbio sobe de casa simples a prédio com portaria.
+  A família da favela que prospera muda-se para o subúrbio.
+- **Transporte = acesso a empregos:** mototáxi no morro, ônibus e van no asfalto. Sem transporte, o morador
+  só chega a empregos a 4 quadrados a pé. A maioria trabalha "lá fora" (Zona Sul/Centro), como na Rocinha.
 - **Papel do jogador: PREFEITO DO RIO.** Constrói a favela e gere, ao mesmo tempo, os problemas dela.
 - **Economia (o "SimCity" carioca):**
   - Onde o SimCity tem **indústria**, aqui há a **economia paralela**: rede de tráfico (pontos de venda)
@@ -56,9 +66,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → prefeitura → save → desenho → desenho-cidade → interface → main.
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → interface → main.
 - **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 4.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 5.
+  Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
   Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
   no mapa 24x24 (cada quadrado volta ao mesmo x, y — o morro não mudou de lugar).
 - O desenho só percorre os quadrados visíveis no ecrã (o mapa é grande).
@@ -72,11 +83,12 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | `js/mapa.js` | Terreno (morro + subúrbio, determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `noSuburbio`, `projetar` |
 | `js/satira.js` | Nomes de paródia (jornais, empreiteiras, marcas, políticos, operações da PF) e manchetes do dia a dia |
 | `js/faccoes.js` | 3 facções, `EFEITOS_FACCAO`, `ZONAS` (com `no`/`do`/`o` para a gramática), IA das disputas, operações, acordos |
-| `js/simulacao.js` | `estado` global, `recalcular()` (acesso, água, comércio perto, beleza), satisfação, renda das lojas, construir, `novoDia()`, objetivos |
+| `js/simulacao.js` | `estado` global, `recalcular()` (acesso, água, comércio perto, beleza → chama `calcularEmpregos`), satisfação, renda das lojas, construir, `novoDia()`, objetivos |
+| `js/economia.js` | O MOTOR: `calcularEmpregos` (vagas, transporte, renda), `niveisDe`, `requisitosFaltando`, `nivelSustentavel`, `evoluirCasas`, `migrarParaSuburbio`, `calcularProcura`, desbloqueios, regras de lugar (`motivoLugar`), gás da milícia |
 | `js/prefeitura.js` | Jornal (`noticiar`), licitações, risco PF, advogado, prisão/vice, prédios irregulares da milícia |
 | `js/save.js` | `salvarJogo` / `carregarJogo` / `apagarJogo` |
 | `js/desenho.js` | Motor de desenho: terreno, ruas, casas do morro, céu/mar, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
-| `js/desenho-cidade.js` | Desenhos do city builder: lojas, praça, árvores, banco, poste, casa de subúrbio, carros e calçadas |
+| `js/desenho-cidade.js` | Desenhos do city builder: lojas (`ESTILO_LOJA` + `DETALHE_LOJA`), posto, supermercado, mototáxi/ônibus/van, praça, árvores, banco, poste, escada social do subúrbio (casa → prédio), carros e calçadas |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
@@ -123,6 +135,77 @@ Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../in
 
 Beleza somada até **+10**. Árvore, banco e poste ficam na grama (não cimentam o chão). Dá para arrastar
 o mouse para plantar várias árvores/bancos/postes seguidos.
+
+## O motor económico (sessão 5) — em `js/economia.js` e `CONFIG`
+
+1. **Vagas:** cada loja/posto/supermercado/mototáxi/van tem `empregos`. Ônibus e van têm `vagasFora`
+   (empregos "lá fora": 40 e 30). Loja fechada (tiroteio/operação) ou sem acesso = 0 vagas.
+2. **Trabalhadores:** 60% dos moradores. Distribuição em 3 rodadas: a pé (raio 4) → com transporte (mapa todo)
+   → lá fora (casa perto de ônibus/van, ou de mototáxi quando existe ônibus/van no mapa).
+3. **Emprego da casa** = empregados / trabalhadores, mínimo 20% (o "bico", trabalho informal).
+4. **Renda da família** = empregados × R$ 15 + desempregados × R$ 3 (bico). Na zona da milícia:
+   gás caro (−5 a −9%) e van/mototáxi dela (−12%).
+5. **Arrecadação da prefeitura** = R$ 2 por morador + 20% da renda das famílias + renda das lojas.
+6. **Nível sustentável:** o nível mais alto cujos requisitos (`exige`) a casa cumpre.
+   - Abaixo dele e casa ≥ 80% cheia: 8%/dia de **subir sozinha** (grátis).
+   - Acima dele: depois de 5 dias **desce** um nível (sobram moradores → vão embora). Prédios irregulares
+     da milícia não descem.
+   - O botão "Subir nível" (pago) só adianta até o nível sustentável.
+7. **Escada social:** casa da favela de nível ≥ 3 com emprego ≥ 70% → 10%/dia de mandar 2 moradores para
+   uma casa do subúrbio com vaga (`estado.mudancasSuburbio`).
+8. **Satisfação nova:** transporte perto +4, desemprego (emprego < 35%) −8, van/mototáxi da Patrulha −3,
+   gás da Patrulha −3.
+
+| Favela | Capacidade | Exige |
+|---|---|---|
+| Barraco | 3 | — |
+| Alvenaria | 5 | emprego 20% |
+| Laje | 7 | água, emprego 35%, 1 tipo de comércio |
+| Puxadinho 2 | 11 | água, emprego 50%, 2 tipos |
+| Puxadinho 3 | 15 | água, emprego 65%, 3 tipos, transporte |
+| Puxadinho 4 | 19 | água, emprego 80%, 4 tipos, transporte |
+
+| Subúrbio | Capacidade | Custo (adiantar) | Exige | Visual |
+|---|---|---|---|---|
+| 1 Casa simples | 4 | (constrói R$ 220) | — | telhado de telha, cerquinha |
+| 2 Casa com muro e portão | 6 | 300 | emprego 40%, 1 tipo | muro alto, portão de garagem, grade nas janelas |
+| 3 Prédio baixo (3 andares) | 14 | 900 | emprego 60%, 2 tipos, transporte | pilotis/garagem, pastilhas, varanda de grade |
+| 4 Prédio com portaria (5 andares) | 24 | 1600 | emprego 80%, 3 tipos, transporte, beleza +4 | portaria de vidro, guarita, varandas de vidro verde (Tijuca) |
+
+### Comércio por escala (liberado pela população máxima já alcançada — `estado.popMaxima`)
+
+| Onde | Loja | Libera com | Empregos | Detalhe |
+|---|---|---|---|---|
+| qualquer | birosca, mercadinho, hortifruti, roupa, celular, pipoca | 0 | 1–6 | (sessão 4) |
+| favela | padaria | 20 | 4 | pães na vitrine |
+| favela | salão/barbearia | 30 | 3 | poste de barbeiro |
+| favela | açougue | 40 | 3 | azulejo, carne pendurada |
+| favela | depósito de gás | 50 | 3 | botijões; **proibido na zona da milícia** (monopólio dela) |
+| favela | depósito de bebidas | 60 | 4 | engradados |
+| favela | oficina de moto | 80 | 4 | +50% renda com mototáxi perto |
+| asfalto (encostado numa rua) | lanchonete | 60 | 5 | balcão e banquinhos |
+| asfalto | farmácia | 100 | 5 | cruz verde |
+| asfalto | posto de gasolina | 150 | 8 | +50% com mototáxi perto; conveniência |
+| subúrbio | supermercado | 200 | 15 | raio 6, carrinhos, vagas pintadas |
+
+### Transporte
+
+| Tipo | Onde | Libera | Raio | Empregos | Vagas lá fora |
+|---|---|---|---|---|---|
+| Ponto de mototáxi | favela | 0 | 3 | 8 | (leva ao ônibus/van se existir) |
+| Ponto de ônibus | asfalto | 0 | 3 | 0 | 40 |
+| Ponto de van | asfalto | 50 | 4 | 4 | 30 |
+
+Na zona da milícia, van e mototáxi são dela (tarifa: renda −12%, satisfação −3).
+
+### Indicador de PROCURA (painel à esquerda, como o RCI do SimCity)
+Barras de 0 a 100% — alto = falta: 🏠 Moradia (casas lotadas / vagas sobrando), 💼 Emprego (desemprego),
+🛒 Comércio (casas com menos de 2 tipos perto), 🚌 Transporte (casas sem ponto perto). Mostra "Falta mais: ...".
+
+### Barra de ferramentas (sessão 5)
+Olhar (1), Escadaria (2), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 12 opções em 2 linhas),
+🛣️ Asfalto (6), 🚌 Transporte (7), 🌳 Praças (8), Subir nível (9), Demolir (0).
+Opções ainda bloqueadas aparecem cinzentas com 🔒 e o número de moradores.
 
 ## Facções (fictícias) — só 3
 
@@ -187,6 +270,23 @@ Zonas podem ficar **neutras** quando uma operação zera a influência.
   Fonte: [CartaCapital](https://www.cartacapital.com.br/politica/crivella-e-preso-em-operacao-que-investiga-qg-da-propina-no-rio/).
 - **Jornal Extra:** famoso pelas capas criativas e manchetes com trocadilho. Fonte: [Wikipedia – Extra](https://en.wikipedia.org/wiki/Extra_(newspaper)).
 
+### Pesquisa da sessão 5 (economia)
+- **Rocinha:** ~2.000 mototáxis, cada um ~60 passageiros/dia; muitos moradores trabalham na Zona Sul e descem
+  de mototáxi para pegar ônibus. Fontes: [LatinAmerican Post](https://latinamericanpost.com/life/in-brazil-mototaxis-climb-where-rio-transit-cannot-reach-rocinha/),
+  [RioOnWatch – Estrada da Gávea](https://rioonwatch.org.br/?p=33599), [data_labe – Profissão mototaxista](https://datalabe.org/profissao-mototaxista/).
+- **Comércio:** Rocinha Empreende vai mapear ~2.000 negócios; comércio e oficinas de moto movimentam a economia.
+  Fontes: [Fala Roça – Rocinha Empreende](https://falaroca.com/rocinha-empreende-vai-mapear-negocios-e-impulsionar-a-economia-ate-2027/),
+  [Fala Roça – motos](https://falaroca.com/comercio-de-motos-e-servicos-automotivos-na-rocinha-movimenta-a-economia-da-favela/).
+- **Largo/Feira do Boiadeiro** (para a 0.4.1): +150 barracas fixas, produtos nordestinos.
+  Fonte: [Dicionário de Favelas – Feira do Boiadeiro](https://wikifavelas.com.br/index.php/Feira_do_Boiadeiro_(Rocinha)).
+- **Gás da milícia:** botijão até ~30% mais caro em áreas dominadas (R$ 130–146 contra ~R$ 90–100 fora).
+  Fontes: [Terra](https://www.terra.com.br/noticias/brasil/aqui-quem-manda-no-preco-do-gas-nao-e-a-petrobras-como-milicia-e-trafico-controlam-venda-de-botijao-em-comunidades-do-rj,b029988c81568f427aa5457ef9ec6771va3n0rdh.html),
+  [Metrópoles](https://www.metropoles.com/colunas/mirelle-pinheiro/gas-internet-e-medo-conheca-o-imperio-das-milicias-no-rio-de-janeiro).
+- **Subúrbio:** Vila Valqueire ("Ipanema do subúrbio"): prédios baixos de até 4 andares, casas modernas,
+  ruas arborizadas, pracinhas; Vila da Penha: casas e prédios de até 5 andares.
+  Fontes: [Diário do Rio](https://diariodorio.com/com-jeito-de-zona-sul-vila-valqueire-tem-imoveis-acima-de-r-1-milhao/),
+  [MultiRio](https://multi.rio/index.php/noticias/611-valqueire-a-ipanema-suburbana), [Wikipedia – Vila da Penha](https://en.wikipedia.org/wiki/Vila_da_Penha).
+
 ## Clubes do Rio (só visual)
 
 Flamengo (rubro-negro), Fluminense (tricolor), Vasco (faixa diagonal), Botafogo (alvinegro):
@@ -229,6 +329,16 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Janela de ajuda com scroll (estava maior que o ecrã em monitores baixos).
 - Mensagens subiram (bottom 200px) para não ficarem por baixo da segunda barra.
 
+### v0.4 (sessão 5) — economia e escada social
+- O dono pediu para **fechar o motor económico** antes de desastres (chuva passa para a 0.5).
+- Dividido em **0.4** (motor, escada social, transporte, comércio por escala, procura, mudanças) e
+  **0.4.1** (Largo comercial, shopping, afinação).
+- Autoconstrução antiga (barraco → alvenaria por sorte) foi substituída pelo motor (sobe sozinha com requisitos).
+- "Arrecadação R$ 3/morador" virou **R$ 2/morador + 20% da renda** (emprego dá mais dinheiro à prefeitura).
+- Coluna da esquerda: objetivo + procura. Mensagens voltaram para bottom 120px.
+- Manchete "Patrulha sobe andar sem licença": no máximo 1 por dia.
+- Objetivos novos: ponto de transporte, 40 com emprego, casa do subúrbio vira prédio.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -241,32 +351,40 @@ Grade isométrica do morro, escadaria, barraco, caixa d'água, birosca, subir an
 6 tipos de comércio com clientes e concorrência, praça/árvore/banco/poste, mapa 24x24 com subúrbio,
 barra de ferramentas por grupos, detalhes de rua (carros, calçadas, árvores).
 
-### 0.4 — Chuva, encostas e baile (próxima)
+### ✅ 0.4 — Economia e escada social (feito na sessão 5)
+Motor emprego → renda → nível (sobe e desce), escada social do subúrbio (4 níveis com prédios),
+transporte (mototáxi, ônibus, van) com vagas lá fora, 10 comércios novos liberados pela população,
+gás e transporte da milícia, indicador de procura, famílias da favela que se mudam para o subúrbio.
+
+### 0.4.1 — Polos comerciais e afinação (próxima)
+- **Largo comercial** (como o Largo do Boiadeiro, Rocinha): polo de barracas que dá clientes a todas as lojas à volta.
+- **Shopping** no subúrbio (liberado com muita população): muitos empregos, puxa clientes de longe.
+- Afinar a economia depois de o dono jogar (velocidade de subir/descer, vagas lá fora, preços).
+- Talvez: ônibus a passar na avenida e motos a subir o morro (só visual).
+
+### 0.5 — Chuva, encostas e baile
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
 - **Prédios irregulares da milícia** (`obra.irregular`) com risco de **desabamento** (referência Muzema).
 - **Espaço do baile**: economia normal no fim de semana (renda + satisfação), mas pode atrair operação.
 - **Mutirão**: moradores constroem/consertam algo de graça.
-- Balanceamento da economia depois de jogar (o dono joga e diz o que achou).
 
 ### Ideias de city builder para a seguir (escolher com o dono)
-- Indicador de **procura** tipo RCI do SimCity (falta comércio? falta moradia?).
-- Mais enfeites: canteiro de flores, ponto de ônibus, orelhão, bica d'água, quadra de pelada, grafite em muro.
-- Casa de subúrbio que vira sobrado com garagem; vila de casas.
-- Mapa de calor (satisfação, segurança, comércio) como no Cities: Skylines.
+- Mapa de calor (satisfação, segurança, emprego, comércio) como no Cities: Skylines.
+- Mais enfeites: canteiro de flores, orelhão, bica d'água, quadra de pelada, grafite em muro.
 
-### 0.5 — Luz, saneamento e taxas
+### 0.6 — Luz, saneamento e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - **Saneamento:** valas → rede de esgoto. Sem saneamento: doenças, satisfação cai.
-- Cobranças da milícia detalhadas (gás, gatonet, van) como linhas separadas no painel.
+- Cobranças da milícia detalhadas (gatonet, "segurança") como linhas separadas no painel.
 
-### 0.6 — Vida comunitária e eleições
+### 0.7 — Vida comunitária e eleições
 - Quadra, escola, posto de saúde, associação de moradores, igreja.
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".
 - Remoções (sátira às remoções para obras olímpicas)? Discutir com o dono antes.
 
-### 0.7 — Gente no mapa e polimento
+### 0.8 — Gente no mapa e polimento
 - Moradores andando nas escadarias, mototáxi, kombi, caveirão subindo a escadaria.
 - Sons simples (gerados no navegador, sem arquivos).
 - Becos estreitos, puxadinhos que avançam por cima do beco. Mapa maior ou morros diferentes.

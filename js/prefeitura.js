@@ -150,6 +150,7 @@ function assumirVice() {
 // ---------- A Patrulha sobe prédio sem licença (referência à Muzema) ----------
 
 function construcaoIrregularDaMilicia() {
+  let noticiado = false; // no máximo uma manchete por dia
   for (const t of estado.tiles) {
     const o = t.obra;
     if (!o || o.tipo !== 'casa' || !t.acesso) continue;
@@ -158,7 +159,10 @@ function construcaoIrregularDaMilicia() {
     if (o.nivel >= 1 && o.nivel < 4 && Math.random() < 0.03) {
       o.nivel++;
       o.irregular = true;
-      noticiar(`${f.nome} sobe mais um andar sem licença ${zonaPorId(t.zona).no}; prefeitura "não viu"`);
+      if (!noticiado) {
+        noticiar(`${f.nome} sobe mais um andar sem licença ${zonaPorId(t.zona).no}; prefeitura "não viu"`);
+        noticiado = true;
+      }
     }
   }
 }

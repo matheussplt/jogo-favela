@@ -27,6 +27,8 @@ function salvarJogo() {
       noticias: estado.noticias,
       preso: estado.preso,
       mandato: estado.mandato,
+      popMaxima: estado.popMaxima,
+      mudancasSuburbio: estado.mudancasSuburbio,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -56,7 +58,8 @@ function carregarJogo() {
     // Saves antigos (v0.1 e v0.2 prévia) começam com o território novo de 3 facções
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
-        'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato']) {
+        'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato',
+        'popMaxima', 'mudancasSuburbio']) {
         if (dados[campo] !== undefined) novo[campo] = dados[campo];
       }
     }
@@ -65,6 +68,8 @@ function carregarJogo() {
       t.h = d.h;
       t.tipo = d.tipo;
       t.obra = d.obra;
+      // v0.3: casas do subúrbio usavam a escada da favela (até nível 5); agora o máximo é 4
+      if (t.obra && t.obra.tipo === 'casa' && t.area === 'suburbio') t.obra.nivel = Math.min(4, Math.max(1, t.obra.nivel));
     });
     return novo;
   } catch (erro) {

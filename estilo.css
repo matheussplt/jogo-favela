@@ -30,8 +30,8 @@ button { font-family: inherit; cursor: pointer; }
 #indicador-salvo.visivel { opacity: 1; }
 
 /* ----- Objetivo ----- */
+#coluna-esquerda { position: fixed; top: 88px; left: 12px; width: 270px; z-index: 4; display: flex; flex-direction: column; gap: 8px; }
 #objetivo {
-  position: fixed; top: 88px; left: 12px; width: 270px; z-index: 4;
   background: rgba(26, 22, 30, 0.82); border-radius: 10px; padding: 10px 12px;
   border-left: 4px solid #f2c94c; font-size: 14px;
 }
@@ -82,7 +82,7 @@ button { font-family: inherit; cursor: pointer; }
 .ferramenta .preco { font-size: 11px; color: #b8e0a0; }
 
 /* ----- Mensagens ----- */
-#mensagens { position: fixed; left: 12px; bottom: 200px; width: 340px; display: flex; flex-direction: column; gap: 6px; z-index: 6; pointer-events: none; }
+#mensagens { position: fixed; left: 12px; bottom: 120px; width: 340px; display: flex; flex-direction: column; gap: 6px; z-index: 6; pointer-events: none; }
 .mensagem { background: rgba(26, 22, 30, 0.9); padding: 8px 12px; border-radius: 8px; border-left: 4px solid #7fb3d5; font-size: 14px; transition: opacity 0.6s; }
 .mensagem.erro { border-color: #e53935; }
 .mensagem.bom { border-color: #94c973; }
@@ -204,3 +204,24 @@ button { font-family: inherit; cursor: pointer; }
 .modal-caixa { max-height: 92vh; overflow-y: auto; }
 #modal-ajuda .modal-caixa { max-width: 620px; padding: 18px 24px; }
 #modal-ajuda ol { line-height: 1.35; font-size: 14px; }
+
+/* ----- Indicador de procura ----- */
+#procura {
+  background: rgba(26, 22, 30, 0.82); border-radius: 10px; padding: 8px 12px;
+  border-left: 4px solid #7fb3d5; font-size: 13px;
+}
+#procura .barras { display: flex; gap: 10px; justify-content: space-around; margin: 6px 0 4px; }
+.barra-procura { display: flex; flex-direction: column; align-items: center; width: 52px; cursor: help; }
+.barra-procura .trilho { width: 16px; height: 44px; background: rgba(255,255,255,0.12); border-radius: 4px; display: flex; align-items: flex-end; overflow: hidden; }
+.barra-procura .trilho div { width: 100%; transition: height 0.4s; }
+.barra-procura span { font-size: 15px; }
+.barra-procura small { font-size: 10px; color: #b0a898; }
+.procura-texto { text-align: center; }
+.procura-info { font-size: 11px; color: #b0a898; text-align: center; margin-top: 2px; }
+#painel-info .falta { font-size: 12px; color: #ffcf8a; margin: 4px 0; }
+#painel-info .pronto { font-size: 12px; color: #b8e0a0; margin: 4px 0; }
+/* comércio ainda bloqueado */
+.ferramenta.bloqueada { opacity: 0.45; filter: grayscale(0.8); }
+.ferramenta.bloqueada .preco { color: #ffb3a7; }
+/* a segunda barra quebra em duas linhas quando tem muitas opções */
+#sub-ferramentas { flex-wrap: wrap; justify-content: center; max-width: 520px; }

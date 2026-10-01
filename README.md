@@ -1,4 +1,4 @@
-# Morro Acima (v0.3)
+# Morro Acima (v0.4)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -23,20 +23,43 @@ Você é o **prefeito do Rio**. O morro é disputado por três facções e a Pol
 | 1 | **Escadaria** — comece encostado na **rua** (faixa cinza na beira do mar) e suba o morro | Sem acesso à rua, ninguém consegue morar |
 | 2 | **Moradia** — no morro, barraco do lado de uma escadaria | Os moradores chegam sozinhos com o tempo |
 | 3 | **Caixa d'água** — perto das casas (raio de 3 quadrados) | Água deixa as famílias felizes e é obrigatória para bater laje |
-| 4 | **Subir andar** — clique numa casa | Mais andares = mais famílias = mais renda |
+| 4 | **Empregos** — lojas e transporte perto das casas | Com emprego e serviços, a casa sobe de nível sozinha |
 | 5 | **🛒 Comércio** — lojas perto das casas | Geram renda e alegram a vizinhança |
-| 6 | **🌳 Praças** — praça, árvore, banco, poste | Deixam o lugar bonito e os vizinhos felizes |
+| 6 | **🚌 Transporte** — mototáxi no morro, ônibus/van no asfalto | Sem transporte, ninguém chega ao emprego |
+| 7 | **🌳 Praças** — praça, árvore, banco, poste | Deixam o lugar bonito e os vizinhos felizes |
+
+Olhe o **📊 Procura** (à esquerda): as barrinhas dizem o que falta na cidade.
 
 Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 
 ### Recursos
 
-- 💰 **Dinheiro** — os cofres da prefeitura. Cada morador rende R$ 3 por dia; biroscas rendem mais.
+- 💰 **Dinheiro** — os cofres da prefeitura: R$ 2 por morador + 20% da renda das famílias + as lojas.
 - 👥 **Moradores** — chegam quando a casa tem acesso. Mais rápido se tiver água.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
+
+### 💼 O motor: emprego → renda → nível da casa
+
+Como no SimCity: **lojas e transporte dão empregos**, os **empregos dão renda** às famílias, e
+**renda + serviços** (água, comércio, transporte, praças) fazem a casa **subir de nível sozinha**.
+Se faltar emprego ou serviço, a casa **desce** (depois de 5 dias). Clique numa casa para ver o que falta.
+
+- **A pé**, o morador só chega a empregos a 4 quadrados.
+- **Com transporte** perto, chega a todos os empregos do mapa.
+- **Ônibus e van** levam aos empregos **lá fora** (Zona Sul, Centro). O mototáxi leva até eles.
+- Família da favela que prospera **muda-se para o subúrbio**.
+
+### 🏡 Escada social do subúrbio
+
+| Nível | O que é | Precisa |
+|---|---|---|
+| 1 | Casa simples | — |
+| 2 | Casa com muro e portão | emprego 40%, 1 tipo de comércio |
+| 3 | Prédio baixo (3 andares) | emprego 60%, 2 tipos, transporte |
+| 4 | Prédio com portaria e varandas | emprego 80%, 3 tipos, transporte, praças/árvores |
 
 ### 🛒 Comércio dos moradores
 
@@ -56,12 +79,30 @@ Botão **Comércio** (tecla 5) abre uma segunda barra com as lojas:
 - **Lojas diferentes** perto de casa deixam os moradores **mais felizes** (até +20).
 - Na zona da Patrulha, a milícia leva 30% da renda. Num tiroteio, as lojas baixam a porta de aço.
 
+**Comércio novo é liberado quando a cidade cresce** (aparece com 🔒 até lá):
+
+| Onde | Lojas (moradores para liberar) |
+|---|---|
+| 🛒 No morro | padaria (20), salão/barbearia (30), açougue (40), depósito de gás (50), depósito de bebidas (60), oficina de moto (80) |
+| 🛣️ No asfalto (encostado numa rua) | lanchonete (60), farmácia (100), posto de gasolina (150) |
+| 🛣️ No subúrbio | supermercado (200) |
+
+Na zona da Patrulha o gás é **monopólio da milícia** (10–18% mais caro) e não dá para abrir depósito.
+
+### 🚌 Transporte
+
+| Ponto | Onde | Preço | O que faz |
+|---|---|---|---|
+| Mototáxi | morro | R$ 250 | 8 empregos; leva aos empregos do mapa e até o ônibus/van |
+| Ônibus | asfalto | R$ 150 | 40 vagas de emprego lá fora |
+| Van | asfalto (libera com 50) | R$ 300 | 30 vagas lá fora; na zona da Patrulha, a van é dela |
+
 ### 🌳 Praças e enfeites
 
 Botão **Praças** (tecla 6): praça (R$ 120), árvore (R$ 20), banco (R$ 15) e poste de luz (R$ 30).
 Deixam as casas perto mais felizes (área verde). Segure e arraste para plantar várias árvores seguidas.
 
-### 🏡 Subúrbio
+### 🏡 Subúrbio (o terreno)
 
 A parte plana em volta do morro. Já tem **rua na porta** e **água da rede** (não precisa de caixa d'água),
 não tem facção, e a casa já nasce de alvenaria (R$ 220). O terreno do meio de cada quarteirão
@@ -106,16 +147,18 @@ A faixa abaixo da barra de cima mostra a última manchete. Clique nela para ver 
 As casas torcem por Flamengo, Fluminense, Vasco ou Botafogo: veja as bandeiras nas lajes, os muros
 pintados, as camisas no estendal e as pixações. Clique numa casa para ver a torcida dela.
 
-### Evolução de uma casa
+### Evolução de uma casa da favela
 
-| Nível | Capacidade | Custo para chegar | Precisa |
+A casa sobe sozinha quando tem o que precisa (ou pague para adiantar).
+
+| Nível | Capacidade | Adiantar | Precisa |
 |---|---|---|---|
-| Barraco | 3 pessoas | R$ 80 | acesso |
-| Casa de alvenaria | 5 | R$ 150 | acesso |
-| Casa com laje | 7 | R$ 300 | água |
-| Puxadinho 2 andares | 11 | R$ 500 | água |
-| Puxadinho 3 andares | 15 | R$ 700 | água |
-| Puxadinho 4 andares | 19 | R$ 900 | água |
+| Barraco | 3 pessoas | (constrói R$ 80) | acesso |
+| Casa de alvenaria | 5 | R$ 150 | emprego 20% (o bico já conta) |
+| Casa com laje | 7 | R$ 300 | água, emprego 35%, 1 tipo de comércio |
+| Puxadinho 2 andares | 11 | R$ 500 | água, emprego 50%, 2 tipos de comércio |
+| Puxadinho 3 andares | 15 | R$ 700 | água, emprego 65%, 3 tipos, transporte |
+| Puxadinho 4 andares | 19 | R$ 900 | água, emprego 80%, 4 tipos, transporte |
 
 Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa 50% a mais.
 
@@ -125,7 +168,7 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 |---|---|
 | Mover o mapa | Arrastar com botão direito (ou esquerdo, na ferramenta "Olhar"), ou W A S D / setas |
 | Zoom | Rodinha do mouse, ou + e − |
-| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 8 (5 = Comércio, 6 = Praças) |
+| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 9 e 0 (5 Comércio, 6 Asfalto, 7 Transporte, 8 Praças, 9 Subir, 0 Demolir) |
 | Várias escadarias/árvores seguidas | Segurar o botão e arrastar |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
@@ -142,6 +185,7 @@ js/mapa.js      ← o terreno do morro
 js/satira.js    ← nomes de paródia e manchetes
 js/faccoes.js   ← facções fictícias, zonas e tiroteios
 js/simulacao.js ← as regras (moradores, dinheiro, objetivos)
+js/economia.js  ← o motor: empregos, renda, nível das casas, procura
 js/prefeitura.js← licitações, risco da PF, jornal
 js/save.js      ← gravar e carregar
 js/desenho.js   ← os desenhos (morro, casas, céu, mar...)

@@ -9,6 +9,7 @@ function iniciarEstado(novo) {
   ui.hover = null;
   if (estado.diaLicitacoes < 0) gerarLicitacoes();
   recalcular();
+  estado.popMaxima = Math.max(estado.popMaxima || 0, resumo().populacao);
   if (estado.noticias.length) mostrarManchete(estado.noticias[0]);
   else noticiar(`Novo prefeito toma posse e promete "o morro mais bonito do Rio"; ${POLITICOS.deputado} já pediu uma secretaria`);
   if (estado.preso) mostrarPrisao();
