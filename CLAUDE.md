@@ -9,10 +9,13 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 - Escreve em português de Portugal; os **textos do jogo são em português do Brasil**.
 - No fim de cada sessão: resumo em 3 linhas (o que foi feito + proposta para a próxima versão).
 
-## Visão do jogo (atualizada na sessão 3)
+## Visão do jogo (atualizada na sessão 4)
 
 **City builder** isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro,
 com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
+
+> **Prioridade (sessão 4): o CITY BUILDER é o centro do jogo.** Facções, licitações e sátira são camadas
+> por cima. Antes de acrescentar mais eventos, garantir que construir, comércio e decoração são bons.
 
 - **Mecânica central:** a cidade cresce PARA CIMA. Barraco → alvenaria → laje → puxadinho com mais andares.
 - **Papel do jogador: PREFEITO DO RIO.** Constrói a favela e gere, ao mesmo tempo, os problemas dela.
@@ -20,16 +23,23 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   - Onde o SimCity tem **indústria**, aqui há a **economia paralela**: rede de tráfico (pontos de venda)
     e cobranças da milícia aos moradores. Dá muito dinheiro — ao prefeito, só via acordo ("vista grossa"),
     que faz subir o risco de investigação — e pesa nos moradores (satisfação, segurança, comércio).
-  - **Economia normal:** arrecadação por morador, bares, biroscas, bailes (bailes ainda por fazer).
+  - **Economia normal — COMÉRCIO DOS MORADORES (obrigatório, como as zonas comerciais do SimCity):**
+    birosca, mercadinho, hortifruti, loja de roupa, loja de celular, carrinho de pipoca na praça
+    (e bailes, ainda por fazer). A milícia cobra taxa a estes comércios e os tiroteios fecham-nos.
+  - Arrecadação por morador (R$ 3/dia).
   - **Empréstimos do SimCity → LICITAÇÕES:** obra superfaturada = dinheiro rápido no caixa, mas o
     **risco de investigação da PF** sobe. Risco alto demais → operação da PF → **prefeito preso**.
+- **Decoração (referência SimCity 3000 / Cities: Skylines):** praças, árvores, bancos, postes e
+  pequenos detalhes que dão vida ao mapa (carros estacionados, árvores na calçada, calçadão).
+- **Mapa: FAVELA + SUBÚRBIO.** A favela (o morro) é o centro; à volta, um subúrbio carioca plano
+  com ruas em grade, casas de telhado com muro e a orla com calçadão.
 - **Facções: camada POR CIMA do city builder, não o centro.** Inspiração Age of Empires, muito simples:
   influência por zona, expansão para zonas vizinhas, disputas (tiroteios), operações policiais.
 - **Tom:** adulto, sátira à GTA. Violência só com **ícones, avisos e efeitos simples**, nunca gráfica.
   Os moradores continuam no centro: são eles que sofrem com tiroteios, cobranças e obras paradas.
 - **Recursos:** dinheiro, população, água, satisfação, segurança, risco PF (luz e saneamento: futuro).
-- **Construções (meta final):** casas, birosca, escadaria, quadra, escola, posto de saúde,
-  associação de moradores, igreja, espaço para baile.
+- **Construções (meta final):** casas, escadaria, comércio (6 tipos), praças e enfeites, quadra, escola,
+  posto de saúde, associação de moradores, igreja, espaço para baile.
 - **Eventos (meta final):** tiroteios, operações, chuva forte com deslizamento, mutirões, eleições.
 
 ### Regras de sátira (obrigatórias)
@@ -46,29 +56,73 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → prefeitura → save → desenho → interface → main.
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → prefeitura → save → desenho → desenho-cidade → interface → main.
 - **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 3.
-  Saves antigos (versão < 3) abrem, mas recebem o território novo.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 4.
+  Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
+  no mapa 24x24 (cada quadrado volta ao mesmo x, y — o morro não mudou de lugar).
+- O desenho só percorre os quadrados visíveis no ecrã (o mapa é grande).
 - Código e comentários em português, simples, para o dono conseguir ler.
 
 ## Estrutura do código
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `js/config.js` | Números do city builder: preços, capacidades, níveis de casa, ferramentas, cores, clubes |
-| `js/mapa.js` | Terreno (determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `projetar` (isométrico) |
+| `js/config.js` | Números do city builder: `OBRAS` (com `categoria`: infra, moradia, comercio, decoracao), níveis de casa, `FERRAMENTAS` (com grupos), cores, clubes |
+| `js/mapa.js` | Terreno (morro + subúrbio, determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `noSuburbio`, `projetar` |
 | `js/satira.js` | Nomes de paródia (jornais, empreiteiras, marcas, políticos, operações da PF) e manchetes do dia a dia |
 | `js/faccoes.js` | 3 facções, `EFEITOS_FACCAO`, `ZONAS` (com `no`/`do`/`o` para a gramática), IA das disputas, operações, acordos |
-| `js/simulacao.js` | `estado` global, `recalcular()`, satisfação, ações de construir, `novoDia()`, objetivos |
+| `js/simulacao.js` | `estado` global, `recalcular()` (acesso, água, comércio perto, beleza), satisfação, renda das lojas, construir, `novoDia()`, objetivos |
 | `js/prefeitura.js` | Jornal (`noticiar`), licitações, risco PF, advogado, prisão/vice, prédios irregulares da milícia |
 | `js/save.js` | `salvarJogo` / `carregarJogo` / `apagarJogo` |
-| `js/desenho.js` | Todo o desenho. Cores passam por `C(hex)` (luz do dia/noite). Tiroteio, caveirão, porta de aço |
-| `js/interface.js` | `ui`, barra de ferramentas, mouse/teclado, câmera, painéis, modais, jornal, legenda |
+| `js/desenho.js` | Motor de desenho: terreno, ruas, casas do morro, céu/mar, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
+| `js/desenho-cidade.js` | Desenhos do city builder: lojas, praça, árvores, banco, poste, casa de subúrbio, carros e calçadas |
+| `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
 Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../index.html` e `page.evaluate`
 (ex.: `novoDia()`, `construir('casa', tileEm(6,12))`, `estado.disputa = {zona:'vila', atacante:'rubra', dias:3}`, `prenderPrefeito()`).
+
+## Mapa (sessão 4)
+
+- **24 x 24**. Morro = quadrados com x e y < 15 (o mesmo terreno da v0.1, não mudou de lugar).
+- **Avenida** x = 15 e y = 15 separa favela e subúrbio (é lá que estão os postes com "gato" e para o caveirão).
+- **Subúrbio** (`area: 'suburbio'`, `tipo: 'suburbio'`): plano (h = 0), ruas onde `x % 4 === 3` ou `y % 4 === 3`
+  (quarteirões de 3 x 3). **Orla** nas bordas x = 23 e y = 23, com calçadão de ondas.
+- Subúrbio **não tem facção** (zona = null), tem **água da rede** (não precisa de caixa d'água),
+  e a casa nasce de alvenaria (R$ 220). O lote do meio de cada quarteirão precisa de um **beco**
+  (a ferramenta Escadaria, que no plano vira beco cimentado).
+- Começa com árvores espalhadas e uma praça (17, 17) no subúrbio. Ruas do subúrbio têm meio-fio,
+  Fusca e Kombi estacionados e amendoeiras na calçada (só desenho, determinístico).
+
+## Comércio dos moradores (sessão 4)
+
+| Tipo | Custo | Raio | Renda base | R$/cliente | Satisfação | Detalhe |
+|---|---|---|---|---|---|---|
+| Birosca | 300 | 3 | 10 | 1,0 | +8 | toldo listrado, engradados |
+| Mercadinho | 400 | 4 | 15 | 1,2 | +8 | prateleiras, botijões de gás |
+| Hortifruti | 250 | 3 | 8 | 0,8 | +5 | caixotes de feira |
+| Loja de roupa | 350 | 3 | 10 | 0,9 | +4 | arara na calçada, manequim |
+| Loja de celular | 450 | 3 | 12 | 1,1 | +4 | capinhas, placa com celular |
+| Pipoca | 120 | 2 | 6 | 0,6 | +6 | **precisa de praça ao lado**; balões |
+
+- **Clientes** = moradores das casas no raio. Se várias lojas **iguais** atendem a mesma casa, dividem
+  esse cliente (concorrência — é a "procura" do SimCity, simples).
+- **Satisfação:** soma dos bônus dos tipos **diferentes** de loja perto de casa, até **+20** (incentiva variedade).
+- **Ligação às facções:** milícia tira 30% da renda (taxa); tiroteio/operação baixam a porta de aço (renda 0, sem bônus).
+- Nome de cada loja sorteado da lista `nomes` em `OBRAS` (guardado em `obra.nome`).
+
+## Praças e enfeites (sessão 4)
+
+| Tipo | Custo | Raio | Beleza | Extra |
+|---|---|---|---|---|
+| Praça | 120 | 2 | +6 | pedra portuguesa, amendoeira, bancos, poste |
+| Árvore | 20 | 1 | +2 | amendoeira (65%) ou palmeira |
+| Banco | 15 | 1 | +1 | |
+| Poste de luz | 30 | 2 | +1 | "Rua iluminada" +3; acende à noite |
+
+Beleza somada até **+10**. Árvore, banco e poste ficam na grama (não cimentam o chão). Dá para arrastar
+o mouse para plantar várias árvores/bancos/postes seguidos.
 
 ## Facções (fictícias) — só 3
 
@@ -165,6 +219,16 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Ícones de aviso no canvas: clarões amarelos (tiroteio), zona a piscar, plaquinhas "TIROTEIO"/"OPERAÇÃO POLICIAL",
   caveirão na rua com sirene, porta de aço nas biroscas fechadas.
 
+### v0.3 (sessão 4) — de volta ao city builder
+- Prioridade do dono: o city builder é o centro. Chuva/deslizamento/desabamento/baile passam para a 0.4.
+- **Comércio dos moradores** (6 tipos), **praças e enfeites** (4 tipos), **mapa favela + subúrbio**.
+- **Barra de ferramentas por grupos** (como o SimCity): 🛒 Comércio e 🌳 Praças abrem uma segunda barra;
+  o botão do grupo lembra a última opção. Teclas 1 a 8.
+- "Barraco" virou **"Moradia"** (barraco no morro, casa no subúrbio).
+- Objetivos novos: abra um comércio, praça no morro, 3 tipos de comércio, casa no subúrbio.
+- Janela de ajuda com scroll (estava maior que o ecrã em monitores baixos).
+- Mensagens subiram (bottom 200px) para não ficarem por baixo da segunda barra.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -173,7 +237,11 @@ Grade isométrica do morro, escadaria, barraco, caixa d'água, birosca, subir an
 ### ✅ 0.2 — Prefeito, facções e licitações (feito na sessão 3)
 3 facções + IA de território, tiroteios, operações, acordos, licitações, risco PF, prisão/vice, jornal satírico, clubes.
 
-### 0.3 — Chuva, encostas e baile (próxima)
+### ✅ 0.3 — City builder: comércio, praças e subúrbio (feito na sessão 4)
+6 tipos de comércio com clientes e concorrência, praça/árvore/banco/poste, mapa 24x24 com subúrbio,
+barra de ferramentas por grupos, detalhes de rua (carros, calçadas, árvores).
+
+### 0.4 — Chuva, encostas e baile (próxima)
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
 - **Prédios irregulares da milícia** (`obra.irregular`) com risco de **desabamento** (referência Muzema).
@@ -181,18 +249,24 @@ Grade isométrica do morro, escadaria, barraco, caixa d'água, birosca, subir an
 - **Mutirão**: moradores constroem/consertam algo de graça.
 - Balanceamento da economia depois de jogar (o dono joga e diz o que achou).
 
-### 0.4 — Luz, saneamento e taxas
+### Ideias de city builder para a seguir (escolher com o dono)
+- Indicador de **procura** tipo RCI do SimCity (falta comércio? falta moradia?).
+- Mais enfeites: canteiro de flores, ponto de ônibus, orelhão, bica d'água, quadra de pelada, grafite em muro.
+- Casa de subúrbio que vira sobrado com garagem; vila de casas.
+- Mapa de calor (satisfação, segurança, comércio) como no Cities: Skylines.
+
+### 0.5 — Luz, saneamento e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - **Saneamento:** valas → rede de esgoto. Sem saneamento: doenças, satisfação cai.
 - Cobranças da milícia detalhadas (gás, gatonet, van) como linhas separadas no painel.
 
-### 0.5 — Vida comunitária e eleições
+### 0.6 — Vida comunitária e eleições
 - Quadra, escola, posto de saúde, associação de moradores, igreja.
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".
 - Remoções (sátira às remoções para obras olímpicas)? Discutir com o dono antes.
 
-### 0.6 — Gente no mapa e polimento
+### 0.7 — Gente no mapa e polimento
 - Moradores andando nas escadarias, mototáxi, kombi, caveirão subindo a escadaria.
 - Sons simples (gerados no navegador, sem arquivos).
 - Becos estreitos, puxadinhos que avançam por cima do beco. Mapa maior ou morros diferentes.

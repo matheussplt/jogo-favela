@@ -75,10 +75,10 @@ const FACCAO_CONFIG = {
 
 // ---------- Zonas ----------
 
-// Dá a cada quadrado do morro o id da sua zona (a rua do asfalto fica sem zona)
+// Dá a cada quadrado do morro o id da sua zona (o asfalto e o subúrbio ficam sem zona)
 function atribuirZonas(tiles) {
   for (const t of tiles) {
-    if (t.tipo === 'rua') { t.zona = null; continue; }
+    if (t.area !== 'favela') { t.zona = null; continue; } // rua e subúrbio: sem facção
     let melhor = null, menor = Infinity;
     for (const z of ZONAS) {
       // a ondulação deixa as fronteiras tortas, como nas favelas de verdade

@@ -12,24 +12,36 @@ const TW = CONFIG.larguraTile;
 const TH = CONFIG.alturaTile;
 const HZ = CONFIG.alturaDegrau;
 
-// Gera o morro. É sempre igual (não usa sorteio), então o mapa é sempre o mesmo.
+const M = CONFIG.tamanhoMorro; // tamanho do morro (ele fica no canto de trás do mapa)
+
+// Gera o mapa. É sempre igual (não usa sorteio), então o mapa é sempre o mesmo.
+//   - Morro (favela): quadrados com x e y menores que 15. Sobe para o fundo.
+//   - Subúrbio: o resto, plano, com ruas em grade a cada 4 quadrados.
+//   - As ruas x = 15 e y = 15 são a avenida que separa a favela do subúrbio.
+//   - As bordas da frente (x = 23 e y = 23) são a orla, com calçadão e mar.
 function criarTerreno() {
   const tiles = [];
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
-      let tipo = 'morro';
-      let h;
-      if (x === N - 1 || y === N - 1) {
-        // As duas bordas da frente são a rua do asfalto, na beira do mar
-        tipo = 'rua';
-        h = 0;
-      } else {
+      let tipo, h, area;
+      const noMorro = x < M - 1 && y < M - 1;
+      if (noMorro) {
+        tipo = 'morro';
+        area = 'favela';
         // Quanto mais para o fundo, mais alto. As ondas fazem o morro irregular.
-        const base = ((N - 2 - x) + (N - 2 - y)) * 0.58;
+        const base = ((M - 2 - x) + (M - 2 - y)) * 0.58;
         const ondas = Math.sin(x * 0.9 + 1.3) * 0.8 + Math.cos(y * 0.7 + 0.4) * 0.8 + Math.sin((x - y) * 0.5) * 0.7;
         h = Math.max(1, Math.round(base + ondas));
+      } else if (x % 4 === 3 || y % 4 === 3) {
+        tipo = 'rua';
+        area = 'asfalto';
+        h = 0;
+      } else {
+        tipo = 'suburbio';
+        area = 'suburbio';
+        h = 0;
       }
-      tiles.push({ x, y, h, tipo, obra: null });
+      tiles.push({ x, y, h, tipo, area, obra: null });
     }
   }
   // O topo do morro é mata atlântica (preservada, não se constrói lá)
@@ -37,7 +49,20 @@ function criarTerreno() {
   for (const t of tiles) {
     if (t.tipo === 'morro' && t.h >= alturaMax - 3) t.tipo = 'mata';
   }
+  // O subúrbio já começa com algumas árvores e uma praça
+  for (const t of tiles) {
+    if (t.tipo !== 'suburbio') continue;
+    if (t.x === 17 && t.y === 17) t.obra = { tipo: 'praca', nivel: 0, moradores: 0, var: 101 };
+    else if (Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1 < 0.14) {
+      t.obra = { tipo: 'arvore', nivel: 0, moradores: 0, var: t.x * 31 + t.y * 7 };
+    }
+  }
   return tiles;
+}
+
+// O quadrado é do subúrbio (plano, com rede de água)?
+function noSuburbio(t) {
+  return t && t.area === 'suburbio';
 }
 
 // Devolve o tile na posição (x, y), ou null se estiver fora do mapa

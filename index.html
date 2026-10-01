@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Morro Acima — v0.2</title>
+  <title>Morro Acima — v0.3</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 
   <!-- Barra de cima: recursos e tempo -->
   <div id="barra-topo">
-    <div class="titulo-jogo">Morro Acima <small>v0.2</small></div>
+    <div class="titulo-jogo">Morro Acima <small>v0.3</small></div>
     <div class="recurso" title="Cofres da prefeitura (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
     <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
     <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
@@ -51,7 +51,8 @@
   <!-- Legenda do mapa de território -->
   <div id="legenda-territorio" class="escondido"></div>
 
-  <!-- Barra de ferramentas (construções) -->
+  <!-- Barra de ferramentas (construções) e a segunda barra (opções de Comércio / Praças) -->
+  <div id="sub-ferramentas" class="escondido"></div>
   <div id="barra-ferramentas"></div>
 
   <!-- Mensagens que aparecem e somem -->
@@ -71,14 +72,16 @@
         <li><b>Barraco</b> 🏠 — construa do lado de uma escadaria. Os moradores chegam sozinhos com o tempo.</li>
         <li><b>Caixa d'água</b> 💧 — abastece as casas perto dela. Com água, as famílias ficam mais felizes.</li>
         <li><b>Subir andar</b> ⬆️ — barraco → alvenaria → laje → puxadinho de 2, 3, 4 andares. Mais andares, mais famílias.</li>
-        <li><b>Birosca</b> 🍺 — gera renda e alegra a vizinhança.</li>
+        <li><b>Comércio</b> 🛒 — birosca, mercadinho, hortifruti, loja de roupa, loja de celular e pipoca. Lojas diferentes perto de casa = moradores felizes. Lojas iguais coladas dividem os clientes.</li>
+        <li><b>Praças</b> 🌳 — praça, árvore, banco e poste deixam o lugar mais bonito e os vizinhos mais felizes.</li>
+        <li><b>Subúrbio</b> 🏡 — a parte plana em volta do morro: já tem rua e água. Casa mais cara, mas sem escadaria.</li>
         <li><b>Território</b> 🗺️ — cada zona tem dono. Tiroteios fecham biroscas e espantam moradores. Clique numa zona para fazer <b>acordo</b> (dinheiro sujo) ou pedir <b>operação</b>.</li>
         <li><b>Licitações</b> 🏗️ — obra superfaturada = dinheiro rápido. Mas o 🚨 <b>risco da PF</b> sobe. Passou de 40%? Cuidado: pode acabar em cana.</li>
       </ol>
       <div class="controles">
         <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
         <div><b>Zoom:</b> rodinha do mouse</div>
-        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 7 · <b>Território:</b> T · <b>Licitações:</b> L</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 8 · <b>Território:</b> T · <b>Licitações:</b> L</div>
         <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
       </div>
       <p class="sub">O jogo grava sozinho no navegador. Tudo aqui é sátira: nomes, empresas e facções são inventados.</p>
@@ -129,6 +132,7 @@
   <script src="js/prefeitura.js"></script>
   <script src="js/save.js"></script>
   <script src="js/desenho.js"></script>
+  <script src="js/desenho-cidade.js"></script>
   <script src="js/interface.js"></script>
   <script src="js/main.js"></script>
 </body>

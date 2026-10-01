@@ -1,7 +1,8 @@
-# Morro Acima (v0.2)
+# Morro Acima (v0.3)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
+Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado e a orla.
 Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
 
 > Jogo com temas adultos, em tom de sátira (estilo GTA). Facções, políticos, empresas e marcas são paródias inventadas.
@@ -20,10 +21,11 @@ Você é o **prefeito do Rio**. O morro é disputado por três facções e a Pol
 | Passo | O que fazer | Por quê |
 |---|---|---|
 | 1 | **Escadaria** — comece encostado na **rua** (faixa cinza na beira do mar) e suba o morro | Sem acesso à rua, ninguém consegue morar |
-| 2 | **Barraco** — construa do lado de uma escadaria | Os moradores chegam sozinhos com o tempo |
+| 2 | **Moradia** — no morro, barraco do lado de uma escadaria | Os moradores chegam sozinhos com o tempo |
 | 3 | **Caixa d'água** — perto das casas (raio de 3 quadrados) | Água deixa as famílias felizes e é obrigatória para bater laje |
 | 4 | **Subir andar** — clique numa casa | Mais andares = mais famílias = mais renda |
-| 5 | **Birosca** — perto das casas | Gera renda e alegra a vizinhança |
+| 5 | **🛒 Comércio** — lojas perto das casas | Geram renda e alegram a vizinhança |
+| 6 | **🌳 Praças** — praça, árvore, banco, poste | Deixam o lugar bonito e os vizinhos felizes |
 
 Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 
@@ -35,6 +37,35 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
+
+### 🛒 Comércio dos moradores
+
+Botão **Comércio** (tecla 5) abre uma segunda barra com as lojas:
+
+| Loja | Preço | Alcance | O que tem |
+|---|---|---|---|
+| Birosca | R$ 300 | 3 | O bar da esquina |
+| Mercadinho | R$ 400 | 4 | Arroz, feijão, gás e pão |
+| Hortifruti | R$ 250 | 3 | Frutas e verduras |
+| Loja de roupa | R$ 350 | 3 | Bazar, chinelo, camisa de time |
+| Loja de celular | R$ 450 | 3 | Capinha, chip e conserto |
+| Pipoca | R$ 120 | 2 | Para as crianças — **precisa de uma praça do lado** |
+
+- Cada loja ganha com os **clientes** que moram no alcance dela (área amarela).
+- **Lojas iguais** perto umas das outras **dividem os clientes**.
+- **Lojas diferentes** perto de casa deixam os moradores **mais felizes** (até +20).
+- Na zona da Patrulha, a milícia leva 30% da renda. Num tiroteio, as lojas baixam a porta de aço.
+
+### 🌳 Praças e enfeites
+
+Botão **Praças** (tecla 6): praça (R$ 120), árvore (R$ 20), banco (R$ 15) e poste de luz (R$ 30).
+Deixam as casas perto mais felizes (área verde). Segure e arraste para plantar várias árvores seguidas.
+
+### 🏡 Subúrbio
+
+A parte plana em volta do morro. Já tem **rua na porta** e **água da rede** (não precisa de caixa d'água),
+não tem facção, e a casa já nasce de alvenaria (R$ 220). O terreno do meio de cada quarteirão
+não toca na rua: faça um **beco** com a ferramenta Escadaria.
 
 ### Sinais no mapa
 
@@ -94,8 +125,8 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 |---|---|
 | Mover o mapa | Arrastar com botão direito (ou esquerdo, na ferramenta "Olhar"), ou W A S D / setas |
 | Zoom | Rodinha do mouse, ou + e − |
-| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 7 |
-| Várias escadarias seguidas | Segurar o botão e arrastar |
+| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 8 (5 = Comércio, 6 = Praças) |
+| Várias escadarias/árvores seguidas | Segurar o botão e arrastar |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
 | Mapa de território | T |
@@ -113,7 +144,8 @@ js/faccoes.js   ← facções fictícias, zonas e tiroteios
 js/simulacao.js ← as regras (moradores, dinheiro, objetivos)
 js/prefeitura.js← licitações, risco da PF, jornal
 js/save.js      ← gravar e carregar
-js/desenho.js   ← os desenhos (casas, céu, mar...)
+js/desenho.js   ← os desenhos (morro, casas, céu, mar...)
+js/desenho-cidade.js ← lojas, praças, árvores, subúrbio, carros
 js/interface.js ← botões, mouse e painéis
 js/main.js      ← liga tudo
 ```

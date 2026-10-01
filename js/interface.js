@@ -42,43 +42,92 @@ function mostrarSalvo() {
 
 // ---------- Barra de ferramentas ----------
 
+// Cria um botão da barra (com mini-desenho quando é uma construção)
+function criarBotao(id, nome, preco, titulo, icone) {
+  const botao = document.createElement('button');
+  botao.className = 'ferramenta';
+  botao.dataset.id = id;
+  botao.title = titulo;
+  if (icone) {
+    const span = document.createElement('span');
+    span.className = 'icone-texto';
+    span.textContent = icone;
+    botao.appendChild(span);
+  } else {
+    const c = document.createElement('canvas');
+    c.width = 56; c.height = 46;
+    desenharIcone(c, id);
+    botao.appendChild(c);
+  }
+  const n = document.createElement('div');
+  n.className = 'nome';
+  n.textContent = nome;
+  botao.appendChild(n);
+  const p = document.createElement('div');
+  p.className = 'preco';
+  p.textContent = preco;
+  botao.appendChild(p);
+  return botao;
+}
+
+function textoPreco(id) {
+  if (id === 'casa') return `R$ ${OBRAS.casa.custo} / ${OBRAS.casa.custoSuburbio}`;
+  return `R$ ${OBRAS[id].custo}`;
+}
+
+// O grupo (Comércio ou Praças) a que uma construção pertence
+function grupoDe(id) {
+  return FERRAMENTAS.find(f => f.grupo && f.grupo.includes(id));
+}
+
 function montarFerramentas() {
+  ui.escolhaGrupo = ui.escolhaGrupo || {};
   const barra = $('barra-ferramentas');
   barra.innerHTML = '';
   for (const f of FERRAMENTAS) {
-    const botao = document.createElement('button');
-    botao.className = 'ferramenta';
-    botao.dataset.id = f.id;
-    const obra = OBRAS[f.id];
-    botao.title = (obra ? obra.descricao : f.nome) + `  (tecla ${f.tecla})`;
-    if (obra) {
-      const icone = document.createElement('canvas');
-      icone.width = 56; icone.height = 46;
-      desenharIcone(icone, f.id);
-      botao.appendChild(icone);
+    let botao;
+    if (f.grupo) {
+      ui.escolhaGrupo[f.id] = ui.escolhaGrupo[f.id] || f.grupo[0];
+      botao = criarBotao(f.id, f.nome, `${f.grupo.length} opções ▲`, `${f.nome}: clique para ver as opções (tecla ${f.tecla})`, f.id === 'comercio' ? '🛒' : '🌳');
     } else {
-      const span = document.createElement('span');
-      span.className = 'icone-texto';
-      span.textContent = f.icone;
-      botao.appendChild(span);
+      const obra = OBRAS[f.id];
+      botao = criarBotao(f.id, f.nome, obra ? textoPreco(f.id) : f.tecla,
+        (obra ? obra.descricao : f.nome) + `  (tecla ${f.tecla})`, obra ? null : f.icone);
     }
-    const nome = document.createElement('div');
-    nome.className = 'nome';
-    nome.textContent = f.nome;
-    botao.appendChild(nome);
-    const preco = document.createElement('div');
-    preco.className = 'preco';
-    preco.textContent = obra ? `R$ ${obra.custo}` : f.tecla;
-    botao.appendChild(preco);
     botao.addEventListener('click', () => escolherFerramenta(f.id));
     barra.appendChild(botao);
   }
   escolherFerramenta(ui.ferramenta);
 }
 
+// A segunda barra, com as opções do grupo aberto (Comércio ou Praças)
+let subBarraGrupo = null;
+function montarSubBarra(grupo) {
+  const sub = $('sub-ferramentas');
+  if (!grupo) { sub.classList.add('escondido'); subBarraGrupo = null; return; }
+  sub.classList.remove('escondido');
+  if (subBarraGrupo === grupo.id) return;
+  subBarraGrupo = grupo.id;
+  sub.innerHTML = '';
+  for (const id of grupo.grupo) {
+    const o = OBRAS[id];
+    const botao = criarBotao(id, o.nome, textoPreco(id), o.descricao);
+    botao.addEventListener('click', () => escolherFerramenta(id));
+    sub.appendChild(botao);
+  }
+}
+
 function escolherFerramenta(id) {
+  // clicar num grupo escolhe a última opção usada dele
+  const f = FERRAMENTAS.find(x => x.id === id);
+  if (f && f.grupo) id = ui.escolhaGrupo[f.id];
+  const grupo = grupoDe(id);
+  if (grupo) ui.escolhaGrupo[grupo.id] = id;
   ui.ferramenta = id;
-  document.querySelectorAll('.ferramenta').forEach(b => b.classList.toggle('ativa', b.dataset.id === id));
+  montarSubBarra(grupo);
+  document.querySelectorAll('#barra-ferramentas .ferramenta').forEach(b =>
+    b.classList.toggle('ativa', b.dataset.id === id || Boolean(grupo && b.dataset.id === grupo.id)));
+  document.querySelectorAll('#sub-ferramentas .ferramenta').forEach(b => b.classList.toggle('ativa', b.dataset.id === id));
   canvas.style.cursor = id === 'selecionar' ? 'grab' : 'crosshair';
   if (id !== 'selecionar') ui.selecionado = null;
 }
@@ -145,14 +194,15 @@ function ajustarTamanho() {
   canvas.style.height = window.innerHeight + 'px';
 }
 
+// Começa olhando para a favela (o centro do jogo), com um pedaço do subúrbio em volta
 function centralizarCamera() {
   const W = window.innerWidth, H = window.innerHeight;
   const alturaMax = Math.max(...estado.tiles.map(t => t.h));
-  const topo = projetar(0, 0, alturaMax + 3), baixo = projetar(N, N, 0);
+  const topo = projetar(0, 0, alturaMax + 3), baixo = projetar(M + 2, M + 2, 0);
   const altura = baixo[1] - topo[1];
-  camera.zoom = Math.max(0.5, Math.min(1.3, (H - 190) / altura, (W - 80) / (N * TW)));
+  camera.zoom = Math.max(0.5, Math.min(1.3, (H - 190) / altura, (W - 80) / ((M + 2) * TW)));
   const centroY = (topo[1] + baixo[1]) / 2;
-  camera.x = W / 2;
+  camera.x = W / 2 - projetar(M / 2 + 1, M / 2 + 1, 0)[0] * camera.zoom;
   camera.y = (H - 60) / 2 + 20 - centroY * camera.zoom;
 }
 
@@ -194,7 +244,7 @@ function ligarControles() {
     if (e.target === canvas) {
       ui.hover = tileNaTela(e.clientX, e.clientY);
       // segurar e arrastar constrói várias escadarias seguidas (ou demole várias coisas)
-      if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && (ui.ferramenta === 'escadaria' || ui.ferramenta === 'demolir')) {
+      if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && ['escadaria', 'demolir', 'arvore', 'banco', 'poste'].includes(ui.ferramenta)) {
         ui.ultimoTileAcao = ui.hover;
         aplicarFerramenta(ui.hover);
       }
@@ -510,7 +560,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona],
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza,
     estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
@@ -519,12 +569,16 @@ function atualizarPainel() {
   const sim = v => v ? '<span class="sim">✔ Sim</span>' : '<span class="nao">✘ Não</span>';
   let titulo = '', linhas = [], botoes = '';
   const terreno = t.tipo === 'rua' ? 'Rua do asfalto' : t.tipo === 'mata' ? 'Mata atlântica' :
-    (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
+    noSuburbio(t) ? 'Subúrbio' : (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
 
   if (!o) {
     titulo = terreno;
     if (t.tipo === 'mata') linhas.push('Área de floresta preservada. Aqui não se constrói.');
-    else if (t.tipo === 'rua') linhas.push('A rua lá embaixo, na beira do mar. As escadarias começam aqui.');
+    else if (t.tipo === 'rua') linhas.push('Rua do asfalto. As escadarias do morro começam encostadas nela.');
+    else if (noSuburbio(t)) {
+      linhas.push('Terreno plano do subúrbio: já tem rua na porta e água da rede.');
+      linhas.push('Casa aqui custa mais e já nasce de alvenaria. Bom lugar para comércio também.');
+    }
     else {
       linhas.push(`Altura: ${t.h} degraus`);
       if (ehIngreme(t)) linhas.push('Construir aqui custa 50% a mais. No futuro, a chuva forte vai ser perigosa nas encostas.');
@@ -536,7 +590,9 @@ function atualizarPainel() {
     linhas.push(`👥 Moradores: <b>${o.moradores} / ${t.acesso ? nivel.capacidade : 0}</b>`);
     linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
     linhas.push(`💧 Água: ${sim(t.agua)}`);
-    linhas.push(`🍺 Birosca perto: ${sim(t.biroscaPerto)}`);
+    const lojasPerto = Object.keys(t.comercioPerto || {}).map(tp => OBRAS[tp].nome);
+    linhas.push(`🛒 Comércio perto: ${lojasPerto.length ? '<b>' + lojasPerto.join(', ') + '</b>' : '<span class="nao">nenhum</span>'}`);
+    if (t.beleza || t.iluminado) linhas.push(`🌳 Praças e enfeites: <b>+${t.beleza + (t.iluminado ? 3 : 0)}</b>`);
     linhas.push(`🙂 Satisfação: <b>${t.satisfacao}%</b>`);
     linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? (f.valor > 0 ? ' +' : ' −') + Math.abs(f.valor) : ''}`).join(' · ') + '</div>');
     linhas.push(`<div class="andares">${desenhoAndares(o.nivel)}</div>`);
@@ -552,11 +608,24 @@ function atualizarPainel() {
     titulo = 'Escadaria';
     linhas.push(`Ligada à rua: ${sim(t.conectado)}`);
     if (!t.conectado) linhas.push('Continue a escadaria até encostar na rua lá embaixo.');
-  } else if (o.tipo === 'birosca') {
-    titulo = o.nome || 'Birosca';
+  } else if (ehComercio(o.tipo)) {
+    const def = OBRAS[o.tipo];
+    titulo = o.nome || def.nome;
+    linhas.push(`<i>${def.nome}</i> — ${def.descricao}`);
     linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
-    linhas.push(`💰 Renda: <b>${t.acesso ? formatarDinheiro(rendaBirosca(t)) : 'R$ 0'}/dia</b>`);
-    linhas.push('Deixa mais felizes as casas a até 3 quadrados (área amarela).');
+    if (zonaFechada(t.zona)) linhas.push('<div class="alerta">🚪 Porta de aço baixada: fechada por causa do tiroteio/operação.</div>');
+    const iguais = contar(c => c !== t && c.obra && c.obra.tipo === o.tipo && distancia(c, t) <= def.raio * 2);
+    linhas.push(`👥 Clientes: <b>${clientesDaLoja(t)}</b>` + (iguais ? ` <small>(dividindo com ${iguais} loja${iguais > 1 ? 's' : ''} igual perto)</small>` : ''));
+    linhas.push(`💰 Renda: <b>${formatarDinheiro(rendaDaLoja(t))}/dia</b>`);
+    const ef = efeitosDaZona(t.zona);
+    if (ef && ef.comercio) linhas.push(`<span class="nao">Taxa da Patrulha: ${Math.round(ef.comercio * 100)}% da renda</span>`);
+    linhas.push(`Casas a até ${def.raio} quadrados ficam mais felizes: <b>+${def.bonus}</b> (área amarela).`);
+  } else if (ehDecoracao(o.tipo)) {
+    const def = OBRAS[o.tipo];
+    titulo = def.nome;
+    linhas.push(def.descricao);
+    linhas.push(`🌳 Beleza: <b>+${def.beleza}</b> para casas a até ${def.raio} quadrado${def.raio > 1 ? 's' : ''} (área verde).`);
+    if (def.luz) linhas.push('💡 Rua iluminada: +3 nas casas perto.');
   } else if (o.tipo === 'caixa') {
     titulo = "Caixa d'água comunitária";
     const atendidas = contar(c => c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= OBRAS.caixa.raio);

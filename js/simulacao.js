@@ -9,7 +9,7 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 3,
+    versao: 4,
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -36,13 +36,14 @@ function novoEstado() {
 }
 
 // ---------- Cálculos que dependem do mapa ----------
-// Recalcula acesso, água, birosca perto e satisfação de cada tile.
+// Recalcula acesso, água, comércio perto, beleza e satisfação de cada tile.
 // Chamado sempre que algo é construído/demolido e a cada novo dia.
 function recalcular() {
   const tiles = estado.tiles;
   for (const t of tiles) {
-    t.conectado = false; t.acesso = false; t.agua = false;
-    t.biroscaPerto = false; t.satisfacao = 0;
+    t.conectado = false; t.acesso = false; t.agua = false; t.satisfacao = 0;
+    t.comercioPerto = {}; // tipo de loja → quantas lojas desse tipo atendem esta casa
+    t.beleza = 0; t.iluminado = false;
   }
 
   // 1. Quais escadarias chegam até a rua? (busca em largura a partir da rua)
@@ -65,24 +66,56 @@ function recalcular() {
     }
   }
 
-  // 3. Água e birosca por perto
+  // 3. Quem está perto de quê: caixas d'água, lojas abertas, praças e enfeites
   const caixas = tiles.filter(t => t.obra && t.obra.tipo === 'caixa');
-  const biroscas = tiles.filter(t => t.obra && t.obra.tipo === 'birosca' && t.acesso && !zonaFechada(t.zona));
+  const lojas = tiles.filter(t => t.obra && ehComercio(t.obra.tipo) && lojaAberta(t));
+  const enfeites = tiles.filter(t => t.obra && ehDecoracao(t.obra.tipo));
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
-    t.agua = caixas.some(c => distancia(c, t) <= OBRAS.caixa.raio);
-    t.biroscaPerto = biroscas.some(b => distancia(b, t) <= OBRAS.birosca.raio);
+    t.agua = noSuburbio(t) || caixas.some(c => distancia(c, t) <= OBRAS.caixa.raio);
+    for (const l of lojas) {
+      if (distancia(l, t) <= OBRAS[l.obra.tipo].raio) {
+        t.comercioPerto[l.obra.tipo] = (t.comercioPerto[l.obra.tipo] || 0) + 1;
+      }
+    }
+    for (const e of enfeites) {
+      const def = OBRAS[e.obra.tipo];
+      if (distancia(e, t) <= def.raio) {
+        t.beleza += def.beleza;
+        if (def.luz) t.iluminado = true;
+      }
+    }
+    t.beleza = Math.min(BELEZA_MAX, t.beleza);
     t.satisfacao = fatoresSatisfacao(t).reduce((soma, f) => soma + f.valor, 0);
     t.satisfacao = Math.max(0, Math.min(100, t.satisfacao));
   }
+}
+
+function ehComercio(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'comercio'; }
+function ehDecoracao(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'decoracao'; }
+
+// Loja funcionando: tem acesso e a zona não está em tiroteio nem em operação
+function lojaAberta(t) {
+  return t.acesso && !zonaFechada(t.zona);
+}
+
+// Bônus de satisfação do comércio: soma os tipos DIFERENTES de loja perto de casa
+function bonusComercio(t) {
+  let soma = 0;
+  for (const tipo of Object.keys(t.comercioPerto)) soma += OBRAS[tipo].bonus;
+  return Math.min(BONUS_COMERCIO_MAX, soma);
 }
 
 // O que deixa os moradores de uma casa felizes (ou não). Aparece no painel.
 function fatoresSatisfacao(t) {
   if (!t.acesso) return [{ texto: 'Sem acesso à rua', valor: 0 }];
   const f = [{ texto: 'Base', valor: 50 }];
-  f.push(t.agua ? { texto: "Tem água", valor: 30 } : { texto: "Sem água", valor: 0 });
-  if (t.biroscaPerto) f.push({ texto: 'Birosca perto', valor: 15 });
+  if (noSuburbio(t)) f.push({ texto: 'Água da rede', valor: 30 });
+  else f.push(t.agua ? { texto: 'Tem água', valor: 30 } : { texto: 'Sem água', valor: 0 });
+  const tiposPerto = Object.keys(t.comercioPerto).length;
+  if (tiposPerto) f.push({ texto: `Comércio perto (${tiposPerto} tipo${tiposPerto > 1 ? 's' : ''})`, valor: bonusComercio(t) });
+  if (t.beleza) f.push({ texto: 'Praças e árvores', valor: t.beleza });
+  if (t.iluminado) f.push({ texto: 'Rua iluminada', valor: 3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
   // facções, tiroteios e operações
@@ -103,7 +136,7 @@ function contar(condicao) {
 // Números gerais que aparecem na barra de cima
 function resumo() {
   let populacao = 0, casas = 0, casasComAgua = 0, somaSat = 0, pesoSat = 0;
-  let renda = 0, despesa = 0, somaSeg = 0;
+  let renda = 0, rendaComercio = 0, despesa = 0, somaSeg = 0;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     const o = t.obra;
@@ -117,11 +150,11 @@ function resumo() {
       pesoSat += peso;
     } else if (o.tipo === 'caixa') {
       despesa += OBRAS.caixa.manutencao;
-    } else if (o.tipo === 'birosca' && t.acesso) {
-      renda += rendaBirosca(t);
+    } else if (ehComercio(o.tipo)) {
+      rendaComercio += rendaDaLoja(t);
     }
   }
-  renda += populacao * CONFIG.rendaPorMorador;
+  renda += populacao * CONFIG.rendaPorMorador + rendaComercio;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
   return {
@@ -132,20 +165,31 @@ function resumo() {
     aguaPct: casas ? Math.round(casasComAgua / casas * 100) : 0,
     satisfacao: pesoSat ? Math.round(somaSat / pesoSat) : 50,
     renda,
+    rendaComercio,
     despesa,
     saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
   };
 }
 
-function rendaBirosca(t) {
-  if (zonaFechada(t.zona)) return 0; // porta de aço baixada
-  const ef = efeitosDaZona(t.zona);
-  const fator = 1 + (ef ? ef.comercio : 0);
+// Clientes de uma loja: moradores no raio. Se outra loja IGUAL também atende a casa, dividem os clientes.
+function clientesDaLoja(t) {
+  const tipo = t.obra.tipo, raio = OBRAS[tipo].raio;
   let clientes = 0;
   for (const c of estado.tiles) {
-    if (c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= OBRAS.birosca.raio) clientes += c.obra.moradores;
+    if (!c.obra || c.obra.tipo !== 'casa' || distancia(c, t) > raio) continue;
+    const concorrentes = (c.comercioPerto && c.comercioPerto[tipo]) || 1;
+    clientes += c.obra.moradores / concorrentes;
   }
-  return Math.round((OBRAS.birosca.rendaBase + clientes * OBRAS.birosca.rendaPorMorador) * fator);
+  return Math.round(clientes);
+}
+
+// Quanto a loja rende por dia para a cidade (o "imposto" do comércio)
+function rendaDaLoja(t) {
+  if (!lojaAberta(t)) return 0; // sem acesso, ou porta de aço baixada (tiroteio/operação)
+  const def = OBRAS[t.obra.tipo];
+  const ef = efeitosDaZona(t.zona);
+  const fator = 1 + (ef ? ef.comercio : 0); // milícia cobra taxa sobre o comércio
+  return Math.round((def.rendaBase + clientesDaLoja(t) * def.porCliente) * fator);
 }
 
 // ---------- Ações do jogador ----------
@@ -158,19 +202,31 @@ function custoNoTile(custoBase, t) {
   return Math.round(custoBase * fator);
 }
 
+// Custo base: a casa do subúrbio é mais cara (já nasce de alvenaria)
+function custoBase(tipo, t) {
+  if (tipo === 'casa' && noSuburbio(t)) return OBRAS.casa.custoSuburbio;
+  return OBRAS[tipo].custo;
+}
+
 // Verifica se dá para construir. Devolve { ok, motivo, custo }
 function podeConstruir(tipo, t) {
   if (!t) return { ok: false, motivo: '' };
-  if (t.tipo === 'rua') return { ok: false, motivo: 'Aqui é a rua do asfalto. Construa no morro.' };
+  if (t.tipo === 'rua') return { ok: false, motivo: 'Aqui é a rua do asfalto. Construa num terreno.' };
   if (t.tipo === 'mata') return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
   if (t.obra) return { ok: false, motivo: 'Já tem uma construção aqui.' };
-  const custo = custoNoTile(OBRAS[tipo].custo, t);
+  if (tipo === 'caixa' && noSuburbio(t)) return { ok: false, motivo: "O subúrbio já tem água da rede. Caixa d'água é para o morro." };
+  if (OBRAS[tipo].precisaPraca && !vizinhos4(t).some(v => v.obra && v.obra.tipo === 'praca')) {
+    return { ok: false, motivo: 'A pipoca precisa ficar do lado de uma praça.' };
+  }
+  const custo = custoNoTile(custoBase(tipo, t), t);
   if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
   const extras = [];
   if (ehIngreme(t)) extras.push('encosta íngreme');
   const ef = t.zona ? efeitosDaZona(t.zona) : null;
   if (ef && ef.taxaObra) extras.push('taxa de obra da Patrulha');
-  return { ok: true, custo, motivo: extras.length ? 'Mais caro: ' + extras.join(' + ') : '' };
+  let motivo = extras.length ? 'Mais caro: ' + extras.join(' + ') : '';
+  if (tipo === 'casa') motivo = (noSuburbio(t) ? 'Casa de subúrbio' : 'Barraco') + (motivo ? ' · ' + motivo : '');
+  return { ok: true, custo, motivo };
 }
 
 function construir(tipo, t) {
@@ -178,9 +234,10 @@ function construir(tipo, t) {
   if (!r.ok) { if (r.motivo) avisar(r.motivo, 'erro'); return false; }
   estado.dinheiro -= r.custo;
   t.obra = { tipo, nivel: 0, moradores: 0, var: Math.floor(Math.random() * 1e6) };
-  if (tipo === 'birosca') t.obra.nome = NOMES_BIROSCA[t.obra.var % NOMES_BIROSCA.length];
+  if (tipo === 'casa' && noSuburbio(t)) t.obra.nivel = 1; // casa de subúrbio já é de alvenaria
+  if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
   recalcular();
-  if ((tipo === 'casa' || tipo === 'birosca') && !t.acesso) {
+  if ((tipo === 'casa' || ehComercio(tipo)) && !t.acesso) {
     avisar('Essa construção ainda não tem acesso. Ligue-a a uma escadaria que chegue na rua.', 'dica');
   }
   verificarObjetivos();
@@ -306,9 +363,18 @@ const OBJETIVOS = [
   { texto: 'Assine uma licitação', alvo: 1, premio: 0,
     dica: 'Abra "🏗️ Licitações" lá em cima. Dinheiro rápido... mas a PF anda de olho.',
     medir: () => estado.licitacoesAssinadas },
-  { texto: 'Abra uma birosca', alvo: 1, premio: 200,
-    dica: 'A birosca precisa de acesso. Ela gera renda com os vizinhos.',
-    medir: () => contar(t => t.obra && t.obra.tipo === 'birosca' && t.acesso) },
+  { texto: 'Abra um comércio', alvo: 1, premio: 200,
+    dica: 'Botão 🛒 Comércio lá embaixo: birosca, mercadinho, hortifruti... Precisa de acesso e de vizinhos.',
+    medir: () => contar(t => t.obra && ehComercio(t.obra.tipo) && t.acesso) },
+  { texto: 'Construa uma praça no morro', alvo: 1, premio: 150,
+    dica: 'Botão 🌳 Praças: faça uma praça no MORRO. Praça, árvore e banco deixam os vizinhos mais felizes.',
+    medir: () => contar(t => t.obra && t.obra.tipo === 'praca' && t.area === 'favela') },
+  { texto: 'Tenha 3 tipos de comércio diferentes', alvo: 3, premio: 300,
+    dica: 'Lojas diferentes perto de casa somam satisfação. Lojas iguais coladas dividem os clientes.',
+    medir: () => new Set(estado.tiles.filter(t => t.obra && ehComercio(t.obra.tipo) && t.acesso).map(t => t.obra.tipo)).size },
+  { texto: 'Construa uma casa no subúrbio', alvo: 1, premio: 150,
+    dica: 'O subúrbio é a parte plana em volta do morro: já tem rua e água da rede.',
+    medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t)) },
   { texto: 'Bata uma laje', alvo: 1, premio: 300,
     dica: 'Use "Subir andar" numa casa com água: barraco → alvenaria → laje.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && t.obra.nivel >= 2) },

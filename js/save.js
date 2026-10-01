@@ -43,7 +43,9 @@ function carregarJogo() {
     const texto = localStorage.getItem(CONFIG.chaveSave);
     if (!texto) return null;
     const dados = JSON.parse(texto);
-    if (!dados.tiles || dados.tiles.length !== N * N) return null;
+    // O mapa pode ter mudado de tamanho (v0.1/v0.2 tinham 16 x 16): cada quadrado volta para o mesmo x, y
+    const ladoAntigo = Math.round(Math.sqrt((dados.tiles || []).length));
+    if (!ladoAntigo || ladoAntigo * ladoAntigo !== dados.tiles.length || ladoAntigo > N) return null;
     const novo = novoEstado();
     novo.dinheiro = dados.dinheiro;
     novo.dia = dados.dia;
@@ -59,9 +61,10 @@ function carregarJogo() {
       }
     }
     dados.tiles.forEach((d, i) => {
-      novo.tiles[i].h = d.h;
-      novo.tiles[i].tipo = d.tipo;
-      novo.tiles[i].obra = d.obra;
+      const t = novo.tiles[Math.floor(i / ladoAntigo) * N + (i % ladoAntigo)];
+      t.h = d.h;
+      t.tipo = d.tipo;
+      t.obra = d.obra;
     });
     return novo;
   } catch (erro) {
