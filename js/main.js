@@ -7,7 +7,11 @@ function iniciarEstado(novo) {
   ordem = ordemDeDesenho();
   ui.selecionado = null;
   ui.hover = null;
+  if (estado.diaLicitacoes < 0) gerarLicitacoes();
   recalcular();
+  if (estado.noticias.length) mostrarManchete(estado.noticias[0]);
+  else noticiar(`Novo prefeito toma posse e promete "o morro mais bonito do Rio"; ${POLITICOS.deputado} já pediu uma secretaria`);
+  if (estado.preso) mostrarPrisao();
 }
 
 function iniciar() {

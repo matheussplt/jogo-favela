@@ -1,10 +1,10 @@
-# Morro Acima (v0.2 prévia)
+# Morro Acima (v0.2)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
-E o morro é disputado: cada zona é controlada por uma facção (fictícia) ou é neutra.
+Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
 
-> Jogo com temas adultos (disputa de território entre facções). Facções, nomes e siglas são inventados.
+> Jogo com temas adultos, em tom de sátira (estilo GTA). Facções, políticos, empresas e marcas são paródias inventadas.
 
 ## Como abrir
 
@@ -29,10 +29,12 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 
 ### Recursos
 
-- 💰 **Dinheiro** — o caixa da comunidade. Cada morador ajuda com R$ 3 por dia; biroscas rendem mais.
+- 💰 **Dinheiro** — os cofres da prefeitura. Cada morador rende R$ 3 por dia; biroscas rendem mais.
 - 👥 **Moradores** — chegam quando a casa tem acesso. Mais rápido se tiver água.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
+- 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
+- 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
 
 ### Sinais no mapa
 
@@ -40,21 +42,33 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - ⚪ **gotinha azul** — casa sem água.
 - Quadrado **vermelho** sob o mouse — não dá para fazer aquilo ali (a dica ao lado do mouse explica o porquê).
 
-### Território (novo na 0.2 prévia)
+### 🗺️ Território e facções
 
-O morro está dividido em **6 zonas**: Pé do Morro, Grota, Valão, Vila Nova, Pedreira e Mirante.
-Cada zona tem a cor da facção que manda nela (ou fica sem cor, se for neutra).
+O morro tem **6 zonas**, cada uma dominada por uma facção (fictícia) ou neutra. Aperte **T** para ver o mapa.
 
-- Aperte **T** (ou o botão **🗺️ Território**) para ver o mapa de território com os nomes das zonas e a legenda.
-- Clique num quadrado com a ferramenta **Olhar** para ver a zona e quem manda nela.
-- Por enquanto é só o mapa: pontos de venda, disputas e operações policiais chegam na versão 0.2 completa.
+| Facção | Sigla | Cor | O que faz com a zona |
+|---|---|---|---|
+| Frente Rubra | FR | vermelho | Pontos de venda: satisfação −8, segurança −30 |
+| Tropa do Mar | TDM | azul | Pontos de venda: satisfação −8, segurança −30 |
+| Patrulha do Bairro | PDB | verde-oliva | Cobranças (gás, gatonet, van, "segurança"): satisfação −12, birosca rende −30%, obras +25%, sobe andar sem licença |
 
-| Facção (fictícia) | Sigla | Cor |
-|---|---|---|
-| Frente Rubra | FR | vermelho |
-| Tropa do Mar | TDM | azul |
-| Conexão Dourada | CXD | amarelo |
-| Patrulha do Bairro | PDB | verde-oliva |
+- **Tiroteio:** de vez em quando uma facção ataca uma zona vizinha (3 dias). Biroscas fecham, satisfação despenca, famílias vão embora. A zona pode mudar de dono.
+- **Operação policial:** pode vir depois do tiroteio. O caveirão aparece na rua; tudo fecha por 2 dias.
+- **O que o prefeito pode fazer** (clique num quadrado da zona com **Olhar**):
+  - 🤝 **Fazer vista grossa** — a facção paga todo dia, mas o 🚨 risco PF sobe e ela fica mais forte.
+  - 🚓 **Pedir operação** (R$ 400) — enfraquece a facção, mas fecha a zona por 2 dias.
+
+### 🏗️ Licitações (tecla L)
+
+No lugar dos empréstimos do SimCity: obras superfaturadas com empreiteiras "de confiança".
+**Assinar = dinheiro na hora**, mas o risco PF sobe. A obra? Vai aparecer no jornal... parada.
+
+- O risco baixa sozinho devagar. **Advogado do Leblon** (R$ 800) baixa 15%.
+- Acima de **40%** a PF pode bater na porta. Se o prefeito for preso, **o vice assume** (perde metade do caixa).
+
+### 📰 Jornal
+
+A faixa abaixo da barra de cima mostra a última manchete. Clique nela para ver as anteriores.
 
 ### Clubes do Rio
 
@@ -85,6 +99,7 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
 | Mapa de território | T |
+| Licitações | L |
 
 ## Arquivos
 
@@ -93,8 +108,10 @@ index.html      ← abra este
 estilo.css      ← cores e botões
 js/config.js    ← TODOS os números do jogo (preços, capacidades...)
 js/mapa.js      ← o terreno do morro
-js/faccoes.js   ← facções fictícias e zonas do território
+js/satira.js    ← nomes de paródia e manchetes
+js/faccoes.js   ← facções fictícias, zonas e tiroteios
 js/simulacao.js ← as regras (moradores, dinheiro, objetivos)
+js/prefeitura.js← licitações, risco da PF, jornal
 js/save.js      ← gravar e carregar
 js/desenho.js   ← os desenhos (casas, céu, mar...)
 js/interface.js ← botões, mouse e painéis

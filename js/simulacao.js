@@ -9,7 +9,7 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 2,
+    versao: 3,
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -18,6 +18,19 @@ function novoEstado() {
     objetivo: 0,      // índice do objetivo atual
     ultimoSaldo: 0,
     territorio: { ...TERRITORIO_INICIAL }, // zona → facção que manda (null = neutra)
+    influencia: Object.fromEntries(ZONAS.map(z => [z.id, FACCAO_CONFIG.influenciaInicial])),
+    acordos: {},        // zonas onde o prefeito faz "vista grossa" (recebe dinheiro)
+    disputa: null,      // tiroteio em andamento: { zona, atacante, dias }
+    operacoes: {},      // zona → dias de operação policial que faltam
+    diasSemDisputa: 0,
+    risco: 0,           // risco de investigação da PF (0 a 100)
+    licitacoes: [],
+    diaLicitacoes: -99,
+    obrasFantasma: [],
+    licitacoesAssinadas: 0,
+    noticias: [],
+    preso: false,
+    mandato: 1,
     tiles,
   };
 }
@@ -54,7 +67,7 @@ function recalcular() {
 
   // 3. Água e birosca por perto
   const caixas = tiles.filter(t => t.obra && t.obra.tipo === 'caixa');
-  const biroscas = tiles.filter(t => t.obra && t.obra.tipo === 'birosca' && t.acesso);
+  const biroscas = tiles.filter(t => t.obra && t.obra.tipo === 'birosca' && t.acesso && !zonaFechada(t.zona));
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.agua = caixas.some(c => distancia(c, t) <= OBRAS.caixa.raio);
@@ -67,11 +80,19 @@ function recalcular() {
 // O que deixa os moradores de uma casa felizes (ou não). Aparece no painel.
 function fatoresSatisfacao(t) {
   if (!t.acesso) return [{ texto: 'Sem acesso à rua', valor: 0 }];
-  const f = [{ texto: 'Base', valor: 45 }];
+  const f = [{ texto: 'Base', valor: 50 }];
   f.push(t.agua ? { texto: "Tem água", valor: 30 } : { texto: "Sem água", valor: 0 });
   if (t.biroscaPerto) f.push({ texto: 'Birosca perto', valor: 15 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
+  // facções, tiroteios e operações
+  const faccao = faccaoDoTile(t);
+  if (faccao) {
+    const ef = EFEITOS_FACCAO[faccao.tipo];
+    f.push({ texto: `${ef.nomeNegocio} da ${faccao.sigla}`, valor: ef.satisfacao });
+  }
+  if (zonaEmTiroteio(t.zona)) f.push({ texto: 'Tiroteio!', valor: -25 });
+  if (zonaEmOperacao(t.zona)) f.push({ texto: 'Operação policial', valor: -15 });
   return f;
 }
 
@@ -82,7 +103,7 @@ function contar(condicao) {
 // Números gerais que aparecem na barra de cima
 function resumo() {
   let populacao = 0, casas = 0, casasComAgua = 0, somaSat = 0, pesoSat = 0;
-  let renda = 0, despesa = 0;
+  let renda = 0, despesa = 0, somaSeg = 0;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     const o = t.obra;
@@ -92,6 +113,7 @@ function resumo() {
       if (t.agua) casasComAgua++;
       const peso = Math.max(1, o.moradores);
       somaSat += t.satisfacao * peso;
+      somaSeg += (t.zona ? segurancaDaZona(t.zona) : 70) * peso;
       pesoSat += peso;
     } else if (o.tipo === 'caixa') {
       despesa += OBRAS.caixa.manutencao;
@@ -100,29 +122,40 @@ function resumo() {
     }
   }
   renda += populacao * CONFIG.rendaPorMorador;
+  let acordos = 0;
+  for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
   return {
+    acordos,
+    seguranca: pesoSat ? Math.round(somaSeg / pesoSat) : 70,
     populacao,
     casas,
     aguaPct: casas ? Math.round(casasComAgua / casas * 100) : 0,
     satisfacao: pesoSat ? Math.round(somaSat / pesoSat) : 50,
     renda,
     despesa,
-    saldo: renda - despesa,
+    saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
   };
 }
 
 function rendaBirosca(t) {
+  if (zonaFechada(t.zona)) return 0; // porta de aço baixada
+  const ef = efeitosDaZona(t.zona);
+  const fator = 1 + (ef ? ef.comercio : 0);
   let clientes = 0;
   for (const c of estado.tiles) {
     if (c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= OBRAS.birosca.raio) clientes += c.obra.moradores;
   }
-  return OBRAS.birosca.rendaBase + clientes * OBRAS.birosca.rendaPorMorador;
+  return Math.round((OBRAS.birosca.rendaBase + clientes * OBRAS.birosca.rendaPorMorador) * fator);
 }
 
 // ---------- Ações do jogador ----------
 
+// Preço de uma obra neste quadrado: encosta íngreme +50%, zona da milícia +25% ("taxa de obra")
 function custoNoTile(custoBase, t) {
-  return Math.round(custoBase * (ehIngreme(t) ? 1 + CONFIG.acrescimoEncosta : 1));
+  let fator = ehIngreme(t) ? 1 + CONFIG.acrescimoEncosta : 1;
+  const ef = t.zona ? efeitosDaZona(t.zona) : null;
+  if (ef) fator += ef.taxaObra;
+  return Math.round(custoBase * fator);
 }
 
 // Verifica se dá para construir. Devolve { ok, motivo, custo }
@@ -133,7 +166,11 @@ function podeConstruir(tipo, t) {
   if (t.obra) return { ok: false, motivo: 'Já tem uma construção aqui.' };
   const custo = custoNoTile(OBRAS[tipo].custo, t);
   if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
-  return { ok: true, custo, motivo: ehIngreme(t) ? 'Encosta íngreme: custa mais caro' : '' };
+  const extras = [];
+  if (ehIngreme(t)) extras.push('encosta íngreme');
+  const ef = t.zona ? efeitosDaZona(t.zona) : null;
+  if (ef && ef.taxaObra) extras.push('taxa de obra da Patrulha');
+  return { ok: true, custo, motivo: extras.length ? 'Mais caro: ' + extras.join(' + ') : '' };
 }
 
 function construir(tipo, t) {
@@ -199,7 +236,7 @@ function horaAtual() {
 }
 
 function avancarTempo(dt) {
-  if (estado.velocidade === 0) return;
+  if (estado.velocidade === 0 || estado.preso) return;
   estado.acumulado += dt * estado.velocidade;
   while (estado.acumulado >= CONFIG.segundosPorHora) {
     estado.acumulado -= CONFIG.segundosPorHora;
@@ -219,6 +256,12 @@ function novoDia() {
     if (!o || o.tipo !== 'casa') continue;
     const capacidade = t.acesso ? NIVEIS_CASA[o.nivel].capacidade : 0;
 
+    // Segurança muito baixa (tiroteio, operação): algumas famílias vão embora
+    if (t.zona && segurancaDaZona(t.zona) < 25 && o.moradores > 0 && Math.random() < 0.35) {
+      o.moradores--;
+      continue;
+    }
+
     if (o.moradores > capacidade) {
       o.moradores = Math.max(capacidade, o.moradores - 2); // sem acesso, as famílias vão embora aos poucos
     } else if (o.moradores < capacidade) {
@@ -232,11 +275,15 @@ function novoDia() {
       avisar('Os moradores juntaram material e trocaram a madeira por tijolo: um barraco virou casa de alvenaria!', 'bom');
     }
   }
+  construcaoIrregularDaMilicia();
   recalcular();
   const r = resumo();
   estado.dinheiro += r.saldo;
   estado.ultimoSaldo = r.saldo;
   estado.dia++;
+  atualizarFaccoes();
+  atualizarPrefeitura();
+  recalcular();
   verificarObjetivos();
   salvarJogo();
 }
@@ -256,6 +303,9 @@ const OBJETIVOS = [
   { texto: 'Chegue a 30 moradores', alvo: 30, premio: 200,
     dica: 'Casas com água e acesso enchem mais rápido. Deixe o tempo correr.',
     medir: () => resumo().populacao },
+  { texto: 'Assine uma licitação', alvo: 1, premio: 0,
+    dica: 'Abra "🏗️ Licitações" lá em cima. Dinheiro rápido... mas a PF anda de olho.',
+    medir: () => estado.licitacoesAssinadas },
   { texto: 'Abra uma birosca', alvo: 1, premio: 200,
     dica: 'A birosca precisa de acesso. Ela gera renda com os vizinhos.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'birosca' && t.acesso) },
@@ -275,10 +325,10 @@ function verificarObjetivos() {
   if (!obj) return;
   if (obj.medir() >= obj.alvo) {
     estado.dinheiro += obj.premio;
-    avisar(`🎯 Objetivo cumprido: ${obj.texto}! Prêmio: R$ ${obj.premio}`, 'bom');
+    avisar(`🎯 Objetivo cumprido: ${obj.texto}!` + (obj.premio ? ` Prêmio: R$ ${obj.premio}` : ''), 'bom');
     estado.objetivo++;
     if (!OBJETIVOS[estado.objetivo]) {
-      avisar('Você completou todos os objetivos da versão 0.1! Continue fazendo o morro crescer.', 'bom');
+      avisar('Você completou todos os objetivos! Continue fazendo o morro crescer (e fique longe da PF).', 'bom');
     }
     verificarObjetivos(); // o próximo pode já estar cumprido
   }

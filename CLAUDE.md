@@ -9,154 +9,190 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 - Escreve em português de Portugal; os **textos do jogo são em português do Brasil**.
 - No fim de cada sessão: resumo em 3 linhas (o que foi feito + proposta para a próxima versão).
 
-## Visão do jogo
+## Visão do jogo (atualizada na sessão 3)
 
-City builder isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro.
+**City builder** isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro,
+com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - **Mecânica central:** a cidade cresce PARA CIMA. Barraco → alvenaria → laje → puxadinho com mais andares.
-- **Mapa:** encosta de um morro, becos, escadarias, rua do asfalto na beira do mar, vista para o mar,
-  Dois Irmãos, Pedra da Gávea e Ilhas Cagarras no horizonte.
-- **Segunda mecânica principal — disputa de território entre facções** (mudança de visão na sessão 2):
-  retrata uma particularidade real do Rio. O morro é dividido em zonas, cada uma controlada por uma facção
-  fictícia (ou neutra). Pontos de venda dão dinheiro a quem controla a zona mas pesam nos moradores
-  (satisfação, segurança, comércio). Disputas periódicas: tiroteios fecham birosca e escola temporariamente,
-  moradores podem ir embora, e podem vir operações policiais.
-- **Tom:** adulto, mais perto de GTA do que de "family friendly" — mas continua um **jogo de gestão de cidade**.
-  A violência aparece com **ícones, avisos e efeitos simples** (o jogo é desenhado com formas), nunca gráfica.
-  Continua a haver respeito pela comunidade e pela criatividade de quem constrói: os moradores são o centro.
-- **Facções sempre fictícias:** nomes e siglas inventados, com referências reconhecíveis por cores e estilo.
-  **Nunca** usar nomes ou siglas reais (CV, TCP, ADA, PCC, "milícia" como nome próprio, etc.).
-- **Papel do jogador:** ⏳ EM ABERTO — o dono do projeto vai escolher entre as opções propostas na sessão 2
-  (ver "Pergunta em aberto" abaixo). Não programar pontos de venda/disputas antes dessa escolha.
-- **Recursos (meta final):** dinheiro, população, água, luz, saneamento, satisfação, segurança.
+- **Papel do jogador: PREFEITO DO RIO.** Constrói a favela e gere, ao mesmo tempo, os problemas dela.
+- **Economia (o "SimCity" carioca):**
+  - Onde o SimCity tem **indústria**, aqui há a **economia paralela**: rede de tráfico (pontos de venda)
+    e cobranças da milícia aos moradores. Dá muito dinheiro — ao prefeito, só via acordo ("vista grossa"),
+    que faz subir o risco de investigação — e pesa nos moradores (satisfação, segurança, comércio).
+  - **Economia normal:** arrecadação por morador, bares, biroscas, bailes (bailes ainda por fazer).
+  - **Empréstimos do SimCity → LICITAÇÕES:** obra superfaturada = dinheiro rápido no caixa, mas o
+    **risco de investigação da PF** sobe. Risco alto demais → operação da PF → **prefeito preso**.
+- **Facções: camada POR CIMA do city builder, não o centro.** Inspiração Age of Empires, muito simples:
+  influência por zona, expansão para zonas vizinhas, disputas (tiroteios), operações policiais.
+- **Tom:** adulto, sátira à GTA. Violência só com **ícones, avisos e efeitos simples**, nunca gráfica.
+  Os moradores continuam no centro: são eles que sofrem com tiroteios, cobranças e obras paradas.
+- **Recursos:** dinheiro, população, água, satisfação, segurança, risco PF (luz e saneamento: futuro).
 - **Construções (meta final):** casas, birosca, escadaria, quadra, escola, posto de saúde,
   associação de moradores, igreja, espaço para baile.
-- **Eventos (meta final):** chuva forte com risco de deslizamento em encostas sem muro de contenção; mutirões.
+- **Eventos (meta final):** tiroteios, operações, chuva forte com deslizamento, mutirões, eleições.
+
+### Regras de sátira (obrigatórias)
+- **Nada de nomes reais** de facções, políticos, empreiteiras, empresas ou marcas. Tudo **paródia/trocadilho**
+  que um carioca reconhece logo (estilo GTA). Listas em `js/satira.js`.
+- **Facções nunca** com nomes/siglas reais (CV, TCP, ADA, PCC, "milícia" como nome próprio...).
+- **Políticos de paródia:** só satirizar figuras públicas com escândalos de **conhecimento público**
+  (prisões, operações, a farra dos guardanapos). Não inventar crimes novos sobre pessoas reais
+  identificáveis; evitar políticos em funções sem escândalo público.
+- **Clubes de futebol:** nomes reais permitidos (cores, apelidos), **sem escudos** e **sem ligação a facções**.
+- **Manchetes:** curtas, com trocadilho, estilo jornal popular carioca (Extra/O Dia), sempre em jornais de paródia.
 
 ## Regras técnicas (obrigatórias)
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → faccoes → simulacao → save → desenho → interface → main.
-- **Sem imagens externas**: tudo desenhado com formas no canvas 2D. Emoji só na interface HTML.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`).
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → prefeitura → save → desenho → interface → main.
+- **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 3.
+  Saves antigos (versão < 3) abrem, mas recebem o território novo.
 - Código e comentários em português, simples, para o dono conseguir ler.
 
 ## Estrutura do código
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `js/config.js` | Todos os números: preços, capacidades, níveis de casa, ferramentas, cores |
-| `js/mapa.js` | Gera o terreno (determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `projetar` (isométrico) |
-| `js/faccoes.js` | `FACCOES` (fictícias), `ZONAS`, `TERRITORIO_INICIAL`, `atribuirZonas`, `faccaoDoTile` |
-| `js/simulacao.js` | `estado` global, `recalcular()` (acesso/água/satisfação), ações, `novoDia()`, objetivos |
+| `js/config.js` | Números do city builder: preços, capacidades, níveis de casa, ferramentas, cores, clubes |
+| `js/mapa.js` | Terreno (determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `projetar` (isométrico) |
+| `js/satira.js` | Nomes de paródia (jornais, empreiteiras, marcas, políticos, operações da PF) e manchetes do dia a dia |
+| `js/faccoes.js` | 3 facções, `EFEITOS_FACCAO`, `ZONAS` (com `no`/`do`/`o` para a gramática), IA das disputas, operações, acordos |
+| `js/simulacao.js` | `estado` global, `recalcular()`, satisfação, ações de construir, `novoDia()`, objetivos |
+| `js/prefeitura.js` | Jornal (`noticiar`), licitações, risco PF, advogado, prisão/vice, prédios irregulares da milícia |
 | `js/save.js` | `salvarJogo` / `carregarJogo` / `apagarJogo` |
-| `js/desenho.js` | Todo o desenho. Cores passam por `C(hex)` para aplicar a luz do dia/noite |
-| `js/interface.js` | `ui`, barra de ferramentas, mouse/teclado, câmera, painel de info, mensagens |
+| `js/desenho.js` | Todo o desenho. Cores passam por `C(hex)` (luz do dia/noite). Tiroteio, caveirão, porta de aço |
+| `js/interface.js` | `ui`, barra de ferramentas, mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
-Testar: abrir `index.html` no navegador. Na sessão do Claude dá para usar Playwright com
-`file:///.../index.html` e chamar funções do jogo pelo `page.evaluate` (ex.: `novoDia()`, `construir('casa', tileEm(6,12))`).
+Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../index.html` e `page.evaluate`
+(ex.: `novoDia()`, `construir('casa', tileEm(6,12))`, `estado.disputa = {zona:'vila', atacante:'rubra', dias:3}`, `prenderPrefeito()`).
 
-## Facções (fictícias)
+## Facções (fictícias) — só 3
 
-| Id | Nome | Sigla | Cor | Estilo / referência |
-|---|---|---|---|---|
-| `rubra` | Frente Rubra | FR | vermelho `#c62828` | A mais antiga do morro, vermelho em tudo |
-| `mar` | Tropa do Mar | TDM | azul `#1e5bb8` | Rival histórica da FR, quer a parte da praia |
-| `dourada` | Conexão Dourada | CXD | amarelo `#d4a017` | Pequena, negociadora, alia-se a quem ganha |
-| `patrulha` | Patrulha do Bairro | PDB | verde-oliva `#6b7a3a` | Estilo "milícia": diz que protege, cobra taxa de gás, internet, van |
+| Id | Nome | Sigla | Cor | Inspiração (só para nós, nunca no jogo) | Tipo |
+|---|---|---|---|---|---|
+| `rubra` | Frente Rubra | FR | vermelho `#c62828` | CV | tráfico |
+| `mar` | Tropa do Mar | TDM | azul `#1e5bb8` | ADA | tráfico |
+| `patrulha` | Patrulha do Bairro | PDB | verde-oliva `#6b7a3a` | milícia | milícia |
 
-**Zonas** (6, geradas por proximidade a uma "semente", com fronteira ondulada): Pé do Morro, Grota, Valão,
-Vila Nova, Pedreira, Mirante. A rua do asfalto não tem zona. Território inicial (provisório):
-Pé do Morro + Grota = FR, Pedreira = TDM, Valão = PDB, Vila Nova + Mirante = neutras. CXD começa sem território.
-Gravado em `estado.territorio` (`{ zona: idFaccao | null }`).
+**Efeitos por tipo** (`EFEITOS_FACCAO`):
+- **Tráfico** (pontos de venda): satisfação −8, segurança −30.
+- **Milícia** (cobranças): satisfação −12, segurança −10, renda das biroscas −30% (taxa sobre comércio),
+  **obras +25%** ("taxa de obra") e **sobe andares sem licença** sozinha (3%/dia por casa, nível 1→4; marca `obra.irregular`).
+
+**Zonas** (6): Grota + Pedreira = FR · Pé do Morro + Vila Nova = TDM · Valão + Mirante = PDB.
+Zonas podem ficar **neutras** quando uma operação zera a influência.
+
+**IA das facções (versão mais simples que funciona):**
+1. Influência do dono sobe +2/dia (+2 extra se o prefeito tem acordo nessa zona), até 100.
+2. Força da facção = soma das zonas (influência × gente na zona) + 0,5.
+3. Depois de 6 dias sem guerra, 15%/dia de começar um **tiroteio**: atacante sorteado pela força,
+   alvo = zona vizinha mais fraca (com um pouco de sorte). Dura 3 dias.
+4. Durante o tiroteio: satisfação −25, biroscas fechadas (porta de aço), segurança cai → famílias vão embora.
+5. Resultado: chance 15–85% conforme força × defesa. Ganhou → zona muda de dono (influência 40, acordo cai).
+6. 50% de chance de **operação policial** depois (2 dias, tudo fechado, influência −35; se zerar → neutra).
+
+**Ações do prefeito numa zona** (painel ao clicar num quadrado):
+- 🤝 **Fazer vista grossa** (acordo): +R$ (20 + 2 × moradores da zona)/dia, risco PF +0,8%/dia, facção cresce mais rápido.
+- 🚓 **Pedir operação ao governador**: R$ 400, enfraquece a facção, fecha a zona 2 dias, cancela acordo.
+
+## Prefeitura: licitações e risco PF
+
+- 3 ofertas a cada 7 dias: obra + empreiteira de paródia + valor (R$ 1.000–5.000) + superfaturamento (30–300%).
+  Risco = valor/300 + superfaturamento/20. Assinar: dinheiro entra na hora; dias depois sai notícia da "obra fantasma".
+- **Risco PF** (0–100%): baixa 0,5/dia. Avisos no jornal aos 25/50/75%.
+  Chance de prisão por dia = (risco − 40)² / 6000 → 0% até 40, ~15% a 70, ~60% a 100.
+- **Advogado do Leblon**: R$ 800, −15% de risco.
+- **Preso:** jogo pausa, manchete da operação. Escolha: **o vice assume** (metade do caixa, risco 10%,
+  acordos cancelados, `mandato++`) ou jogo novo.
+
+## Sátira: nomes usados (em `js/satira.js`)
+
+- **Jornais:** O Extrato (Extra), O Dilema (O Dia), G-Zero Rio (G1), Recorde Rio (Record).
+- **Empreiteiras:** Odebrecha Engenharia, Andaime Gutierrez, OAZ Obras Aditivas, Queijo Galvão, Carioca Engenhosa, Delta Contrações.
+- **Marcas:** Guaravida, Biscoito Glóbulo, Mate Leitão, Supermercado Guanabarato, Companhia Sedenta de Águas (CEDAE),
+  Laite Energia (Light), SuperVaga (SuperVia), BRTalvez (BRT), Rede Glóbulo.
+- **Políticos:** Governador Pezudo, ex-governador Sérgio Cabrão, deputado Picciotto.
+- **Operações PF:** Lava-Laje, Puxadinho, Ferro de Espera, Caixa d'Água, Boca de Bueiro, Telha de Amianto...
+
+## Referências reais (pesquisa da sessão 3)
+
+- **Cobranças da milícia:** "taxa de segurança", gatonet (TV/internet clandestina), botijão de gás, vans,
+  água, aluguel; a milícia lucra com a expansão imobiliária (mais moradores = mais taxas).
+  Fontes: [CartaCapital](https://www.cartacapital.com.br/sociedade/entenda-como-e-a-exploracao-imobiliaria-da-milicia-apontada-como-motivacao-para-o-assassinato-de-marielle/),
+  [SíndicoNet](https://www.sindiconet.com.br/informese/condominios-populares-sao-dominados-pela-milicia-no-rj-noticias-seguranca).
+- **Muzema (2019):** prédios irregulares atribuídos à milícia desabaram, 24 mortos → mecânica "Patrulha sobe andar sem licença"
+  (e, na 0.3, risco de desabamento). Fonte: [Agência Brasil](https://agenciabrasil.ebc.com.br/geral/noticia/2019-05/policia-prende-envolvido-no-desabamento-de-predio-na-muzema).
+- **Obras e corrupção:** Operação Calicute (2016) — obras do PAC Favelas, Arco Metropolitano e reforma do Maracanã;
+  Operação Boca de Lobo (2018) — governador preso no cargo. Fontes: [Wikipedia – Calicute](https://pt.wikipedia.org/wiki/Opera%C3%A7%C3%A3o_Calicute),
+  [Wikipedia – Pezão](https://en.wikipedia.org/wiki/Luiz_Fernando_Pez%C3%A3o).
+- **"QG da propina" (2020):** prefeito do Rio preso de madrugada; empresas pagavam para fechar contratos e receber.
+  Fonte: [CartaCapital](https://www.cartacapital.com.br/politica/crivella-e-preso-em-operacao-que-investiga-qg-da-propina-no-rio/).
+- **Jornal Extra:** famoso pelas capas criativas e manchetes com trocadilho. Fonte: [Wikipedia – Extra](https://en.wikipedia.org/wiki/Extra_(newspaper)).
 
 ## Clubes do Rio (só visual)
 
-Flamengo (rubro-negro, listras deitadas), Fluminense (tricolor: grená/branco/verde), Vasco (preto com faixa
-diagonal branca, cruz-maltino), Botafogo (alvinegro, listras em pé).
-- Aparecem como **bandeira na laje**, **muro pintado** no térreo, **camisa no estendal** e **pixação**
-  (apelidos e abreviaturas com ano: MENGÃO, CRF 1895, FFC 1902, CRVG 1898, BFR 1904, GLORIOSO...).
-- **Nunca** escudos oficiais. **Nenhum clube associado a nenhuma facção**: a torcida de cada casa é sorteada
-  pela semente da casa (`clubeDaCasa(o)`), independente da zona.
+Flamengo (rubro-negro), Fluminense (tricolor), Vasco (faixa diagonal), Botafogo (alvinegro):
+bandeira na laje, muro pintado, camisa no estendal, pixação (MENGÃO, CRF 1895, FFC 1902, CRVG 1898, BFR 1904...).
+Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **independente da facção**.
 
 ## Decisões tomadas
 
 ### v0.1 (sessão 1)
-- **Nome provisório:** "Morro Acima" (trocadilho com crescer para cima).
-- **Mapa 16x16**, isométrico em "diorama": o morro sobe para o fundo (canto de cima da tela);
-  as duas bordas da frente são a rua do asfalto, com calçadão de ondas e o mar.
-  Terreno em degraus inteiros (fica com cara de morro em patamares). Topo = mata atlântica (não se constrói).
-- **Acesso:** uma construção só funciona se encostar (4 lados) numa escadaria ligada à rua (busca em largura a partir da rua).
-- **Água:** caixa d'água comunitária abastece casas num raio de 3 (distância "Chebyshev"). Sem limite de capacidade por enquanto.
-- **Satisfação por casa:** base 45, +30 água, +15 birosca perto, +5 casa de tijolo, +5 vista (altura ≥ 8). Sem acesso = 0.
-- **Moradores:** +1/dia se satisfação ≥ 40, +2/dia se ≥ 70, até a capacidade do nível. Sem acesso, saem 2/dia.
-- **Dinheiro:** R$ 3 por morador por dia + birosca (R$ 10 + R$ 1 por morador no raio). Caixa d'água custa R$ 4/dia.
-- **Subir andar:** pago pelo jogador. Laje e puxadinhos exigem água. Encosta íngreme: +50% no custo.
-- **Autoconstrução:** barraco cheio e feliz tem 4%/dia de virar alvenaria sozinho (os moradores constroem).
-- **Respeito:** não é possível demolir casa com moradores ("Ninguém vai ser tirado de casa") — remoções são um trauma real nas favelas.
-- **Tempo:** 1 hora = 0,5 s em 1x (1 dia = 12 s). Dia/noite muda a cor de tudo; janelas acendem à noite.
-- **Objetivos em sequência** (tipo tutorial) com prêmio em dinheiro — guiam o jogador passo a passo.
-- **Referências visuais desenhadas:** tijolo baiano laranja, laje com ferros de espera, caixa d'água azul,
-  varal, parabólica, barraco de madeira com zinco + lona azul + pneus, escadaria de concreto com corrimão,
-  postes com "gato" (fios emaranhados), birosca com toldo listrado e engradados, calçadão de ondas.
-- **Dados de casa:** `obra = { tipo, nivel, moradores, var }` — `var` é uma semente para cada casa ter cores/detalhes próprios.
+- **Nome provisório:** "Morro Acima". **Mapa 16x16** isométrico em "diorama"; rua do asfalto + mar na frente; topo = mata.
+- **Acesso:** construção precisa encostar numa escadaria ligada à rua.
+- **Água:** caixa d'água abastece raio 3. Laje e puxadinhos exigem água.
+- **Moradores:** +1/dia se satisfação ≥ 40, +2/dia se ≥ 70.
+- **Dinheiro:** R$ 3 por morador/dia + birosca (R$ 10 + R$ 1 por morador no raio). Caixa d'água R$ 4/dia.
+- **Encosta íngreme:** +50% no custo. **Autoconstrução:** barraco feliz vira alvenaria sozinho (4%/dia).
+- **Não é possível demolir casa com moradores** (remoções são trauma real). Mantido como prefeito; revisitar (ver roadmap: remoções).
+- **Tempo:** 1 dia = 12 s em 1x. Dia/noite. Objetivos em sequência (tutorial).
 
 ### v0.2 prévia (sessão 2)
-- **Mudança de visão:** facções e disputa de território passam a ser mecânica principal; tom adulto (ver "Visão").
-  Substitui a regra antiga "sem tráfico nem violência como mecânica".
-- Preparado (não depende do papel do jogador): facções fictícias, 6 zonas, território gravado no save,
-  zonas tingidas com a cor da facção + fronteiras tracejadas, **mapa de território** (tecla T / botão)
-  com nomes das zonas e legenda, zona e facção no painel de informação, sigla da facção pixada em casas da zona.
-- Clubes do Rio: bandeiras, muros, camisas e pixações (ver "Clubes do Rio").
-- Saves da v0.1 continuam a abrir (recebem o território inicial).
-- A regra "não demolir casa com moradores" fica por agora; rever quando o papel do jogador estiver escolhido.
+- Facções fictícias, zonas, mapa de território (tecla T), clubes do Rio.
 
-## Pergunta em aberto (sessão 2) — papel do jogador
-
-Opções propostas ao dono do projeto (aguardar escolha antes de programar facções a sério):
-- **A. Chefe de facção:** comanda uma facção fictícia, conquista zonas, abre pontos de venda e decide quanto aperta os moradores.
-- **B. Líder comunitário neutro:** constrói o morro no meio da guerra; as facções são controladas pelo jogo, como um "clima" perigoso.
-- **C. Líder comunitário com acordos (recomendada):** constrói o morro e pode negociar com as facções
-  (aceitar ponto de venda numa zona em troca de dinheiro/sossego, ou resistir) — escolhas com consequências.
+### v0.2 (sessão 3) — prefeito, facções, licitações, sátira
+- **Papel:** prefeito do Rio (escolha do dono; nenhuma das opções A/B/C anteriores).
+- **Só 3 facções** (Conexão Dourada removida). Território redistribuído: 2 zonas cada.
+- **Satisfação base 45 → 50** (com facção em todas as zonas, casas sem água ficavam paradas).
+- Novos recursos na barra: 🛡️ segurança (média) e 🚨 risco PF.
+- **Jornal** em faixa abaixo da barra de cima (clique = últimas 30 notícias). Manchetes aleatórias ~30% dos dias.
+- **Licitações** (tecla L) e **acordos/operações** por zona (painel).
+- Objetivo novo "Assine uma licitação" (sem prêmio — o prêmio é o próprio dinheiro).
+- Ícones de aviso no canvas: clarões amarelos (tiroteio), zona a piscar, plaquinhas "TIROTEIO"/"OPERAÇÃO POLICIAL",
+  caveirão na rua com sirene, porta de aço nas biroscas fechadas.
 
 ## Roadmap
 
-### ✅ 0.1 — Base jogável (feito)
-Grade isométrica do morro, 4 construções (escadaria, barraco, caixa d'água, birosca), subir andar até 4 andares,
-dinheiro + população + água + satisfação, ciclo dia/noite, objetivos, save automático.
+### ✅ 0.1 — Base jogável
+Grade isométrica do morro, escadaria, barraco, caixa d'água, birosca, subir andar até 4, dia/noite, objetivos, save.
 
-### 0.2 — Facções e território (em andamento)
-- ✅ Facções fictícias, zonas, mapa de território, pixações das siglas.
-- ✅ Clubes do Rio (detalhes visuais).
-- ⏳ Escolher o papel do jogador (A, B ou C acima).
-- **Pontos de venda:** dão dinheiro a quem controla a zona; baixam satisfação/segurança e afastam o comércio.
-- **Recurso segurança** por zona.
-- **Disputas:** de tempos a tempos uma facção tenta tomar uma zona → tiroteio (ícones, avisos, efeitos simples),
-  birosca e escola fecham por uns dias, moradores podem ir embora, a zona pode mudar de dono.
-- **Operações policiais:** chegam depois de tiroteios; fecham tudo na zona por um tempo.
-- Barra de eventos/notícias ("Rádio comunitária") para avisar o que está a acontecer.
+### ✅ 0.2 — Prefeito, facções e licitações (feito na sessão 3)
+3 facções + IA de território, tiroteios, operações, acordos, licitações, risco PF, prisão/vice, jornal satírico, clubes.
 
-### 0.3 — Chuva e encostas
-- Evento **chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
-- Construção **muro de contenção** (protege tiles vizinhos).
-- **Mutirão**: evento em que os moradores constroem/consertam algo de graça.
-- Balanceamento da economia após jogar um pouco.
+### 0.3 — Chuva, encostas e baile (próxima)
+- **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
+- **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
+- **Prédios irregulares da milícia** (`obra.irregular`) com risco de **desabamento** (referência Muzema).
+- **Espaço do baile**: economia normal no fim de semana (renda + satisfação), mas pode atrair operação.
+- **Mutirão**: moradores constroem/consertam algo de graça.
+- Balanceamento da economia depois de jogar (o dono joga e diz o que achou).
 
-### 0.4 — Luz e saneamento
-- **Luz:** postes/transformador; casas sem luz fazem "gato" (mais barato, mas risco de curto/incêndio).
+### 0.4 — Luz, saneamento e taxas
+- **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - **Saneamento:** valas → rede de esgoto. Sem saneamento: doenças, satisfação cai.
-- Painel de recursos completo (água, luz, saneamento).
+- Cobranças da milícia detalhadas (gás, gatonet, van) como linhas separadas no painel.
 
-### 0.5 — Vida comunitária
-- Quadra, escola, posto de saúde, associação de moradores, igreja, espaço para baile.
-- Cada uma com raio de efeito e bônus diferentes (educação, saúde, lazer, cultura).
-- A escola fecha durante tiroteios (liga-se às facções da 0.2).
-- Baile no fim de semana (evento visual + satisfação).
+### 0.5 — Vida comunitária e eleições
+- Quadra, escola, posto de saúde, associação de moradores, igreja.
+- A escola fecha durante tiroteios.
+- **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".
+- Remoções (sátira às remoções para obras olímpicas)? Discutir com o dono antes.
 
 ### 0.6 — Gente no mapa e polimento
-- Moradores andando nas escadarias, mototáxi, kombi na rua.
+- Moradores andando nas escadarias, mototáxi, kombi, caveirão subindo a escadaria.
 - Sons simples (gerados no navegador, sem arquivos).
-- Becos estreitos entre casas, puxadinhos que avançam por cima do beco.
-- Mapa maior ou escolha de morros diferentes.
+- Becos estreitos, puxadinhos que avançam por cima do beco. Mapa maior ou morros diferentes.

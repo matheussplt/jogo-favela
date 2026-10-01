@@ -339,6 +339,13 @@ function desenharTerritorio(t, cantos) {
   const forte = ui.mapaTerritorio;
   if (f) poligono(cantos, corAlfa(f.cor, forte ? 0.4 : 0.1));
   else if (forte) poligono(cantos, 'rgba(255,255,255,0.14)');
+  // tiroteio: a zona pisca em vermelho · operação: sirene azul e vermelha
+  if (zonaEmTiroteio(t.zona)) {
+    poligono(cantos, `rgba(255,40,20,${0.12 + 0.12 * Math.sin(tempoAtual / 140)})`);
+  } else if (zonaEmOperacao(t.zona)) {
+    const azul = Math.floor(tempoAtual / 350) % 2 === 0;
+    poligono(cantos, azul ? 'rgba(40,90,255,0.2)' : 'rgba(255,40,40,0.16)');
+  }
   const { x, y, h } = t, e = 0.08;
   const lados = [
     [0, -1, [x + e, y + e], [x + 1 - e, y + e]],
@@ -357,17 +364,113 @@ function desenharTerritorio(t, cantos) {
   pincel.setLineDash([]);
 }
 
+// Centro de uma zona na tela (média dos quadrados)
+function centroDaZona(zonaId) {
+  const tiles = estado.tiles.filter(t => t.zona === zonaId);
+  let sx = 0, sy = 0;
+  for (const t of tiles) { const p = projetar(t.x + 0.5, t.y + 0.5, t.h); sx += p[0]; sy += p[1]; }
+  return [sx / tiles.length, sy / tiles.length];
+}
+
+// Clarões de tiro (tiroteio), caveirão na rua (operação) e as plaquinhas de aviso
+function desenharConflitos() {
+  // Tiroteio: clarões amarelos que aparecem e somem pelas casas da zona
+  if (estado.disputa) {
+    const zonaId = estado.disputa.zona;
+    const tiles = estado.tiles.filter(t => t.zona === zonaId);
+    const quadro = Math.floor(tempoAtual / 110);
+    for (let i = 0; i < 3; i++) {
+      const t = tiles[Math.floor(rnd(quadro, i) * tiles.length)];
+      if (!t || rnd(quadro, i + 7) < 0.4) continue;
+      const c = projetar(t.x + 0.3 + rnd(quadro, i + 3) * 0.4, t.y + 0.3 + rnd(quadro, i + 5) * 0.4, t.h);
+      clarao(c[0], c[1] - alturaObra(t) * 0.6 - 4);
+    }
+    const [cx, cy] = centroDaZona(zonaId);
+    plaquinha(cx, cy - 70, 'TIROTEIO', '#e53935');
+  }
+  // Operação: caveirão na rua mais perto da zona, com sirene
+  for (const z of ZONAS) {
+    if (!zonaEmOperacao(z.id)) continue;
+    const [cx, cy] = centroDaZona(z.id);
+    const ruas = estado.tiles.filter(t => t.tipo === 'rua' && !(t.x === N - 1 && t.y === N - 1));
+    let melhor = ruas[0], menor = Infinity;
+    for (const r of ruas) {
+      const p = projetar(r.x + 0.5, r.y + 0.5, 0);
+      const d = Math.hypot(p[0] - cx, p[1] - cy);
+      if (d < menor) { menor = d; melhor = r; }
+    }
+    const p = projetar(melhor.x + 0.5, melhor.y + 0.5, 0);
+    desenharCaveirao(p[0], p[1], melhor.x === N - 1);
+    plaquinha(cx, cy - 70, 'OPERAÇÃO POLICIAL', '#1e5bb8');
+  }
+}
+
+function clarao(x, y) {
+  pincel.fillStyle = 'rgba(255,240,150,0.95)';
+  pincel.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const ang = i * Math.PI / 4, r = i % 2 ? 2 : 6;
+    pincel.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r);
+  }
+  pincel.closePath();
+  pincel.fill();
+  pincel.fillStyle = 'rgba(255,140,40,0.9)';
+  pincel.beginPath(); pincel.arc(x, y, 1.8, 0, Math.PI * 2); pincel.fill();
+}
+
+// O blindado preto da polícia (desenhado com caixas)
+function desenharCaveirao(cx, cy, aoLongoDeY) {
+  const comp = 0.32, larg = 0.18; // tamanho em "tiles"
+  const [dx, dy] = aoLongoDeY ? [larg, comp] : [comp, larg];
+  const base = (fx, fy, h) => { const p = projetar(fx, fy, 0); return [p[0] + cx, p[1] + cy - h]; };
+  const caixa = (x0, y0, x1, y1, h0, h1, cores) => {
+    poligono([base(x0, y1, h0), base(x1, y1, h0), base(x1, y1, h1), base(x0, y1, h1)], cores[0]);
+    poligono([base(x1, y1, h0), base(x1, y0, h0), base(x1, y0, h1), base(x1, y1, h1)], cores[1]);
+    poligono([base(x0, y0, h1), base(x1, y0, h1), base(x1, y1, h1), base(x0, y1, h1)], cores[2]);
+  };
+  caixa(-dx, -dy, dx, dy, 2, 16, [C('#1e1e22'), C('#2b2b30'), C('#3a3a40')]);
+  // rodas
+  pincel.fillStyle = C('#111111');
+  const r1 = base(-dx * 0.6, dy, 3), r2 = base(dx * 0.6, dy, 3);
+  [r1, r2].forEach(([x, y]) => { pincel.beginPath(); pincel.ellipse(x, y, 3, 2.2, 0, 0, Math.PI * 2); pincel.fill(); });
+  // janelinhas de tiro
+  pincel.fillStyle = C('#7a8088');
+  const j = base(0, dy, 11);
+  pincel.fillRect(j[0] - 6, j[1] - 1, 4, 2);
+  pincel.fillRect(j[0] + 2, j[1] - 1, 4, 2);
+  // sirene
+  const topo = base(0, 0, 17);
+  const azul = Math.floor(tempoAtual / 300) % 2 === 0;
+  pincel.fillStyle = azul ? '#3b7bff' : '#ff3b3b';
+  pincel.beginPath(); pincel.arc(topo[0], topo[1], 2.5, 0, Math.PI * 2); pincel.fill();
+  const g = pincel.createRadialGradient(topo[0], topo[1], 0, topo[0], topo[1], 16);
+  g.addColorStop(0, azul ? 'rgba(60,120,255,0.5)' : 'rgba(255,60,60,0.5)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  pincel.fillStyle = g;
+  pincel.fillRect(topo[0] - 16, topo[1] - 16, 32, 32);
+}
+
+function plaquinha(x, y, texto, cor) {
+  pincel.font = 'bold 12px sans-serif';
+  const larg = pincel.measureText(texto).width + 14;
+  const pulo = Math.sin(tempoAtual / 250) * 2;
+  poligono([[x - larg / 2, y - 11 + pulo], [x + larg / 2, y - 11 + pulo], [x + larg / 2, y + 7 + pulo], [x - larg / 2, y + 7 + pulo]], cor, '#ffffff', 1.5);
+  pincel.fillStyle = '#ffffff';
+  pincel.textAlign = 'center';
+  pincel.fillText(texto, x, y + 2 + pulo);
+}
+
 // Nome de cada zona e quem manda (só no modo "mapa de território")
 function desenharRotulosZonas() {
   if (!ui.mapaTerritorio) return;
   for (const z of ZONAS) {
     const tiles = estado.tiles.filter(t => t.zona === z.id);
     if (!tiles.length) continue;
-    let sx = 0, sy = 0;
-    for (const t of tiles) { const p = projetar(t.x + 0.5, t.y + 0.5, t.h); sx += p[0]; sy += p[1]; }
-    const cx = sx / tiles.length, cy = sy / tiles.length - 30;
+    const [mx, my] = centroDaZona(z.id);
+    const cx = mx, cy = my - 30;
     const f = FACCOES[estado.territorio[z.id]];
-    const l1 = z.nome.toUpperCase(), l2 = f ? `${f.sigla} · ${f.nome}` : 'Neutra';
+    const l1 = z.nome.toUpperCase() + (estado.acordos[z.id] ? ' (ACORDO)' : '');
+    const l2 = f ? `${f.sigla} · ${f.nome} · ${Math.round(estado.influencia[z.id])}%` : 'Neutra';
     pincel.font = 'bold 12px sans-serif';
     const larg = Math.max(pincel.measureText(l1).width, (pincel.font = '11px sans-serif', pincel.measureText(l2).width)) + 16;
     poligono([[cx - larg / 2, cy - 14], [cx + larg / 2, cy - 14], [cx + larg / 2, cy + 18], [cx - larg / 2, cy + 18]],
@@ -449,7 +552,7 @@ function desenharObra(t, noite) {
   const o = t.obra;
   if (o.tipo === 'casa') desenharCasa(c[0], c[1], o, noite, faccaoDoTile(t));
   else if (o.tipo === 'escadaria') desenharEscadaria(t);
-  else if (o.tipo === 'birosca') desenharBirosca(c[0], c[1], o, noite);
+  else if (o.tipo === 'birosca') desenharBirosca(c[0], c[1], o, noite, zonaFechada(t.zona));
   else if (o.tipo === 'caixa') desenharCaixaDagua(c[0], c[1]);
 }
 
@@ -754,7 +857,7 @@ function desenharEscadaria(t) {
   pincel.stroke();
 }
 
-function desenharBirosca(cx, cy, o, noite) {
+function desenharBirosca(cx, cy, o, noite, fechada) {
   const s = 0.74, alt = 19;
   const cor = ['#f2c94c', '#94c973', '#7fb3d5', '#e9a3b5'][o.var % 4];
   caixaIso(cx, cy, s, 0, alt, C(cor), C(escurecer(cor, 0.78)), null);
@@ -768,6 +871,18 @@ function desenharBirosca(cx, cy, o, noite) {
   for (let u = 0.2; u < 0.85; u += 0.1) {
     const p = pFace('esq', cx, cy, s, u, 11);
     pincel.fillRect(p[0] - 0.7, p[1] - 3, 1.4, 3);
+  }
+  // fechada (tiroteio/operação): porta de aço baixada
+  if (fechada) {
+    quadFace('esq', cx, cy, s, 0.1, 0, 0.9, 15, C('#8d9196'));
+    pincel.beginPath();
+    for (let v = 1.5; v < 15; v += 1.8) {
+      const a = pFace('esq', cx, cy, s, 0.1, v), b = pFace('esq', cx, cy, s, 0.9, v);
+      pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+    }
+    pincel.strokeStyle = 'rgba(40,40,40,0.45)';
+    pincel.lineWidth = 0.7;
+    pincel.stroke();
   }
   // toldo listrado
   const ox = -TW / 2 * 0.22, oy = TH / 2 * 0.22 + 3;
@@ -964,6 +1079,7 @@ function desenharCena(tempo) {
     if (t.obra) desenharObra(t, noite);
   }
   desenharPostes(noite);
+  desenharConflitos();
   desenharRotulosZonas();
   desenharAvisos(tempo);
   desenharMarcadores(tempo);

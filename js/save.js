@@ -14,6 +14,19 @@ function salvarJogo() {
       objetivo: estado.objetivo,
       ultimoSaldo: estado.ultimoSaldo,
       territorio: estado.territorio,
+      influencia: estado.influencia,
+      acordos: estado.acordos,
+      disputa: estado.disputa,
+      operacoes: estado.operacoes,
+      diasSemDisputa: estado.diasSemDisputa,
+      risco: estado.risco,
+      licitacoes: estado.licitacoes,
+      diaLicitacoes: estado.diaLicitacoes,
+      obrasFantasma: estado.obrasFantasma,
+      licitacoesAssinadas: estado.licitacoesAssinadas,
+      noticias: estado.noticias,
+      preso: estado.preso,
+      mandato: estado.mandato,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -38,8 +51,13 @@ function carregarJogo() {
     novo.velocidade = dados.velocidade ?? 1;
     novo.objetivo = dados.objetivo ?? 0;
     novo.ultimoSaldo = dados.ultimoSaldo ?? 0;
-    // saves da v0.1 não têm território: usam o inicial
-    novo.territorio = { ...TERRITORIO_INICIAL, ...(dados.territorio || {}) };
+    // Saves antigos (v0.1 e v0.2 prévia) começam com o território novo de 3 facções
+    if ((dados.versao || 1) >= 3) {
+      for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
+        'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato']) {
+        if (dados[campo] !== undefined) novo[campo] = dados[campo];
+      }
+    }
     dados.tiles.forEach((d, i) => {
       novo.tiles[i].h = d.h;
       novo.tiles[i].tipo = d.tipo;

@@ -227,6 +227,12 @@ function ligarControles() {
       if (e.key === 'Escape' || e.key === 'Enter') fecharAjuda();
       return;
     }
+    if (estado.preso) return; // preso não mexe em nada
+    const modalAberto = ['modal-licitacoes', 'modal-noticias'].find(id => !$(id).classList.contains('escondido'));
+    if (modalAberto) {
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'l') fecharModal(modalAberto);
+      return;
+    }
     const passo = 40;
     const k = e.key.toLowerCase();
     if (k === 'arrowleft' || k === 'a') camera.x += passo;
@@ -238,6 +244,7 @@ function ligarControles() {
     else if (k === ' ') { e.preventDefault(); mudarVelocidade(estado.velocidade === 0 ? 1 : 0); }
     else if (k === 'escape') { escolherFerramenta('selecionar'); ui.selecionado = null; }
     else if (k === 't') alternarTerritorio();
+    else if (k === 'l') abrirLicitacoes();
     else {
       const f = FERRAMENTAS.find(f => f.tecla === k);
       if (f) escolherFerramenta(f.id);
@@ -251,6 +258,24 @@ function ligarControles() {
   });
   $('btn-ajuda').addEventListener('click', abrirAjuda);
   $('btn-territorio').addEventListener('click', alternarTerritorio);
+  $('btn-licitacoes').addEventListener('click', abrirLicitacoes);
+  $('jornal').addEventListener('click', abrirNoticias);
+  document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => fecharModal(b.dataset.fechar)));
+  $('lista-licitacoes').addEventListener('click', e => {
+    const i = e.target.dataset.assinar;
+    if (i === undefined) return;
+    assinarLicitacao(Number(i));
+    montarLicitacoes();
+  });
+  $('btn-advogado').addEventListener('click', () => { contratarAdvogado(); montarLicitacoes(); });
+  $('btn-vice').addEventListener('click', () => { assumirVice(); $('modal-preso').classList.add('escondido'); });
+  $('btn-preso-novo').addEventListener('click', () => {
+    $('modal-preso').classList.add('escondido');
+    apagarJogo();
+    iniciarEstado(novoEstado());
+    centralizarCamera();
+    salvarJogo();
+  });
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
   $('btn-novo').addEventListener('click', () => {
     if (confirm('Começar um jogo novo? O morro atual será apagado.')) {
@@ -269,6 +294,8 @@ function ligarControles() {
     if (!acao || !t) return;
     if (acao === 'subir') subirAndar(t);
     if (acao === 'demolir') demolir(t);
+    if (acao === 'acordo') alternarAcordo(t.zona);
+    if (acao === 'operacao') pedirOperacao(t.zona);
     if (acao === 'fechar') ui.selecionado = null;
     painelAssinatura = ''; // força redesenhar o painel
   });
@@ -281,21 +308,108 @@ function ligarControles() {
 function alternarTerritorio() {
   ui.mapaTerritorio = !ui.mapaTerritorio;
   $('btn-territorio').classList.toggle('ativo', ui.mapaTerritorio);
-  const legenda = $('legenda-territorio');
-  legenda.classList.toggle('escondido', !ui.mapaTerritorio);
+  $('legenda-territorio').classList.toggle('escondido', !ui.mapaTerritorio);
+  legendaAssinatura = '';
+}
+
+let legendaAssinatura = '';
+function atualizarLegenda() {
   if (!ui.mapaTerritorio) return;
+  const assinatura = JSON.stringify([estado.territorio, estado.influencia, estado.disputa, estado.operacoes, estado.acordos]);
+  if (assinatura === legendaAssinatura) return;
+  legendaAssinatura = assinatura;
   const linhas = Object.entries(FACCOES).map(([id, f]) => {
-    const zonas = ZONAS.filter(z => estado.territorio[z.id] === id).map(z => z.nome);
+    const zonas = ZONAS.filter(z => estado.territorio[z.id] === id);
+    const lista = zonas.map(z => `${z.nome} (${Math.round(estado.influencia[z.id])}%)`).join(', ');
     return `<div class="faccao" title="${f.estilo}"><span class="cor" style="background:${f.cor}"></span>
-      <b>${f.sigla}</b> ${f.nome}<small>${zonas.length ? zonas.join(', ') : 'sem território'}</small></div>`;
+      <b>${f.sigla}</b> ${f.nome}<small>${lista || 'sem território'}</small></div>`;
   });
   const neutras = ZONAS.filter(z => !estado.territorio[z.id]).map(z => z.nome);
-  linhas.push(`<div class="faccao"><span class="cor neutra"></span><b>—</b> Neutra<small>${neutras.join(', ') || 'nenhuma'}</small></div>`);
-  legenda.innerHTML = '<h4>🗺️ Território</h4>' + linhas.join('') +
-    '<div class="nota">Facções fictícias. Disputas chegam na versão 0.2.</div>';
+  if (neutras.length) linhas.push(`<div class="faccao"><span class="cor neutra"></span><b>—</b> Neutra<small>${neutras.join(', ')}</small></div>`);
+  let status = '';
+  if (estado.disputa) status += `<div class="alerta">💥 Tiroteio ${zonaPorId(estado.disputa.zona).no}</div>`;
+  for (const z of ZONAS) if (zonaEmOperacao(z.id)) status += `<div class="alerta azul">🚓 Operação ${z.no}</div>`;
+  $('legenda-territorio').innerHTML = '<h4>🗺️ Território</h4>' + linhas.join('') + status +
+    '<div class="nota">(%) = influência da facção na zona. Clique numa zona para agir.</div>';
+}
+
+// ---------- Jornal ----------
+
+function mostrarManchete(n) {
+  $('jornal-nome').textContent = `📰 ${n.jornal} · dia ${n.dia}:`;
+  $('jornal-texto').textContent = n.texto;
+  const el = $('jornal');
+  el.classList.remove('nova');
+  void el.offsetWidth; // reinicia a animação
+  el.classList.add('nova');
+}
+
+function abrirNoticias() {
+  $('lista-noticias').innerHTML = estado.noticias.length
+    ? estado.noticias.map(n => `<div class="noticia"><small>${n.jornal} · dia ${n.dia}</small>${n.texto}</div>`).join('')
+    : '<p class="sub">Nenhuma notícia ainda.</p>';
+  abrirModal('modal-noticias');
+}
+
+// ---------- Janelas (modais) ----------
+
+function abrirModal(id) {
+  if (!$(id).classList.contains('escondido')) return;
+  $(id).classList.remove('escondido');
+  ui.velocidadeAntesModal = estado.velocidade;
+  estado.velocidade = 0;
+}
+function fecharModal(id) {
+  if ($(id).classList.contains('escondido')) return;
+  $(id).classList.add('escondido');
+  if (!estado.preso) estado.velocidade = ui.velocidadeAntesModal || 1;
+}
+
+// ---------- Licitações ----------
+
+function abrirLicitacoes() {
+  if (estado.preso) return;
+  montarLicitacoes();
+  abrirModal('modal-licitacoes');
+}
+
+function montarLicitacoes() {
+  const lista = estado.licitacoes;
+  const proximas = PREFEITURA_CONFIG.diasEntreOfertas - (estado.dia - estado.diaLicitacoes);
+  $('lista-licitacoes').innerHTML = lista.length ? lista.map((l, i) => `
+    <div class="licitacao">
+      <div class="lic-info">
+        <b>${l.obra}</b>
+        <small>Empreiteira: ${l.empreiteira} · superfaturamento de ${l.superfaturamento}%</small>
+      </div>
+      <div class="lic-valores">
+        <span class="mais">+${formatarDinheiro(l.valor)}</span>
+        <span class="risco">🚨 +${l.risco}%</span>
+      </div>
+      <button data-assinar="${i}">✍️ Assinar</button>
+    </div>`).join('')
+    : `<p class="sub">Nenhuma licitação aberta. Novas em ${Math.max(1, proximas)} dia(s).</p>`;
+  $('lic-risco').textContent = Math.round(estado.risco) + '%';
+  const chance = chancePrisaoHoje() * 100;
+  $('lic-chance').textContent = chance > 0 ? `(chance de prisão hoje: ${chance.toFixed(1)}%)` : '(ainda seguro: abaixo de 40%)';
+  $('btn-advogado').textContent = `⚖️ Advogado do Leblon: −${PREFEITURA_CONFIG.advogadoReduz}% risco · ${formatarDinheiro(PREFEITURA_CONFIG.custoAdvogado)}`;
+  $('btn-advogado').disabled = estado.dinheiro < PREFEITURA_CONFIG.custoAdvogado || estado.risco <= 0;
+}
+
+// ---------- Prisão ----------
+
+function mostrarPrisao() {
+  const p = estado.preso;
+  if (!p) return;
+  ['modal-licitacoes', 'modal-noticias'].forEach(id => $(id).classList.add('escondido'));
+  $('preso-titulo').textContent = `Operação ${p.operacao}: o prefeito foi preso!`;
+  $('preso-texto').textContent = `A Polícia Federal bateu na porta às 6h da manhã e achou ${p.achado} em caixas de ${MARCAS.refri}. ` +
+    `Foi o seu mandato nº ${estado.mandato}.`;
+  $('modal-preso').classList.remove('escondido');
 }
 
 function mudarVelocidade(v) {
+  if (estado.preso) return;
   estado.velocidade = v;
 }
 
@@ -348,9 +462,13 @@ function escrever(id, texto) {
 function atualizarInterface() {
   const r = resumo();
   escrever('r-dinheiro', formatarDinheiro(estado.dinheiro));
-  escrever('r-saldo', `(${r.saldo >= 0 ? '+' : '−'}${formatarDinheiro(Math.abs(r.saldo))}/dia)`);
-  escrever('r-populacao', `${r.populacao} moradores`);
-  escrever('r-agua', r.casas ? `Água ${r.aguaPct}%` : 'Água —');
+  const saldoDia = r.saldo + r.acordos;
+  escrever('r-saldo', `(${saldoDia >= 0 ? '+' : '−'}${formatarDinheiro(Math.abs(saldoDia))}/dia)`);
+  escrever('r-seguranca', r.casas ? `${r.seguranca}%` : '—');
+  escrever('r-risco', `PF ${Math.round(estado.risco)}%`);
+  $('caixa-risco').className = 'recurso ' + (estado.risco >= 60 ? 'perigo' : estado.risco >= 40 ? 'atencao' : '');
+  escrever('r-populacao', `${r.populacao}`);
+  escrever('r-agua', r.casas ? `${r.aguaPct}%` : '—');
   escrever('r-satisfacao', r.casas ? `${r.satisfacao}%` : '—');
   escrever('r-icone-satisfacao', r.satisfacao >= 70 ? '😄' : r.satisfacao >= 40 ? '🙂' : '😟');
   const hora = String(Math.floor(estado.hora)).padStart(2, '0');
@@ -366,7 +484,7 @@ function atualizarInterface() {
     escrever('obj-texto', obj.texto);
     escrever('obj-progresso', `${feito} / ${obj.alvo}`);
     escrever('obj-dica', obj.dica);
-    escrever('obj-premio', `Prêmio: ${formatarDinheiro(obj.premio)}`);
+    escrever('obj-premio', obj.premio ? `Prêmio: ${formatarDinheiro(obj.premio)}` : '');
     $('obj-barra').style.width = (feito / obj.alvo * 100) + '%';
   } else {
     escrever('obj-texto', 'Todos os objetivos cumpridos! 🎉');
@@ -377,6 +495,7 @@ function atualizarInterface() {
   }
 
   atualizarPainel();
+  atualizarLegenda();
 }
 
 // ---------- Painel de informações do quadrado selecionado ----------
@@ -391,7 +510,8 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona]]);
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona],
+    estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
   painel.classList.remove('escondido');
@@ -418,7 +538,7 @@ function atualizarPainel() {
     linhas.push(`💧 Água: ${sim(t.agua)}`);
     linhas.push(`🍺 Birosca perto: ${sim(t.biroscaPerto)}`);
     linhas.push(`🙂 Satisfação: <b>${t.satisfacao}%</b>`);
-    linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? ' +' + f.valor : ''}`).join(' · ') + '</div>');
+    linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? (f.valor > 0 ? ' +' : ' −') + Math.abs(f.valor) : ''}`).join(' · ') + '</div>');
     linhas.push(`<div class="andares">${desenhoAndares(o.nivel)}</div>`);
     const r = podeSubir(t);
     if (NIVEIS_CASA[o.nivel + 1]) {
@@ -447,22 +567,50 @@ function atualizarPainel() {
   // Torcida da casa e zona/facção
   const clube = clubeDaCasa(o);
   if (clube) linhas.push(`⚽ Torcida: <b>${clube.nome}</b> — ${clube.apelido}`);
-  if (t.zona) {
-    const f = faccaoDoTile(t);
-    linhas.push(`📍 Zona <b>${zonaPorId(t.zona).nome}</b>: ` +
-      (f ? `<span style="color:${misturar(f.cor, '#ffffff', 0.3)};font-weight:700">${f.nome} (${f.sigla})</span>` : 'neutra'));
-  }
   if (o) {
     const d = podeDemolir(t);
     botoes += `<button data-acao="demolir" class="secundario" ${d.ok ? '' : 'disabled'} title="${d.ok ? '' : d.motivo}">🔨 Demolir</button>`;
   }
+  const secaoZona = t.zona ? painelDaZona(t.zona) : '';
 
   painel.innerHTML = `
     <button class="fechar" data-acao="fechar" title="Fechar">✕</button>
     <h3>${titulo}</h3>
     ${o ? `<div class="subtitulo">${terreno}</div>` : ''}
     ${linhas.map(l => `<div class="linha">${l}</div>`).join('')}
-    <div class="botoes">${botoes}</div>`;
+    <div class="botoes">${botoes}</div>
+    ${secaoZona}`;
+}
+
+// Parte do painel sobre a zona: dono, influência, segurança e as ações do prefeito
+function painelDaZona(zonaId) {
+  const z = zonaPorId(zonaId);
+  const idDono = estado.territorio[zonaId];
+  const f = idDono ? FACCOES[idDono] : null;
+  const ef = f ? EFEITOS_FACCAO[f.tipo] : null;
+  const seg = segurancaDaZona(zonaId);
+  let html = `<div class="zona" style="border-color:${f ? f.cor : '#888'}">
+    <div class="zona-titulo">📍 ${z.nome} — ${f ? `<span style="color:${misturar(f.cor, '#ffffff', 0.35)}">${f.nome} (${f.sigla})</span>` : 'neutra'}</div>`;
+  if (f) {
+    const inf = Math.round(estado.influencia[zonaId]);
+    html += `<div class="linha">Influência: <span class="barrinha"><span style="width:${inf}%;background:${f.cor}"></span></span> ${inf}%</div>`;
+    html += `<div class="fatores">${ef.descricao}</div>`;
+  }
+  html += `<div class="linha">🛡️ Segurança: <b>${seg}%</b></div>`;
+  if (zonaEmTiroteio(zonaId)) html += `<div class="alerta">💥 TIROTEIO: ${FACCOES[estado.disputa.atacante].sigla} atacando. Biroscas fechadas.</div>`;
+  if (zonaEmOperacao(zonaId)) html += `<div class="alerta azul">🚓 OPERAÇÃO POLICIAL: tudo fechado por ${estado.operacoes[zonaId]} dia(s).</div>`;
+  if (f) {
+    if (estado.acordos[zonaId]) {
+      html += `<div class="linha acordo">🤝 Acordo ativo: +${formatarDinheiro(rendaDoAcordo(zonaId))}/dia · risco PF +${FACCAO_CONFIG.riscoAcordoDia}%/dia</div>`;
+      html += `<button data-acao="acordo" class="secundario">✋ Cancelar o acordo</button>`;
+    } else {
+      const a = podeFazerAcordo(zonaId);
+      html += `<button data-acao="acordo" class="perigoso" ${a.ok ? '' : 'disabled'} title="${a.ok ? '' : a.motivo}">🤝 Fazer vista grossa: +${formatarDinheiro(rendaDoAcordo(zonaId))}/dia (sobe o risco PF)</button>`;
+    }
+  }
+  const op = podePedirOperacao(zonaId);
+  html += `<button data-acao="operacao" class="secundario" ${op.ok ? '' : 'disabled'} title="${op.ok ? 'Enfraquece a facção, mas fecha tudo por 2 dias' : op.motivo}">🚓 Pedir operação ao governador · ${formatarDinheiro(FACCAO_CONFIG.custoPedirOperacao)}</button>`;
+  return html + '</div>';
 }
 
 // Mostra a "escadinha" de evolução da casa: ● nível atual, ○ próximos
