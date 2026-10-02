@@ -225,3 +225,59 @@ button { font-family: inherit; cursor: pointer; }
 .ferramenta.bloqueada .preco { color: #ffb3a7; }
 /* a segunda barra quebra em duas linhas quando tem muitas opções */
 #sub-ferramentas { flex-wrap: wrap; justify-content: center; max-width: 520px; }
+
+/* ----- Coluna da esquerda encolhida (toque/clique no objetivo) ----- */
+#coluna-esquerda { cursor: pointer; }
+#coluna-esquerda.recolhida #obj-texto, #coluna-esquerda.recolhida .obj-trilho, #coluna-esquerda.recolhida #obj-dica,
+#coluna-esquerda.recolhida #obj-premio, #coluna-esquerda.recolhida #procura .barras, #coluna-esquerda.recolhida .procura-info { display: none; }
+
+/* ----- Celular / tela pequena ----- */
+canvas#tela { touch-action: none; }
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 900px), (max-height: 520px) {
+  #barra-topo { height: 40px; gap: 4px; padding: 0 6px; overflow-x: auto; overflow-y: hidden; border-bottom-width: 2px; scrollbar-width: none; }
+  #barra-topo::-webkit-scrollbar { display: none; }
+  .titulo-jogo, .so-texto, #indicador-salvo, .espaco { display: none !important; }
+  .recurso { padding: 3px 6px; font-size: 12px; flex-shrink: 0; }
+  .recurso small { display: none; }
+  #velocidades { flex-shrink: 0; }
+  #velocidades button, #barra-topo > button { padding: 3px 7px; font-size: 12px; flex-shrink: 0; }
+  #jornal { top: 42px; height: 22px; line-height: 22px; font-size: 11px; padding: 0 8px; }
+  #jornal-nome { font-size: 10px; }
+  #coluna-esquerda { top: 68px; left: 6px; width: 180px; gap: 4px; }
+  #objetivo { padding: 6px 8px; font-size: 12px; }
+  #obj-texto { font-size: 13px; margin: 2px 0 4px; }
+  #obj-dica, #obj-premio, .procura-info, .barra-procura small { display: none; }
+  #procura { padding: 5px 8px; }
+  #procura .barras { margin: 3px 0; }
+  .barra-procura { width: 36px; }
+  .barra-procura .trilho { height: 26px; width: 12px; }
+  .procura-texto { font-size: 11px; }
+  #painel-info { top: auto; bottom: 78px; left: 6px; right: 6px; width: auto; max-height: 45vh; font-size: 13px; padding: 10px 12px; }
+  #barra-ferramentas { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; padding: 4px; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  #barra-ferramentas::-webkit-scrollbar, #sub-ferramentas::-webkit-scrollbar { display: none; }
+  .ferramenta { width: 62px; flex-shrink: 0; padding: 2px 1px 3px; }
+  .ferramenta canvas { width: 44px; height: 36px; }
+  .ferramenta .icone-texto { font-size: 22px; height: 36px; line-height: 36px; }
+  .ferramenta .nome { font-size: 10px; }
+  .ferramenta .preco { font-size: 9px; }
+  #sub-ferramentas { left: 0; right: 0; transform: none; bottom: 72px; max-width: none; flex-wrap: nowrap; overflow-x: auto;
+    justify-content: flex-start; border-radius: 0; padding: 4px; scrollbar-width: none; }
+  #sub-ferramentas .ferramenta { width: 62px; }
+  #mensagens { left: auto; right: 6px; bottom: 150px; width: 55vw; gap: 4px; }
+  .mensagem { padding: 5px 8px; font-size: 12px; }
+  #legenda-territorio { right: 6px; bottom: auto; top: 68px; width: 190px; font-size: 11px; }
+  #painel-info:not(.escondido) ~ #legenda-territorio { display: none; }
+  #dica-cursor { display: none !important; }
+  .modal-caixa { padding: 14px 16px; max-width: 94vw; }
+  .licitacao { flex-wrap: wrap; }
+}
+/* Celular deitado: o painel de informação fica à direita (como no computador) */
+@media (max-height: 520px) and (orientation: landscape) {
+  #painel-info { left: auto; right: 6px; width: 300px; top: 68px; bottom: 78px; max-height: none; }
+}
+/* Celular: mensagens no alto, à direita, no máximo 2 (para não cobrir o painel) */
+@media (max-width: 900px), (max-height: 520px) {
+  #mensagens { top: 68px; bottom: auto; right: 6px; left: auto; width: calc(100vw - 200px); max-width: 320px; }
+  .mensagem:nth-last-child(n+3) { display: none; }
+}

@@ -21,6 +21,8 @@ function iniciar() {
   iniciarEstado(gravado || novoEstado());
   centralizarCamera();
   montarFerramentas();
+  // celular em pé: objetivo e procura começam encolhidos (toque para abrir)
+  if (window.innerWidth < 600) document.getElementById('coluna-esquerda').classList.add('recolhida');
   ligarControles();
   if (gravado) {
     avisar(`Bem-vindo de volta! Dia ${estado.dia}.`, 'bom');

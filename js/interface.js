@@ -176,6 +176,7 @@ function tileNaTela(mx, my) {
   const contaObras = !OBRAS[ui.ferramenta];
   for (let i = ordem.length - 1; i >= 0; i--) {
     const t = ordem[i];
+    if (t.fundo) continue; // arredores: só enfeite, não dá para clicar
     const hT = t.h + (contaObras ? alturaObra(t) / HZ : 0);
     const hex = [
       projetar(t.x, t.y, hT), projetar(t.x + 1, t.y, hT), projetar(t.x + 1, t.y, FUNDO),
@@ -196,7 +197,8 @@ function dentroDoPoligono(px, py, pts) {
 }
 
 function ajustarTamanho() {
-  dpr = window.devicePixelRatio || 1;
+  // no celular a tela tem muitos pixels: limitamos a 2x para o jogo não ficar pesado
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.floor(window.innerWidth * dpr);
   canvas.height = Math.floor(window.innerHeight * dpr);
   canvas.style.width = window.innerWidth + 'px';
@@ -209,14 +211,15 @@ function centralizarCamera() {
   const alturaMax = Math.max(...estado.tiles.map(t => t.h));
   const topo = projetar(0, 0, alturaMax + 3), baixo = projetar(M + 2, M + 2, 0);
   const altura = baixo[1] - topo[1];
-  camera.zoom = Math.max(0.5, Math.min(1.3, (H - 190) / altura, (W - 80) / ((M + 2) * TW)));
+  camera.zoom = Math.max(ZOOM_MIN, Math.min(1.3, (H - 190) / altura, (W - 20) / ((M + 2) * TW)));
   const centroY = (topo[1] + baixo[1]) / 2;
   camera.x = W / 2 - projetar(M / 2 + 1, M / 2 + 1, 0)[0] * camera.zoom;
   camera.y = (H - 60) / 2 + 20 - centroY * camera.zoom;
 }
 
+const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
 function mudarZoom(fator, mx, my) {
-  const novo = Math.max(0.45, Math.min(2.6, camera.zoom * fator));
+  const novo = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, camera.zoom * fator));
   // mantém o ponto sob o mouse no mesmo lugar
   camera.x = mx - (mx - camera.x) * novo / camera.zoom;
   camera.y = my - (my - camera.y) * novo / camera.zoom;
@@ -276,6 +279,8 @@ function ligarControles() {
     canvas.style.cursor = ui.ferramenta === 'selecionar' ? 'grab' : 'crosshair';
   });
 
+  ligarToque();
+
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     mudarZoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY);
@@ -317,6 +322,8 @@ function ligarControles() {
   });
   $('btn-ajuda').addEventListener('click', abrirAjuda);
   $('btn-territorio').addEventListener('click', alternarTerritorio);
+  // tocar no objetivo/procura encolhe a coluna (útil no celular)
+  $('coluna-esquerda').addEventListener('click', () => $('coluna-esquerda').classList.toggle('recolhida'));
   $('btn-licitacoes').addEventListener('click', abrirLicitacoes);
   $('jornal').addEventListener('click', abrirNoticias);
   document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => fecharModal(b.dataset.fechar)));
@@ -465,6 +472,83 @@ function mostrarPrisao() {
   $('preso-texto').textContent = `A Polícia Federal bateu na porta às 6h da manhã e achou ${p.achado} em caixas de ${MARCAS.refri}. ` +
     `Foi o seu mandato nº ${estado.mandato}.`;
   $('modal-preso').classList.remove('escondido');
+}
+
+// ---------- Celular: toque ----------
+// 1 dedo, toque rápido = construir / selecionar
+// 1 dedo, arrastar = mover o mapa (com escadaria, árvore, banco, poste ou demolir: "pinta" vários quadrados)
+// 2 dedos = pinça para zoom e mover
+const FERRAMENTAS_DE_PINTAR = ['escadaria', 'demolir', 'arvore', 'banco', 'poste'];
+const toque = { ativo: null, pinca: null };
+
+function ligarToque() {
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (e.touches.length >= 2) { iniciarPinca(e.touches[0], e.touches[1]); toque.ativo = null; return; }
+    const p = e.touches[0];
+    toque.ativo = { x: p.clientX, y: p.clientY, camX: camera.x, camY: camera.y, moveu: false, pintou: false };
+    ui.hover = tileNaTela(p.clientX, p.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (toque.pinca) { if (e.touches.length >= 2) moverPinca(e.touches[0], e.touches[1]); return; }
+    const a = toque.ativo;
+    if (!a) return;
+    const p = e.touches[0];
+    const dx = p.clientX - a.x, dy = p.clientY - a.y;
+    if (Math.abs(dx) + Math.abs(dy) > 10) a.moveu = true;
+    if (!a.moveu) return;
+    if (FERRAMENTAS_DE_PINTAR.includes(ui.ferramenta)) {
+      if (!a.pintou) { a.pintou = true; ui.ultimoTileAcao = tileNaTela(a.x, a.y); aplicarFerramenta(ui.ultimoTileAcao); }
+      const t = tileNaTela(p.clientX, p.clientY);
+      ui.hover = t;
+      if (t && t !== ui.ultimoTileAcao) { ui.ultimoTileAcao = t; aplicarFerramenta(t); }
+    } else {
+      camera.x = a.camX + dx;
+      camera.y = a.camY + dy;
+    }
+  }, { passive: false });
+
+  const fim = e => {
+    e.preventDefault();
+    if (toque.pinca) {
+      if (e.touches.length < 2) { toque.pinca = null; toque.ativo = null; }
+      return;
+    }
+    const a = toque.ativo;
+    toque.ativo = null;
+    ui.ultimoTileAcao = null;
+    if (a && !a.moveu) {
+      // toque rápido: constrói (ou seleciona, na ferramenta Olhar)
+      const t = tileNaTela(a.x, a.y);
+      ui.hover = t;
+      if (t) aplicarFerramenta(t);
+      else if (ui.ferramenta === 'selecionar') ui.selecionado = null;
+    }
+  };
+  canvas.addEventListener('touchend', fim, { passive: false });
+  canvas.addEventListener('touchcancel', fim, { passive: false });
+}
+
+function iniciarPinca(a, b) {
+  toque.pinca = {
+    d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+    z0: camera.zoom, camX: camera.x, camY: camera.y,
+    mx0: (a.clientX + b.clientX) / 2, my0: (a.clientY + b.clientY) / 2,
+  };
+}
+
+function moverPinca(a, b) {
+  const p = toque.pinca;
+  const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+  const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, p.z0 * d / p.d0));
+  // o ponto do mapa que estava entre os dedos continua entre os dedos
+  const wx = (p.mx0 - p.camX) / p.z0, wy = (p.my0 - p.camY) / p.z0;
+  camera.zoom = z;
+  camera.x = mx - wx * z;
+  camera.y = my - wy * z;
 }
 
 function mudarVelocidade(v) {

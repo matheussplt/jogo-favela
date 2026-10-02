@@ -68,12 +68,21 @@ function escurecer(hex, fator) {
 }
 
 // C(cor) = a cor com a luz da hora do dia aplicada. Use em quase tudo.
+// Névoa: os arredores mais longe ficam azulados, como uma cidade vista de longe (0 = sem névoa)
+let nevoaAtual = 0;
+const COR_NEVOA = [176, 196, 210];
 function C(hex) {
-  let c = cacheCor.get(hex);
+  const chave = nevoaAtual ? hex + '|' + nevoaAtual : hex;
+  let c = cacheCor.get(chave);
   if (!c) {
-    const [r, g, b] = hexParaRgb(hex);
+    let [r, g, b] = hexParaRgb(hex);
+    if (nevoaAtual) {
+      r += (COR_NEVOA[0] - r) * nevoaAtual;
+      g += (COR_NEVOA[1] - g) * nevoaAtual;
+      b += (COR_NEVOA[2] - b) * nevoaAtual;
+    }
     c = `rgb(${Math.round(r * fatorLuz[0])},${Math.round(g * fatorLuz[1])},${Math.round(b * fatorLuz[2])})`;
-    cacheCor.set(hex, c);
+    cacheCor.set(chave, c);
   }
   return c;
 }
@@ -525,7 +534,8 @@ function chaoDeGrama(tipo) {
 // Asfalto, faixa no meio, calçada, carros e o calçadão de ondas da orla (como em Copacabana)
 function desenharRua(t) {
   const { x, y } = t;
-  const vertical = x % 4 === 3, horizontal = y % 4 === 3;
+  const mod4 = v => ((v % 4) + 4) % 4; // funciona também nos arredores (x ou y negativos)
+  const vertical = mod4(x) === 3, horizontal = mod4(y) === 3;
   const cruzamento = vertical && horizontal;
   const aoLongoDeY = vertical && !horizontal;
   // faixa tracejada no meio (amarela na avenida e na orla, branca nas ruas do subúrbio)
@@ -1138,6 +1148,7 @@ function desenharCena(tempo) {
     const sx = p[0] * camera.zoom + camera.x, sy = p[1] * camera.zoom + camera.y;
     const margemBaixo = (t.h * HZ + 80) * camera.zoom;
     if (sx < -TW * camera.zoom || sx > W + TW * camera.zoom || sy < -margemCima || sy > H + margemBaixo) continue;
+    if (t.fundo) { desenharArredor(t, noite); continue; }
     desenharTile(t, raio);
     if (t.tipo === 'mata') desenharMata(t);
     if (t.obra) desenharObra(t, noite);

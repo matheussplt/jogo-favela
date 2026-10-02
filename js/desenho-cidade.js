@@ -749,3 +749,64 @@ function desenharCarro(cx, cy, aoLongoDeY, semente, forcarKombi) {
     pincel.beginPath(); pincel.ellipse(wx, wy, 1.8, 1.4, 0, 0, Math.PI * 2); pincel.fill();
   });
 }
+
+// =============================================================
+// ARREDORES: a serra e o resto da cidade em volta da área jogável (só desenho)
+// =============================================================
+function desenharArredor(t, noite) {
+  const { x, y, h } = t;
+  // quanto mais longe, mais névoa (em degraus, para o cache de cores funcionar)
+  nevoaAtual = Math.min(0.55, Math.round(t.distancia / RAIO_ARREDORES * 6) / 10);
+  const p1 = projetar(x, y, h), p2 = projetar(x + 1, y, h), p3 = projetar(x + 1, y + 1, h), p4 = projetar(x, y + 1, h);
+  const aEsq = alturaEm(x, y + 1), aDir = alturaEm(x + 1, y);
+  const hEsq = aEsq === null ? FUNDO : Math.min(aEsq, h);
+  const hDir = aDir === null ? FUNDO : Math.min(aDir, h);
+  const serra = t.tipo === 'serra' || t.tipo === 'pedra';
+  const corParede = t.tipo === 'rua' ? ['#8d8a83', '#77746e'] : serra ? (h - Math.max(hEsq, hDir) >= 3 ? ['#8b7b6b', '#706356'] : ['#7a5a3a', '#634830']) : ['#8d8a83', '#77746e'];
+  if (h > hEsq) poligono([p4, p3, projetar(x + 1, y + 1, hEsq), projetar(x, y + 1, hEsq)], C(corParede[0]));
+  if (h > hDir) poligono([p3, p2, projetar(x + 1, y, hDir), projetar(x + 1, y + 1, hDir)], C(corParede[1]));
+
+  let topo;
+  if (t.tipo === 'rua') topo = '#55565c';
+  else if (t.tipo === 'pedra') topo = '#9a958c';
+  else if (t.tipo === 'serra') topo = ['#36612f', '#3d6b34', '#33592c'][(x * 7 + y * 13 + 999) % 3];
+  else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? '#7fae5c' : '#aba493';
+  poligono([p1, p2, p3, p4], C(topo));
+
+  const c = projetar(x + 0.5, y + 0.5, h);
+  if (t.tipo === 'rua') {
+    desenharRua(t);
+  } else if (t.tipo === 'serra') {
+    // copas das árvores da mata atlântica (versão leve: 2 por quadrado)
+    const sem = x * 31 + y * 17;
+    for (let i = 0; i < 2; i++) {
+      const q = pTopo(c[0], c[1], 1, rnd(sem, i) * 1.2 - 0.6, rnd(sem, i + 5) * 1.2 - 0.6);
+      pincel.fillStyle = C(['#2f5a2a', '#467d3a'][i]);
+      pincel.beginPath(); pincel.arc(q[0], q[1] - 7, 8, 0, Math.PI * 2); pincel.fill();
+    }
+  } else if (t.tipo === 'pedra') {
+    // costão de granito com um tufo de mato
+    pincel.fillStyle = C('#b3ada3');
+    pincel.beginPath(); pincel.ellipse(c[0] - 4, c[1] - 3, 10, 4, 0, 0, Math.PI * 2); pincel.fill();
+  } else if (t.enfeite === 'casa') {
+    desenharCasaTelhado(c[0], c[1], { var: t.semente, moradores: 1 }, noite, t.semente % 3 === 0);
+  } else if (t.enfeite === 'predio') {
+    predioDeFundo(c[0], c[1], t.andares, CORES_PINTURA[t.semente % CORES_PINTURA.length], noite, t.semente);
+  } else if (t.enfeite === 'arvore') {
+    desenharAmendoeira(c[0], c[1], t.semente, 0.85);
+  }
+  nevoaAtual = 0;
+}
+
+// Prédio simples (versão leve para os arredores): caixas com fileiras de janelas
+function predioDeFundo(cx, cy, andares, cor, noite, sem) {
+  const s = 0.74, AA = 13;
+  caixaIso(cx, cy, s, 0, andares * AA, C(cor), C(escurecer(cor, 0.8)), null);
+  for (let i = 0; i < andares; i++) {
+    const v1 = i * AA + 4, v2 = i * AA + 9;
+    const luz = k => noite && rnd(sem, i * 5 + k) > 0.45 ? '#ffd86b' : C('#3d5266');
+    quadFace('esq', cx, cy, s, 0.15, v1, 0.85, v2, luz(1));
+    quadFace('dir', cx, cy, s, 0.15, v1, 0.85, v2, luz(2));
+  }
+  caixaIso(cx, cy, s + 0.02, andares * AA, 2, C('#9c9890'), C('#85817a'), C('#a8a49c'));
+}

@@ -96,6 +96,67 @@ function projetar(x, y, h) {
 }
 
 // Ordem de desenho: de trás para a frente (o que está na frente cobre o que está atrás)
+// (os arredores entram na mesma fila, para tudo se cobrir na ordem certa)
 function ordemDeDesenho() {
-  return [...estado.tiles].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
+  if (!arredores.length) criarArredores();
+  return [...estado.tiles, ...arredores].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
+}
+
+// =============================================================
+// ARREDORES — a cidade continua para além da área jogável (só desenho, não dá para construir).
+//   - Atrás e ao lado do morro: a serra com mata atlântica e pedras de granito.
+//   - Ao lado do subúrbio: mais subúrbio (ruas, casas, prédios, árvores) até a orla.
+//   - Na frente continua o mar.
+// Assim o mapa deixa de ser um "quadrado flutuando" e parece um pedaço do Rio.
+// =============================================================
+const RAIO_ARREDORES = 12;
+let arredores = [];
+const arredoresPorPos = new Map();
+
+function criarArredores() {
+  arredores = [];
+  arredoresPorPos.clear();
+  const mod4 = v => ((v % 4) + 4) % 4;
+  const sorte = (x, y, k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  for (let y = -RAIO_ARREDORES; y < N; y++) {
+    for (let x = -RAIO_ARREDORES; x < N; x++) {
+      if (x >= 0 && y >= 0) continue; // a área jogável
+      const d = Math.max(-x, -y);
+      // a costa faz uma curva para trás (enseada): longe do centro, a beira do mar recua
+      if (x < 0 && y >= M - 1 && (N - 1 - y) < d - 5) continue;
+      if (y < 0 && x >= M - 1 && (N - 1 - x) < d - 5) continue;
+      const t = { x, y, h: 0, fundo: true, distancia: d };
+      if (x < M - 1 && y < M - 1) {
+        // a serra: mesma fórmula do morro, com um teto ondulado (picos e vales)...
+        const base = ((M - 2 - x) + (M - 2 - y)) * 0.58;
+        const ondas = Math.sin(x * 0.9 + 1.3) * 0.8 + Math.cos(y * 0.7 + 0.4) * 0.8 + Math.sin((x - y) * 0.5) * 0.7;
+        const teto = 17 + Math.round(Math.sin(x * 0.45) * 3 + Math.cos(y * 0.5) * 3);
+        const alto = Math.min(teto, base + ondas);
+        // ...que desce suave até a avenida (sem paredão)
+        const perto = Math.min(1, Math.max(0, (M - 2 - Math.max(x, y)) / 7));
+        const suave = perto * perto * (3 - 2 * perto);
+        t.h = Math.max(1, Math.round(1 + (alto - 1) * suave));
+        t.tipo = Math.sin(x * 1.1 + y * 0.6) + Math.cos(x * 0.5 - y * 1.3) > 1.35 ? 'pedra' : 'serra';
+      } else if (mod4(x) === 3 || mod4(y) === 3) {
+        t.tipo = 'rua';
+        t.area = 'asfalto';
+      } else {
+        t.tipo = 'lote';
+        const r = sorte(x, y, 1);
+        t.enfeite = r < 0.42 ? 'casa' : r < 0.74 ? 'predio' : r < 0.9 ? 'arvore' : null;
+        t.andares = 2 + Math.floor(sorte(x, y, 2) * 4);
+        t.semente = Math.floor(sorte(x, y, 3) * 1e6);
+      }
+      arredores.push(t);
+      arredoresPorPos.set(x + ',' + y, t);
+    }
+  }
+}
+
+// Altura do terreno em qualquer ponto (área jogável ou arredores). null = mar.
+function alturaEm(x, y) {
+  const t = tileEm(x, y);
+  if (t) return t.h;
+  const a = arredoresPorPos.get(x + ',' + y);
+  return a ? a.h : null;
 }

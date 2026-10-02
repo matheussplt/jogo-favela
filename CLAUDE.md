@@ -6,7 +6,7 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 
 - É leigo em programação: explicar de forma simples, sem jargão.
 - Tem TDAH: respostas curtas, em passos, e **sempre relembrar onde estamos** (versão atual, o que foi feito, próximo passo).
-- Escreve em português de Portugal; os **textos do jogo são em português do Brasil**.
+- Escreve em português (de Portugal ou do Brasil — responder no mesmo tom); os **textos do jogo são em português do Brasil**.
 - No fim de cada sessão: resumo em 3 linhas (o que foi feito + proposta para a próxima versão).
 
 ## Visão do jogo (atualizada na sessão 5)
@@ -43,6 +43,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   pequenos detalhes que dão vida ao mapa (carros estacionados, árvores na calçada, calçadão).
 - **Mapa: FAVELA + SUBÚRBIO.** A favela (o morro) é o centro; à volta, um subúrbio carioca plano
   com ruas em grade, casas de telhado com muro e a orla com calçadão.
+- **Cidade integrada (sessão 6):** o mapa não é mais um "quadrado flutuando". Em volta da área jogável há
+  ARREDORES só de enfeite: a serra (mata atlântica + pedras de granito) atrás do morro e o subúrbio continuando
+  dos lados, com névoa ao longe. O mar fica na frente.
+- **Plataforma:** o jogo é para **desktop**, mas tem uma **versão de teste no celular** (toque + layout pequeno).
 - **Facções: camada POR CIMA do city builder, não o centro.** Inspiração Age of Empires, muito simples:
   influência por zona, expansão para zonas vizinhas, disputas (tiroteios), operações policiais.
 - **Tom:** adulto, sátira à GTA. Violência só com **ícones, avisos e efeitos simples**, nunca gráfica.
@@ -73,6 +77,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
   no mapa 24x24 (cada quadrado volta ao mesmo x, y — o morro não mudou de lugar).
 - O desenho só percorre os quadrados visíveis no ecrã (o mapa é grande).
+- **Arredores** (`arredores` em `mapa.js`): quadrados com `fundo: true`, x ou y negativos (até −12), entram na
+  mesma fila de desenho (`ordem`) mas **não são clicáveis** (`tileNaTela` ignora) e não estão em `estado.tiles`.
+  Use `alturaEm(x, y)` para altura em qualquer ponto. Névoa via `nevoaAtual` dentro de `C()`.
+- **Celular:** eventos de toque em `ligarToque()` (interface.js); CSS em `@media (max-width: 900px), (max-height: 520px)`.
+  `dpr` limitado a 2. Viewport sem zoom do navegador (o jogo faz o zoom).
 - Código e comentários em português, simples, para o dono conseguir ler.
 
 ## Estrutura do código
@@ -339,6 +348,18 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Manchete "Patrulha sobe andar sem licença": no máximo 1 por dia.
 - Objetivos novos: ponto de transporte, 40 com emprego, casa do subúrbio vira prédio.
 
+### v0.4.1 (sessão 6) — cidade integrada e celular
+- Pedido do dono: tirar o mapa do "quadrado" e integrar a cidade, mantendo o mar; versão para testar no celular.
+- **Arredores:** serra com teto ondulado que desce suave até a avenida (sem paredão); costa em enseada
+  (a beira do mar recua longe do centro); subúrbio de enfeite (casas, prédios leves, árvores, ruas com carros).
+- **Toque:** toque rápido = construir/ver; 1 dedo arrastando = mover mapa (com escadaria/árvore/banco/poste/demolir
+  = pintar vários quadrados); 2 dedos = pinça (zoom + mover). Zoom mínimo 0,35.
+- **Layout celular:** barra de cima rolável sem textos, jornal menor, coluna da esquerda encolhível (toque) e
+  já encolhida em telas < 600px, barra de ferramentas rolável embaixo, painel como "folha" embaixo (em pé) ou
+  à direita (deitado), mensagens no alto à direita (máx. 2).
+- Publicado como **link do Claude (Artifact)** para abrir no celular sem baixar nada.
+- Largo comercial e shopping passaram para a **0.4.2**.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -356,7 +377,10 @@ Motor emprego → renda → nível (sobe e desce), escada social do subúrbio (4
 transporte (mototáxi, ônibus, van) com vagas lá fora, 10 comércios novos liberados pela população,
 gás e transporte da milícia, indicador de procura, famílias da favela que se mudam para o subúrbio.
 
-### 0.4.1 — Polos comerciais e afinação (próxima)
+### ✅ 0.4.1 — Cidade integrada e versão de teste no celular (feito na sessão 6)
+Serra e subúrbio de enfeite em volta, costa em enseada, névoa ao longe; toque, pinça e layout de celular.
+
+### 0.4.2 — Polos comerciais e afinação (próxima)
 - **Largo comercial** (como o Largo do Boiadeiro, Rocinha): polo de barracas que dá clientes a todas as lojas à volta.
 - **Shopping** no subúrbio (liberado com muita população): muitos empregos, puxa clientes de longe.
 - Afinar a economia depois de o dono jogar (velocidade de subir/descer, vagas lá fora, preços).
