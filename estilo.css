@@ -281,3 +281,5 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   #mensagens { top: 68px; bottom: auto; right: 6px; left: auto; width: calc(100vw - 200px); max-width: 320px; }
   .mensagem:nth-last-child(n+3) { display: none; }
 }
+
+#btn-novo.confirmar { background: #c62828 !important; color: #fff; }

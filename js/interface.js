@@ -343,8 +343,22 @@ function ligarControles() {
     salvarJogo();
   });
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
+  // Novo jogo: o primeiro clique pede confirmação no próprio botão, o segundo apaga
   $('btn-novo').addEventListener('click', () => {
-    if (confirm('Começar um jogo novo? O morro atual será apagado.')) {
+    const botao = $('btn-novo');
+    if (!botao.dataset.confirmar) {
+      botao.dataset.confirmar = '1';
+      botao.textContent = '⚠️ Apagar o morro? Clique de novo';
+      botao.classList.add('confirmar');
+      clearTimeout(botao.timerConfirmar);
+      botao.timerConfirmar = setTimeout(() => { delete botao.dataset.confirmar; botao.innerHTML = '🔄 <span class="so-texto">Novo</span>'; botao.classList.remove('confirmar'); }, 3500);
+      return;
+    }
+    clearTimeout(botao.timerConfirmar);
+    delete botao.dataset.confirmar;
+    botao.innerHTML = '🔄 <span class="so-texto">Novo</span>';
+    botao.classList.remove('confirmar');
+    {
       apagarJogo();
       iniciarEstado(novoEstado());
       centralizarCamera();
