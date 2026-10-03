@@ -814,3 +814,93 @@ function predioDeFundo(cx, cy, andares, cor, noite, sem) {
   }
   caixaIso(cx, cy, s + 0.02, andares * AA, 2, C('#9c9890'), C('#85817a'), C('#a8a49c'));
 }
+
+// =============================================================
+// TRÂNSITO — carros, Kombis, ônibus e caminhões andando nas ruas do asfalto
+// (só desenho: não muda a simulação). Cada rua reta vira uma "faixa" e os veículos
+// andam nela nos dois sentidos, aparecendo e sumindo devagar nas pontas.
+// =============================================================
+let transito = null;
+
+function montarTransito() {
+  const mod4 = v => ((v % 4) + 4) % 4;
+  const faixas = [];
+  const R = RAIO_ARREDORES;
+  for (const eixo of ['x', 'y']) {
+    for (let fixo = -R; fixo < N; fixo++) {
+      if (mod4(fixo) !== 3) continue;
+      let ini = null;
+      for (let p = -R; p <= N; p++) {
+        const t = p < N ? (eixo === 'y' ? quadradoEm(fixo, p) : quadradoEm(p, fixo)) : null;
+        const rua = t && t.tipo === 'rua';
+        if (rua && ini === null) ini = p;
+        if (!rua && ini !== null) {
+          if (p - ini >= 4) faixas.push({ eixo, fixo, ini, comp: p - ini });
+          ini = null;
+        }
+      }
+    }
+  }
+  const veiculos = [];
+  faixas.forEach((f, i) => {
+    const n = Math.max(1, Math.round(f.comp / 6));
+    for (let k = 0; k < n; k++) {
+      const sem = i * 97 + k * 13 + 5;
+      const r = rnd(sem, 1);
+      veiculos.push({
+        faixa: f, sentido: k % 2 ? 1 : -1, pos0: rnd(sem, 2) * f.comp,
+        vel: 0.35 + rnd(sem, 3) * 0.35, semente: sem,
+        tipo: r < 0.1 ? 'onibus' : r < 0.2 ? 'pesado' : r < 0.33 ? 'kombi' : 'carro',
+      });
+    }
+  });
+  transito = { faixas, veiculos, tempo: 0, ultimo: null, porTile: new Map() };
+}
+
+// Calcula onde cada veículo está agora e em que quadrado ele deve ser desenhado
+function prepararTransito(tempo) {
+  if (!transito) montarTransito();
+  const dt = transito.ultimo === null ? 0 : Math.min(0.1, (tempo - transito.ultimo) / 1000);
+  transito.ultimo = tempo;
+  if (!estado.preso) transito.tempo += dt * estado.velocidade; // pausado = trânsito parado
+  const temIndustria = estado.tiles.some(t => t.obra && ehIndustria(t.obra.tipo));
+  transito.porTile.clear();
+  for (const v of transito.veiculos) {
+    const f = v.faixa;
+    let p = (v.pos0 + v.sentido * v.vel * transito.tempo) % f.comp;
+    if (p < 0) p += f.comp;
+    const ao = f.ini + p;                       // posição ao longo da rua
+    const lado = f.fixo + (v.sentido > 0 ? 0.3 : 0.56); // mão de cada sentido
+    const x = f.eixo === 'y' ? lado : ao, y = f.eixo === 'y' ? ao : lado;
+    const tipo = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
+    // desenhado junto com o quadrado onde está a ponta da frente (para não ser coberto pelo asfalto seguinte)
+    const ponta = tipo === 'onibus' ? 0.43 : tipo === 'caminhao' ? 0.35 : 0.25;
+    const fx = Math.floor(f.eixo === 'y' ? x : x + ponta), fy = Math.floor(f.eixo === 'y' ? y + ponta : y);
+    const chave = fx + ',' + fy;
+    const alfa = Math.max(0, Math.min(1, p / 0.8, (f.comp - p) / 0.8));
+    if (!transito.porTile.has(chave)) transito.porTile.set(chave, []);
+    transito.porTile.get(chave).push({ x, y, aoLongoDeY: f.eixo === 'y', sentido: v.sentido, alfa, tipo, semente: v.semente });
+  }
+}
+
+// Desenha os veículos que estão neste quadrado de rua
+function desenharTransitoDoTile(t, noite) {
+  const lista = transito && transito.porTile.get(t.x + ',' + t.y);
+  if (!lista) return;
+  if (t.fundo) nevoaAtual = Math.min(0.55, Math.round(t.distancia / RAIO_ARREDORES * 6) / 10);
+  for (const v of lista) {
+    const c = projetar(v.x, v.y, 0);
+    pincel.globalAlpha = v.alfa;
+    if (v.tipo === 'onibus') desenharOnibus(c[0], c[1], v.aoLongoDeY, '#f2c94c');
+    else if (v.tipo === 'caminhao') desenharCaminhao(c[0], c[1], v.aoLongoDeY, '#f1efe9', '#c62828');
+    else desenharCarro(c[0], c[1], v.aoLongoDeY, v.semente, v.tipo === 'kombi');
+    if (noite) {
+      // farol na frente
+      const frente = v.aoLongoDeY ? projetar(v.x, v.y + 0.3 * v.sentido, 0) : projetar(v.x + 0.3 * v.sentido, v.y, 0);
+      pincel.fillStyle = 'rgba(255,240,170,0.55)';
+      pincel.beginPath(); pincel.ellipse(frente[0], frente[1] - 3, 4, 2, 0, 0, Math.PI * 2); pincel.fill();
+    }
+    pincel.globalAlpha = 1;
+  }
+  nevoaAtual = 0;
+}

@@ -210,12 +210,12 @@ button { font-family: inherit; cursor: pointer; }
   background: rgba(26, 22, 30, 0.82); border-radius: 10px; padding: 8px 12px;
   border-left: 4px solid #7fb3d5; font-size: 13px;
 }
-#procura .barras { display: flex; gap: 10px; justify-content: space-around; margin: 6px 0 4px; }
-.barra-procura { display: flex; flex-direction: column; align-items: center; width: 52px; cursor: help; }
+#procura .barras { display: flex; gap: 4px; justify-content: space-around; margin: 6px 0 4px; }
+.barra-procura { display: flex; flex-direction: column; align-items: center; width: 48px; cursor: help; }
 .barra-procura .trilho { width: 16px; height: 44px; background: rgba(255,255,255,0.12); border-radius: 4px; display: flex; align-items: flex-end; overflow: hidden; }
 .barra-procura .trilho div { width: 100%; transition: height 0.4s; }
 .barra-procura span { font-size: 15px; }
-.barra-procura small { font-size: 10px; color: #b0a898; }
+.barra-procura small { font-size: 9.5px; color: #b0a898; white-space: nowrap; }
 .procura-texto { text-align: center; }
 .procura-info { font-size: 11px; color: #b0a898; text-align: center; margin-top: 2px; }
 #painel-info .falta { font-size: 12px; color: #ffcf8a; margin: 4px 0; }
@@ -250,7 +250,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   #obj-dica, #obj-premio, .procura-info, .barra-procura small { display: none; }
   #procura { padding: 5px 8px; }
   #procura .barras { margin: 3px 0; }
-  .barra-procura { width: 36px; }
+  .barra-procura { width: 32px; }
   .barra-procura .trilho { height: 26px; width: 12px; }
   .procura-texto { font-size: 11px; }
   #painel-info { top: auto; bottom: 78px; left: 6px; right: 6px; width: auto; max-height: 45vh; font-size: 13px; padding: 10px 12px; }

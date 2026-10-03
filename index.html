@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Morro Acima — v0.4.2</title>
+  <title>Morro Acima — v0.5</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 
   <!-- Barra de cima: recursos e tempo -->
   <div id="barra-topo">
-    <div class="titulo-jogo">Morro Acima <small>v0.4.2</small></div>
+    <div class="titulo-jogo">Morro Acima <small>v0.5</small></div>
     <div class="recurso" title="Cofres da prefeitura (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
     <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
     <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
@@ -82,6 +82,9 @@
         <li><b>Emprego → renda → nível</b> 💼 — lojas e transporte dão empregos. Com emprego e serviços perto, a casa sobe de nível <b>sozinha</b>; sem eles, desce. Clique numa casa para ver o que falta.</li>
         <li><b>Transporte</b> 🚌 — mototáxi no morro, ônibus e van no asfalto. Sem transporte, o morador só chega a empregos pertinho.</li>
         <li><b>Subúrbio</b> 🏡 — casa simples → casa com muro → prédio baixo → prédio com portaria. Famílias da favela que prosperam se mudam para lá.</li>
+        <li><b>Largo e shopping</b> 🎪 — o Largo comercial (no morro) faz as lojas em volta venderem mais; o shopping (no subúrbio) dá muito emprego, mas tira clientes das lojinhas perto.</li>
+        <li><b>Serviços</b> 🏛️ — escola, CIEP, cabine da PM, delegacia, bombeiros e esgoto. No <b>subúrbio o esgoto é obrigatório</b> para a casa crescer; prédio precisa de escola. Sem bombeiro perto, incêndio derruba andar.</li>
+        <li><b>Indústria</b> 🏭 — galpão e fábrica no subúrbio: muito emprego e imposto, mas fumaça e barulho para os vizinhos. Precisa de esgoto.</li>
         <li><b>📊 Procura</b> — as barrinhas à esquerda dizem o que falta na cidade.</li>
         <li><b>Território</b> 🗺️ — cada zona tem dono. Tiroteios fecham biroscas e espantam moradores. Clique numa zona para fazer <b>acordo</b> (dinheiro sujo) ou pedir <b>operação</b>.</li>
         <li><b>Licitações</b> 🏗️ — obra superfaturada = dinheiro rápido. Mas o 🚨 <b>risco da PF</b> sobe. Passou de 40%? Cuidado: pode acabar em cana.</li>
@@ -89,7 +92,7 @@
       <div class="controles">
         <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
         <div><b>Zoom:</b> rodinha do mouse</div>
-        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 9 e 0 · <b>Território:</b> T · <b>Licitações:</b> L</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 9 e 0 · <b>Serviços:</b> P · <b>Indústria:</b> I · <b>Território:</b> T · <b>Licitações:</b> L</div>
         <div><b>No celular:</b> toque para construir ou ver · arraste com 1 dedo para mover · pinça com 2 dedos para zoom · toque no objetivo para encolher</div>
         <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
       </div>
@@ -143,6 +146,7 @@
   <script src="js/save.js"></script>
   <script src="js/desenho.js"></script>
   <script src="js/desenho-cidade.js"></script>
+  <script src="js/desenho-servicos.js"></script>
   <script src="js/interface.js"></script>
   <script src="js/main.js"></script>
 </body>

@@ -63,6 +63,11 @@ function carregarJogo() {
         if (dados[campo] !== undefined) novo[campo] = dados[campo];
       }
     }
+    // v0.5: entraram 2 objetivos novos (esgoto e escola) antes de "Bata uma laje"
+    if ((dados.versao || 1) < 6 && novo.objetivo >= 11) novo.objetivo += 2;
+    if ((dados.versao || 1) < 6) {
+      novo.noticias.unshift({ texto: 'Nova lei: casa do subúrbio só cresce com esgoto; prédio precisa de escola. Prefeito promete "saneamento para ontem"', dia: novo.dia, jornal: 'O Extrato' });
+    }
     dados.tiles.forEach((d, i) => {
       const t = novo.tiles[Math.floor(i / ladoAntigo) * N + (i % ladoAntigo)];
       t.h = d.h;

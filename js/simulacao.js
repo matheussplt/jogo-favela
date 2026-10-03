@@ -9,7 +9,7 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 5,
+    versao: 6,
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -46,6 +46,8 @@ function recalcular() {
     t.conectado = false; t.acesso = false; t.agua = false; t.satisfacao = 0;
     t.comercioPerto = {}; // tipo de loja → quantas lojas desse tipo atendem esta casa
     t.beleza = 0; t.iluminado = false;
+    t.esgoto = false; t.escola = 0; t.policia = 0; t.cabine = false; t.bombeiro = false; t.poluicao = 0;
+    t.polo = false; t.shoppingPerto = false;
   }
 
   // 1. Quais escadarias chegam até a rua? (busca em largura a partir da rua)
@@ -68,10 +70,23 @@ function recalcular() {
     }
   }
 
-  // 3. Quem está perto de quê: caixas d'água, lojas abertas, praças e enfeites
+  // 3. Serviços públicos: quem está no raio de cada um (escola, polícia, bombeiros, esgoto, poluição)
+  calcularServicos();
+
+  // 4. Quem está perto de quê: caixas d'água, lojas abertas, praças e enfeites
   const caixas = tiles.filter(t => t.obra && t.obra.tipo === 'caixa');
   const lojas = tiles.filter(t => t.obra && ehComercio(t.obra.tipo) && lojaAberta(t));
   const enfeites = tiles.filter(t => t.obra && ehDecoracao(t.obra.tipo));
+  // Polos: o Largo comercial dá clientes às lojas em volta; o shopping tira das lojinhas perto
+  for (const l of lojas) {
+    const def = OBRAS[l.obra.tipo];
+    if (!def.polo && !def.concorrencia) continue;
+    for (const v of lojas) {
+      if (v === l || OBRAS[v.obra.tipo].polo || OBRAS[v.obra.tipo].concorrencia) continue;
+      if (def.polo && distancia(v, l) <= def.raio) v.polo = true;
+      if (def.concorrencia && distancia(v, l) <= 4 && v.obra.tipo !== 'supermercado') v.shoppingPerto = true;
+    }
+  }
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.agua = noSuburbio(t) || caixas.some(c => distancia(c, t) <= OBRAS.caixa.raio);
@@ -90,10 +105,10 @@ function recalcular() {
     t.beleza = Math.min(BELEZA_MAX, t.beleza);
   }
 
-  // 4. Empregos, transporte e renda (o motor — ver economia.js)
+  // 5. Empregos, transporte e renda (o motor — ver economia.js)
   calcularEmpregos();
 
-  // 5. Satisfação de cada casa
+  // 6. Satisfação de cada casa
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.satisfacao = fatoresSatisfacao(t).reduce((soma, f) => soma + f.valor, 0);
@@ -103,10 +118,52 @@ function recalcular() {
 
 function ehComercio(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'comercio'; }
 function ehDecoracao(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'decoracao'; }
+function ehServico(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'servico'; }
+function ehIndustria(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'industria'; }
 
-// Loja funcionando: tem acesso e a zona não está em tiroteio nem em operação
+// Loja (ou serviço) funcionando: tem acesso, não está pegando fogo
+// e a zona não está em tiroteio nem em operação
 function lojaAberta(t) {
-  return t.acesso && !zonaFechada(t.zona);
+  return t.acesso && !zonaFechada(t.zona) && !(t.obra && t.obra.fogo);
+}
+
+// Local de trabalho funcionando: aberto e, se for indústria, com esgoto
+function localFuncionando(t) {
+  return lojaAberta(t) && !(OBRAS[t.obra.tipo].precisaEsgoto && !t.esgoto);
+}
+
+// Calcula, para cada quadrado, os serviços que chegam até ele (chamado em recalcular)
+function calcularServicos() {
+  const tiles = estado.tiles;
+  const servicos = tiles.filter(t => t.obra && (ehServico(t.obra.tipo) || ehIndustria(t.obra.tipo)));
+  const temETE = servicos.some(s => s.obra.tipo === 'ete' && lojaAberta(s));
+  for (const s of servicos) {
+    const def = OBRAS[s.obra.tipo];
+    const ativo = ehIndustria(s.obra.tipo) ? s.acesso && !s.obra.fogo : lojaAberta(s) && !(def.precisaETE && !temETE);
+    s.servicoAtivo = ativo;
+    if (!ativo) continue;
+    for (const t of tiles) {
+      if (!t.obra || distancia(s, t) > def.raio) continue;
+      if (def.esgoto) t.esgoto = true;
+      if (def.educacao) t.escola = Math.max(t.escola, def.bonusSat);
+      if (def.policia) { t.policia = Math.max(t.policia, def.policia); if (s.obra.tipo === 'cabine') t.cabine = true; }
+      if (def.bombeiro) t.bombeiro = true;
+    }
+  }
+  // Poluição só depois (a fábrica precisa saber se tem esgoto para funcionar)
+  for (const s of servicos) {
+    const def = OBRAS[s.obra.tipo];
+    if (!def.poluicao || !localFuncionando(s)) continue;
+    for (const t of tiles) {
+      if (t.obra && t !== s && distancia(s, t) <= def.raio) t.poluicao = Math.max(-10, t.poluicao + def.poluicao);
+    }
+  }
+}
+
+// Segurança de uma casa: a da zona (facções, tiroteio) + polícia perto
+function segurancaDaCasa(t) {
+  const base = t.zona ? segurancaDaZona(t.zona) : 70;
+  return Math.max(0, Math.min(100, base + (t.policia || 0)));
 }
 
 // Bônus de satisfação do comércio: soma os tipos DIFERENTES de loja perto de casa
@@ -127,6 +184,13 @@ function fatoresSatisfacao(t) {
   if (t.beleza) f.push({ texto: 'Praças e árvores', valor: t.beleza });
   if (t.iluminado) f.push({ texto: 'Rua iluminada', valor: 3 });
   if (t.transporte) f.push({ texto: 'Transporte perto', valor: 4 });
+  if (t.escola) f.push({ texto: 'Escola perto', valor: t.escola });
+  if (noSuburbio(t)) { if (!t.esgoto) f.push({ texto: 'Sem esgoto', valor: -5 }); }
+  else if (t.esgoto) f.push({ texto: 'Esgoto tratado (adeus, vala negra)', valor: 5 });
+  if (t.policia && !t.cabine) f.push({ texto: 'Policiamento', valor: 3 });
+  if (t.cabine) f.push({ texto: 'Abordagem da PM', valor: -2 });
+  if (t.poluicao) f.push({ texto: 'Fumaça e barulho da indústria', valor: t.poluicao });
+  if (t.obra.fogo) f.push({ texto: 'Incêndio!', valor: -20 });
   if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: -8 });
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
@@ -150,7 +214,7 @@ function contar(condicao) {
 // Números gerais que aparecem na barra de cima
 function resumo() {
   let populacao = 0, casas = 0, casasComAgua = 0, somaSat = 0, pesoSat = 0;
-  let renda = 0, rendaComercio = 0, despesa = 0, somaSeg = 0;
+  let renda = 0, rendaComercio = 0, rendaIndustria = 0, despesa = 0, somaSeg = 0;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     const o = t.obra;
@@ -160,17 +224,18 @@ function resumo() {
       if (t.agua) casasComAgua++;
       const peso = Math.max(1, o.moradores);
       somaSat += t.satisfacao * peso;
-      somaSeg += (t.zona ? segurancaDaZona(t.zona) : 70) * peso;
+      somaSeg += segurancaDaCasa(t) * peso;
       pesoSat += peso;
-    } else if (o.tipo === 'caixa') {
-      despesa += OBRAS.caixa.manutencao;
     } else if (ehComercio(o.tipo)) {
       rendaComercio += rendaDaLoja(t);
+    } else if (ehIndustria(o.tipo) && localFuncionando(t)) {
+      rendaIndustria += OBRAS[o.tipo].rendaBase;
     }
+    if (OBRAS[o.tipo] && OBRAS[o.tipo].manutencao) despesa += OBRAS[o.tipo].manutencao; // caixa d'água, escola, ETE...
   }
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
   const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda);
-  renda += impostos + rendaComercio;
+  renda += impostos + rendaComercio + rendaIndustria;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
   return {
@@ -182,6 +247,7 @@ function resumo() {
     satisfacao: pesoSat ? Math.round(somaSat / pesoSat) : 50,
     renda,
     rendaComercio,
+    rendaIndustria,
     impostos,
     despesa,
     saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
@@ -207,6 +273,8 @@ function rendaDaLoja(t) {
   const ef = efeitosDaZona(t.zona);
   let fator = 1 + (ef ? ef.comercio : 0); // milícia cobra taxa sobre o comércio
   if (def.ganhaComMoto && estado.tiles.some(m => m.obra && m.obra.tipo === 'mototaxi' && distancia(m, t) <= 5)) fator *= 1.5;
+  if (t.polo) fator *= 1 + OBRAS.largo.polo;                 // perto do Largo comercial: mais clientes
+  if (t.shoppingPerto) fator *= 1 - OBRAS.shopping.concorrencia; // perto do shopping: perde clientes
   return Math.round((def.rendaBase + clientesDaLoja(t) * def.porCliente) * fator);
 }
 
@@ -255,9 +323,12 @@ function construir(tipo, t) {
   estado.dinheiro -= r.custo;
   t.obra = { tipo, nivel: 0, moradores: 0, var: Math.floor(Math.random() * 1e6) };
   if (tipo === 'casa' && noSuburbio(t)) t.obra.nivel = 1; // casa de subúrbio já é de alvenaria
+  if (tipo === 'elevatoria' && !estado.tiles.some(e => e.obra && e.obra.tipo === 'ete')) {
+    avisar('A elevatória só funciona quando existir uma Estação de esgoto (ETE) no subúrbio.', 'dica');
+  }
   if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
   recalcular();
-  if ((tipo === 'casa' || ehComercio(tipo) || OBRAS[tipo].categoria === 'transporte') && !t.acesso) {
+  if ((tipo === 'casa' || ehComercio(tipo) || ehServico(tipo) || ehIndustria(tipo) || OBRAS[tipo].categoria === 'transporte') && !t.acesso) {
     avisar('Essa construção ainda não tem acesso. Ligue-a a uma escadaria que chegue na rua.', 'dica');
   }
   verificarObjetivos();
@@ -344,7 +415,7 @@ function novoDia() {
     const capacidade = t.acesso ? capacidadeDe(t) : 0;
 
     // Segurança muito baixa (tiroteio, operação): algumas famílias vão embora
-    if (t.zona && segurancaDaZona(t.zona) < 25 && o.moradores > 0 && Math.random() < 0.35) {
+    if (segurancaDaCasa(t) < 25 && o.moradores > 0 && Math.random() < 0.35) {
       o.moradores--;
       continue;
     }
@@ -359,6 +430,7 @@ function novoDia() {
   // O motor: casas sobem/descem conforme emprego e serviços; famílias prósperas vão para o subúrbio
   evoluirCasas();
   migrarParaSuburbio();
+  incendios();
   construcaoIrregularDaMilicia();
   recalcular();
   const r = resumo();
@@ -409,6 +481,12 @@ const OBJETIVOS = [
   { texto: 'Construa uma casa no subúrbio', alvo: 1, premio: 150,
     dica: 'O subúrbio é a parte plana em volta do morro: já tem rua e água da rede.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t)) },
+  { texto: 'Construa uma estação de esgoto', alvo: 1, premio: 500,
+    dica: 'Botão 🏛️ Serviços → Estação de esgoto (ETE), no subúrbio. Sem esgoto, a casa do subúrbio não passa de casa simples.',
+    medir: () => contar(t => t.obra && t.obra.tipo === 'ete' && t.acesso) },
+  { texto: 'Construa uma escola', alvo: 1, premio: 300,
+    dica: 'Botão 🏛️ Serviços → Escola municipal. Puxadinho de 3 andares e prédio do subúrbio precisam de escola perto.',
+    medir: () => contar(t => t.obra && OBRAS[t.obra.tipo].educacao && t.acesso) },
   { texto: 'Bata uma laje', alvo: 1, premio: 300,
     dica: 'Use "Subir andar" numa casa com água: barraco → alvenaria → laje.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && t.obra.nivel >= 2) },
@@ -435,4 +513,34 @@ function verificarObjetivos() {
     }
     verificarObjetivos(); // o próximo pode já estar cumprido
   }
+}
+
+// ---------- Incêndios (os bombeiros apagam rápido; sem eles, o fogo derruba um andar) ----------
+// No máximo um incêndio por dia na cidade. Barraco de madeira e casas do morro pegam fogo mais fácil.
+function incendios() {
+  for (const t of estado.tiles) if (t.obra && t.obra.fogo) t.obra.fogo--;
+  const alvos = estado.tiles.filter(t => t.obra && t.acesso && !t.obra.fogo &&
+    (t.obra.tipo === 'casa' || ehComercio(t.obra.tipo) || ehIndustria(t.obra.tipo)));
+  if (!alvos.length || Math.random() >= Math.min(0.2, alvos.length * 0.003)) return;
+  const peso = t => t.obra.tipo === 'casa' ? (t.area === 'favela' ? (t.obra.nivel === 0 ? 3 : 2) : 1) : t.obra.tipo === 'fabrica' ? 2 : 1;
+  let sorte = Math.random() * alvos.reduce((s, t) => s + peso(t), 0);
+  let t = alvos[0];
+  for (const a of alvos) { sorte -= peso(a); if (sorte <= 0) { t = a; break; } }
+  const o = t.obra;
+  const lugar = t.zona ? zonaPorId(t.zona).no : 'no subúrbio';
+  if (t.bombeiro) {
+    o.fogo = 1;
+    avisar('🔥 Princípio de incêndio, mas os bombeiros chegaram rápido. Ninguém se feriu.', 'info');
+    if (Math.random() < 0.5) noticiar(`Fogo ${lugar}: bombeiros chegam em 8 minutos e salvam até o papagaio da família`);
+    return;
+  }
+  o.fogo = 2;
+  if (o.tipo === 'casa') {
+    if (o.nivel > nivelMinimo(t)) o.nivel--;
+    o.moradores = Math.max(0, Math.min(o.moradores - 2, capacidadeDe(t)));
+  }
+  avisar(`🔥 Incêndio ${lugar}! Sem bombeiro perto, o fogo destruiu parte da construção. Construa um quartel de bombeiros.`, 'erro');
+  noticiar(t.area === 'favela'
+    ? `Fogo ${lugar}: vizinhos fazem corrente de balde enquanto o caminhão dos bombeiros não consegue subir`
+    : `Incêndio ${lugar}: quartel mais perto fica tão longe que o bombeiro chegou de Uber`);
 }

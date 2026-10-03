@@ -51,7 +51,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   influência por zona, expansão para zonas vizinhas, disputas (tiroteios), operações policiais.
 - **Tom:** adulto, sátira à GTA. Violência só com **ícones, avisos e efeitos simples**, nunca gráfica.
   Os moradores continuam no centro: são eles que sofrem com tiroteios, cobranças e obras paradas.
-- **Recursos:** dinheiro, população, água, satisfação, segurança, risco PF (luz e saneamento: futuro).
+- **Recursos:** dinheiro, população, água, satisfação, segurança, risco PF; serviços (escola, polícia, bombeiros, esgoto) desde a 0.5 (luz: futuro).
 - **Construções (meta final):** casas, escadaria, comércio (6 tipos), praças e enfeites, quadra, escola,
   posto de saúde, associação de moradores, igreja, espaço para baile.
 - **Eventos (meta final):** tiroteios, operações, chuva forte com deslizamento, mutirões, eleições.
@@ -70,9 +70,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → interface → main.
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → interface → main.
 - **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 5.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 6.
+  Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
   Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
   no mapa 24x24 (cada quadrado volta ao mesmo x, y — o morro não mudou de lugar).
@@ -89,6 +90,9 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Zona Sul, Cagarras, ondas, barcos e a serra ao longe (`desenharSerraLonge`, 2 camadas com névoa) andam e dão zoom
   com o mapa. Só céu, sol, lua e estrelas ficam parados.
 - **Grade** só aparece com uma ferramenta de construir (`ui.ferramenta !== 'selecionar'`).
+- **Trânsito (sessão 8, `desenho-cidade.js`):** `montarTransito()` acha as ruas retas (faixas, também nos arredores);
+  `prepararTransito(tempo)` move os veículos (para com o jogo pausado) e guarda em `transito.porTile` o quadrado da
+  ponta da frente; `desenharTransitoDoTile` desenha junto com o quadrado (ordem certa de desenho). Só visual.
 - **Celular:** eventos de toque em `ligarToque()` (interface.js); CSS em `@media (max-width: 900px), (max-height: 520px)`.
   `dpr` limitado a 2. Viewport sem zoom do navegador (o jogo faz o zoom).
 - Código e comentários em português, simples, para o dono conseguir ler.
@@ -101,12 +105,13 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | `js/mapa.js` | Terreno (morro + subúrbio, determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `noSuburbio`, `projetar`, arredores, terreno suave (`cantosDe`, `achatado`, `noChao`) |
 | `js/satira.js` | Nomes de paródia (jornais, empreiteiras, marcas, políticos, operações da PF) e manchetes do dia a dia |
 | `js/faccoes.js` | 3 facções, `EFEITOS_FACCAO`, `ZONAS` (com `no`/`do`/`o` para a gramática), IA das disputas, operações, acordos |
-| `js/simulacao.js` | `estado` global, `recalcular()` (acesso, água, comércio perto, beleza → chama `calcularEmpregos`), satisfação, renda das lojas, construir, `novoDia()`, objetivos |
+| `js/simulacao.js` | `estado` global, `recalcular()` (acesso, `calcularServicos`, água, comércio perto, polos, beleza → chama `calcularEmpregos`), satisfação, `segurancaDaCasa`, renda das lojas, construir, `novoDia()`, `incendios()`, objetivos |
 | `js/economia.js` | O MOTOR: `calcularEmpregos` (vagas, transporte, renda), `niveisDe`, `requisitosFaltando`, `nivelSustentavel`, `evoluirCasas`, `migrarParaSuburbio`, `calcularProcura`, desbloqueios, regras de lugar (`motivoLugar`), gás da milícia |
 | `js/prefeitura.js` | Jornal (`noticiar`), licitações, risco PF, advogado, prisão/vice, prédios irregulares da milícia |
 | `js/save.js` | `salvarJogo` / `carregarJogo` / `apagarJogo` |
 | `js/desenho.js` | Motor de desenho: terreno em rampa (`desenharTile`, `paredeDaBorda`, `luzDaEncosta`), ruas, casas do morro, céu/mar presos ao mapa, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
-| `js/desenho-cidade.js` | Desenhos do city builder: lojas (`ESTILO_LOJA` + `DETALHE_LOJA`), posto, supermercado, mototáxi/ônibus/van, praça, árvores, banco, poste, escada social do subúrbio (casa → prédio), carros e calçadas |
+| `js/desenho-cidade.js` | Desenhos do city builder: lojas (`ESTILO_LOJA` + `DETALHE_LOJA`), posto, supermercado, mototáxi/ônibus/van, praça, árvores, banco, poste, escada social do subúrbio (casa → prédio), carros e calçadas, **trânsito** |
+| `js/desenho-servicos.js` | Desenhos da 0.5: Largo, shopping, escola, CIEP, cabine, delegacia, bombeiros, ETE, elevatória, galpão, fábrica, caminhão, ônibus, viatura e o **fogo** |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
@@ -224,6 +229,42 @@ Barras de 0 a 100% — alto = falta: 🏠 Moradia (casas lotadas / vagas sobrand
 Olhar (1), Escadaria (2), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 12 opções em 2 linhas),
 🛣️ Asfalto (6), 🚌 Transporte (7), 🌳 Praças (8), Subir nível (9), Demolir (0).
 Opções ainda bloqueadas aparecem cinzentas com 🔒 e o número de moradores.
+Sessão 8: + 🏛️ Serviços (P) e 🏭 Indústria (I).
+
+## Polos comerciais (sessão 8, v0.4.3)
+
+| Tipo | Onde | Libera | Custo | Raio | Empregos | Efeito |
+|---|---|---|---|---|---|---|
+| Largo comercial | favela | 60 | 600 | 3 | 10 | lojas no raio rendem **+40%** (`t.polo`); barracas de lona e bandeirinhas (Largo do Boiadeiro) |
+| Shopping | subúrbio | 250 | 4000 | 8 | 40 | bônus +10; lojinhas a até 4 quadrados (menos supermercado) **−25%** (`t.shoppingPerto`) |
+
+Nomes de paródia: Cariocão Shopping (Carioca Shopping, Vila da Penha), Nortão Shopping (NorteShopping), Madureirão Shopping.
+
+## Serviços públicos e indústria (sessão 8, v0.5) — moldes do Cities: Skylines
+
+Botões novos: **🏛️ Serviços (tecla P)** e **🏭 Indústria (tecla I)**. Todo serviço tem `manutencao` (R$/dia) e empregos.
+Serviço só funciona com acesso, sem fogo e fora de tiroteio/operação (`t.servicoAtivo`, em `calcularServicos`).
+
+| Tipo | Onde | Libera | Custo | Raio | Manut. | Efeito |
+|---|---|---|---|---|---|---|
+| Escola municipal | qualquer | 20 | 700 | 4 | 6 | `t.escola` (+5 satisfação); **fecha em tiroteio** (notícia "aulas suspensas") |
+| CIEP | beira de rua | 120 | 1800 | 7 | 12 | escola integral, +7 (arcos de concreto pré-moldado) |
+| Cabine da PM | favela | 40 | 400 | 3 | 4 | segurança +15, satisfação −2 ("abordagem"), facção da zona perde 1,5/dia de influência (até 2 cabines); influência 0 → zona neutra |
+| Delegacia (DP) | beira de rua | 60 | 1400 | 6 | 10 | segurança +20, +3 "Policiamento" (estilo Delegacia Legal: aço e vidro) |
+| Quartel de bombeiros | beira de rua | 50 | 1500 | 7 | 10 | `t.bombeiro`: incêndio apagado sem perdas |
+| Estação de esgoto (ETE) | subúrbio | 0 | 1500 | 4 | 12 | `t.esgoto`; liga as elevatórias (Companhia Sedenta de Águas) |
+| Elevatória de esgoto | qualquer | 0 | 300 | 4 | 3 | `t.esgoto`, **só com ETE no mapa** |
+| Galpão de logística | subúrbio, beira de rua | 80 | 1200 | 2 | — | 20 empregos, imposto R$ 25/dia, poluição −4 |
+| Fábrica | subúrbio, beira de rua | 150 | 2500 | 3 | — | 35 empregos, imposto R$ 50/dia, poluição −8 (chaminé) |
+
+- **Esgoto:** obrigatório no **subúrbio** (nível 2+; sem esgoto: satisfação −5). Na **favela não** (vala negra), mas com esgoto: +5.
+- **Requisitos novos:** favela puxadinho 3 e 4 → escola. Subúrbio: nível 2 → esgoto; 3 → esgoto + escola; 4 → esgoto + escola + polícia.
+- **Indústria** precisa de esgoto para funcionar (`localFuncionando`); poluição somada até −10 nas casas do raio.
+- **Segurança da casa** (`segurancaDaCasa`) = segurança da zona (ou 70 no subúrbio) + polícia perto.
+- **Incêndios** (`incendios`, 1x/dia): chance = nº de construções × 0,3% (máx. 20%); barraco pesa 3, casa do morro 2,
+  fábrica 2. Com bombeiro: só susto (fogo 1 dia). Sem: casa desce 1 nível e perde 2 moradores; loja/indústria fecha 2 dias.
+- **Procura:** 5ª barra 🏛️ Serviços (casas sem escola, sem bombeiro e, no subúrbio, sem esgoto).
+- **Objetivos novos** (antes de "Bata uma laje"): construa uma estação de esgoto (R$ 500) e uma escola (R$ 300).
 
 ## Facções (fictícias) — só 3
 
@@ -287,6 +328,24 @@ Zonas podem ficar **neutras** quando uma operação zera a influência.
 - **"QG da propina" (2020):** prefeito do Rio preso de madrugada; empresas pagavam para fechar contratos e receber.
   Fonte: [CartaCapital](https://www.cartacapital.com.br/politica/crivella-e-preso-em-operacao-que-investiga-qg-da-propina-no-rio/).
 - **Jornal Extra:** famoso pelas capas criativas e manchetes com trocadilho. Fonte: [Wikipedia – Extra](https://en.wikipedia.org/wiki/Extra_(newspaper)).
+
+### Pesquisa da sessão 8 (serviços, polos, indústria)
+- **CIEP:** escolas de horário integral dos anos 1980–90 (Darcy Ribeiro), projeto de Niemeyer com peças de concreto
+  pré-moldado; capacidade ~1.000 alunos. Fontes: [Agência Brasil – 40 anos dos Cieps](https://agenciabrasil.ebc.com.br/educacao/noticia/2025-06/com-40-anos-modelo-dos-cieps-inspira-politicas-publicas),
+  [A Terra é Redonda – Cieps](https://aterraeredonda.com.br/cieps-40-anos/).
+- **Tiroteio fecha escolas:** no Morro do Juramento (Vicente de Carvalho), tiroteios suspendem aulas em várias escolas e fecham estações
+  do metrô. Fontes: [Voz das Comunidades – Juramento](https://vozdascomunidades.com.br/casos-de-policia/morro-do-juramento-enfrenta-constantes-tiroteios-que-afetam-servicos-essenciais-e-a-rotina-dos-moradores/),
+  [Tempo Real RJ](https://temporealrj.com/tiroteio-durante-guerra-entre-faccoes-afeta-escolas-e-deixa-ferido-no-morro-do-juramento/).
+- **Saneamento na favela:** esgoto a céu aberto (vala negra) é comum; a Serrinha (Madureira) sofre com falta de saneamento.
+  Fontes: [RioOnWatch – Serrinha](https://rioonwatch.org.br/?p=46244), [Agência Brasil – racismo ambiental](https://agenciabrasil.ebc.com.br/geral/noticia/2024-08/rio-falta-de-saneamento-em-favelas-confirma-racismo-ambiental),
+  [Voz das Comunidades – saneamento](https://vozdascomunidades.com.br/destaques/eleicoes-2026-o-que-os-candidatos-a-governador-pensam-sobre-saneamento-basico-para-as-favelas-do-rj/).
+- **Delegacia Legal:** programa estadual (1999) de delegacias novas com estrutura metálica e informatizadas.
+  Fonte: [Programa Delegacia Legal](https://habitat.aq.upm.es/dubai/06/bp0925.html).
+- **Shopping no subúrbio:** Carioca Shopping (Vila da Penha, 2001) foi feito no terreno da antiga fábrica Standard Elétrica;
+  Madureira Shopping (1989); NorteShopping (1986). Fontes: [Sindilojas – Carioca Shopping 25 anos](https://sindilojas.rio/2026/05/15/carioca-shopping-completa-25-anos-acompanhando-as-transformacoes-da-zona-norte-carioca/),
+  [Wikipedia – Norte Shopping](https://en.wikipedia.org/wiki/Norte_Shopping).
+- **Indústria do subúrbio:** Fábrica de Tecidos Bangu (1889–2004) criou o bairro; hoje é o Bangu Shopping. Galpões da Avenida Brasil.
+  Fontes: [Wikipedia – Fábrica Bangu](https://pt.wikipedia.org/wiki/F%C3%A1brica_de_Tecidos_Bangu), [MultiRio – Bangu](https://multi.rio/index.php/noticias/653-bangu-o-centro-geografico-do-rio-de-janeiro).
 
 ### Pesquisa da sessão 5 (economia)
 - **Rocinha:** ~2.000 mototáxis, cada um ~60 passageiros/dia; muitos moradores trabalham na Zona Sul e descem
@@ -380,6 +439,15 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - **Grade só ao construir.** Polos comerciais (Largo, shopping) passaram para a **0.4.3**.
 - Anotação do dono: faltam **indústria, escola, polícia, bombeiro e esgoto** — mecânicas essenciais (ver roadmap 0.5).
 
+### v0.4.3 + v0.5 (sessão 8) — polos comerciais, serviços públicos, indústria e trânsito
+- Pedido do dono: fazer as duas versões juntas "se der para fazer bem feito e com as referências certas", e os carros andarem.
+- **0.4.3:** Largo comercial (+40% nas lojas em volta) e shopping (40 empregos, mas −25% nas lojinhas perto).
+- **0.5:** 7 serviços + 2 indústrias (tabela acima), esgoto obrigatório só no subúrbio, incêndios, escola fecha em tiroteio,
+  cabine da PM enfraquece a facção, poluição, 5ª barra de procura, 2 objetivos novos, save versão 6.
+- **Trânsito:** carros, Kombis, ônibus e (com indústria) caminhões andando nas ruas, com faróis à noite. Só visual.
+- Escolas com nomes de homenagem a sambistas e ao jongo da Serrinha (Mestre Darcy do Jongo, Clementina de Jesus, Tia Ciata, Cartola).
+- "UPP" e "Brizolão" não aparecem no jogo: usamos "Cabine da PM" e "CIEP".
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -404,23 +472,18 @@ Serra e subúrbio de enfeite em volta, costa em enseada, névoa ao longe; toque,
 Fundo preso ao mapa, terreno em rampa com luz e sombra, lotes planos com muro de arrimo, escadaria seguindo a encosta,
 grade só ao construir, serra ao longe com névoa.
 
-### 0.4.3 — Polos comerciais e afinação
-- **Largo comercial** (como o Largo do Boiadeiro, Rocinha): polo de barracas que dá clientes a todas as lojas à volta.
-- **Shopping** no subúrbio (liberado com muita população): muitos empregos, puxa clientes de longe.
-- Afinar a economia depois de o dono jogar (velocidade de subir/descer, vagas lá fora, preços).
-- Talvez: ônibus a passar na avenida e motos a subir o morro (só visual).
+### ✅ 0.4.3 — Polos comerciais (feito na sessão 8)
+Largo comercial e shopping. Trânsito andando nas ruas.
 
-### 0.5 — Serviços públicos essenciais (anotação do dono, sessão 7 — confirmar ordem)
-Moldes do **Cities: Skylines**, mas sempre com referência no Rio (fotos e notícias do **Extra**, Fala Roça,
-Voz das Comunidades, Maré de Notícias, RioOnWatch). Bairros de referência: **Vila da Penha, Vila Valqueire, Tijuca,
-Méier**; favelas **Juramento** e **Serrinha** (Madureira).
-- **Indústria:** zona industrial / galpões no subúrbio (empregos, poluição, caminhões) — além da "economia paralela".
-- **Escola:** CIEP / escola municipal (alcance, vagas; fecha em tiroteio).
-- **Polícia:** delegacia (DP) no asfalto e cabine/UPP no morro (segurança, mas atrito com as facções).
-- **Bombeiros:** quartel do CBMERJ (incêndio por "gato" de luz, resgate no deslizamento).
-- **Esgoto:** rede da Companhia Sedenta de Águas (paródia da CEDAE) — **obrigatório no subúrbio**, mas **não na favela**
-  (lá é vala negra, que só tira satisfação/saúde). Estação de tratamento e elevatórias como no Cities.
-- Mapa de calor (como no Cities) para ver o alcance de cada serviço.
+### ✅ 0.5 — Serviços públicos essenciais e indústria (feito na sessão 8)
+Escola, CIEP, cabine da PM, delegacia, bombeiros, ETE e elevatória; galpão e fábrica; incêndios; esgoto obrigatório
+no subúrbio. Referências: Extra, Voz das Comunidades, RioOnWatch, Agência Brasil (ver "Pesquisa da sessão 8").
+
+### 0.5.1 — Afinação e mapa de calor (próxima)
+- **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.
+- Afinar a economia depois de o dono jogar (preços dos serviços, manutenção, chance de incêndio, vagas lá fora).
+- Motos de mototáxi subindo o morro e ônibus parando no ponto (só visual).
+- Capacidade das escolas (vagas de alunos) e posto de saúde/UPA (pode ficar na 0.8).
 
 ### 0.6 — Chuva, encostas e baile
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.

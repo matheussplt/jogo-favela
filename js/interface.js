@@ -677,7 +677,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
+  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
     estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
@@ -712,7 +712,9 @@ function atualizarPainel() {
     linhas.push(`🚌 Transporte perto: ${sim(t.transporte)}` + (t.acessoFora ? ' <small>(chega aos empregos lá fora)</small>' : ''));
     linhas.push(`💵 Renda da família: <b>${formatarDinheiro(t.rendaFamilia || 0)}/dia</b>`);
     linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
-    linhas.push(`💧 Água: ${sim(t.agua)}`);
+    linhas.push(`💧 Água: ${sim(t.agua)}` + (noSuburbio(t) ? ` · 🚽 Esgoto: ${sim(t.esgoto)}` : t.esgoto ? ' · 🚽 Esgoto tratado' : ' · <small>vala negra (sem esgoto)</small>'));
+    linhas.push(`🏫 Escola: ${sim(t.escola)} · 🚒 Bombeiros: ${sim(t.bombeiro)} · 🛡️ Segurança: <b>${segurancaDaCasa(t)}%</b>`);
+    if (o.fogo) linhas.push('<div class="alerta">🔥 Pegou fogo! A família está se virando na casa dos vizinhos.</div>');
     const lojasPerto = Object.keys(t.comercioPerto || {}).map(tp => OBRAS[tp].nome);
     linhas.push(`🛒 Comércio perto: ${lojasPerto.length ? '<b>' + lojasPerto.join(', ') + '</b>' : '<span class="nao">nenhum</span>'}`);
     if (t.beleza || t.iluminado) linhas.push(`🌳 Praças e enfeites: <b>+${t.beleza + (t.iluminado ? 3 : 0)}</b>`);
@@ -752,6 +754,11 @@ function atualizarPainel() {
     linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas ocupadas`);
     const ef = efeitosDaZona(t.zona);
     if (ef && ef.comercio) linhas.push(`<span class="nao">Taxa da Patrulha: ${Math.round(ef.comercio * 100)}% da renda</span>`);
+    if (o.fogo) linhas.push('<div class="alerta">🔥 Pegou fogo: fechada até acabar o rescaldo.</div>');
+    if (t.polo) linhas.push(`<span class="sim">🎪 Perto do Largo comercial: +${Math.round(OBRAS.largo.polo * 100)}% de renda</span>`);
+    if (t.shoppingPerto) linhas.push(`<span class="nao">🏬 Shopping perto: −${Math.round(OBRAS.shopping.concorrencia * 100)}% de renda</span>`);
+    if (def.polo) linhas.push(`🎪 Lojas no polo (até ${def.raio} quadrados): <b>${contar(v => v.polo)}</b> rendendo +${Math.round(def.polo * 100)}%`);
+    if (def.concorrencia) linhas.push(`🏬 Lojinhas a até 4 quadrados perdem ${Math.round(def.concorrencia * 100)}% para o shopping: <b>${contar(v => v.shoppingPerto)}</b>`);
     linhas.push(`Casas a até ${def.raio} quadrados ficam mais felizes: <b>+${def.bonus}</b> (área amarela).`);
   } else if (ehTransporte(t)) {
     const def = OBRAS[o.tipo];
@@ -764,6 +771,29 @@ function atualizarPainel() {
     if (def.vagasFora) linhas.push(`🏙️ Vagas lá fora (Zona Sul/Centro): ${economia.vagasFora - economia.livresFora} de ${economia.vagasFora} ocupadas na cidade`);
     const f = faccaoDoTile(t);
     if (f && f.tipo === 'milicia' && o.tipo !== 'onibus') linhas.push(`<span class="nao">Na zona da ${f.sigla}: este transporte é da milícia (tarifa mais cara).</span>`);
+  } else if (ehServico(o.tipo) || ehIndustria(o.tipo)) {
+    const def = OBRAS[o.tipo];
+    titulo = o.nome || def.nome;
+    linhas.push(`<i>${def.nome}</i> — ${def.descricao}`);
+    linhas.push(`🪜 Acesso à rua: ${sim(t.acesso)}`);
+    const funcionando = ehIndustria(o.tipo) ? localFuncionando(t) : t.servicoAtivo;
+    linhas.push(`⚙️ Funcionando: ${sim(funcionando)}`);
+    if (o.fogo) linhas.push('<div class="alerta">🔥 Pegou fogo: parado até acabar o rescaldo.</div>');
+    if (zonaFechada(t.zona)) linhas.push(`<div class="alerta">💥 Fechado por causa do tiroteio/operação${def.educacao ? ': aulas suspensas' : ''}.</div>`);
+    if (def.precisaETE && !estado.tiles.some(e => e.obra && e.obra.tipo === 'ete' && lojaAberta(e))) {
+      linhas.push('<div class="alerta">Sem Estação de esgoto (ETE) no mapa: a elevatória não tem para onde mandar o esgoto.</div>');
+    }
+    if (def.precisaEsgoto && !t.esgoto) linhas.push('<div class="alerta">🚽 Sem esgoto: a indústria não pode funcionar. Faça uma ETE ou elevatória perto.</div>');
+    const casas = contar(c => c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= def.raio);
+    if (def.educacao) linhas.push(`🏫 Casas com escola: <b>${casas}</b> (até ${def.raio} quadrados) · satisfação +${def.bonusSat}`);
+    if (def.policia) linhas.push(`🛡️ Segurança +${def.policia} em <b>${casas}</b> casas (até ${def.raio} quadrados)`);
+    if (def.enfraquece && t.zona) linhas.push(`A facção ${zonaPorId(t.zona).do} perde ${String(def.enfraquece).replace('.', ',')} de influência por dia.`);
+    if (def.bombeiro) linhas.push(`🚒 Construções protegidas: <b>${contar(c => c.obra && c !== t && distancia(c, t) <= def.raio)}</b> (até ${def.raio} quadrados)`);
+    if (def.esgoto) linhas.push(`🚽 Construções com esgoto: <b>${contar(c => c.obra && distancia(c, t) <= def.raio)}</b> (até ${def.raio} quadrados)`);
+    if (def.poluicao) linhas.push(`<span class="nao">🏭 Fumaça/barulho: ${def.poluicao} de satisfação nas casas a até ${def.raio} quadrados (área marrom)</span>`);
+    if (def.rendaBase && ehIndustria(o.tipo)) linhas.push(`💰 Imposto: <b>${formatarDinheiro(funcionando ? def.rendaBase : 0)}/dia</b>`);
+    if (def.empregos) linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas ocupadas`);
+    if (def.manutencao) linhas.push(`Manutenção: ${formatarDinheiro(def.manutencao)}/dia`);
   } else if (ehDecoracao(o.tipo)) {
     const def = OBRAS[o.tipo];
     titulo = def.nome;
@@ -845,7 +875,8 @@ function atualizarProcura() {
     ['moradia', '🏠', 'Moradia', 'Faltam casas: há vagas de emprego sobrando ou as casas estão lotadas.'],
     ['emprego', '💼', 'Emprego', 'Falta emprego: construa lojas, posto, supermercado ou transporte para os empregos lá fora.'],
     ['comercio', '🛒', 'Comércio', 'Falta comércio perto das casas (2 tipos ou mais).'],
-    ['transporte', '🚌', 'Transporte', 'Faltam pontos de mototáxi, van ou ônibus perto das casas.'],
+    ['transporte', '🚌', 'Transp.', 'Faltam pontos de mototáxi, van ou ônibus perto das casas.'],
+    ['servicos', '🏛️', 'Serviços', 'Faltam escola e bombeiros perto das casas (e esgoto no subúrbio).'],
   ];
   let maior = itens[0];
   for (const it of itens) if (p[it[0]] > p[maior[0]]) maior = it;

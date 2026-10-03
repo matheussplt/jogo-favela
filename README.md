@@ -1,4 +1,4 @@
-# Morro Acima (v0.4.2)
+# Morro Acima (v0.5)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -34,6 +34,8 @@ Você é o **prefeito do Rio**. O morro é disputado por três facções e a Pol
 | 5 | **🛒 Comércio** — lojas perto das casas | Geram renda e alegram a vizinhança |
 | 6 | **🚌 Transporte** — mototáxi no morro, ônibus/van no asfalto | Sem transporte, ninguém chega ao emprego |
 | 7 | **🌳 Praças** — praça, árvore, banco, poste | Deixam o lugar bonito e os vizinhos felizes |
+| 8 | **🏛️ Serviços** — escola, polícia, bombeiros, esgoto | No subúrbio, sem esgoto a casa não cresce; prédio precisa de escola |
+| 9 | **🏭 Indústria** — galpão e fábrica no subúrbio | Muito emprego e imposto, mas fumaça para os vizinhos |
 
 Olhe o **📊 Procura** (à esquerda): as barrinhas dizem o que falta na cidade.
 
@@ -46,6 +48,7 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
+- 🔥 **Incêndio** — de vez em quando algo pega fogo. Com bombeiro perto, é só susto.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
 
 ### 💼 O motor: emprego → renda → nível da casa
@@ -95,6 +98,37 @@ Botão **Comércio** (tecla 5) abre uma segunda barra com as lojas:
 | 🛣️ No subúrbio | supermercado (200) |
 
 Na zona da Patrulha o gás é **monopólio da milícia** (10–18% mais caro) e não dá para abrir depósito.
+
+### 🎪 Polos comerciais
+
+| Construção | Onde | Libera com | O que faz |
+|---|---|---|---|
+| Largo comercial | morro | 60 moradores | Barracas de feira: as lojas a até 3 quadrados vendem **40% a mais** |
+| Shopping | subúrbio | 250 moradores | 40 empregos e atende longe, mas as lojinhas a até 4 quadrados perdem 25% |
+
+### 🏛️ Serviços públicos (tecla P)
+
+| Serviço | Onde | Preço | O que faz |
+|---|---|---|---|
+| Escola municipal | qualquer lugar | R$ 700 | Escola perto (+5). Puxadinho de 3 andares e prédio precisam. **Fecha no tiroteio** |
+| CIEP | encostado na rua | R$ 1.800 | Escola de horário integral que atende longe (raio 7) |
+| Cabine da PM | morro | R$ 400 | Segurança +15 e a facção da zona perde força. Mas tem abordagem (−2) |
+| Delegacia (DP) | encostada na rua | R$ 1.400 | Segurança +20. O prédio com portaria precisa de polícia perto |
+| Quartel de bombeiros | encostado na rua | R$ 1.500 | Apaga incêndio rápido. Sem bombeiro, o fogo derruba um andar |
+| Estação de esgoto (ETE) | subúrbio | R$ 1.500 | Trata o esgoto e faz as elevatórias funcionarem |
+| Elevatória de esgoto | qualquer lugar | R$ 300 | Leva o esgoto até a ETE. No morro, acaba com a vala negra (+5) |
+
+- **Esgoto:** no subúrbio é **obrigatório** (a casa não passa de "casa simples" sem ele). No morro é opcional.
+- Todo serviço tem **manutenção por dia** (aparece no painel).
+
+### 🏭 Indústria (tecla I)
+
+| Indústria | Libera com | Empregos | Imposto | Fumaça |
+|---|---|---|---|---|
+| Galpão de logística | 80 moradores | 20 | R$ 25/dia | −4 até 2 quadrados |
+| Fábrica | 150 moradores | 35 | R$ 50/dia | −8 até 3 quadrados |
+
+Só no subúrbio, encostada na rua, e **precisa de esgoto** para funcionar.
 
 ### 🚌 Transporte
 
@@ -176,7 +210,7 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 |---|---|
 | Mover o mapa | Arrastar com botão direito (ou esquerdo, na ferramenta "Olhar"), ou W A S D / setas |
 | Zoom | Rodinha do mouse, ou + e − |
-| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 9 e 0 (5 Comércio, 6 Asfalto, 7 Transporte, 8 Praças, 9 Subir, 0 Demolir) |
+| Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 9 e 0 (5 Comércio, 6 Asfalto, 7 Transporte, 8 Praças, 9 Subir, 0 Demolir), P Serviços, I Indústria |
 | Várias escadarias/árvores seguidas | Segurar o botão e arrastar |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
@@ -197,7 +231,8 @@ js/economia.js  ← o motor: empregos, renda, nível das casas, procura
 js/prefeitura.js← licitações, risco da PF, jornal
 js/save.js      ← gravar e carregar
 js/desenho.js   ← os desenhos (morro, casas, céu, mar...)
-js/desenho-cidade.js ← lojas, praças, árvores, subúrbio, carros
+js/desenho-cidade.js ← lojas, praças, árvores, subúrbio, carros e trânsito
+js/desenho-servicos.js ← escola, polícia, bombeiros, esgoto, indústria, fogo
 js/interface.js ← botões, mouse e painéis
 js/main.js      ← liga tudo
 ```

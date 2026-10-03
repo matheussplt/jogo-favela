@@ -671,6 +671,17 @@ function desenharObraEm(t, cx, cy, noite) {
       desenharLojaPadrao(cx, cy, o, noite, fechada); break;
     case 'posto': desenharPosto(t, cx, cy, o, noite, fechada); break;
     case 'supermercado': desenharSupermercado(t, cx, cy, o, noite, fechada); break;
+    case 'largo': desenharLargo(t, cx, cy, o, noite, fechada); break;
+    case 'shopping': desenharShopping(t, cx, cy, o, noite, fechada); break;
+    case 'escola': desenharEscola(t, cx, cy, o, noite, fechada); break;
+    case 'ciep': desenharCiep(t, cx, cy, o, noite, fechada); break;
+    case 'cabine': desenharCabine(t, cx, cy, o, noite, fechada); break;
+    case 'delegacia': desenharDelegacia(t, cx, cy, o, noite, fechada); break;
+    case 'bombeiros': desenharBombeiros(t, cx, cy, o, noite, fechada); break;
+    case 'ete': desenharETE(t, cx, cy, o, noite, fechada); break;
+    case 'elevatoria': desenharElevatoria(t, cx, cy, o, noite, fechada); break;
+    case 'galpao': desenharGalpao(t, cx, cy, o, noite, fechada); break;
+    case 'fabrica': desenharFabrica(t, cx, cy, o, noite, fechada); break;
     case 'mototaxi': desenharMototaxi(cx, cy, o, noite, fechada); break;
     case 'onibus': desenharPontoOnibus(cx, cy, o, noite); break;
     case 'van': desenharPontoVan(cx, cy, o, noite, fechada); break;
@@ -694,7 +705,9 @@ function alturaObra(t) {
   const alturas = { birosca: 34, mercadinho: 40, hortifruti: 34, roupa: 38, celular: 36, pipoca: 28,
     padaria: 38, salao: 38, acougue: 38, gas: 38, bebidas: 38, oficina: 38, lanchonete: 38, farmacia: 38,
     posto: 42, supermercado: 46, mototaxi: 36, onibus: 28, van: 32,
-    caixa: 48, praca: 26, arvore: 26, banco: 8, poste: 30 };
+    caixa: 48, praca: 26, arvore: 26, banco: 8, poste: 30,
+    largo: 30, shopping: 52, escola: 40, ciep: 46, cabine: 22, delegacia: 42, bombeiros: 48,
+    ete: 26, elevatoria: 18, galpao: 40, fabrica: 62 };
   return alturas[o.tipo] || 0;
 }
 
@@ -1152,7 +1165,7 @@ function desenharAvisos(tempo) {
     if (!t.obra) continue;
     const o = t.obra;
     let tipo = null;
-    if ((o.tipo === 'casa' || ehComercio(o.tipo) || ehTransporte(t)) && !t.acesso) tipo = 'acesso';
+    if ((o.tipo === 'casa' || ehComercio(o.tipo) || ehTransporte(t) || ehServico(o.tipo) || ehIndustria(o.tipo)) && !t.acesso) tipo = 'acesso';
     else if (o.tipo === 'escadaria' && !t.conectado) tipo = 'acesso';
     else if (o.tipo === 'casa' && !t.agua) tipo = 'agua';
     if (!tipo) continue;
@@ -1208,7 +1221,8 @@ function raioPreview() {
   }
   if (!centro) return null;
   const cat = OBRAS[tipo].categoria;
-  const cor = tipo === 'caixa' ? 'rgba(80,160,255,0.28)' : cat === 'comercio' ? 'rgba(255,200,60,0.28)' : 'rgba(120,220,90,0.28)';
+  const cor = tipo === 'caixa' || OBRAS[tipo].esgoto ? 'rgba(80,160,255,0.28)' : cat === 'comercio' ? 'rgba(255,200,60,0.28)'
+    : cat === 'servico' ? 'rgba(190,130,255,0.28)' : cat === 'industria' ? 'rgba(150,90,50,0.32)' : 'rgba(120,220,90,0.28)';
   return { centro, raio: OBRAS[tipo].raio, cor };
 }
 
@@ -1226,19 +1240,25 @@ function desenharCena(tempo) {
   const noite = luzDoDia(hora) < 0.4;
   // Só desenha o que aparece na tela (o mapa é grande)
   const margemCima = 170 * camera.zoom;
+  prepararTransito(tempo);
   for (const t of ordem) {
     const p = projetar(t.x + 0.5, t.y + 0.5, t.h);
     const sx = p[0] * camera.zoom + camera.x, sy = p[1] * camera.zoom + camera.y;
     const margemBaixo = (t.h * HZ + 80) * camera.zoom;
     if (sx < -TW * camera.zoom || sx > W + TW * camera.zoom || sy < -margemCima || sy > H + margemBaixo) continue;
-    if (t.fundo) { desenharArredor(t, noite); continue; }
+    if (t.fundo) {
+      desenharArredor(t, noite);
+      if (t.tipo === 'rua') desenharTransitoDoTile(t, noite);
+      continue;
+    }
     desenharTile(t, raio);
     if (t.tipo === 'mata') desenharMata(t);
     if (t.obra) desenharObra(t, noite);
-    if (t.tipo === 'rua') desenharPostesDoTile(t, noite);
+    if (t.tipo === 'rua') { desenharTransitoDoTile(t, noite); desenharPostesDoTile(t, noite); }
   }
   desenharConflitos();
   desenharRotulosZonas();
+  desenharIncendios(tempo);
   desenharAvisos(tempo);
   desenharMarcadores(tempo);
 }

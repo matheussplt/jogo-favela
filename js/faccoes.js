@@ -169,7 +169,15 @@ function atualizarFaccoes() {
     if (!estado.territorio[z.id]) continue;
     let ganho = FACCAO_CONFIG.crescimentoDia;
     if (estado.acordos[z.id]) ganho += FACCAO_CONFIG.crescimentoAcordo;
-    estado.influencia[z.id] = Math.min(100, estado.influencia[z.id] + ganho);
+    // Cabine da PM na zona: a facção perde força (até 2 cabines contam)
+    const cabines = estado.tiles.filter(t => t.zona === z.id && t.obra && t.obra.tipo === 'cabine' && lojaAberta(t)).length;
+    ganho -= OBRAS.cabine.enfraquece * Math.min(2, cabines);
+    estado.influencia[z.id] = Math.max(0, Math.min(100, estado.influencia[z.id] + ganho));
+    if (estado.influencia[z.id] <= 0) {
+      noticiar(`Cabine da PM completa um mês ${z.no}; a facção some do mapa e ninguém sabe para onde foi`);
+      estado.territorio[z.id] = null;
+      delete estado.acordos[z.id];
+    }
   }
 
   // 2. Operações policiais em andamento
@@ -220,6 +228,9 @@ function iniciarDisputa() {
     ? `Tiroteio ${z.no}: ${f.sigla} tenta tomar a área da ${dono.sigla}; escola e biroscas fecham as portas`
     : `${f.nome} invade ${z.o}; moradores dormem no chão do corredor`);
   avisar(`⚠️ Tiroteio ${z.no}! Biroscas fechadas e moradores com medo.`, 'erro');
+  // Como no Juramento: tiroteio suspende as aulas das escolas da área
+  const escolas = estado.tiles.filter(t => t.zona === alvo && t.obra && OBRAS[t.obra.tipo].educacao).length;
+  if (escolas) noticiar(`Aulas suspensas: ${escolas} escola${escolas > 1 ? 's fecham' : ' fecha'} ${z.no} por causa do tiroteio; secretaria promete "reposição"`);
 }
 
 function defesaDaZona(zonaId) {

@@ -50,6 +50,9 @@ function requisitosFaltando(t, nivel) {
   if (e.comercio && tipos < e.comercio) falta.push(`${e.comercio} tipos de comércio perto (tem ${tipos})`);
   if (e.transporte && !t.transporte) falta.push('transporte perto (mototáxi, van ou ônibus)');
   if (e.beleza && (t.beleza || 0) < e.beleza) falta.push(`praças e árvores: +${e.beleza} (tem +${t.beleza || 0})`);
+  if (e.esgoto && !t.esgoto) falta.push('esgoto (Estação de esgoto ou elevatória perto)');
+  if (e.escola && !t.escola) falta.push('escola perto');
+  if (e.policia && !t.policia) falta.push('polícia perto (delegacia)');
   return falta;
 }
 
@@ -77,7 +80,7 @@ function motivoLugar(tipo, t) {
   if (!desbloqueado(tipo)) return `Liberado com ${def.desbloqueio} moradores (a cidade já teve ${estado.popMaxima || 0}).`;
   if (def.onde === 'favela' && t.area !== 'favela') return 'Isso é coisa do morro: construa na favela.';
   if (def.onde === 'suburbio' && t.area !== 'suburbio') return 'Só cabe no subúrbio (terreno plano).';
-  if (def.onde === 'asfalto' && !naBeiraDaRua(t)) return 'Precisa ficar encostado numa rua do asfalto.';
+  if ((def.onde === 'asfalto' || def.naRua) && !naBeiraDaRua(t)) return 'Precisa ficar encostado numa rua do asfalto.';
   if (def.monopolioMilicia) {
     const f = faccaoDoTile(t);
     if (f && f.tipo === 'milicia') return `Aqui quem vende gás é a ${f.nome}. Ninguém abre concorrente.`;
@@ -103,7 +106,7 @@ function ehTransporte(t) {
 // Chamado dentro de recalcular(): distribui as vagas pelas casas
 function calcularEmpregos() {
   const tiles = estado.tiles;
-  const trabalhos = tiles.filter(t => ehLocalDeTrabalho(t) && lojaAberta(t));
+  const trabalhos = tiles.filter(t => ehLocalDeTrabalho(t) && localFuncionando(t));
   const paradas = tiles.filter(t => ehTransporte(t) && lojaAberta(t));
   const casas = tiles.filter(t => t.obra && t.obra.tipo === 'casa');
   const temSaidaParaFora = paradas.some(p => OBRAS[p.obra.tipo].vagasFora);
@@ -177,18 +180,22 @@ function calcularEmpregos() {
 // Cada valor vai de 0 a 1. Alto = falta isso na cidade (construa mais).
 function calcularProcura() {
   const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa' && t.acesso);
-  if (!casas.length) return { moradia: 1, emprego: 0, comercio: 0, transporte: 0 };
+  if (!casas.length) return { moradia: 1, emprego: 0, comercio: 0, transporte: 0, servicos: 0 };
   const e = economia;
   const desemprego = e.trabalhadores ? (e.trabalhadores - e.empregados) / e.trabalhadores : 0;
   const lotacao = e.capacidade ? e.moradores / e.capacidade : 1;
   const vagasSobrando = (e.vagas + e.vagasFora) ? (e.vagasLivres + e.livresFora) / (e.vagas + e.vagasFora) : 0;
   const semComercio = casas.filter(c => Object.keys(c.comercioPerto || {}).length < 2).length / casas.length;
   const semTransporte = casas.filter(c => !c.transporte).length / casas.length;
+  // serviços: escola, bombeiros e (no subúrbio) esgoto
+  const faltas = casas.reduce((s, c) => s + (c.escola ? 0 : 1) + (c.bombeiro ? 0 : 1) + (noSuburbio(c) && !c.esgoto ? 1 : 0), 0);
+  const servicos = Math.min(1, faltas / (casas.length * 2.2));
   return {
     moradia: Math.min(1, lotacao * 0.6 + vagasSobrando * 0.6),
     emprego: Math.min(1, desemprego * 1.2),
     comercio: semComercio,
     transporte: semTransporte,
+    servicos,
   };
 }
 

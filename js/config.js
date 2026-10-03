@@ -147,11 +147,23 @@ const OBRAS = {
     descricao: 'Abastece as motos (rende 50% mais com mototáxi perto) e tem loja de conveniência. Encostado numa rua.',
     nomes: ['Posto Ipirangão', 'Posto Petrobrasa', 'Auto Posto Trevo'],
   },
+  largo: {
+    empregos: 10, nome: 'Largo comercial', categoria: 'comercio', grupo: 'comercio', custo: 600, raio: 3, rendaBase: 20, porCliente: 0.5, bonus: 6,
+    onde: 'favela', desbloqueio: 60, polo: 0.4,
+    descricao: 'Polo de barracas (como o Largo do Boiadeiro, na Rocinha): as lojas a até 3 quadrados rendem 40% a mais. Só no morro.',
+    nomes: ['Largo da Feira', 'Largo do Forró', 'Feira Nordestina do Largo', 'Largo das Barracas'],
+  },
   supermercado: {
     empregos: 15, nome: 'Supermercado', categoria: 'comercio', grupo: 'asfalto', custo: 2000, raio: 6, rendaBase: 40, porCliente: 1.2, bonus: 8,
     onde: 'suburbio', desbloqueio: 200,
     descricao: 'O grande do bairro: emprega muita gente e atende longe. Só no subúrbio.',
     nomes: ['Supermercado Guanabarato', 'Mundinho Atacarejo', 'Supermercado Precinho'],
+  },
+  shopping: {
+    empregos: 40, nome: 'Shopping', categoria: 'comercio', grupo: 'asfalto', custo: 4000, raio: 8, rendaBase: 80, porCliente: 1.4, bonus: 10,
+    onde: 'suburbio', desbloqueio: 250, concorrencia: 0.25,
+    descricao: 'O shopping do subúrbio (como o da Vila da Penha, feito onde era uma fábrica): 40 empregos e atende longe. Mas as lojinhas a até 4 quadrados perdem 25%.',
+    nomes: ['Cariocão Shopping', 'Nortão Shopping', 'Madureirão Shopping'],
   },
 
   // ---------- TRANSPORTE = ACESSO A EMPREGOS ----------
@@ -174,6 +186,63 @@ const OBRAS = {
     onde: 'asfalto', desbloqueio: 50,
     descricao: 'Van para a Barra e o Centro (30 vagas lá fora). Encostada numa rua. Na zona da Patrulha, a van é dela.',
     nomes: ['Van Barra-Centro', 'Cooperativa Vai e Vem'],
+  },
+
+  // ---------- SERVIÇOS PÚBLICOS (como no Cities: Skylines) ----------
+  //   manutencao: R$/dia · raio: até onde atende · educacao / policia / bombeiro / esgoto: o que oferece
+  //   Escola e polícia fecham durante tiroteio e operação (como acontece no Juramento e na Serrinha).
+  escola: {
+    empregos: 6, nome: 'Escola municipal', categoria: 'servico', grupo: 'servicos', custo: 700, raio: 4, manutencao: 6,
+    desbloqueio: 20, educacao: true, bonusSat: 5,
+    descricao: 'Escola da prefeitura (raio 4). Puxadinho de 3 andares e prédio do subúrbio precisam de escola perto. Em tiroteio, as aulas são suspensas.',
+    nomes: ['E.M. Mestre Darcy do Jongo', 'E.M. Clementina de Jesus', 'E.M. Tia Ciata', 'E.M. Cartola'],
+  },
+  ciep: {
+    empregos: 15, nome: 'CIEP (horário integral)', categoria: 'servico', grupo: 'servicos', custo: 1800, raio: 7, manutencao: 12,
+    onde: 'asfalto', desbloqueio: 120, educacao: true, bonusSat: 7,
+    descricao: 'Escola de horário integral dos anos 80, de concreto pré-moldado (projeto de Niemeyer). Atende longe (raio 7). Encostado numa rua.',
+    nomes: ['CIEP 1º de Maio', 'CIEP Zumbi dos Palmares', 'CIEP Chiquinha Gonzaga'],
+  },
+  cabine: {
+    empregos: 3, nome: 'Cabine da PM', categoria: 'servico', grupo: 'servicos', custo: 400, raio: 3, manutencao: 4,
+    onde: 'favela', desbloqueio: 40, policia: 15, enfraquece: 1.5,
+    descricao: 'Policiamento no morro: segurança +15 perto e a facção da zona perde força todo dia. Mas tem abordagem toda hora (satisfação −2).',
+  },
+  delegacia: {
+    empregos: 10, nome: 'Delegacia (DP)', categoria: 'servico', grupo: 'servicos', custo: 1400, raio: 6, manutencao: 10,
+    onde: 'asfalto', desbloqueio: 60, policia: 20, bonusSat: 3,
+    descricao: 'Delegacia de bairro, no estilo "Delegacia Legal" (aço e vidro). Segurança +20 a até 6 quadrados. O prédio com portaria precisa de polícia perto.',
+    nomes: ['21ª DP', '27ª DP', '38ª DP', '40ª DP'],
+  },
+  bombeiros: {
+    empregos: 10, nome: 'Quartel de bombeiros', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 7, manutencao: 10,
+    onde: 'asfalto', desbloqueio: 50, bombeiro: true,
+    descricao: 'Apaga incêndio rápido a até 7 quadrados. Sem bombeiro perto, o fogo derruba um andar e desaloja famílias. Barraco de madeira e "gato" de luz pegam fogo fácil.',
+  },
+  ete: {
+    empregos: 8, nome: 'Estação de esgoto (ETE)', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 4, manutencao: 12,
+    onde: 'suburbio', desbloqueio: 0, esgoto: true,
+    descricao: 'A Companhia Sedenta de Águas trata o esgoto aqui (como a ETE da Penha). Atende 4 quadrados e faz as elevatórias funcionarem. O subúrbio só cresce com esgoto.',
+  },
+  elevatoria: {
+    empregos: 1, nome: 'Elevatória de esgoto', categoria: 'servico', grupo: 'servicos', custo: 300, raio: 4, manutencao: 3,
+    desbloqueio: 0, esgoto: true, precisaETE: true,
+    descricao: 'Bombeia o esgoto até a ETE (só funciona se houver uma estação no mapa). Atende 4 quadrados. No morro, troca a vala negra por esgoto tratado (+5).',
+  },
+
+  // ---------- INDÚSTRIA (a zona industrial do Cities, como os galpões da Avenida Brasil) ----------
+  //   Dá muitos empregos e imposto, mas polui (satisfação menor nas casas do raio). Precisa de esgoto.
+  galpao: {
+    empregos: 20, nome: 'Galpão de logística', categoria: 'industria', grupo: 'industria', custo: 1200, raio: 2, rendaBase: 25,
+    poluicao: -4, onde: 'suburbio', naRua: true, desbloqueio: 80, precisaEsgoto: true,
+    descricao: 'Galpão na beira da rua, como os da Avenida Brasil: 20 empregos, imposto, caminhão entrando e saindo (barulho −4 a até 2 quadrados). Precisa de esgoto.',
+    nomes: ['Galpão Entrega Já', 'Logística Avenida Brasilzinha', 'Depósito Leva e Traz'],
+  },
+  fabrica: {
+    empregos: 35, nome: 'Fábrica', categoria: 'industria', grupo: 'industria', custo: 2500, raio: 3, rendaBase: 50,
+    poluicao: -8, onde: 'suburbio', naRua: true, desbloqueio: 150, precisaEsgoto: true,
+    descricao: 'Fábrica como as do subúrbio de antigamente (a de tecidos de Bangu, a de biscoitos): 35 empregos, mas fumaça (−8 a até 3 quadrados). Precisa de esgoto.',
+    nomes: ['Fábrica de Biscoito Glóbulo', 'Tecelagem Progresso Suburbano', 'Fábrica de Refri Guaravida'],
   },
 
   // ---------- PRAÇAS E ENFEITES (dão vida ao mapa e deixam os vizinhos mais felizes) ----------
@@ -200,7 +269,9 @@ const OBRAS = {
 const TIPOS_COMERCIO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'comercio');
 const TIPOS_DECORACAO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'decoracao');
 const TIPOS_TRANSPORTE = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'transporte');
-// Quem dá emprego: comércio e transporte
+const TIPOS_SERVICO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'servico');
+const TIPOS_INDUSTRIA = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'industria');
+// Quem dá emprego: comércio, transporte, serviços e indústria
 const TIPOS_EMPREGO = Object.keys(OBRAS).filter(k => OBRAS[k].empregos);
 // Grupos da barra: lojinhas + serviços do morro / asfalto
 const GRUPO_COMERCIO = TIPOS_COMERCIO.filter(k => !OBRAS[k].grupo || OBRAS[k].grupo === 'comercio');
@@ -219,18 +290,19 @@ const NIVEIS_CASA = [
   { nome: 'Casa de alvenaria',    andares: 1, capacidade: 5,  custo: 150, exige: { emprego: 0.2 } },
   { nome: 'Casa com laje',        andares: 1, capacidade: 7,  custo: 300, exige: { agua: true, emprego: 0.35, comercio: 1 } },
   { nome: 'Puxadinho: 2 andares', andares: 2, capacidade: 11, custo: 500, exige: { agua: true, emprego: 0.5, comercio: 2 } },
-  { nome: 'Puxadinho: 3 andares', andares: 3, capacidade: 15, custo: 700, exige: { agua: true, emprego: 0.65, comercio: 3, transporte: true } },
-  { nome: 'Puxadinho: 4 andares', andares: 4, capacidade: 19, custo: 900, exige: { agua: true, emprego: 0.8, comercio: 4, transporte: true } },
+  { nome: 'Puxadinho: 3 andares', andares: 3, capacidade: 15, custo: 700, exige: { agua: true, emprego: 0.65, comercio: 3, transporte: true, escola: true } },
+  { nome: 'Puxadinho: 4 andares', andares: 4, capacidade: 19, custo: 900, exige: { agua: true, emprego: 0.8, comercio: 4, transporte: true, escola: true } },
 ];
 
 // A ESCADA SOCIAL do SUBÚRBIO (referência: Vila Valqueire, Vila da Penha, Tijuca).
 // O nível 0 não existe: a casa do subúrbio já nasce no nível 1.
+// No subúrbio o ESGOTO é obrigatório a partir do nível 2 (na favela, não: lá é vala negra).
 const NIVEIS_SUBURBIO = [
   null,
   { nome: 'Casa simples',               andares: 1, capacidade: 4,  exige: {} },
-  { nome: 'Casa com muro e portão',     andares: 1, capacidade: 6,  custo: 300,  exige: { emprego: 0.4, comercio: 1 } },
-  { nome: 'Prédio baixo (3 andares)',   andares: 3, capacidade: 14, custo: 900,  exige: { emprego: 0.6, comercio: 2, transporte: true } },
-  { nome: 'Prédio com portaria',        andares: 5, capacidade: 24, custo: 1600, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4 } },
+  { nome: 'Casa com muro e portão',     andares: 1, capacidade: 6,  custo: 300,  exige: { emprego: 0.4, comercio: 1, esgoto: true } },
+  { nome: 'Prédio baixo (3 andares)',   andares: 3, capacidade: 14, custo: 900,  exige: { emprego: 0.6, comercio: 2, transporte: true, esgoto: true, escola: true } },
+  { nome: 'Prédio com portaria',        andares: 5, capacidade: 24, custo: 1600, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4, esgoto: true, escola: true, policia: true } },
 ];
 
 // Botões da barra de ferramentas (a tecla é o atalho do teclado).
@@ -244,6 +316,8 @@ const FERRAMENTAS = [
   { id: 'asfalto',    nome: 'Asfalto',     tecla: '6', grupo: GRUPO_ASFALTO, icone: '🛣️' },
   { id: 'transporte', nome: 'Transporte',  tecla: '7', grupo: TIPOS_TRANSPORTE, icone: '🚌' },
   { id: 'decoracao',  nome: 'Praças',      tecla: '8', grupo: TIPOS_DECORACAO, icone: '🌳' },
+  { id: 'servicos',   nome: 'Serviços',    tecla: 'p', grupo: TIPOS_SERVICO, icone: '🏛️' },
+  { id: 'industria',  nome: 'Indústria',   tecla: 'i', grupo: TIPOS_INDUSTRIA, icone: '🏭' },
   { id: 'subir',      nome: 'Subir nível', tecla: '9', icone: '⬆️' },
   { id: 'demolir',    nome: 'Demolir',     tecla: '0', icone: '🔨' },
 ];
