@@ -80,6 +80,15 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 - **Arredores** (`arredores` em `mapa.js`): quadrados com `fundo: true`, x ou y negativos (até −12), entram na
   mesma fila de desenho (`ordem`) mas **não são clicáveis** (`tileNaTela` ignora) e não estão em `estado.tiles`.
   Use `alturaEm(x, y)` para altura em qualquer ponto. Névoa via `nevoaAtual` dentro de `C()`.
+- **Terreno suave (sessão 7, `mapa.js`):** cada quadrado tem 4 cantos — `cantosDe(t)` = [topo, direita, baixo, esquerda],
+  média dos quadrados que tocam o canto (`cantosBase`, limpo em `iniciarEstado`). `achatado(t)` (rua e lote com obra,
+  menos escadaria/árvore/banco/poste) deixa o quadrado plano em `t.h`; a diferença vira **muro de arrimo**.
+  Para pôr algo no chão use `alturaCentro(t)`, `alturaNoPonto(t, fx, fy)` ou `noChao(t, fx, fy)`. `quadradoEm(x, y)` acha
+  quadrado jogável ou dos arredores. O clique (`tileNaTela`) também usa os cantos.
+- **Fundo preso ao mapa (sessão 7, `desenharFundo`):** horizonte em `HORIZONTE_MUNDO` (pixels do mundo); mar, morros da
+  Zona Sul, Cagarras, ondas, barcos e a serra ao longe (`desenharSerraLonge`, 2 camadas com névoa) andam e dão zoom
+  com o mapa. Só céu, sol, lua e estrelas ficam parados.
+- **Grade** só aparece com uma ferramenta de construir (`ui.ferramenta !== 'selecionar'`).
 - **Celular:** eventos de toque em `ligarToque()` (interface.js); CSS em `@media (max-width: 900px), (max-height: 520px)`.
   `dpr` limitado a 2. Viewport sem zoom do navegador (o jogo faz o zoom).
 - Código e comentários em português, simples, para o dono conseguir ler.
@@ -89,14 +98,14 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | Arquivo | Responsabilidade |
 |---|---|
 | `js/config.js` | Números do city builder: `OBRAS` (com `categoria`: infra, moradia, comercio, decoracao), níveis de casa, `FERRAMENTAS` (com grupos), cores, clubes |
-| `js/mapa.js` | Terreno (morro + subúrbio, determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `noSuburbio`, `projetar` |
+| `js/mapa.js` | Terreno (morro + subúrbio, determinístico), `tileEm`, `vizinhos4`, `ehIngreme`, `noSuburbio`, `projetar`, arredores, terreno suave (`cantosDe`, `achatado`, `noChao`) |
 | `js/satira.js` | Nomes de paródia (jornais, empreiteiras, marcas, políticos, operações da PF) e manchetes do dia a dia |
 | `js/faccoes.js` | 3 facções, `EFEITOS_FACCAO`, `ZONAS` (com `no`/`do`/`o` para a gramática), IA das disputas, operações, acordos |
 | `js/simulacao.js` | `estado` global, `recalcular()` (acesso, água, comércio perto, beleza → chama `calcularEmpregos`), satisfação, renda das lojas, construir, `novoDia()`, objetivos |
 | `js/economia.js` | O MOTOR: `calcularEmpregos` (vagas, transporte, renda), `niveisDe`, `requisitosFaltando`, `nivelSustentavel`, `evoluirCasas`, `migrarParaSuburbio`, `calcularProcura`, desbloqueios, regras de lugar (`motivoLugar`), gás da milícia |
 | `js/prefeitura.js` | Jornal (`noticiar`), licitações, risco PF, advogado, prisão/vice, prédios irregulares da milícia |
 | `js/save.js` | `salvarJogo` / `carregarJogo` / `apagarJogo` |
-| `js/desenho.js` | Motor de desenho: terreno, ruas, casas do morro, céu/mar, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
+| `js/desenho.js` | Motor de desenho: terreno em rampa (`desenharTile`, `paredeDaBorda`, `luzDaEncosta`), ruas, casas do morro, céu/mar presos ao mapa, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
 | `js/desenho-cidade.js` | Desenhos do city builder: lojas (`ESTILO_LOJA` + `DETALHE_LOJA`), posto, supermercado, mototáxi/ônibus/van, praça, árvores, banco, poste, escada social do subúrbio (casa → prédio), carros e calçadas |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
@@ -360,6 +369,17 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Publicado como **link do Claude (Artifact)** para abrir no celular sem baixar nada.
 - Largo comercial e shopping passaram para a **0.4.2**.
 
+### v0.4.2 (sessão 7) — visual estilo Cities: Skylines
+- Pedido do dono: o fundo "descolava" do mapa ao arrastar; gráficos mais parecidos com o Cities: Skylines;
+  a quebra de altura onde se faz escadaria devia ser mais suave. A mecânica ficou como estava.
+- **Fundo preso ao mapa** (horizonte, mar, Dois Irmãos, Pedra da Gávea, Cagarras e serra ao longe andam com o mapa).
+- **Terreno suave:** o morro virou rampa contínua (cantos com alturas próprias) com luz e sombra da encosta;
+  cor do chão em manchas grandes (sem "xadrez"). Lote construído fica plano com **muro de arrimo** de concreto;
+  barranco na beira da avenida também é muro de arrimo.
+- **Escadaria acompanha a encosta** (degraus de um lado ao outro da rampa, corrimão); degraus no muro quando desce para a rua.
+- **Grade só ao construir.** Polos comerciais (Largo, shopping) passaram para a **0.4.3**.
+- Anotação do dono: faltam **indústria, escola, polícia, bombeiro e esgoto** — mecânicas essenciais (ver roadmap 0.5).
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -380,13 +400,29 @@ gás e transporte da milícia, indicador de procura, famílias da favela que se 
 ### ✅ 0.4.1 — Cidade integrada e versão de teste no celular (feito na sessão 6)
 Serra e subúrbio de enfeite em volta, costa em enseada, névoa ao longe; toque, pinça e layout de celular.
 
-### 0.4.2 — Polos comerciais e afinação (próxima)
+### ✅ 0.4.2 — Visual estilo Cities: Skylines (feito na sessão 7)
+Fundo preso ao mapa, terreno em rampa com luz e sombra, lotes planos com muro de arrimo, escadaria seguindo a encosta,
+grade só ao construir, serra ao longe com névoa.
+
+### 0.4.3 — Polos comerciais e afinação
 - **Largo comercial** (como o Largo do Boiadeiro, Rocinha): polo de barracas que dá clientes a todas as lojas à volta.
 - **Shopping** no subúrbio (liberado com muita população): muitos empregos, puxa clientes de longe.
 - Afinar a economia depois de o dono jogar (velocidade de subir/descer, vagas lá fora, preços).
 - Talvez: ônibus a passar na avenida e motos a subir o morro (só visual).
 
-### 0.5 — Chuva, encostas e baile
+### 0.5 — Serviços públicos essenciais (anotação do dono, sessão 7 — confirmar ordem)
+Moldes do **Cities: Skylines**, mas sempre com referência no Rio (fotos e notícias do **Extra**, Fala Roça,
+Voz das Comunidades, Maré de Notícias, RioOnWatch). Bairros de referência: **Vila da Penha, Vila Valqueire, Tijuca,
+Méier**; favelas **Juramento** e **Serrinha** (Madureira).
+- **Indústria:** zona industrial / galpões no subúrbio (empregos, poluição, caminhões) — além da "economia paralela".
+- **Escola:** CIEP / escola municipal (alcance, vagas; fecha em tiroteio).
+- **Polícia:** delegacia (DP) no asfalto e cabine/UPP no morro (segurança, mas atrito com as facções).
+- **Bombeiros:** quartel do CBMERJ (incêndio por "gato" de luz, resgate no deslizamento).
+- **Esgoto:** rede da Companhia Sedenta de Águas (paródia da CEDAE) — **obrigatório no subúrbio**, mas **não na favela**
+  (lá é vala negra, que só tira satisfação/saúde). Estação de tratamento e elevatórias como no Cities.
+- Mapa de calor (como no Cities) para ver o alcance de cada serviço.
+
+### 0.6 — Chuva, encostas e baile
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
 - **Prédios irregulares da milícia** (`obra.irregular`) com risco de **desabamento** (referência Muzema).
@@ -394,21 +430,23 @@ Serra e subúrbio de enfeite em volta, costa em enseada, névoa ao longe; toque,
 - **Mutirão**: moradores constroem/consertam algo de graça.
 
 ### Ideias de city builder para a seguir (escolher com o dono)
+- **Construções novas sempre em moldes do Cities: Skylines**, mas pesquisadas nas fontes do Rio
+  (Fala Roça, Voz das Comunidades, Maré de Notícias, RioOnWatch, Extra) para ficar fiel ao subúrbio e às favelas.
 - Mapa de calor (satisfação, segurança, emprego, comércio) como no Cities: Skylines.
 - Mais enfeites: canteiro de flores, orelhão, bica d'água, quadra de pelada, grafite em muro.
 
-### 0.6 — Luz, saneamento e taxas
+### 0.7 — Luz e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
-- **Saneamento:** valas → rede de esgoto. Sem saneamento: doenças, satisfação cai.
+- (Saneamento/esgoto passou para a 0.5.)
 - Cobranças da milícia detalhadas (gatonet, "segurança") como linhas separadas no painel.
 
-### 0.7 — Vida comunitária e eleições
-- Quadra, escola, posto de saúde, associação de moradores, igreja.
+### 0.8 — Vida comunitária e eleições
+- Quadra, posto de saúde, associação de moradores, igreja (escola passou para a 0.5).
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".
 - Remoções (sátira às remoções para obras olímpicas)? Discutir com o dono antes.
 
-### 0.8 — Gente no mapa e polimento
+### 0.9 — Gente no mapa e polimento
 - Moradores andando nas escadarias, mototáxi, kombi, caveirão subindo a escadaria.
 - Sons simples (gerados no navegador, sem arquivos).
 - Becos estreitos, puxadinhos que avançam por cima do beco. Mapa maior ou morros diferentes.

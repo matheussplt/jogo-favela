@@ -1,8 +1,10 @@
-# Morro Acima (v0.4.1)
+# Morro Acima (v0.4.2)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
 Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado e a orla.
+O visual segue o **Cities: Skylines**: o morro é uma encosta de verdade (rampa com luz e sombra),
+as casas ficam em lotes planos com muro de arrimo e a escadaria acompanha o morro.
 Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
 
 > Jogo com temas adultos, em tom de sátira (estilo GTA). Facções, políticos, empresas e marcas são paródias inventadas.
@@ -117,6 +119,7 @@ não toca na rua: faça um **beco** com a ferramenta Escadaria.
 
 - 🔴 **!** vermelho — sem acesso à rua (ligue a uma escadaria que chegue lá embaixo).
 - ⚪ **gotinha azul** — casa sem água.
+- A **grade** dos quadrados só aparece quando você escolhe algo para construir.
 - Quadrado **vermelho** sob o mouse — não dá para fazer aquilo ali (a dica ao lado do mouse explica o porquê).
 
 ### 🗺️ Território e facções

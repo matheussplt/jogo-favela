@@ -136,7 +136,7 @@ function criarArredores() {
         const perto = Math.min(1, Math.max(0, (M - 2 - Math.max(x, y)) / 7));
         const suave = perto * perto * (3 - 2 * perto);
         t.h = Math.max(1, Math.round(1 + (alto - 1) * suave));
-        t.tipo = Math.sin(x * 1.1 + y * 0.6) + Math.cos(x * 0.5 - y * 1.3) > 1.35 ? 'pedra' : 'serra';
+        t.tipo = Math.sin(x * 1.1 + y * 0.6) + Math.cos(x * 0.5 - y * 1.3) > 1.62 ? 'pedra' : 'serra';
       } else if (mod4(x) === 3 || mod4(y) === 3) {
         t.tipo = 'rua';
         t.area = 'asfalto';
@@ -159,4 +159,61 @@ function alturaEm(x, y) {
   if (t) return t.h;
   const a = arredoresPorPos.get(x + ',' + y);
   return a ? a.h : null;
+}
+
+// =============================================================
+// TERRENO SUAVE (sessão 7) — como no Cities: Skylines.
+// Cada quadrado tem 4 cantos com alturas próprias: o morro vira uma rampa contínua
+// em vez de "degraus de bloco". A altura de um canto é a média dos quadrados que o tocam.
+//   cantos = [topo (x, y), direita (x+1, y), baixo (x+1, y+1), esquerda (x, y+1)]
+// Lote com construção (casa, loja...) e rua ficam PLANOS na altura do quadrado:
+// a diferença para o terreno em volta vira um muro de arrimo.
+// =============================================================
+const cantosBase = new Map();
+
+function alturaDoCanto(cx, cy) {
+  let soma = 0, n = 0;
+  for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+    const a = alturaEm(cx + dx, cy + dy);
+    if (a !== null) { soma += a; n++; }
+  }
+  return n ? soma / n : 0;
+}
+
+// O quadrado fica plano? (rua e lote construído; árvore, banco, poste e escadaria seguem a encosta)
+function achatado(t) {
+  if (t.tipo === 'rua') return true;
+  if (t.fundo) return t.tipo === 'lote';
+  return !!(t.obra && t.obra.tipo !== 'escadaria' && t.obra.tipo !== 'arvore' && t.obra.tipo !== 'banco' && t.obra.tipo !== 'poste');
+}
+
+function cantosDe(t) {
+  if (t.preview || achatado(t)) return [t.h, t.h, t.h, t.h];
+  const chave = t.x + ',' + t.y;
+  let c = cantosBase.get(chave);
+  if (!c) {
+    c = [alturaDoCanto(t.x, t.y), alturaDoCanto(t.x + 1, t.y), alturaDoCanto(t.x + 1, t.y + 1), alturaDoCanto(t.x, t.y + 1)];
+    cantosBase.set(chave, c);
+  }
+  return c;
+}
+
+// Altura num ponto dentro do quadrado (fx, fy de 0 a 1), seguindo a rampa
+function alturaNoPonto(t, fx, fy) {
+  const [a, b, c, d] = cantosDe(t);
+  return a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c * fx * fy + d * (1 - fx) * fy;
+}
+
+function alturaCentro(t) {
+  return alturaNoPonto(t, 0.5, 0.5);
+}
+
+// Ponto na tela de um lugar dentro do quadrado, em cima do chão
+function noChao(t, fx, fy, extra) {
+  return projetar(t.x + fx, t.y + fy, alturaNoPonto(t, fx, fy) + (extra || 0));
+}
+
+// Quadrado em (x, y) na área jogável OU nos arredores (null = mar)
+function quadradoEm(x, y) {
+  return tileEm(x, y) || arredoresPorPos.get(x + ',' + y) || null;
 }

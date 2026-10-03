@@ -757,30 +757,34 @@ function desenharArredor(t, noite) {
   const { x, y, h } = t;
   // quanto mais longe, mais névoa (em degraus, para o cache de cores funcionar)
   nevoaAtual = Math.min(0.55, Math.round(t.distancia / RAIO_ARREDORES * 6) / 10);
-  const p1 = projetar(x, y, h), p2 = projetar(x + 1, y, h), p3 = projetar(x + 1, y + 1, h), p4 = projetar(x, y + 1, h);
-  const aEsq = alturaEm(x, y + 1), aDir = alturaEm(x + 1, y);
-  const hEsq = aEsq === null ? FUNDO : Math.min(aEsq, h);
-  const hDir = aDir === null ? FUNDO : Math.min(aDir, h);
+  // terreno suave, como na área jogável (cantos com alturas próprias)
+  const k = cantosDe(t);
+  const p1 = projetar(x, y, k[0]), p2 = projetar(x + 1, y, k[1]), p3 = projetar(x + 1, y + 1, k[2]), p4 = projetar(x, y + 1, k[3]);
+  const vEsq = quadradoEm(x, y + 1), vDir = quadradoEm(x + 1, y);
+  const kEsq = vEsq ? cantosDe(vEsq) : [FUNDO, FUNDO, FUNDO, FUNDO];
+  const kDir = vDir ? cantosDe(vDir) : [FUNDO, FUNDO, FUNDO, FUNDO];
   const serra = t.tipo === 'serra' || t.tipo === 'pedra';
-  const corParede = t.tipo === 'rua' ? ['#8d8a83', '#77746e'] : serra ? (h - Math.max(hEsq, hDir) >= 3 ? ['#8b7b6b', '#706356'] : ['#7a5a3a', '#634830']) : ['#8d8a83', '#77746e'];
-  if (h > hEsq) poligono([p4, p3, projetar(x + 1, y + 1, hEsq), projetar(x, y + 1, hEsq)], C(corParede[0]));
-  if (h > hDir) poligono([p3, p2, projetar(x + 1, y, hDir), projetar(x + 1, y + 1, hDir)], C(corParede[1]));
+  const alto = Math.max(k[3] - kEsq[0], k[2] - kEsq[1], k[2] - kDir[3], k[1] - kDir[0]);
+  const corParede = !serra ? ['#8d8a83', '#77746e'] : alto >= 2.5 ? ['#8b7b6b', '#706356'] : ['#7a5a3a', '#634830'];
+  paredeDaBorda([x, y + 1], [x + 1, y + 1], k[3], k[2], kEsq[0], kEsq[1], corParede[0]);
+  paredeDaBorda([x + 1, y + 1], [x + 1, y], k[2], k[1], kDir[3], kDir[0], corParede[1]);
 
   let topo;
   if (t.tipo === 'rua') topo = '#55565c';
-  else if (t.tipo === 'pedra') topo = '#9a958c';
-  else if (t.tipo === 'serra') topo = ['#36612f', '#3d6b34', '#33592c'][(x * 7 + y * 13 + 999) % 3];
-  else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? '#7fae5c' : '#aba493';
-  poligono([p1, p2, p3, p4], C(topo));
+  else if (t.tipo === 'pedra') topo = '#827e74'; // granito
+  else if (t.tipo === 'serra') topo = misturar('#33592c', '#3f6e35', ruido(x, y));
+  else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? misturar('#78a656', '#8cb866', ruido(x, y)) : '#aba493';
+  const corTopo = C(sombrear(topo, serra ? luzDaEncosta(k) : 1));
+  poligono([p1, p2, p3, p4], corTopo, corTopo, 0.8);
 
-  const c = projetar(x + 0.5, y + 0.5, h);
+  const c = projetar(x + 0.5, y + 0.5, alturaCentro(t));
   if (t.tipo === 'rua') {
     desenharRua(t);
   } else if (t.tipo === 'serra') {
     // copas das árvores da mata atlântica (versão leve: 2 por quadrado)
     const sem = x * 31 + y * 17;
     for (let i = 0; i < 2; i++) {
-      const q = pTopo(c[0], c[1], 1, rnd(sem, i) * 1.2 - 0.6, rnd(sem, i + 5) * 1.2 - 0.6);
+      const q = noChao(t, 0.2 + rnd(sem, i) * 0.6, 0.2 + rnd(sem, i + 5) * 0.6);
       pincel.fillStyle = C(['#2f5a2a', '#467d3a'][i]);
       pincel.beginPath(); pincel.arc(q[0], q[1] - 7, 8, 0, Math.PI * 2); pincel.fill();
     }

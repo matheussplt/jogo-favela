@@ -163,107 +163,145 @@ function cilindro(cx, yBase, r, alt, cor) {
 }
 
 // ---------- Fundo: céu, montanhas e mar ----------
+// O fundo é PRESO AO MAPA (como no Cities: Skylines): a linha do horizonte, o mar,
+// as serras ao longe e os morros da Zona Sul andam e crescem junto com o mapa.
+// Só o céu, o sol, a lua e as estrelas ficam parados (estão "no infinito").
+
+const HORIZONTE_MUNDO = -150; // altura do horizonte, em pixels do mundo
+
+// Altura da crista da serra ao longe (s = posição ao longo da borda, camada 0 = perto, 1 = longe)
+function alturaCrista(s, camada, fase) {
+  const perto = Math.min(1, Math.max(0, (15 - s) / 9));
+  const suave = perto * perto * (3 - 2 * perto);
+  const base = 22 + camada * 9 + 4 * Math.sin(s * 0.5 + fase + camada) + 3 * Math.cos(s * 0.23 + fase * 2 + camada);
+  return -1.5 + base * suave;
+}
+
+// Serra ao longe atrás do morro (o maciço da Tijuca), com névoa
+function desenharSerraLonge(camada) {
+  const borda = -12.6 - camada * 6, fim = 18, passo = 0.5;
+  const pts = [];
+  for (let s = fim; s >= borda; s -= passo) pts.push(projetar(borda, s, alturaCrista(s, camada, 0.3)));
+  for (let s = borda; s <= fim; s += passo) pts.push(projetar(s, borda, alturaCrista(s, camada, 1.7)));
+  pts.push(projetar(fim, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, fim, FUNDO));
+  nevoaAtual = camada ? 0.78 : 0.6;
+  poligono(pts, C(camada ? '#5a7a68' : '#3a6432'));
+  nevoaAtual = 0;
+}
 
 function desenharFundo(W, H, hora, tempo) {
   const luz = luzDoDia(hora);
   const crep = Math.min(1, crepusculo(hora));
-  const horizonte = Math.max(H * 0.15, Math.min(H * 0.6, H * 0.36 + camera.y * 0.05));
+  const z = camera.zoom;
+  const horizonte = camera.y + HORIZONTE_MUNDO * z; // na tela
 
-  // Céu
+  // Céu (parado)
   let ceuTopo = misturar('#0b1530', '#4f9fe0', luz);
   let ceuBaixo = misturar('#1e2d55', '#cde8f5', luz);
   ceuTopo = misturar(ceuTopo, '#6a6fb5', crep * 0.5);
   ceuBaixo = misturar(ceuBaixo, '#f4a76b', crep * 0.8);
-  const gCeu = ctx.createLinearGradient(0, 0, 0, horizonte);
+  const fimCeu = Math.max(40, horizonte);
+  const gCeu = ctx.createLinearGradient(0, Math.min(0, fimCeu - H), 0, fimCeu);
   gCeu.addColorStop(0, ceuTopo);
   gCeu.addColorStop(1, ceuBaixo);
   ctx.fillStyle = gCeu;
-  ctx.fillRect(0, 0, W, horizonte + 1);
+  ctx.fillRect(0, 0, W, Math.min(H, fimCeu + 1));
 
   // Estrelas
   if (luz < 0.6) {
     ctx.fillStyle = `rgba(255,255,255,${(0.6 - luz) * 1.4})`;
     for (let i = 0; i < 70; i++) {
-      const sx = rnd(7, i) * W, sy = rnd(9, i) * horizonte * 0.9;
-      ctx.fillRect(sx, sy, 1.5, 1.5);
+      const sx = rnd(7, i) * W, sy = rnd(9, i) * H * 0.6;
+      if (sy < horizonte - 10) ctx.fillRect(sx, sy, 1.5, 1.5);
     }
   }
 
-  // Sol (6h-18h) e lua (18h-6h)
+  // Sol (6h-18h) e lua (18h-6h): sobem a partir do horizonte
+  const arco = Math.min(H * 0.55, 260);
   const hSol = (hora - 6) / 12;
   if (hSol > 0 && hSol < 1) {
-    const sx = W * (0.08 + 0.84 * hSol), sy = horizonte - Math.sin(Math.PI * hSol) * horizonte * 0.8;
+    const sx = W * (0.08 + 0.84 * hSol), sy = horizonte - Math.sin(Math.PI * hSol) * arco;
     ctx.fillStyle = misturar('#fff3b0', '#ff9a4d', crep);
     ctx.beginPath(); ctx.arc(sx, sy, 20, 0, Math.PI * 2); ctx.fill();
   } else {
     const hl = ((hora + 6) % 24) / 12;
-    const sx = W * (0.08 + 0.84 * hl), sy = horizonte - Math.sin(Math.PI * hl) * horizonte * 0.75;
+    const sx = W * (0.08 + 0.84 * hl), sy = horizonte - Math.sin(Math.PI * hl) * arco * 0.9;
     ctx.fillStyle = '#f2f0e6';
     ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = ceuTopo;
     ctx.beginPath(); ctx.arc(sx + 5, sy - 3, 11, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Montanhas no horizonte (com um pouco de movimento quando a câmera anda)
-  const mx = W * 0.72 + camera.x * 0.04;
+  // Mar (a cor fica mais funda quanto mais perto, medido no mundo)
+  if (horizonte < H) {
+    const marCima = misturar(misturar('#1a2a4a', '#8cc6df', luz), '#e7a07a', crep * 0.5);
+    const marBaixo = misturar('#0a1428', '#1d5f8a', luz);
+    const gMar = ctx.createLinearGradient(0, horizonte, 0, horizonte + 1100 * z);
+    gMar.addColorStop(0, marCima);
+    gMar.addColorStop(1, marBaixo);
+    ctx.fillStyle = gMar;
+    ctx.fillRect(0, Math.max(0, horizonte), W, H - Math.max(0, horizonte));
+  }
+
+  // Daqui para baixo: desenho no MUNDO (anda e dá zoom junto com o mapa)
+  ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * camera.x, dpr * camera.y);
+  const hz = HORIZONTE_MUNDO;
+  const wx0 = -camera.x / z, wx1 = (W - camera.x) / z, wy1 = (H - camera.y) / z;
+
+  // Morros da Zona Sul no horizonte, à direita, depois da ponta da serra
   const corLonge = misturar(misturar('#14203a', '#93aba6', luz), '#c58a7a', crep * 0.3);
   const corPerto = misturar(misturar('#101a30', '#5e7f69', luz), '#8a6a60', crep * 0.3);
+  const mx = 1150;
   // Pedra da Gávea (topo achatado, mais ao fundo)
   ctx.fillStyle = corLonge;
   ctx.beginPath();
-  ctx.moveTo(mx + 120, horizonte);
-  ctx.bezierCurveTo(mx + 170, horizonte - 60, mx + 190, horizonte - 120, mx + 230, horizonte - 128);
-  ctx.lineTo(mx + 330, horizonte - 134);
-  ctx.bezierCurveTo(mx + 360, horizonte - 120, mx + 380, horizonte - 50, mx + 440, horizonte);
+  ctx.moveTo(mx + 120, hz);
+  ctx.bezierCurveTo(mx + 170, hz - 60, mx + 190, hz - 120, mx + 230, hz - 128);
+  ctx.lineTo(mx + 330, hz - 134);
+  ctx.bezierCurveTo(mx + 360, hz - 120, mx + 380, hz - 50, mx + 440, hz);
   ctx.fill();
   // Morro Dois Irmãos (dois picos, o da direita maior)
   ctx.fillStyle = corPerto;
   ctx.beginPath();
-  ctx.moveTo(mx - 200, horizonte);
-  ctx.bezierCurveTo(mx - 150, horizonte - 40, mx - 125, horizonte - 112, mx - 95, horizonte - 112);
-  ctx.bezierCurveTo(mx - 70, horizonte - 112, mx - 60, horizonte - 80, mx - 40, horizonte - 78);
-  ctx.bezierCurveTo(mx - 25, horizonte - 120, mx - 10, horizonte - 165, mx + 20, horizonte - 165);
-  ctx.bezierCurveTo(mx + 55, horizonte - 165, mx + 70, horizonte - 90, mx + 160, horizonte);
+  ctx.moveTo(mx - 200, hz);
+  ctx.bezierCurveTo(mx - 150, hz - 40, mx - 125, hz - 112, mx - 95, hz - 112);
+  ctx.bezierCurveTo(mx - 70, hz - 112, mx - 60, hz - 80, mx - 40, hz - 78);
+  ctx.bezierCurveTo(mx - 25, hz - 120, mx - 10, hz - 165, mx + 20, hz - 165);
+  ctx.bezierCurveTo(mx + 55, hz - 165, mx + 70, hz - 90, mx + 160, hz);
   ctx.fill();
-  // Ilhas Cagarras (pequenas, à esquerda)
+  // Ilhas Cagarras (pequenas, à esquerda, no mar)
   ctx.fillStyle = corLonge;
-  const ix = W * 0.12 + camera.x * 0.03;
   [[0, 34, 14], [48, 20, 8], [80, 14, 6]].forEach(([dx, larg, alt]) => {
     ctx.beginPath();
-    ctx.ellipse(ix + dx, horizonte, larg, alt, 0, Math.PI, 0);
+    ctx.ellipse(-1350 + dx, hz + 30, larg, alt, 0, Math.PI, 0);
     ctx.fill();
   });
 
-  // Mar
-  const marCima = misturar(misturar('#1a2a4a', '#8cc6df', luz), '#e7a07a', crep * 0.5);
-  const marBaixo = misturar('#0a1428', '#1d5f8a', luz);
-  const gMar = ctx.createLinearGradient(0, horizonte, 0, H);
-  gMar.addColorStop(0, marCima);
-  gMar.addColorStop(1, marBaixo);
-  ctx.fillStyle = gMar;
-  ctx.fillRect(0, horizonte, W, H - horizonte);
+  // Serra ao longe atrás do morro (duas camadas com névoa)
+  desenharSerraLonge(1);
+  desenharSerraLonge(0);
 
-  // Ondinhas
+  // Ondinhas (presas ao mar, deslizando devagar)
   ctx.strokeStyle = `rgba(255,255,255,${0.08 + luz * 0.14})`;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1 / Math.max(0.6, z);
   ctx.beginPath();
-  for (let i = 1; i < 26; i++) {
-    const y = horizonte + Math.pow(i, 1.6) * 3;
-    if (y > H) break;
-    const deslize = (tempo / 1000) * (4 + i) % 200;
-    for (let k = 0; k < 14; k++) {
-      const x = ((rnd(i, k) * W * 1.2 + deslize) % (W + 60)) - 30;
-      const tam = 4 + i * 1.2;
+  for (let i = 1; i < 60; i++) {
+    const y = hz + Math.pow(i, 1.6) * 4;
+    if (y > wy1) break;
+    const passo = 60 + i * 6, tam = 5 + i * 1.3;
+    const deslize = ((tempo / 1000) * (4 + i * 0.3)) % passo;
+    for (let k = Math.floor(wx0 / passo) - 1; k <= wx1 / passo + 1; k++) {
+      const x = k * passo + rnd(i, k) * passo * 0.8 + deslize;
       ctx.moveTo(x, y);
       ctx.lineTo(x + tam, y);
     }
   }
   ctx.stroke();
 
-  // Barquinhos de pesca
-  for (let i = 0; i < 2; i++) {
-    const by = horizonte + 18 + i * 40;
-    const bx = ((tempo / 1000) * (6 + i * 3) + i * W * 0.6) % (W + 80) - 40;
+  // Barquinhos de pesca (no mar, à frente da orla)
+  for (let i = 0; i < 3; i++) {
+    const by = hz + 60 + i * 150 + (i === 2 ? 500 : 0);
+    const bx = -1500 + ((tempo / 1000) * (6 + i * 3) + i * 900) % 3000;
     ctx.fillStyle = misturar('#20242a', '#f5f1e6', luz);
     ctx.beginPath();
     ctx.moveTo(bx - 9, by); ctx.lineTo(bx + 9, by); ctx.lineTo(bx + 6, by + 4); ctx.lineTo(bx - 6, by + 4);
@@ -275,52 +313,95 @@ function desenharFundo(W, H, hora, tempo) {
 
 // ---------- Terreno ----------
 
+// Cor do chão variando devagar pelo mapa (manchas grandes, como no Cities: Skylines, e não "xadrez")
+function ruido(x, y) {
+  const v = 0.5 + 0.25 * (Math.sin(x * 0.55 + y * 0.21) + Math.cos(y * 0.47 - x * 0.33));
+  return Math.round(v * 4) / 4; // em degraus, para o cache de cores funcionar
+}
+
+// Cor com luz e sombra da encosta (guardada, para não recalcular a cada quadro)
+const cacheSombra = new Map();
+function sombrear(hex, fator) {
+  const chave = hex + fator;
+  let c = cacheSombra.get(chave);
+  if (!c) { c = escurecer(hex, fator); cacheSombra.set(chave, c); }
+  return c;
+}
+
+// Luz da encosta: o sol vem da esquerda. Rampa virada para a esquerda = mais clara.
+function luzDaEncosta(cantos) {
+  const [a, b, c, d] = cantos;
+  const gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
+  const f = 1 + 0.07 * gx - 0.07 * gy;
+  return Math.round(Math.max(0.72, Math.min(1.18, f)) * 20) / 20;
+}
+
+// Inclinação (diferença de altura dentro do quadrado)
+function inclinacao(cantos) {
+  return Math.max(...cantos) - Math.min(...cantos);
+}
+
+// Parede na borda da frente: do chão deste quadrado até o chão do vizinho (só onde este é mais alto)
+function paredeDaBorda(pa, pb, hA, hB, nA, nB, cor) {
+  if (hA <= nA + 0.02 && hB <= nB + 0.02) return null;
+  const lA = Math.min(hA, nA), lB = Math.min(hB, nB);
+  poligono([projetar(pa[0], pa[1], hA), projetar(pb[0], pb[1], hB), projetar(pb[0], pb[1], lB), projetar(pa[0], pa[1], lA)], C(cor));
+  return [lA, lB];
+}
+
 function desenharTile(t, raio) {
-  const { x, y, h } = t;
-  const p1 = projetar(x, y, h), p2 = projetar(x + 1, y, h), p3 = projetar(x + 1, y + 1, h), p4 = projetar(x, y + 1, h);
-  const vEsq = tileEm(x, y + 1), vDir = tileEm(x + 1, y);
-  const hEsq = vEsq ? Math.min(vEsq.h, h) : FUNDO;
-  const hDir = vDir ? Math.min(vDir.h, h) : FUNDO;
+  const { x, y } = t;
+  const k = cantosDe(t);
+  const p1 = projetar(x, y, k[0]), p2 = projetar(x + 1, y, k[1]), p3 = projetar(x + 1, y + 1, k[2]), p4 = projetar(x, y + 1, k[3]);
+  const vEsq = quadradoEm(x, y + 1), vDir = quadradoEm(x + 1, y);
+  const kEsq = vEsq ? cantosDe(vEsq) : [FUNDO, FUNDO, FUNDO, FUNDO];
+  const kDir = vDir ? cantosDe(vDir) : [FUNDO, FUNDO, FUNDO, FUNDO];
+  const lote = achatado(t) && t.tipo !== 'rua';
 
-  // Paredes de terra (ou de pedra, quando o barranco é alto; ou muro, na rua)
-  if (h > hEsq) {
-    const rocha = h - hEsq >= 3;
-    const cor = t.tipo === 'rua' ? '#8d8a83' : rocha ? '#8b7b6b' : '#9a5a34';
-    poligono([p4, p3, projetar(x + 1, y + 1, hEsq), projetar(x, y + 1, hEsq)], C(cor));
-    desenharEstratos(x, y + 1, x + 1, y + 1, hEsq, h);
-  }
-  if (h > hDir) {
-    const rocha = h - hDir >= 3;
-    const cor = t.tipo === 'rua' ? '#77746e' : rocha ? '#706356' : '#7a4428';
-    poligono([p3, p2, projetar(x + 1, y, hDir), projetar(x + 1, y + 1, hDir)], C(cor));
-    desenharEstratos(x + 1, y + 1, x + 1, y, hDir, h);
-  }
+  // Paredes: terra/pedra no barranco, muro de arrimo no lote construído, meio-fio na rua
+  const altoEsq = Math.max(k[3] - kEsq[0], k[2] - kEsq[1]);
+  const altoDir = Math.max(k[2] - kDir[3], k[1] - kDir[0]);
+  // na beira da rua, o barranco tem muro de arrimo de concreto
+  const arrimoEsq = lote || (vEsq && vEsq.tipo === 'rua'), arrimoDir = lote || (vDir && vDir.tipo === 'rua');
+  const corEsq = t.tipo === 'rua' ? '#8d8a83' : arrimoEsq ? '#aaa397' : altoEsq >= 2.5 ? '#8b7b6b' : '#9a5a34';
+  const corDir = t.tipo === 'rua' ? '#77746e' : arrimoDir ? '#8f897e' : altoDir >= 2.5 ? '#706356' : '#7a4428';
+  const baixoEsq = paredeDaBorda([x, y + 1], [x + 1, y + 1], k[3], k[2], kEsq[0], kEsq[1], corEsq);
+  const baixoDir = paredeDaBorda([x + 1, y + 1], [x + 1, y], k[2], k[1], kDir[3], kDir[0], corDir);
 
-  // Escadaria descendo pela parede (degraus de concreto)
+  // Escadaria que desce para a rua (ou outra escadaria) pelo meio-fio/barranco: degraus na parede
   if (t.obra && t.obra.tipo === 'escadaria') {
-    if (vEsq && vEsq.h < h && (vEsq.tipo === 'rua' || (vEsq.obra && vEsq.obra.tipo === 'escadaria'))) {
-      degrausNaParede(u => [x + u, y + 1], vEsq.h, h);
-    }
-    if (vDir && vDir.h < h && (vDir.tipo === 'rua' || (vDir.obra && vDir.obra.tipo === 'escadaria'))) {
-      degrausNaParede(u => [x + 1, y + 1 - u], vDir.h, h);
-    }
+    const liga = v => v && (v.tipo === 'rua' || (v.obra && v.obra.tipo === 'escadaria'));
+    if (baixoEsq && liga(vEsq)) degrausNaParede(u => [x + u, y + 1], k[3], k[2], baixoEsq[0], baixoEsq[1]);
+    if (baixoDir && liga(vDir)) degrausNaParede(u => [x + 1, y + 1 - u], k[2], k[1], baixoDir[0], baixoDir[1]);
   }
 
-  // Topo do quadrado
+  // Topo do quadrado (cor + luz da encosta)
+  const n = ruido(x, y);
   let corTopo;
   if (t.tipo === 'rua') corTopo = '#55565c';
-  else if (t.tipo === 'mata') corTopo = '#3d6b34';
-  else if (t.tipo === 'suburbio' && (!t.obra || t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo))) corTopo = ['#7fae5c', '#86b462', '#79a857'][(x * 7 + y * 13) % 3];
-  else if (t.obra && t.obra.tipo !== 'escadaria' && !chaoDeGrama(t.obra.tipo)) corTopo = '#aba493';
-  else if (ehIngreme(t)) corTopo = '#a5683f';
-  else if (Math.sin(x * 1.7 + y * 2.3) + Math.cos(x * 0.9 - y * 1.4) > 1.1) corTopo = '#9c6a43'; // terra batida
-  else corTopo = ['#6f9a4a', '#7a9a50', '#6a9446', '#86a05a'][(x * 7 + y * 13) % 4];
-  poligono([p1, p2, p3, p4], C(corTopo), 'rgba(0,0,0,0.10)');
+  else if (t.tipo === 'mata') corTopo = misturar('#33602d', '#467a3a', n);
+  else if (t.tipo === 'suburbio' && (!t.obra || t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo))) corTopo = misturar('#78a656', '#8cb866', n);
+  else if (lote) corTopo = '#aba493';
+  else {
+    corTopo = misturar('#6a9446', '#86a35a', n);
+    if (inclinacao(k) >= 2.3) corTopo = misturar(corTopo, '#a5683f', 0.6); // barranco: terra à mostra
+    else if (Math.sin(x * 1.7 + y * 2.3) + Math.cos(x * 0.9 - y * 1.4) > 1.25) corTopo = misturar(corTopo, '#9c6a43', 0.45); // terra batida
+  }
+  const luz = t.tipo === 'rua' || lote ? 1 : luzDaEncosta(k);
+  const grade = ui.ferramenta !== 'selecionar' ? 'rgba(0,0,0,0.13)' : null; // a grade só aparece ao construir
+  // (sem grade, o contorno da mesma cor tapa as frestinhas entre os quadrados)
+  const corFinal = C(sombrear(corTopo, luz));
+  poligono([p1, p2, p3, p4], corFinal, grade || corFinal, grade ? 1 : 0.8);
 
-  // Beirada de grama
+  // Beirada de grama em cima do barranco
   if (t.tipo === 'morro' && (!t.obra || chaoDeGrama(t.obra.tipo))) {
-    if (h > hEsq) linha(p4[0], p4[1] + 1, p3[0], p3[1] + 1, C('#4f7a32'), 2);
-    if (h > hDir) linha(p3[0], p3[1] + 1, p2[0], p2[1] + 1, C('#4f7a32'), 2);
+    if (baixoEsq && altoEsq > 0.3) linha(p4[0], p4[1] + 1, p3[0], p3[1] + 1, C('#4f7a32'), 2);
+    if (baixoDir && altoDir > 0.3) linha(p3[0], p3[1] + 1, p2[0], p2[1] + 1, C('#4f7a32'), 2);
+  }
+  // Lote construído: a borda de concreto do muro de arrimo
+  if (lote && t.area === 'favela') {
+    if (baixoEsq) linha(p4[0], p4[1], p3[0], p3[1], C('#c9c3b6'), 1.2);
+    if (baixoDir) linha(p3[0], p3[1], p2[0], p2[1], C('#b6b0a4'), 1.2);
   }
 
   if (t.tipo === 'rua') desenharRua(t);
@@ -356,19 +437,19 @@ function desenharTerritorio(t, cantos) {
     const azul = Math.floor(tempoAtual / 350) % 2 === 0;
     poligono(cantos, azul ? 'rgba(40,90,255,0.2)' : 'rgba(255,40,40,0.16)');
   }
-  const { x, y, h } = t, e = 0.08;
+  const { x, y } = t, e = 0.08;
   const lados = [
-    [0, -1, [x + e, y + e], [x + 1 - e, y + e]],
-    [1, 0, [x + 1 - e, y + e], [x + 1 - e, y + 1 - e]],
-    [0, 1, [x + 1 - e, y + 1 - e], [x + e, y + 1 - e]],
-    [-1, 0, [x + e, y + 1 - e], [x + e, y + e]],
+    [0, -1, [e, e], [1 - e, e]],
+    [1, 0, [1 - e, e], [1 - e, 1 - e]],
+    [0, 1, [1 - e, 1 - e], [e, 1 - e]],
+    [-1, 0, [e, 1 - e], [e, e]],
   ];
   const cor = f ? f.cor : '#eeeeee';
   pincel.setLineDash(forte ? [] : [4, 3]);
   for (const [dx, dy, a, b] of lados) {
     const v = tileEm(x + dx, y + dy);
     if (!v || v.tipo === 'rua' || v.zona === t.zona) continue;
-    const pa = projetar(a[0], a[1], h), pb = projetar(b[0], b[1], h);
+    const pa = noChao(t, a[0], a[1]), pb = noChao(t, b[0], b[1]);
     linha(pa[0], pa[1], pb[0], pb[1], forte ? cor : corAlfa(cor, 0.75), forte ? 2.5 : 1.5);
   }
   pincel.setLineDash([]);
@@ -495,35 +576,25 @@ function desenharRotulosZonas() {
   }
 }
 
-// Linhas horizontais na parede de terra, uma por degrau
-function desenharEstratos(xa, ya, xb, yb, hBaixo, hCima) {
-  pincel.beginPath();
-  for (let k = Math.ceil(hBaixo + 0.01); k < hCima; k++) {
-    const a = projetar(xa, ya, k), b = projetar(xb, yb, k);
-    pincel.moveTo(a[0], a[1]);
-    pincel.lineTo(b[0], b[1]);
-  }
-  pincel.strokeStyle = 'rgba(0,0,0,0.16)';
-  pincel.lineWidth = 1;
-  pincel.stroke();
-}
-
 // Faixa de degraus de concreto na parede. ponto(u) devolve a posição na grade.
-function degrausNaParede(ponto, hBaixo, hCima) {
+// cimaA/cimaB e baixoA/baixoB: alturas do alto e do pé da parede nas duas pontas.
+function degrausNaParede(ponto, cimaA, cimaB, baixoA, baixoB) {
   const [ax, ay] = ponto(0.3), [bx, by] = ponto(0.7);
-  poligono([projetar(ax, ay, hCima), projetar(bx, by, hCima), projetar(bx, by, hBaixo), projetar(ax, ay, hBaixo)], C('#c9c4b9'));
+  const em = (a, b, u) => a + (b - a) * u;
+  const cA = em(cimaA, cimaB, 0.3), cB = em(cimaA, cimaB, 0.7), bA = em(baixoA, baixoB, 0.3), bB = em(baixoA, baixoB, 0.7);
+  poligono([projetar(ax, ay, cA), projetar(bx, by, cB), projetar(bx, by, bB), projetar(ax, ay, bA)], C('#c9c4b9'));
   pincel.beginPath();
-  for (let k = hBaixo + 0.4; k < hCima; k += 0.4) {
-    const a = projetar(ax, ay, k), b = projetar(bx, by, k);
+  const alto = Math.max(cA - bA, cB - bB);
+  const passos = Math.max(1, Math.round(alto / 0.35));
+  for (let i = 1; i < passos; i++) {
+    const f = i / passos;
+    const a = projetar(ax, ay, bA + (cA - bA) * f), b = projetar(bx, by, bB + (cB - bB) * f);
     pincel.moveTo(a[0], a[1]);
     pincel.lineTo(b[0], b[1]);
   }
   pincel.strokeStyle = C('#8f8a80');
   pincel.lineWidth = 1;
   pincel.stroke();
-  // corrimão
-  const c1 = projetar(bx, by, hCima), c2 = projetar(bx, by, hBaixo);
-  linha(c1[0] + 1, c1[1] - 5, c2[0] + 1, c2[1] - 5, C('#4a4a4a'), 1);
 }
 
 // Árvore, banco e poste ficam em cima da grama (não cimentam o chão)
@@ -572,7 +643,7 @@ function calcadao(dentro, fora) {
 // ---------- Construções ----------
 
 function desenharObra(t, noite) {
-  const c = projetar(t.x + 0.5, t.y + 0.5, t.h);
+  const c = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
   desenharObraEm(t, c[0], c[1], noite);
 }
 
@@ -889,27 +960,38 @@ function desenharLaje(cx, cy, s, base, o, clube) {
   }
 }
 
+// Escadaria de concreto que acompanha a encosta (degraus de um lado ao outro da rampa)
 function desenharEscadaria(t) {
-  const { x, y, h } = t;
-  const k = 0.1;
-  poligono([projetar(x + k, y + k, h), projetar(x + 1 - k, y + k, h), projetar(x + 1 - k, y + 1 - k, h), projetar(x + k, y + 1 - k, h)], C('#bcb7ac'));
-  // Para que lado ela desce? (para o vizinho mais baixo)
-  let direcao = null, menor = h;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const v = t.preview ? null : tileEm(x + dx, y + dy);
-    if (v && v.h < menor) { menor = v.h; direcao = dx !== 0 ? 'x' : 'y'; }
-  }
-  if (t.preview) direcao = 'x';
-  if (!direcao) return; // plano: é um beco cimentado
+  const m = 0.14;
+  const P = (fx, fy) => noChao(t, fx, fy);
+  // laterais de concreto (um pouco mais largas) e o piso
+  poligono([P(m - 0.05, m - 0.05), P(1.05 - m, m - 0.05), P(1.05 - m, 1.05 - m), P(m - 0.05, 1.05 - m)], C('#9d978b'));
+  poligono([P(m, m), P(1 - m, m), P(1 - m, 1 - m), P(m, 1 - m)], C('#c4bfb3'));
+  // Para que lado ela desce? (para onde a rampa cai mais)
+  const [a, b, c, d] = cantosDe(t);
+  let gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
+  if (t.preview) { gx = 1; gy = 0; }
+  const queda = Math.max(Math.abs(gx), Math.abs(gy));
+  if (queda < 0.15) return; // plano: é um beco cimentado
+  const aoLongoDeX = Math.abs(gx) >= Math.abs(gy);
+  // um degrau a cada ~0,25 de altura (no mínimo 4)
+  const passos = Math.max(4, Math.min(12, Math.round(queda / 0.25)));
   pincel.beginPath();
-  for (const f of [0.22, 0.38, 0.54, 0.7, 0.86]) {
-    const a = direcao === 'x' ? projetar(x + f, y + 0.12, h) : projetar(x + 0.12, y + f, h);
-    const b = direcao === 'x' ? projetar(x + f, y + 0.88, h) : projetar(x + 0.88, y + f, h);
-    pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+  for (let i = 1; i < passos; i++) {
+    const f = m + (1 - 2 * m) * i / passos;
+    const pa = aoLongoDeX ? P(f, m) : P(m, f);
+    const pb = aoLongoDeX ? P(f, 1 - m) : P(1 - m, f);
+    pincel.moveTo(pa[0], pa[1]); pincel.lineTo(pb[0], pb[1]);
   }
   pincel.strokeStyle = C('#8f8a80');
   pincel.lineWidth = 1;
   pincel.stroke();
+  // corrimão de ferro de um lado
+  const lado = 1 - m + 0.02;
+  const ini = aoLongoDeX ? P(m, lado) : P(lado, m), fim = aoLongoDeX ? P(1 - m, lado) : P(lado, 1 - m);
+  linha(ini[0], ini[1] - 5, fim[0], fim[1] - 5, C('#4a4a4a'), 1);
+  linha(ini[0], ini[1], ini[0], ini[1] - 5, C('#4a4a4a'), 1);
+  linha(fim[0], fim[1], fim[0], fim[1] - 5, C('#4a4a4a'), 1);
 }
 
 function desenharBirosca(cx, cy, o, noite, fechada) {
@@ -989,13 +1071,12 @@ function desenharCaixaDagua(cx, cy) {
 }
 
 function desenharMata(t) {
-  const c = projetar(t.x + 0.5, t.y + 0.5, t.h);
   const sem = t.x * 31 + t.y * 17;
   const arvores = [];
   for (let i = 0; i < 4; i++) arvores.push([rnd(sem, i) * 1.3 - 0.65, rnd(sem, i + 10) * 1.3 - 0.65, i]);
   arvores.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   for (const [fx, fy, i] of arvores) {
-    const p = pTopo(c[0], c[1], 1, fx, fy);
+    const p = noChao(t, 0.5 + fx / 2, 0.5 + fy / 2);
     const r = 6 + rnd(sem, i + 20) * 5;
     linha(p[0], p[1], p[0], p[1] - r, C('#5b3b22'), 2);
     pincel.fillStyle = C(['#2f5a2a', '#3b6e32', '#467d3a', '#356329'][i % 4]);
@@ -1073,7 +1154,7 @@ function desenharAvisos(tempo) {
     else if (o.tipo === 'escadaria' && !t.conectado) tipo = 'acesso';
     else if (o.tipo === 'casa' && !t.agua) tipo = 'agua';
     if (!tipo) continue;
-    const c = projetar(t.x + 0.5, t.y + 0.5, t.h);
+    const c = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
     const x = c[0], y = c[1] - alturaObra(t) - 12 + pulo;
     pincel.beginPath();
     pincel.arc(x, y, tipo === 'acesso' && o.tipo === 'escadaria' ? 5 : 7, 0, Math.PI * 2);
@@ -1106,7 +1187,7 @@ function desenharMarcadores(tempo) {
   if (ui.hover && (ui.hover.obra || ui.hover.tipo === 'mata') && ui.hover !== ui.selecionado) alvos.push([ui.hover, '#ffffff']);
   const pulo = Math.sin(tempo / 200) * 3;
   for (const [t, cor] of alvos) {
-    const c = projetar(t.x + 0.5, t.y + 0.5, t.h);
+    const c = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
     const y = c[1] - alturaObra(t) - 24 + pulo;
     poligono([[c[0] - 6, y], [c[0] + 6, y], [c[0], y + 8]], cor, 'rgba(0,0,0,0.5)', 1);
   }

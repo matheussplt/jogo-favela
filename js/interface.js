@@ -177,10 +177,11 @@ function tileNaTela(mx, my) {
   for (let i = ordem.length - 1; i >= 0; i--) {
     const t = ordem[i];
     if (t.fundo) continue; // arredores: só enfeite, não dá para clicar
-    const hT = t.h + (contaObras ? alturaObra(t) / HZ : 0);
+    // o terreno é inclinado: cada canto tem a sua altura (+ a altura da construção)
+    const k = cantosDe(t), extra = contaObras ? alturaObra(t) / HZ : 0;
     const hex = [
-      projetar(t.x, t.y, hT), projetar(t.x + 1, t.y, hT), projetar(t.x + 1, t.y, FUNDO),
-      projetar(t.x + 1, t.y + 1, FUNDO), projetar(t.x, t.y + 1, FUNDO), projetar(t.x, t.y + 1, hT),
+      projetar(t.x, t.y, k[0] + extra), projetar(t.x + 1, t.y, k[1] + extra), projetar(t.x + 1, t.y, FUNDO),
+      projetar(t.x + 1, t.y + 1, FUNDO), projetar(t.x, t.y + 1, FUNDO), projetar(t.x, t.y + 1, k[3] + extra),
     ];
     if (dentroDoPoligono(wx, wy, hex)) return t;
   }

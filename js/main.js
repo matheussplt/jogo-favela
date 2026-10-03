@@ -5,6 +5,7 @@
 function iniciarEstado(novo) {
   estado = novo;
   ordem = ordemDeDesenho();
+  cantosBase.clear(); // alturas dos cantos do terreno (recalculadas na hora de desenhar)
   ui.selecionado = null;
   ui.hover = null;
   if (estado.diaLicitacoes < 0) gerarLicitacoes();
