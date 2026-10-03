@@ -181,8 +181,10 @@ function alturaCrista(s, camada, fase) {
 function desenharSerraLonge(camada) {
   const borda = -12.6 - camada * 6, fim = 18, passo = 0.5;
   const pts = [];
-  for (let s = fim; s >= borda; s -= passo) pts.push(projetar(borda, s, alturaCrista(s, camada, 0.3)));
-  for (let s = borda; s <= fim; s += passo) pts.push(projetar(s, borda, alturaCrista(s, camada, 1.7)));
+  // os dois lados começam iguais no canto do fundo (sem "degrau") e vão ficando diferentes
+  const fase = (s, f) => f * Math.min(1, (s - borda) / 8);
+  for (let s = fim; s >= borda; s -= passo) pts.push(projetar(borda, s, alturaCrista(s, camada, fase(s, 0.3))));
+  for (let s = borda; s <= fim; s += passo) pts.push(projetar(s, borda, alturaCrista(s, camada, fase(s, 1.7))));
   pts.push(projetar(fim, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, fim, FUNDO));
   nevoaAtual = camada ? 0.78 : 0.6;
   poligono(pts, C(camada ? '#5a7a68' : '#3a6432'));
