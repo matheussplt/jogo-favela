@@ -20,6 +20,14 @@ Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
    (e as favelas Juramento, Serrinha, Rocinha). Pesquisar nas fontes: Extra, Fala Roça, Voz das Comunidades,
    Maré de Notícias, RioOnWatch.
 
+## Meta gráfica (sessão 11 — decisão do dono)
+
+**A meta gráfica é o print de referência** que o dono mandou: cidade em **3D de verdade**, estilo Cities: Skylines,
+com o Morro do Juramento / Serrinha, Vila da Penha com a estação e o trem, o Cristo e a baía ao fundo, luz de fim de tarde.
+A regra antiga "só formas no canvas 2D, sem imagens" **foi tirada**. Agora o jogo desenha em **WebGL com three.js**
+(biblioteca guardada em `js/lib/three.min.js`, licença MIT em `js/lib/LICENSE-three.txt`). O desenho 2D antigo
+continua como **modo clássico** (botão 🧊/🗺️ na barra de cima; também é usado sozinho se o navegador não tiver WebGL).
+
 ## Visão do jogo (atualizada na sessão 5)
 
 **City builder** isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro,
@@ -81,8 +89,20 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → interface → main.
-- **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → lib/three.min.js → desenho3d → modelos3d → interface → main.
+- **Nada da internet:** bibliotecas e texturas ficam dentro da pasta (texturas são geradas pelo próprio jogo em canvas).
+  **Emoji só na interface HTML.**
+- **Motor 3D (sessão 11):** `js/desenho3d.js` (cena, câmera, sol/lua com sombras, céu, névoa, mar, paisagem ao longe com
+  Corcovado + Cristo, Pão de Açúcar, prédios da baía; terreno a partir de `cantosDe` com muros de arrimo; ruas/trilho com
+  textura; clique por raio `tileNaTela3d`; destaques e avisos desenhados no canvas 2D transparente por cima;
+  trânsito/trem instanciados usando `prepararTransito`). `js/modelos3d.js` (fachadas geradas: reboco, tijolo, prédio,
+  loja, vidro, telha, laje; casas da favela/subúrbio, lojas, serviços, indústria, escadaria com degraus, árvores;
+  `mesclarGrupo3d` junta as peças; cidade de enfeite e mata instanciadas; `montarMato3d`).
+  Mundo: quadrado (x, y) → X = x, Z = y, altura Y = h × `ALT` (0,3); andar = `ANDAR3D` (0,3).
+  `recalcular` sobe `g3.versaoMapa` → terreno remontado; construções só refeitas quando a `assinaturaObra3d` muda.
+  Câmera: arrastar/rodinha como antes (camera.x/y/zoom viram movimento do alvo), **Q/E giram, R/F inclinam**.
+  Escolha 3D/clássico guardada em `localStorage['morro-acima-modo']`. Celular: pixel ratio 1,5 e sombra 1024.
+  Testes: Chromium com `--enable-unsafe-swiftshader --use-angle=swiftshader`; testes do 2D usam o modo clássico.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
@@ -143,6 +163,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | `js/desenho.js` | Motor de desenho: terreno em rampa (`desenharTile`, `paredeDaBorda`, `luzDaEncosta`), ruas, casas do morro, céu/mar presos ao mapa, tiroteio, caveirão. Cores passam por `C(hex)` (luz do dia/noite). `desenharObraEm` escolhe o desenho de cada tipo |
 | `js/desenho-cidade.js` | Desenhos do city builder: lojas (`ESTILO_LOJA` + `DETALHE_LOJA`), posto, supermercado, mototáxi/ônibus/van, praça, árvores, banco, poste, escada social do subúrbio (casa → prédio), carros e calçadas, **trânsito** |
 | `js/desenho-servicos.js` | Desenhos da 0.5: Largo, shopping, escola, CIEP, cabine, delegacia, bombeiros, ETE, elevatória, galpão, fábrica, caminhão, ônibus, viatura e o **fogo** |
+| `js/desenho3d.js` | Motor 3D (three.js): cena, câmera, luz, céu, terreno, paisagem, clique, destaques, trânsito 3D |
+| `js/modelos3d.js` | Modelos 3D das construções, fachadas geradas, cidade de enfeite e mata |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
@@ -519,6 +541,15 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   mato no morro, calçadas, passarela na estação, trem branco e vermelho, Cristo Redentor no horizonte.
 - Limite: é tudo desenhado com formas no canvas (regra do projeto), então não chega a ser foto-realista como o print.
 
+### v0.7 (sessão 11) — o jogo vira 3D
+- O dono: "tira essa regra, a meta gráfica agora é o print". Regra de "só formas no canvas" removida.
+- Motor 3D com three.js (dentro da pasta, abre com duplo clique): sombras do sol, céu com degradê, névoa, mar,
+  serra com favela pintada, Cristo no Corcovado, Pão de Açúcar, prédios da baía; todos os prédios em 3D com fachadas
+  (janelas, tijolo, pastilha, lojas com toldo), escadaria com degraus, árvores, mato e bananeira no morro, trem e
+  carros andando, janelas acendendo à noite e luz da lua. Mecânicas intactas (todos os testes passam).
+- Modo clássico (2D) mantido no botão da barra de cima.
+- Renumeração: a 0.7 virou "3D"; chuva → 0.8; luz → 0.9; vida comunitária → 0.10; polimento → 1.0.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -556,13 +587,21 @@ Mapa 36x36, linha do trem com estação, canal com pontes, compra de áreas, rua
 ### ✅ 0.6.1 — Visual moderno (feito na sessão 10)
 Texturas, luz e sombra, janelas com reflexo, cidade de enfeite densa, Cristo e baía no fundo.
 
-### 0.6.2 — Afinação e mapa de calor (próxima)
+### ✅ 0.7 — Jogo em 3D (feito na sessão 11)
+Motor three.js, prédios e terreno 3D, sol e sombras, paisagem do Rio ao fundo, trânsito e trem 3D, modo clássico.
+
+### 0.7.1 — Polir o 3D e afinar (próxima)
+- Favela mais densa e irregular de perto (puxadinhos colados, becos), mais tipos de prédio do subúrbio.
+- Pessoas e motos de mototáxi em 3D; fumaça da fábrica e fogo em 3D.
+- Desempenho no celular (menos desenhos por quadro).
+
+### 0.6.2 — Afinação e mapa de calor
 - **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.
 - Afinar a economia depois de o dono jogar (preços dos serviços, manutenção, chance de incêndio, vagas lá fora).
 - Motos de mototáxi subindo o morro e ônibus parando no ponto (só visual).
 - Capacidade das escolas (vagas de alunos) e posto de saúde/UPA (pode ficar na 0.8).
 
-### 0.7 — Chuva, encostas e baile
+### 0.8 — Chuva, encostas e baile
 - **Canal transborda** na chuva forte (enchente no subúrbio, como no Rio Acari).
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
@@ -576,12 +615,12 @@ Texturas, luz e sombra, janelas com reflexo, cidade de enfeite densa, Cristo e b
 - Mapa de calor (satisfação, segurança, emprego, comércio) como no Cities: Skylines.
 - Mais enfeites: canteiro de flores, orelhão, bica d'água, quadra de pelada, grafite em muro.
 
-### 0.8 — Luz e taxas
+### 0.9 — Luz e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - (Saneamento/esgoto passou para a 0.5.)
 - Cobranças da milícia detalhadas (gatonet, "segurança") como linhas separadas no painel.
 
-### 0.9 — Vida comunitária e eleições
+### 0.10 — Vida comunitária e eleições
 - Quadra, posto de saúde, associação de moradores, igreja (escola passou para a 0.5).
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".

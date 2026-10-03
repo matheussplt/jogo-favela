@@ -18,6 +18,10 @@ function iniciarEstado(novo) {
 
 function iniciar() {
   ajustarTamanho();
+  // o motor 3D (se o navegador tiver WebGL); a escolha 3D/clássico fica guardada no navegador
+  try { ui.modo3d = localStorage.getItem('morro-acima-modo') !== 'classico'; } catch (e) { ui.modo3d = true; }
+  if (!iniciar3d()) ui.modo3d = false;
+  document.body.classList.toggle('modo3d', modo3dAtivo());
   const gravado = carregarJogo();
   iniciarEstado(gravado || novoEstado());
   centralizarCamera();
@@ -40,7 +44,7 @@ function iniciar() {
     contaQuadros++;
     if (custoMedio < 28 || contaQuadros % 2 === 0) {
       const t0 = performance.now();
-      desenharCena(agora);
+      if (modo3dAtivo()) desenharCena3d(agora); else desenharCena(agora);
       custoMedio = custoMedio * 0.9 + (performance.now() - t0) * 0.1;
     }
     atualizarInterface();

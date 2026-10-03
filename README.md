@@ -1,11 +1,11 @@
-# Morro Acima (v0.6.1)
+# Morro Acima (v0.7)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
 Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado, a **linha do trem**, um **canal** e a orla.
 O mapa cresce como no Cities: Skylines: a prefeitura **compra áreas novas** quando a cidade cresce.
-O visual segue o **Cities: Skylines**: o morro é uma encosta de verdade (rampa com luz e sombra),
-as casas ficam em lotes planos com muro de arrimo e a escadaria acompanha o morro.
+O jogo é em **3D**, no estilo do **Cities: Skylines**: sol com sombras, o Cristo e o Pão de Açúcar ao fundo,
+trem e carros andando. (O botão 🧊/🗺️ lá em cima troca para o desenho clássico, em 2D.)
 Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
 
 > Jogo com temas adultos, em tom de sátira (estilo GTA). Facções, políticos, empresas e marcas são paródias inventadas.
@@ -234,6 +234,8 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 | Zoom | Rodinha do mouse, ou + e − |
 | Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 9 e 0 (5 Comércio, 6 Asfalto, 7 Transporte, 8 Praças, 9 Subir, 0 Demolir), P Serviços, I Indústria |
 | Várias escadarias/árvores seguidas | Segurar o botão e arrastar |
+| Girar a câmera (3D) | Q e E |
+| Inclinar a câmera (3D) | R e F |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
 | Mapa de território | T |
@@ -255,6 +257,9 @@ js/save.js      ← gravar e carregar
 js/desenho.js   ← os desenhos (morro, casas, céu, mar...)
 js/desenho-cidade.js ← lojas, praças, árvores, subúrbio, carros e trânsito
 js/desenho-servicos.js ← escola, polícia, bombeiros, esgoto, indústria, fogo
+js/desenho3d.js ← o motor 3D (câmera, sol, céu, terreno, paisagem do Rio)
+js/modelos3d.js ← as construções em 3D
+js/lib/three.min.js ← biblioteca de 3D (three.js, licença MIT)
 js/interface.js ← botões, mouse e painéis
 js/main.js      ← liga tudo
 ```

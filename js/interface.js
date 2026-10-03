@@ -172,6 +172,7 @@ function validadeHover() {
 // Para construir, só conta o chão (assim dá para clicar atrás de uma casa alta).
 // Para olhar/subir/demolir, a construção inteira conta.
 function tileNaTela(mx, my) {
+  if (modo3dAtivo()) return tileNaTela3d(mx, my);
   const wx = (mx - camera.x) / camera.zoom, wy = (my - camera.y) / camera.zoom;
   const contaObras = !OBRAS[ui.ferramenta];
   for (let i = ordem.length - 1; i >= 0; i--) {
@@ -309,6 +310,8 @@ function ligarControles() {
     else if (k === ' ') { e.preventDefault(); mudarVelocidade(estado.velocidade === 0 ? 1 : 0); }
     else if (k === 'escape') { escolherFerramenta('selecionar'); ui.selecionado = null; }
     else if (k === 't') alternarTerritorio();
+    else if ((k === 'q' || k === 'e') && modo3dAtivo()) g3.giroAlvo += (k === 'q' ? -1 : 1) * Math.PI / 4; // girar a câmera 3D
+    else if ((k === 'r' || k === 'f') && modo3dAtivo()) g3.inclinacaoExtra = Math.max(-15, Math.min(25, (g3.inclinacaoExtra || 0) + (k === 'r' ? 5 : -5))); // inclinar
     else if (k === 'l') abrirLicitacoes();
     else {
       const f = FERRAMENTAS.find(f => f.tecla === k);
@@ -322,6 +325,7 @@ function ligarControles() {
     b.addEventListener('click', () => mudarVelocidade(Number(b.dataset.vel)));
   });
   $('btn-ajuda').addEventListener('click', abrirAjuda);
+  $('btn-modo').addEventListener('click', alternarModo3d);
   $('btn-territorio').addEventListener('click', alternarTerritorio);
   // tocar no objetivo/procura encolhe a coluna (útil no celular)
   $('coluna-esquerda').addEventListener('click', () => $('coluna-esquerda').classList.toggle('recolhida'));
@@ -911,4 +915,15 @@ function atualizarProcura() {
   $('procura').innerHTML = `<div class="obj-cabecalho">📊 Procura</div><div class="barras">${html}</div>
     <div class="procura-texto">${texto}</div>
     <div class="procura-info">💼 ${e.empregados}/${e.trabalhadores} com emprego (${empPct}%) · vagas livres: ${e.vagasLivres + e.livresFora}</div>`;
+}
+
+// Trocar entre o 3D e o desenho clássico (2D)
+function alternarModo3d() {
+  if (!g3.ok) { avisar('Este navegador não tem 3D (WebGL): ficamos no desenho clássico.', 'erro'); return; }
+  ui.modo3d = !modo3dAtivo();
+  try { localStorage.setItem('morro-acima-modo', ui.modo3d ? '3d' : 'classico'); } catch (e) { /* tudo bem */ }
+  document.body.classList.toggle('modo3d', ui.modo3d);
+  g3.canvas.style.display = ui.modo3d ? 'block' : 'none';
+  $('btn-modo').innerHTML = (ui.modo3d ? '🧊' : '🗺️') + ' <span class="so-texto">' + (ui.modo3d ? '3D' : 'Clássico') + '</span>';
+  avisar(ui.modo3d ? 'Modo 3D (Q e E giram a câmera).' : 'Modo clássico (desenho 2D).', 'info');
 }

@@ -1,0 +1,811 @@
+// =============================================================
+// MODELOS3D.JS — As construções em 3D (sessão 11): casas da favela (barraco → puxadinho),
+// subúrbio (casa → sobrado → prédio), lojas, serviços, indústria, escadaria, árvores
+// e a cidade de enfeite em volta (favela na serra, sobrados, prédios).
+// Fachadas: texturas desenhadas pelo próprio jogo (janelas, tijolo, pastilha, porta de loja).
+// =============================================================
+
+const JANELA3D = 0.25; // largura de uma "janela" na textura da fachada (2 janelas = 1 repetição)
+
+// ---------- Texturas das fachadas (uma repetição = 2 janelas de largura × 1 andar de altura) ----------
+
+function janelaNaTextura(g, x, y, w, h, comAr) {
+  g.fillStyle = '#e9e4d8'; g.fillRect(x - 3, y - 3, w + 6, h + 6);              // moldura
+  const gr = g.createLinearGradient(x, y, x + w, y + h);
+  gr.addColorStop(0, '#9fbfd6'); gr.addColorStop(0.45, '#4d6a82'); gr.addColorStop(1, '#2c3e50');
+  g.fillStyle = gr; g.fillRect(x, y, w, h);                                       // vidro refletindo o céu
+  g.fillStyle = '#d9d4c8'; g.fillRect(x + w / 2 - 1, y, 2, h);                    // divisória
+  g.fillStyle = '#f4f0e6'; g.fillRect(x - 5, y + h + 2, w + 10, 4);               // peitoril
+  if (comAr) {                                                                     // ar-condicionado
+    g.fillStyle = '#efede7'; g.fillRect(x + w + 8, y + h * 0.35, 22, 14);
+    g.fillStyle = '#9a978f'; for (let i = 0; i < 4; i++) g.fillRect(x + w + 10, y + h * 0.35 + 3 + i * 3, 18, 1);
+  }
+}
+function grao(g, w, h, n, escuro) {
+  const r = sorte3(n);
+  for (let i = 0; i < w * h / 6; i++) {
+    g.fillStyle = r() < 0.5 ? `rgba(0,0,0,${0.03 + r() * (escuro || 0.06)})` : `rgba(255,255,255,${0.03 + r() * 0.06})`;
+    g.fillRect(r() * w, r() * h, 1 + r() * 2, 1);
+  }
+}
+
+function texturasFachada() {
+  // reboco claro (pintado com a cor do material) com 2 janelas
+  texturaCanvas('reboco', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 31, 0.08);
+    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, h - 10, w, 10);            // viga
+    janelaNaTextura(g, 34, 34, 54, 52, true);
+    janelaNaTextura(g, 160, 34, 54, 52, false);
+    g.fillStyle = 'rgba(60,40,20,0.10)'; g.fillRect(40, 92, 8, 30);            // escorrido da chuva
+  });
+  // tijolo à vista (o laranja da favela) com janelas
+  texturaCanvas('tijolo', 256, 128, (g, w, h) => {
+    g.fillStyle = '#b5603a'; g.fillRect(0, 0, w, h);
+    const r = sorte3(41);
+    for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? -10 : 0; x < w; x += 20) {
+      const v = r();
+      g.fillStyle = `rgb(${170 + v * 40},${80 + v * 30},${50 + v * 20})`;
+      g.fillRect(x + 1, y + 1, 18, 6);
+    }
+    g.fillStyle = '#a7a39b'; g.fillRect(0, h - 10, w, 10);                    // viga de concreto
+    janelaNaTextura(g, 40, 36, 50, 50, false);
+    janelaNaTextura(g, 166, 36, 50, 50, true);
+  });
+  // tijolo sem janela (paredes laterais coladas no vizinho)
+  texturaCanvas('tijoloCego', 256, 128, (g, w, h) => {
+    g.fillStyle = '#b5603a'; g.fillRect(0, 0, w, h);
+    const r = sorte3(43);
+    for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? -10 : 0; x < w; x += 20) {
+      const v = r(); g.fillStyle = `rgb(${165 + v * 45},${78 + v * 32},${48 + v * 22})`; g.fillRect(x + 1, y + 1, 18, 6);
+    }
+    g.fillStyle = '#a7a39b'; g.fillRect(0, h - 10, w, 10);
+  });
+  // prédio do subúrbio: pastilha clara, janelas e varanda com grade
+  texturaCanvas('predio', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f0ece4'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,0.06)';
+    for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
+    for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1);
+    janelaNaTextura(g, 26, 30, 60, 58, true);
+    // porta-janela da varanda com a grade
+    const gr = g.createLinearGradient(150, 20, 230, 110); gr.addColorStop(0, '#9fbfd6'); gr.addColorStop(1, '#2c3e50');
+    g.fillStyle = gr; g.fillRect(150, 18, 78, 96);
+    g.fillStyle = '#d9d4c8'; g.fillRect(146, 70, 86, 4);
+    g.fillStyle = '#3a3a3a'; for (let x = 146; x < 232; x += 7) g.fillRect(x, 74, 2, 34); g.fillRect(146, 106, 86, 3);
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 8, w, 8);
+  });
+  // loja no térreo: porta de aço levantada, vitrine e balcão
+  texturaCanvas('loja', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 51);
+    g.fillStyle = '#3b2f28'; g.fillRect(20, 30, 216, 98);                       // abertura da loja
+    g.fillStyle = '#8d9196'; g.fillRect(20, 30, 216, 12);                       // porta de aço enrolada em cima
+    const r = sorte3(52);
+    for (let i = 0; i < 40; i++) { g.fillStyle = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ffffff', '#ff9800'][Math.floor(r() * 6)]; g.fillRect(30 + r() * 196, 50 + r() * 40, 6, 8); }
+    g.fillStyle = '#d9d2c3'; g.fillRect(20, 100, 216, 28);                      // balcão
+  });
+  // vidro (shopping, delegacia): painéis com montantes
+  texturaCanvas('vidro', 128, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#b8d4e4'); gr.addColorStop(0.5, '#5f7f96'); gr.addColorStop(1, '#3a5266');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5f676e'; g.fillRect(0, 0, w, 5); g.fillRect(0, 0, 5, h); g.fillRect(w / 2 - 2, 0, 4, h);
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.moveTo(10, 10); g.lineTo(50, 10); g.lineTo(10, 70); g.fill();
+  });
+  // telha de barro (telhado de duas águas)
+  texturaCanvas('telha', 128, 128, (g, w, h) => {
+    g.fillStyle = '#b4532f'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -8 : 0; x < w; x += 16) {
+      const gr = g.createLinearGradient(x, y, x + 16, y); gr.addColorStop(0, '#8f3f22'); gr.addColorStop(0.5, '#cf6a40'); gr.addColorStop(1, '#8f3f22');
+      g.fillStyle = gr; g.fillRect(x, y, 15, 15);
+    }
+  });
+  // laje de concreto com manchas
+  texturaCanvas('laje', 128, 128, (g, w, h) => {
+    g.fillStyle = '#a8a39a'; g.fillRect(0, 0, w, h); grao(g, w, h, 61, 0.12);
+    const r = sorte3(62);
+    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(70,60,50,0.12)'; g.beginPath(); g.arc(r() * w, r() * h, 8 + r() * 20, 0, Math.PI * 2); g.fill(); }
+  });
+  // madeira do barraco
+  texturaCanvas('madeira', 128, 128, (g, w, h) => {
+    const r = sorte3(71);
+    for (let x = 0; x < w; x += 12) { const v = r(); g.fillStyle = `rgb(${140 + v * 50},${95 + v * 35},${55 + v * 20})`; g.fillRect(x, 0, 11, h); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 11; x < w; x += 12) g.fillRect(x, 0, 1, h);
+  });
+  // chapa de metal (galpão, telha de zinco)
+  texturaCanvas('metal', 64, 64, (g, w, h) => {
+    for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, '#8e9499'); gr.addColorStop(0.5, '#c7ccd0'); gr.addColorStop(1, '#8e9499'); g.fillStyle = gr; g.fillRect(x, 0, 8, h); }
+  });
+  // janelas acesas de noite (brilho por cima da fachada)
+  texturaCanvas('noite', 256, 128, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffcc70'; g.fillRect(34, 34, 54, 52);
+    g.fillStyle = '#5a4020'; g.fillRect(160, 34, 54, 52);
+  });
+}
+
+// Materiais guardados (um por textura + cor) para o 3D não ficar pesado
+function material3d(chave, criar) {
+  if (!g3.mat[chave]) g3.mat[chave] = criar();
+  return g3.mat[chave];
+}
+function matFachada(tex, cor, noite) {
+  return material3d('f_' + tex + cor + (noite ? 'n' : ''), () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex[tex], color: cor || '#ffffff', roughness: 0.85 });
+    if (noite) { m.emissiveMap = g3.tex.noite; m.emissive = new THREE.Color('#ffffff'); m.emissiveIntensity = 0; (g3.matNoite = g3.matNoite || []).push(m); }
+    return m;
+  });
+}
+function matCor(cor, extra) {
+  return material3d('c_' + cor + (extra ? JSON.stringify(extra) : ''), () => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.8 }, extra || {})));
+}
+function matTex(tex, cor) {
+  return material3d('t_' + tex + (cor || ''), () => new THREE.MeshStandardMaterial({ map: g3.tex[tex], color: cor || '#ffffff', roughness: 0.9 }));
+}
+
+// ---------- Peças ----------
+
+// Caixa com a textura da fachada na escala certa (janelas do tamanho certo em qualquer prédio)
+// faces: [fachada lados, topo] — topo: material da laje/telhado
+function caixa3d(w, h, d, matLados, matTopo) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  // ordem das faces na BoxGeometry: +x, -x, +y, -y, +z, -z (4 vértices cada)
+  for (let f = 0; f < 6; f++) {
+    const largura = f < 2 ? d : f < 4 ? w : w, altura = f < 2 ? h : f < 4 ? d : h;
+    const su = f === 2 || f === 3 ? largura / 1 : largura / (JANELA3D * 2);
+    const sv = f === 2 || f === 3 ? altura / 1 : altura / ANDAR3D;
+    for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * su, uv.getY(k) * sv); }
+  }
+  geo.translate(0, h / 2, 0);
+  const topo = matTopo || matLados;
+  const m = new THREE.Mesh(geo, [matLados, matLados, topo, topo, matLados, matLados]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function bloco(w, h, d, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function cilindro3d(r, h, mat, lados) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, lados || 12).translate(0, h / 2, 0), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function pos(obj, x, y, z) { obj.position.set(x, y, z); return obj; }
+
+// caixa d'água azul de polietileno (a marca da laje carioca)
+function caixaDagua3d(esc) {
+  const e = esc || 1;
+  const g = new THREE.Group();
+  g.add(cilindro3d(0.07 * e, 0.07 * e, matCor('#1f6fc5', { roughness: 0.5 }), 10));
+  const tampa = new THREE.Mesh(new THREE.ConeGeometry(0.075 * e, 0.03 * e, 10).translate(0, 0.085 * e, 0), matCor('#2b7fd6', { roughness: 0.5 }));
+  tampa.castShadow = true;
+  g.add(tampa);
+  return g;
+}
+
+// telhado de duas águas com telha de barro
+function telhado3d(w, d, alt, tex) {
+  const forma = new THREE.Shape();
+  forma.moveTo(-w / 2 - 0.03, 0); forma.lineTo(w / 2 + 0.03, 0); forma.lineTo(0, alt); forma.lineTo(-w / 2 - 0.03, 0);
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: d + 0.06, bevelEnabled: false });
+  geo.translate(0, 0, -(d + 0.06) / 2);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 2);
+  const m = new THREE.Mesh(geo, matTex(tex || 'telha'));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// placa com texto (nome da loja, ESCOLA, BOMBEIROS...)
+function placa3d(texto, fundo, letra, largura) {
+  const chave = 'placa_' + texto + fundo + letra;
+  const tex = texturaCanvas(chave, 256, 64, (g, w, h) => {
+    g.fillStyle = fundo; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = letra; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const larg = g.measureText(texto).width;
+    g.save(); g.translate(w / 2, h / 2 + 2); if (larg > w - 20) g.scale((w - 20) / larg, 1); g.fillText(texto, 0, 0); g.restore();
+  }, false);
+  const l = largura || 0.55;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(l, l / 4), material3d('mp_' + chave, () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide })));
+  m.castShadow = true;
+  return m;
+}
+
+// toldo listrado na frente da loja
+function toldo3d(largura, cor) {
+  const chave = 'toldo_' + cor;
+  const tex = texturaCanvas(chave, 64, 16, (g, w, h) => {
+    for (let x = 0; x < w; x += 16) { g.fillStyle = cor; g.fillRect(x, 0, 8, h); g.fillStyle = '#f4efe6'; g.fillRect(x + 8, 0, 8, h); }
+  });
+  const geo = new THREE.PlaneGeometry(largura, 0.16);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * largura * 6);
+  const m = new THREE.Mesh(geo, material3d('mt_' + chave, () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide })));
+  m.castShadow = true;
+  return m;
+}
+
+// Árvore (amendoeira com copa cheia ou palmeira)
+const geoArvore = {};
+function arvore3d(sem, esc) {
+  const e = esc || 1;
+  const g = new THREE.Group();
+  if (rnd(sem, 1) < 0.25) {
+    // palmeira
+    const tronco = cilindro3d(0.025 * e, 0.55 * e, matCor('#8b6b45'), 6);
+    tronco.rotation.z = (rnd(sem, 2) - 0.5) * 0.2;
+    g.add(tronco);
+    for (let i = 0; i < 7; i++) {
+      const folha = new THREE.Mesh(new THREE.ConeGeometry(0.03 * e, 0.32 * e, 4).translate(0, 0.16 * e, 0), matCor('#4f8a3a'));
+      folha.position.y = 0.55 * e;
+      folha.rotation.z = 1.1 + rnd(sem, i + 5) * 0.4;
+      folha.rotation.y = i / 7 * Math.PI * 2;
+      folha.castShadow = true;
+      const pivo = new THREE.Group(); pivo.add(folha); pivo.rotation.y = i / 7 * Math.PI * 2; g.add(pivo);
+    }
+    return g;
+  }
+  g.add(cilindro3d(0.035 * e, 0.22 * e, matCor('#5b3b22'), 6));
+  if (!geoArvore.copa) geoArvore.copa = new THREE.IcosahedronGeometry(0.16, 1);
+  const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d'];
+  const blobs = [[0, 0.33, 0, 1.15], [0.1, 0.28, 0.05, 0.85], [-0.09, 0.3, -0.04, 0.9], [0.02, 0.43, -0.03, 0.8], [-0.04, 0.27, 0.1, 0.75]];
+  blobs.forEach(([x, y, z, s], i) => {
+    const c = new THREE.Mesh(geoArvore.copa, matCor(tons[(i + sem) % 4], { roughness: 0.95, flatShading: true }));
+    c.position.set(x * e, y * e, z * e);
+    c.scale.setScalar(s * e * (0.9 + rnd(sem, i + 9) * 0.25));
+    c.castShadow = true; c.receiveShadow = true;
+    g.add(c);
+  });
+  return g;
+}
+
+// ---------- Casas ----------
+
+function casaFavela3d(t, o) {
+  const g = new THREE.Group();
+  if (o.nivel === 0) {
+    // barraco de madeira com telha de zinco e lona azul
+    g.add(caixa3d(0.55, 0.26, 0.5, matTex('madeira'), matTex('metal')));
+    const lona = bloco(0.3, 0.02, 0.3, matCor('#2a5fb0', { roughness: 0.6 }));
+    lona.position.set(0.08, 0.26, -0.05); lona.rotation.z = 0.08;
+    g.add(lona);
+    return g;
+  }
+  const def = NIVEIS_CASA[o.nivel];
+  let base = 0, s = 0.7;
+  for (let i = 0; i < def.andares; i++) {
+    s = Math.min(0.88, 0.7 + i * 0.05 + (i > 0 ? rnd(o.var, 10 + i) * 0.03 : 0));
+    const mat = materialDoAndar(o, i, def.andares);
+    const ladoA = mat.tijolo ? matFachada('tijolo', null, true) : matFachada('reboco', mat.cor, true);
+    const andar = caixa3d(s * 0.95, ANDAR3D, s * 0.92, ladoA, matTex('laje'));
+    andar.position.y = base;
+    // cada andar novo avança um pouco para um lado (o puxadinho)
+    if (i > 0) andar.position.x = (rnd(o.var, 20 + i) - 0.5) * 0.06;
+    g.add(andar);
+    // varanda com grade em alguns andares
+    if (i > 0 && rnd(o.var, 90 + i) < 0.35) {
+      const v = bloco(0.36, 0.025, 0.12, matTex('laje')); v.position.set(-0.05, base, s * 0.46 + 0.05); g.add(v);
+      const grade = bloco(0.36, 0.1, 0.01, matCor('#333333', { transparent: true, opacity: 0.85 })); grade.position.set(-0.05, base + 0.025, s * 0.46 + 0.11); g.add(grade);
+    }
+    base += ANDAR3D;
+  }
+  if (o.nivel === 1) {
+    // telha de fibrocimento cinza, um pouco inclinada
+    const tel = bloco(s * 1.0, 0.03, s * 0.98, matTex('metal', '#c9c9c4')); tel.position.y = base; tel.rotation.x = 0.06; g.add(tel);
+    return g;
+  }
+  // laje com mureta, caixa d'água e ferros de espera
+  const laje = bloco(s * 0.99, 0.04, s * 0.96, matTex('laje')); laje.position.y = base; g.add(laje);
+  g.add(pos(caixaDagua3d(1.2), -s * 0.25, base + 0.04, -s * 0.22));
+  if (o.nivel < NIVEIS_CASA.length - 1) {
+    for (const [fx, fz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const f = cilindro3d(0.006, 0.12, matCor('#5a4636'), 4); f.position.set(fx * s * 0.44, base + 0.04, fz * s * 0.42); g.add(f);
+    }
+  }
+  if (rnd(o.var, 70) > 0.55) { // antena parabólica
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 4, 0, Math.PI * 2, 0, 1.2), matCor('#d4d4d0')); a.position.set(s * 0.25, base + 0.1, -s * 0.2); a.rotation.x = -0.9; g.add(a);
+  }
+  return g;
+}
+
+function casaSuburbio3d(t, o) {
+  const g = new THREE.Group();
+  const nivel = Math.min(4, Math.max(1, o.nivel));
+  const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
+  // muro do lote (baixo na casa simples, alto no sobrado)
+  const altMuro = nivel === 1 ? 0.07 : nivel === 2 ? 0.2 : 0.12;
+  const corMuro = matCor(nivel === 4 ? '#cfcac0' : '#e3dccb');
+  for (const [w, d, x, z] of [[0.96, 0.03, 0, -0.47], [0.03, 0.96, -0.47, 0], [0.03, 0.96, 0.47, 0], [0.34, 0.03, -0.31, 0.47], [0.34, 0.03, 0.31, 0.47]]) {
+    g.add(pos(bloco(w, altMuro, d, corMuro), x, 0, z));
+  }
+  if (nivel === 1) {
+    g.add(caixa3d(0.56, ANDAR3D * 1.05, 0.5, matFachada('reboco', cor, true)));
+    g.add(pos(telhado3d(0.56, 0.5, 0.2), 0, ANDAR3D * 1.05, 0));
+    if (rnd(o.var, 51) < 0.5) g.add(pos(arvore3d(o.var, 0.9), 0.32, 0, -0.3));
+  } else if (nivel === 2) {
+    // sobrado de laje com caixa d'água (e às vezes loja embaixo)
+    const loja = rnd(o.var, 2) < 0.35;
+    g.add(caixa3d(0.62, ANDAR3D, 0.58, loja ? matFachada('loja', cor) : matFachada('reboco', cor, true)));
+    g.add(pos(caixa3d(0.62, ANDAR3D, 0.58, matFachada('reboco', cor, true), matTex('laje')), 0, ANDAR3D, 0));
+    g.add(pos(bloco(0.64, 0.05, 0.6, matTex('laje')), 0, ANDAR3D * 2, 0));
+    g.add(pos(caixaDagua3d(1.3), -0.18, ANDAR3D * 2 + 0.05, -0.16));
+    if (loja) { const td = toldo3d(0.6, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]); td.position.set(0, ANDAR3D * 0.85, 0.36); td.rotation.x = -0.9; g.add(td); }
+    // portão de garagem
+    g.add(pos(bloco(0.26, 0.2, 0.02, matTex('metal', '#8a9096')), 0, 0, 0.47));
+    if (rnd(o.var, 51) < 0.45) g.add(pos(arvore3d(o.var + 3, 0.85), 0.36, 0, -0.34));
+  } else {
+    // prédio: 3 andares (pilotis + 2) ou 5 andares com portaria de vidro
+    const andares = nivel === 4 ? 5 : 3;
+    const s = nivel === 4 ? 0.82 : 0.74;
+    g.add(caixa3d(s, ANDAR3D, s, nivel === 4 ? matTex('vidro') : matCor('#4a4a48')));
+    const pc = nivel === 4 ? ['#e8e2d6', '#d9e2d6', '#e6dccb'][o.var % 3] : cor;
+    g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada('predio', pc, true), matTex('laje')), 0, ANDAR3D, 0));
+    const topo = ANDAR3D * andares;
+    g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
+    // casa de máquinas com a caixa d'água de concreto
+    g.add(pos(caixa3d(0.24, 0.16, 0.22, matFachada('reboco', '#d6d1c6'), matTex('laje')), -0.15, topo + 0.04, -0.12));
+    g.add(pos(caixaDagua3d(1.2), 0.18, topo + 0.04, 0.12));
+    if (nivel === 4) g.add(pos(bloco(0.12, 0.12, 0.12, matTex('vidro')), -0.38, 0, 0.36)); // guarita
+  }
+  return g;
+}
+
+// ---------- Comércio, serviços, indústria ----------
+
+const COR_LOJA3D = { birosca: '#f2c94c', mercadinho: '#e8e2d4', hortifruti: '#94c973', roupa: '#e9a3b5', celular: '#7fb3d5', padaria: '#f0d9a8',
+  salao: '#c9a0dc', acougue: '#f4f4f4', gas: '#f2a33a', bebidas: '#e0c06a', oficina: '#9aa5ad', lanchonete: '#f4a261', farmacia: '#e8f4ea' };
+
+function loja3d(t, o) {
+  const g = new THREE.Group();
+  const cor = COR_LOJA3D[o.tipo] || '#e8e2d4';
+  const fechada = zonaFechada(t.zona) || o.fogo;
+  g.add(caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor)));
+  if (rnd(o.var, 3) < 0.6) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true), matTex('laje')), 0, ANDAR3D * 1.1, 0));
+  const alto = g.children.length > 1 ? ANDAR3D * 2.1 : ANDAR3D * 1.1;
+  g.add(pos(bloco(0.74, 0.04, 0.68, matTex('laje')), 0, alto, 0));
+  g.add(pos(caixaDagua3d(1.1), -0.2, alto + 0.04, -0.18));
+  const td = toldo3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]);
+  td.position.set(0, ANDAR3D * 0.95, 0.42); td.rotation.x = -0.9;
+  g.add(td);
+  const p = placa3d((o.nome || OBRAS[o.tipo].nome).toUpperCase(), '#fff4d6', '#c0392b', 0.6);
+  p.position.set(0, ANDAR3D * 1.1 + 0.08, 0.34);
+  g.add(p);
+  return g;
+}
+
+function servico3d(t, o) {
+  const g = new THREE.Group();
+  const tipo = o.tipo;
+  const comPlaca = (txt, fundo, letra, y, l) => { const p = placa3d(txt, fundo, letra, l || 0.6); p.position.set(0, y, 0.45); g.add(p); };
+  if (tipo === 'escola') {
+    g.add(caixa3d(0.85, ANDAR3D * 2, 0.6, matFachada('reboco', '#f4f1ea', true), matTex('telha')));
+    g.add(pos(bloco(0.86, 0.06, 0.61, matCor('#2f6db5')), 0, 0, 0));
+    g.add(pos(telhado3d(0.85, 0.6, 0.15), 0, ANDAR3D * 2, 0));
+    const mastro = cilindro3d(0.008, 0.6, matCor('#bdbdbd'), 4); mastro.position.set(0.4, 0, 0.4); g.add(mastro);
+    const band = bloco(0.14, 0.09, 0.005, matCor('#2e9e44')); band.position.set(0.47, 0.5, 0.4); g.add(band);
+    comPlaca('ESCOLA', '#2f6db5', '#ffffff', ANDAR3D * 2 + 0.05);
+  } else if (tipo === 'ciep') {
+    g.add(caixa3d(0.95, ANDAR3D * 3, 0.55, matFachada('predio', '#efece5', true), matTex('laje')));
+    g.add(pos(bloco(0.96, ANDAR3D * 0.8, 0.56, matCor('#5a5550')), 0, 0, 0));
+    comPlaca('CIEP', '#e3e0d8', '#c62828', ANDAR3D * 3 + 0.05);
+  } else if (tipo === 'cabine') {
+    g.add(caixa3d(0.3, 0.26, 0.3, matTex('vidro'), matCor('#1e3f8a')));
+    g.add(pos(bloco(0.32, 0.06, 0.32, matCor('#1e3f8a')), 0, 0, 0));
+    g.add(pos(viatura3d(), 0.25, 0, 0.3));
+  } else if (tipo === 'delegacia') {
+    g.add(caixa3d(0.8, ANDAR3D * 2, 0.7, matTex('vidro'), matCor('#5f676e')));
+    g.add(pos(bloco(0.82, 0.06, 0.72, matCor('#5f676e')), 0, ANDAR3D * 2, 0));
+    comPlaca((o.nome || 'DP').toUpperCase(), '#1e3f8a', '#ffffff', ANDAR3D * 2 + 0.08);
+    g.add(pos(viatura3d(), 0.3, 0, 0.42));
+  } else if (tipo === 'bombeiros') {
+    g.add(caixa3d(0.75, ANDAR3D * 2, 0.6, matFachada('reboco', '#f1ede4', true), matTex('laje')));
+    g.add(pos(bloco(0.76, 0.1, 0.61, matCor('#c62828')), 0, ANDAR3D * 2 - 0.1, 0));
+    for (const x of [-0.18, 0.18]) g.add(pos(bloco(0.26, 0.24, 0.02, matCor('#b71c1c')), x, 0, 0.3));
+    g.add(pos(caixa3d(0.18, 0.95, 0.18, matFachada('reboco', '#f1ede4'), matCor('#c62828')), 0.4, 0, -0.3));
+    comPlaca('BOMBEIROS', '#c62828', '#ffffff', ANDAR3D * 2 + 0.06);
+  } else if (tipo === 'ete') {
+    for (const [x, z] of [[-0.2, 0.15], [0.2, -0.18]]) {
+      g.add(pos(cilindro3d(0.2, 0.1, matCor('#c9c6be'), 20), x, 0, z));
+      const agua = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), matCor('#5d6e4a', { roughness: 0.3 }));
+      agua.rotation.x = -Math.PI / 2; agua.position.set(x, 0.101, z); g.add(agua);
+    }
+    g.add(pos(caixa3d(0.22, 0.2, 0.2, matFachada('reboco', '#f1ede4'), matCor('#1f6fc5')), 0.25, 0, 0.25));
+    comPlaca('CIA SEDENTA', '#1f6fc5', '#ffffff', 0.3, 0.5);
+  } else if (tipo === 'elevatoria') {
+    g.add(caixa3d(0.26, 0.2, 0.22, matFachada('reboco', '#e8e4da'), matCor('#1f6fc5')));
+    const cano = cilindro3d(0.025, 0.4, matCor('#1f6fc5'), 8); cano.rotation.z = Math.PI / 2; cano.position.set(0.3, 0.06, 0.1); g.add(cano);
+  } else if (tipo === 'galpao') {
+    g.add(caixa3d(0.85, 0.32, 0.7, matTex('metal', '#c9cdd1')));
+    const arco = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.86, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), matTex('metal', '#aeb5bb'));
+    arco.scale.set(1, 0.45, 1); arco.position.y = 0.32; arco.rotation.y = Math.PI / 2; arco.castShadow = true; g.add(arco);
+    g.add(pos(caminhao3d('#f1efe9', '#1e5bb8'), 0, 0, 0.45));
+  } else if (tipo === 'fabrica') {
+    g.add(caixa3d(0.85, 0.38, 0.75, matFachada('tijolo'), matTex('metal')));
+    for (let i = 0; i < 3; i++) {
+      const dente = telhado3d(0.28, 0.75, 0.14, 'metal'); dente.position.set(-0.28 + i * 0.28, 0.38, 0); g.add(dente);
+    }
+    g.add(pos(cilindro3d(0.05, 1.2, matTex('tijoloCego'), 10), 0.32, 0, -0.3));
+  } else {
+    g.add(caixa3d(0.7, ANDAR3D * 1.5, 0.6, matFachada('reboco', '#e8e2d4', true), matTex('laje')));
+  }
+  return g;
+}
+
+function viatura3d() {
+  const g = new THREE.Group();
+  g.add(bloco(0.2, 0.06, 0.1, matCor('#f4f4f4')));
+  g.add(pos(bloco(0.12, 0.05, 0.09, matCor('#2b3b4c')), 0, 0.06, 0));
+  g.add(pos(bloco(0.04, 0.015, 0.06, matCor('#ff3b3b', { emissive: '#ff2020', emissiveIntensity: 0.6 })), 0, 0.11, 0));
+  return g;
+}
+function caminhao3d(corBau, corCab) {
+  const g = new THREE.Group();
+  g.add(pos(bloco(0.26, 0.14, 0.11, matCor(corBau)), -0.04, 0.02, 0));
+  g.add(pos(bloco(0.09, 0.1, 0.11, matCor(corCab)), 0.15, 0.02, 0));
+  return g;
+}
+function carro3d(cor) {
+  const g = new THREE.Group();
+  g.add(pos(bloco(0.2, 0.05, 0.1, matCor(cor, { roughness: 0.4, metalness: 0.2 })), 0, 0.015, 0));
+  g.add(pos(bloco(0.11, 0.045, 0.09, matCor('#2b3b4c', { roughness: 0.3 })), -0.01, 0.065, 0));
+  return g;
+}
+
+// Escadaria de concreto subindo o morro (degraus de verdade, seguindo a encosta)
+function escadaria3d(t) {
+  const g = new THREE.Group();
+  const [a, b, c, d] = cantosDe(t);
+  const gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
+  const queda = Math.max(Math.abs(gx), Math.abs(gy));
+  const conc = matCor('#c4bfb3', { roughness: 0.9 });
+  const lateral = matCor('#9d978b');
+  const n = queda < 0.15 ? 1 : Math.max(4, Math.min(12, Math.round(queda / 0.25)));
+  const aoLongoX = Math.abs(gx) >= Math.abs(gy);
+  for (let i = 0; i < n; i++) {
+    const f0 = i / n, f1 = (i + 1) / n;
+    const fm = (f0 + f1) / 2;
+    const hh = (aoLongoX ? alturaNoPonto(t, fm, 0.5) : alturaNoPonto(t, 0.5, fm)) * ALT;
+    const degrau = bloco(aoLongoX ? 1 / n + 0.005 : 0.62, 0.06, aoLongoX ? 0.62 : 1 / n + 0.005, conc);
+    degrau.position.set(aoLongoX ? fm - 0.5 : 0, hh - 0.03, aoLongoX ? 0 : fm - 0.5);
+    g.add(degrau);
+  }
+  // corrimão
+  const p1 = aoLongoX ? [-0.45, alturaNoPonto(t, 0.05, 0.85) * ALT, 0.33] : [0.33, alturaNoPonto(t, 0.85, 0.05) * ALT, -0.45];
+  const p2 = aoLongoX ? [0.45, alturaNoPonto(t, 0.95, 0.85) * ALT, 0.33] : [0.33, alturaNoPonto(t, 0.85, 0.95) * ALT, 0.45];
+  const v1 = new THREE.Vector3(p1[0], p1[1] + 0.12, p1[2]), v2 = new THREE.Vector3(p2[0], p2[1] + 0.12, p2[2]);
+  const corr = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, v1.distanceTo(v2), 4), lateral);
+  corr.position.copy(v1).add(v2).multiplyScalar(0.5);
+  corr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
+  g.add(corr);
+  return g;
+}
+
+function especial3d(t, o) {
+  const g = new THREE.Group();
+  switch (o.tipo) {
+    case 'caixa': {
+      for (const [x, z] of [[-0.15, -0.15], [0.15, -0.15], [0.15, 0.15], [-0.15, 0.15]]) g.add(pos(cilindro3d(0.015, 0.55, matCor('#5f5f5f'), 4), x, 0, z));
+      g.add(pos(bloco(0.4, 0.04, 0.4, matCor('#7d7d7d')), 0, 0.55, 0));
+      g.add(pos(cilindro3d(0.2, 0.3, matCor('#1f6fc5', { roughness: 0.5 }), 16), 0, 0.59, 0));
+      break;
+    }
+    case 'praca': {
+      const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), matCor('#e6e0d2'));
+      piso.rotation.x = -Math.PI / 2; piso.position.y = 0.01; piso.receiveShadow = true; g.add(piso);
+      g.add(pos(arvore3d(o.var, 1.2), 0, 0, 0));
+      for (const [x, z] of [[-0.3, 0], [0.3, 0]]) g.add(pos(bloco(0.18, 0.04, 0.05, matCor('#8b5a2b')), x, 0.03, z));
+      g.add(pos(poste3d(), 0.38, 0, -0.38));
+      break;
+    }
+    case 'arvore': g.add(arvore3d(o.var, 1.1)); break;
+    case 'banco': g.add(pos(bloco(0.2, 0.04, 0.06, matCor('#8b5a2b')), 0, 0.04, 0)); break;
+    case 'poste': g.add(poste3d()); break;
+    case 'posto': {
+      g.add(pos(caixa3d(0.32, 0.22, 0.3, matTex('vidro'), matTex('laje')), -0.25, 0, -0.25));
+      for (const [x, z] of [[-0.1, 0.25], [0.3, 0.25], [-0.1, -0.05], [0.3, -0.05]]) g.add(pos(cilindro3d(0.02, 0.4, matCor('#e0e0e0'), 6), x, 0, z));
+      g.add(pos(bloco(0.6, 0.05, 0.5, matCor('#ff8f00')), 0.1, 0.4, 0.1));
+      for (const x of [0, 0.2]) g.add(pos(bloco(0.05, 0.12, 0.04, matCor('#e53935')), x, 0, 0.1));
+      break;
+    }
+    case 'supermercado': {
+      g.add(caixa3d(0.85, 0.4, 0.7, matFachada('loja', '#f4f2ec'), matTex('laje')));
+      g.add(pos(bloco(0.86, 0.08, 0.71, matCor('#2e7d32')), 0, 0.32, 0));
+      const p = placa3d((o.nome || 'SUPERMERCADO').toUpperCase(), '#2e7d32', '#ffffff', 0.7); p.position.set(0, 0.5, 0.36); g.add(p);
+      break;
+    }
+    case 'shopping': {
+      g.add(caixa3d(0.92, 0.55, 0.85, matFachada('reboco', '#ece3d0'), matTex('laje')));
+      g.add(pos(bloco(0.93, 0.18, 0.86, matTex('vidro')), 0, 0.02, 0));
+      g.add(pos(bloco(0.94, 0.07, 0.87, matCor('#c62828')), 0, 0.45, 0));
+      const p = placa3d((o.nome || 'SHOPPING').toUpperCase(), '#c62828', '#ffffff', 0.8); p.position.set(0, 0.68, 0.44); g.add(p);
+      break;
+    }
+    case 'largo': {
+      const lonas = ['#1e5bb8', '#f2c94c', '#c62828', '#2e7d32'];
+      [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([x, z], i) => {
+        g.add(pos(bloco(0.26, 0.08, 0.2, matCor('#8d6e63')), x, 0, z));
+        const lona = telhado3d(0.32, 0.26, 0.1, null); lona.material = matCor(lonas[(i + o.var) % 4]); lona.position.set(x, 0.2, z); g.add(lona);
+      });
+      break;
+    }
+    case 'mototaxi': case 'onibus': case 'van': {
+      g.add(pos(bloco(0.5, 0.02, 0.2, matCor(o.tipo === 'mototaxi' ? '#ff8f00' : '#5d6b6e')), 0, 0.28, 0));
+      for (const x of [-0.22, 0.22]) g.add(pos(cilindro3d(0.01, 0.28, matCor('#777777'), 4), x, 0, -0.08));
+      if (o.tipo === 'van') g.add(pos(carro3d('#f1efe9'), 0, 0, 0.25));
+      if (o.tipo === 'mototaxi') for (const x of [-0.15, 0, 0.15]) g.add(pos(bloco(0.04, 0.06, 0.12, matCor(['#1e5bb8', '#c62828', '#2e7d32'][Math.round(x * 10 + 1.5) % 3])), x, 0, 0.2));
+      break;
+    }
+    case 'estacao': {
+      // plataforma do lado do trilho, cobertura azul e bilheteria
+      const ladoMais = quadradoEm(t.x, t.y + 1) && quadradoEm(t.x, t.y + 1).tipo === 'trilho';
+      const zp = ladoMais ? 0.25 : -0.25;
+      g.add(pos(bloco(0.96, 0.08, 0.42, matCor('#d9d4c8')), 0, 0, zp));
+      g.add(pos(bloco(0.98, 0.03, 0.5, matCor('#1e5bb8')), 0, 0.45, zp));
+      for (const x of [-0.35, 0, 0.35]) g.add(pos(cilindro3d(0.015, 0.45, matCor('#7d8287'), 6), x, 0, zp));
+      g.add(pos(caixa3d(0.32, 0.26, 0.26, matFachada('reboco', '#f1ede4', true), matCor('#1e5bb8')), 0, 0, -zp));
+      break;
+    }
+    default: return null;
+  }
+  return g;
+}
+
+function poste3d() {
+  const g = new THREE.Group();
+  g.add(cilindro3d(0.01, 0.5, matCor('#5a5a5a'), 5));
+  const lamp = bloco(0.06, 0.02, 0.03, matCor('#fff2c0', { emissive: '#ffd27a', emissiveIntensity: 0 }));
+  lamp.position.set(0.02, 0.5, 0);
+  (g3.lampadas = g3.lampadas || new Set()).add(lamp.material);
+  g.add(lamp);
+  return g;
+}
+
+// Escolhe o modelo certo para a construção
+function modelo3d(t) {
+  const o = t.obra;
+  if (o.tipo === 'casa') return noSuburbio(t) ? casaSuburbio3d(t, o) : casaFavela3d(t, o);
+  if (o.tipo === 'escadaria') return escadaria3d(t);
+  const esp = especial3d(t, o);
+  if (esp) return esp;
+  if (ehServico(o.tipo) || ehIndustria(o.tipo)) return servico3d(t, o);
+  if (ehComercio(o.tipo)) return loja3d(t, o);
+  return servico3d(t, o);
+}
+
+// ---------- Juntar as peças de uma construção (bem mais leve para desenhar) ----------
+// Cada material vira uma malha só: uma casa de 12 peças vira 3 ou 4 desenhos.
+function mesclarGrupo3d(grupo) {
+  grupo.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert();
+  const baldes = new Map();
+  grupo.traverse(m => {
+    if (!m.isMesh) return;
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    const P = geo.attributes.position, Nn = geo.attributes.normal, U = geo.attributes.uv;
+    const grupos = geo.groups.length ? geo.groups : [{ start: 0, count: P.count, materialIndex: 0 }];
+    for (const gr of grupos) {
+      const mat = mats[gr.materialIndex] || mats[0];
+      let b = baldes.get(mat);
+      if (!b) { b = { p: [], n: [], u: [] }; baldes.set(mat, b); }
+      for (let i = gr.start; i < gr.start + gr.count; i++) {
+        b.p.push(P.getX(i), P.getY(i), P.getZ(i));
+        if (Nn) b.n.push(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); else b.n.push(0, 1, 0);
+        if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
+      }
+    }
+    geo.dispose();
+  });
+  const novo = new THREE.Group();
+  for (const [mat, b] of baldes) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    novo.add(m);
+  }
+  return novo;
+}
+
+// ---------- Sincronizar: cria/atualiza só as construções que mudaram ----------
+
+function assinaturaObra3d(t) {
+  const o = t.obra;
+  return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h].join('|');
+}
+
+function sincronizarObras3d() {
+  if (!g3.tex.reboco) texturasFachada();
+  const vistos = new Set();
+  for (const t of estado.tiles) {
+    if (!t.obra) continue;
+    const chave = t.x + ',' + t.y;
+    vistos.add(chave);
+    const ass = assinaturaObra3d(t);
+    const atual = g3.obras.get(chave);
+    if (atual && atual.assinatura === ass) continue;
+    if (atual) g3.grupoObras.remove(atual.grupo);
+    const bruto = modelo3d(t);
+    if (!bruto) continue;
+    const grupo = mesclarGrupo3d(bruto);
+    const base = t.obra.tipo === 'escadaria' || chaoDeGrama(t.obra.tipo) ? (t.obra.tipo === 'escadaria' ? 0 : alturaCentro(t) * ALT) : t.h * ALT;
+    grupo.position.set(t.x + 0.5, base, t.y + 0.5);
+    grupo.userData.tile = t;
+    // altura do topo (para os avisos ficarem em cima)
+    const caixaLimite = new THREE.Box3().setFromObject(grupo);
+    grupo.userData.topo = caixaLimite.max.y;
+    g3.grupoObras.add(grupo);
+    g3.obras.set(chave, { assinatura: ass, grupo });
+  }
+  for (const [chave, item] of g3.obras) {
+    if (!vistos.has(chave)) { g3.grupoObras.remove(item.grupo); g3.obras.delete(chave); }
+  }
+  // janelas acesas e postes de noite
+  const noite = 1 - (g3.luz || 1);
+  for (const m of g3.matNoite || []) m.emissiveIntensity = noite * 1.6;
+  if (g3.lampadas) for (const m of g3.lampadas) m.emissiveIntensity = noite * 2;
+  if (!g3.enfeiteMontado) { montarEnfeite3d(); g3.enfeiteMontado = true; }
+}
+
+// ---------- A cidade de enfeite em volta (arredores): muitas casas, por isso "instanciadas" (leve) ----------
+
+function montarEnfeite3d() {
+  const listas = { favela: [], tijolo: [], sobrado: [], telhado: [], predio: [], laje: [], caixa: [], arvore: [] };
+  const r = sorte3(123);
+  for (const t of arredores) {
+    if (!t.enfeite) continue;
+    const cx = t.x + 0.5, cz = t.y + 0.5;
+    if (t.enfeite === 'favela') {
+      const lugares = [[0.3, 0.32], [0.7, 0.62]];
+      lugares.forEach(([fx, fy], i) => {
+        if (i === 1 && rnd(t.semente, 1) < 0.25) return;
+        const h = alturaNoPonto(t, fx, fy) * ALT;
+        const andares = 1 + Math.floor(rnd(t.semente, i + 6) * 3);
+        const cor = CORES_FAVELA[Math.floor(rnd(t.semente, i + 8) * CORES_FAVELA.length)];
+        const tij = cor === '#b4643c' || cor === '#a9583a';
+        const w = 0.36 + rnd(t.semente, i + 3) * 0.1;
+        (tij ? listas.tijolo : listas.favela).push({ x: t.x + fx, y: h - 0.1, z: t.y + fy, w, h: andares * ANDAR3D + 0.1, d: w * 0.95, cor });
+        listas.laje.push({ x: t.x + fx, y: h + andares * ANDAR3D, z: t.y + fy, w: w + 0.02, h: 0.03, d: w, cor: '#a8a39a' });
+        if (rnd(t.semente, i + 12) < 0.7) listas.caixa.push({ x: t.x + fx - w * 0.25, y: h + andares * ANDAR3D + 0.03, z: t.y + fy - w * 0.2 });
+      });
+    } else if (t.enfeite === 'sobrado') {
+      const andares = 2 + (rnd(t.semente, 1) < 0.3 ? 1 : 0);
+      listas.sobrado.push({ x: cx, y: 0, z: cz, w: 0.64, h: andares * ANDAR3D, d: 0.6, cor: CORES_SOBRADO[t.semente % CORES_SOBRADO.length] });
+      listas.laje.push({ x: cx, y: andares * ANDAR3D, z: cz, w: 0.66, h: 0.04, d: 0.62, cor: '#a8a39a' });
+      listas.caixa.push({ x: cx - 0.18, y: andares * ANDAR3D + 0.04, z: cz - 0.16 });
+      if (rnd(t.semente, 21) < 0.45) listas.arvore.push({ x: t.x + 0.86, z: t.y + 0.86, s: 0.85, sem: t.semente });
+    } else if (t.enfeite === 'casa') {
+      listas.sobrado.push({ x: cx, y: 0, z: cz, w: 0.56, h: ANDAR3D, d: 0.5, cor: CORES_PINTURA[t.semente % CORES_PINTURA.length] });
+      listas.telhado.push({ x: cx, y: ANDAR3D, z: cz, w: 0.6, h: 0.18, d: 0.56 });
+      if (rnd(t.semente, 21) < 0.5) listas.arvore.push({ x: t.x + 0.82, z: t.y + 0.2, s: 0.8, sem: t.semente });
+    } else if (t.enfeite === 'predio') {
+      const andares = t.andares + 1;
+      listas.predio.push({ x: cx, y: 0, z: cz, w: 0.74, h: andares * ANDAR3D, d: 0.74, cor: CORES_PINTURA[t.semente % CORES_PINTURA.length] });
+      listas.laje.push({ x: cx, y: andares * ANDAR3D, z: cz, w: 0.76, h: 0.04, d: 0.76, cor: '#a8a39a' });
+      listas.caixa.push({ x: cx + 0.15, y: andares * ANDAR3D + 0.04, z: cz + 0.12 });
+    } else if (t.enfeite === 'arvore') {
+      listas.arvore.push({ x: cx + 0.1, z: cz - 0.05, s: 1.1, sem: t.semente });
+      if (rnd(t.semente, 7) < 0.7) listas.arvore.push({ x: cx - 0.25, z: cz + 0.2, s: 0.9, sem: t.semente + 3 });
+    }
+  }
+  // árvores da mata da serra (muitas, baratinhas) e mato no morro jogável
+  for (const t of arredores) {
+    if (t.tipo !== 'serra' || t.enfeite) continue;
+    const k = cantosDe(t);
+    if (inclinacao(k) >= 2.6 && rnd(t.x * 31 + t.y * 17, 9) < 0.6) continue; // paredão de pedra
+    for (let i = 0; i < 2; i++) {
+      const fx = 0.2 + r() * 0.6, fy = 0.2 + r() * 0.6;
+      listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: 1.2 + r() * 0.6, sem: t.x * 7 + t.y + i, h: alturaNoPonto(t, fx, fy) * ALT, mata: true });
+    }
+  }
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'mata') continue;
+    for (let i = 0; i < 3; i++) {
+      const fx = 0.15 + r() * 0.7, fy = 0.15 + r() * 0.7;
+      listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: 1.2 + r() * 0.5, sem: t.x * 7 + t.y + i, h: alturaNoPonto(t, fx, fy) * ALT, mata: true });
+    }
+  }
+  // árvores na calçada do subúrbio (as amendoeiras)
+  for (const t of [...estado.tiles, ...arredores]) {
+    if (t.tipo !== 'rua' || t.trilho || t.ponte) continue;
+    const sem = t.x * 31 + t.y * 17;
+    if (rnd(sem, 2) < 0.3 && (t.x >= M - 1 || t.y >= M - 1)) listas.arvore.push({ x: t.x + 0.2, z: t.y + 0.08, s: 0.75, sem });
+  }
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const instanciar = (lista, geo, mat, comCor) => {
+    if (!lista.length) return;
+    const inst = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((it, i) => {
+      v.set(it.x, it.y, it.z); s.set(it.w, it.h, it.d);
+      m4.compose(v, q, s);
+      inst.setMatrixAt(i, m4);
+      if (comCor) inst.setColorAt(i, new THREE.Color(it.cor));
+    });
+    inst.castShadow = true; inst.receiveShadow = true;
+    g3.grupoEnfeite.add(inst);
+  };
+  // caixa unitária com UV para ~2 andares × 2 janelas (fica bom de longe)
+  const caixaUnit = (repU, repV) => {
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repU, uv.getY(i) * repV);
+    return geo.translate(0, 0.5, 0);
+  };
+  instanciar(listas.favela, caixaUnit(1, 2), matFachada('reboco', '#ffffff', true), true);
+  instanciar(listas.tijolo, caixaUnit(1, 2), matFachada('tijolo', null, true), false);
+  instanciar(listas.sobrado, caixaUnit(1.3, 2), matFachada('reboco', '#ffffff', true), true);
+  instanciar(listas.predio, caixaUnit(1.5, 4), matFachada('predio', '#ffffff', true), true);
+  instanciar(listas.laje, caixaUnit(1, 1), matTex('laje'), false);
+  // telhados de duas águas (prisma)
+  if (listas.telhado.length) {
+    const forma = new THREE.Shape(); forma.moveTo(-0.5, 0); forma.lineTo(0.5, 0); forma.lineTo(0, 1); forma.lineTo(-0.5, 0);
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+    instanciar(listas.telhado, geo, matTex('telha'), false);
+  }
+  // caixas d'água
+  instanciar(listas.caixa.map(c => ({ ...c, w: 1, h: 1, d: 1 })), new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8).translate(0, 0.04, 0), matCor('#1f6fc5', { roughness: 0.5 }), false);
+  // árvores: tronco + copa (duas malhas instanciadas)
+  if (listas.arvore.length) {
+    const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 0.24, 5).translate(0, 0.12, 0), matCor('#5b3b22'), listas.arvore.length);
+    const geoCopa = new THREE.IcosahedronGeometry(0.2, 1);
+    const copa = new THREE.InstancedMesh(geoCopa, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), listas.arvore.length * 2);
+    const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d', '#2c5427'];
+    let k = 0;
+    listas.arvore.forEach((a, i) => {
+      const h = a.h !== undefined ? a.h : 0;
+      m4.compose(v.set(a.x, h, a.z), q, s.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4);
+      for (let j = 0; j < 2; j++) {
+        const dx = j ? 0.07 : -0.03, dz = j ? -0.05 : 0.04, esc = a.s * (j ? 0.8 : 1.05);
+        m4.compose(v.set(a.x + dx * a.s, h + (0.3 + j * 0.08) * a.s, a.z + dz * a.s), q, s.set(esc, esc * 0.85, esc));
+        copa.setMatrixAt(k, m4);
+        copa.setColorAt(k, new THREE.Color(tons[(((a.sem + j) % tons.length) + tons.length) % tons.length]));
+        k++;
+      }
+    });
+    for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; g3.grupoEnfeite.add(im); }
+  }
+}
+
+// ---------- Mato, arbustos e bananeiras no terreno vazio do morro (refeito quando o mapa muda) ----------
+function montarMato3d() {
+  if (g3.mato) { g3.cena.remove(g3.mato); g3.mato.traverse(o => o.geometry && o.geometry.dispose()); }
+  const g = new THREE.Group();
+  const arbustos = [], bananeiras = [];
+  for (const t of estado.tiles) {
+    if (t.obra || (t.tipo !== 'morro' && t.tipo !== 'suburbio')) continue;
+    const sem = t.x * 41 + t.y * 23;
+    const n = t.tipo === 'morro' ? 2 + Math.floor(rnd(sem, 1) * 4) : (rnd(sem, 1) < 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const fx = 0.12 + rnd(sem, i + 2) * 0.76, fy = 0.12 + rnd(sem, i + 6) * 0.76;
+      const it = { x: t.x + fx, y: alturaNoPonto(t, fx, fy) * ALT, z: t.y + fy, s: 0.5 + rnd(sem, i + 14) * 0.7, sem: sem + i };
+      (t.tipo === 'morro' && rnd(sem, i + 10) < 0.25 ? bananeiras : arbustos).push(it);
+    }
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  if (arbustos.length) {
+    const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.1, 0).translate(0, 0.06, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), arbustos.length);
+    const tons = ['#3f5f2c', '#4f6f35', '#5b7a3a', '#46682f'];
+    arbustos.forEach((a, i) => {
+      m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s * 0.75, a.s)); inst.setMatrixAt(i, m4);
+      inst.setColorAt(i, new THREE.Color(tons[((a.sem % 4) + 4) % 4]));
+    });
+    inst.castShadow = true; inst.receiveShadow = true; g.add(inst);
+  }
+  if (bananeiras.length) {
+    const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.018, 0.2, 5).translate(0, 0.1, 0), matCor('#6b7a3a'), bananeiras.length);
+    const folhas = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 0.12, 6).translate(0, 0.23, 0), new THREE.MeshStandardMaterial({ color: '#5f8f3a', roughness: 0.9, flatShading: true }), bananeiras.length);
+    bananeiras.forEach((a, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.sem);
+      m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4); folhas.setMatrixAt(i, m4);
+    });
+    for (const im of [tronco, folhas]) { im.castShadow = true; im.receiveShadow = true; g.add(im); }
+  }
+  g3.mato = g;
+  g3.cena.add(g);
+}

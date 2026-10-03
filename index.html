@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Morro Acima — v0.6.1</title>
+  <title>Morro Acima — v0.7</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 
   <!-- Barra de cima: recursos e tempo -->
   <div id="barra-topo">
-    <div class="titulo-jogo">Morro Acima <small>v0.6.1</small></div>
+    <div class="titulo-jogo">Morro Acima <small>v0.7</small></div>
     <div class="recurso" title="Cofres da prefeitura (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
     <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
     <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
@@ -27,6 +27,7 @@
     <span id="indicador-salvo"></span>
     <button id="btn-licitacoes" title="Licitações: dinheiro rápido... com risco (tecla L)">🏗️ <span class="so-texto">Licitações</span></button>
     <button id="btn-territorio" title="Mapa de território: quem manda em cada zona (tecla T)">🗺️ <span class="so-texto">Território</span></button>
+    <button id="btn-modo" title="Trocar entre o 3D e o desenho clássico">🧊 <span class="so-texto">3D</span></button>
     <button id="btn-ajuda" title="Como jogar">❓ <span class="so-texto">Ajuda</span></button>
     <button id="btn-novo" title="Começar um jogo novo">🔄 <span class="so-texto">Novo</span></button>
   </div>
@@ -92,7 +93,7 @@
       </ol>
       <div class="controles">
         <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
-        <div><b>Zoom:</b> rodinha do mouse</div>
+        <div><b>Zoom:</b> rodinha do mouse · <b>Girar (3D):</b> Q e E · <b>Inclinar:</b> R e F · <b>🧊 3D / 🗺️ clássico:</b> botão lá em cima</div>
         <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 9 e 0 · <b>Serviços:</b> P · <b>Indústria:</b> I · <b>Território:</b> T · <b>Licitações:</b> L</div>
         <div><b>No celular:</b> toque para construir ou ver · arraste com 1 dedo para mover · pinça com 2 dedos para zoom · toque no objetivo para encolher</div>
         <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
@@ -148,6 +149,9 @@
   <script src="js/desenho.js"></script>
   <script src="js/desenho-cidade.js"></script>
   <script src="js/desenho-servicos.js"></script>
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/desenho3d.js"></script>
+  <script src="js/modelos3d.js"></script>
   <script src="js/interface.js"></script>
   <script src="js/main.js"></script>
 </body>

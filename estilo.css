@@ -2,7 +2,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1e2d55; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f1ea; user-select: none; }
-canvas#tela { position: fixed; inset: 0; display: block; cursor: grab; }
+canvas#tela { position: fixed; inset: 0; display: block; cursor: grab; z-index: 1; }
+canvas#tela3d { position: fixed; inset: 0; display: block; z-index: 0; }
+body.modo3d canvas#tela { background: transparent; }
 button { font-family: inherit; cursor: pointer; }
 .escondido { display: none !important; }
 
