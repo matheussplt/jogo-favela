@@ -31,11 +31,18 @@ function iniciar() {
     abrirAjuda();
   }
   let ultimo = performance.now();
+  let custoMedio = 0, contaQuadros = 0;
   function quadro(agora) {
     const dt = Math.min(0.1, (agora - ultimo) / 1000);
     ultimo = agora;
     avancarTempo(dt);
-    desenharCena(agora);
+    // aparelho lento (desenho demorando mais de 28 ms)? desenha um quadro sim, um não — o jogo continua igual
+    contaQuadros++;
+    if (custoMedio < 28 || contaQuadros % 2 === 0) {
+      const t0 = performance.now();
+      desenharCena(agora);
+      custoMedio = custoMedio * 0.9 + (performance.now() - t0) * 0.1;
+    }
     atualizarInterface();
     requestAnimationFrame(quadro);
   }

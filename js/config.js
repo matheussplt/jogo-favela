@@ -335,7 +335,8 @@ const FERRAMENTAS = [
 ];
 
 // Cores das paredes pintadas (rosa, amarelo, azul, verde, lilás, laranja, creme, verde-água)
-const CORES_PINTURA = ['#e9a3b5', '#f2c94c', '#7fb3d5', '#94c973', '#c9a0dc', '#f4a261', '#efe6d2', '#5fb7a8'];
+// (sessão 10: tons de verdade do subúrbio e da favela — bege, pêssego, terracota, creme, verde e azul acinzentados, ocre)
+const CORES_PINTURA = ['#d9c2a0', '#e2b98f', '#c98f6e', '#e6dccb', '#a9b9a6', '#9fb3c2', '#d8b36a', '#b7b09f'];
 
 
 // Os 4 grandes clubes do Rio: só cores, apelidos e pixações (nada de escudos oficiais).

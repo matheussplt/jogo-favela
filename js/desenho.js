@@ -17,7 +17,8 @@ const camera = { x: 0, y: 0, zoom: 1 };
 const FUNDO = -1.5;        // até onde vão as paredes de terra por baixo do mapa
 let ordem = [];            // tiles em ordem de desenho (calculado quando o mapa é criado)
 let pincel = ctx;          // onde estamos desenhando (o canvas principal ou um ícone)
-let tempoAtual = 0;        // milissegundos desde o início (para as bandeiras balançarem)
+let tempoAtual = 0;
+let luzAtual = 1;          // 1 = sol a pino, 0 = noite (para a força das sombras)        // milissegundos desde o início (para as bandeiras balançarem)
 
 // ---------- Cores e iluminação (dia / pôr do sol / noite) ----------
 
@@ -40,9 +41,10 @@ function crepusculo(h) {
 function definirIluminacao(hora) {
   const luz = luzDoDia(hora);
   const crep = crepusculo(hora);
+  // de dia a luz é um pouco quente (o sol do Rio), como no fim de tarde do Cities: Skylines
   const r = (1 - (1 - luz) * 0.72);
-  const g = (1 - (1 - luz) * 0.66) * (1 - crep * 0.12);
-  const b = (1 - (1 - luz) * 0.42) * (1 - crep * 0.28);
+  const g = (1 - (1 - luz) * 0.66) * (1 - crep * 0.12) * (1 - luz * 0.03);
+  const b = (1 - (1 - luz) * 0.42) * (1 - crep * 0.28) * (1 - luz * 0.1);
   const chave = r.toFixed(2) + g.toFixed(2) + b.toFixed(2);
   if (chave !== chaveLuz) {
     chaveLuz = chave;
@@ -113,13 +115,90 @@ function linha(x1, y1, x2, y2, cor, espessura) {
   pincel.stroke();
 }
 
+// ---------- Texturas (geradas no próprio jogo: nada de imagens) ----------
+// Desenhadas em cinza transparente, então servem para qualquer cor de parede ou chão.
+const texturas = new Map(); // contexto → { grao, tijolo, pastilha }
+function criarTextura(larg, alt, desenhar) {
+  const c = document.createElement('canvas');
+  c.width = larg; c.height = alt;
+  desenhar(c.getContext('2d'), larg, alt);
+  return c;
+}
+function textura(nome) {
+  let t = texturas.get(pincel);
+  if (!t) {
+    let semente = 7;
+    const sorte = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647; };
+    const grao = criarTextura(96, 96, (g, w, h) => {
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = sorte() < 0.5 ? `rgba(0,0,0,${0.05 + sorte() * 0.09})` : `rgba(255,255,255,${0.04 + sorte() * 0.08})`;
+        g.fillRect(Math.floor(sorte() * w), Math.floor(sorte() * h), 1 + Math.floor(sorte() * 2), 1);
+      }
+    });
+    const tijolo = criarTextura(12, 6, (g) => {
+      g.fillStyle = 'rgba(70,25,10,0.32)';
+      g.fillRect(0, 2, 12, 0.8); g.fillRect(0, 5, 12, 0.8);       // argamassa deitada
+      g.fillRect(3, 0, 0.8, 2); g.fillRect(9, 3, 0.8, 2);         // juntas em pé (desencontradas)
+      g.fillStyle = 'rgba(255,200,170,0.10)';
+      g.fillRect(0, 0, 6, 2); g.fillRect(6, 3, 6, 2);             // tijolos um pouco diferentes
+    });
+    const pastilha = criarTextura(4, 4, (g) => {
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      g.fillRect(0, 0, 4, 0.6); g.fillRect(0, 0, 0.6, 4);
+    });
+    t = {};
+    for (const [n, cv] of [['grao', grao], ['tijolo', tijolo], ['pastilha', pastilha]]) t[n] = pincel.createPattern(cv, 'repeat');
+    texturas.set(pincel, t);
+  }
+  return t[nome];
+}
+// Desenhar com detalhe? (longe demais, ou nos arredores com névoa, não precisa: fica mais leve)
+let desenhandoArredor = false;
+function comDetalhe() {
+  return pincel !== ctx || (camera.zoom >= 0.7 && !desenhandoArredor);
+}
+// Pinta uma textura numa parede isométrica, inclinada junto com a parede
+function texturaNaParede(nome, lado, pts) {
+  const pad = textura(nome);
+  if (!pad) return;
+  if (pad.setTransform && nome !== 'grao') pad.setTransform(new DOMMatrix([1, lado === 'esq' ? 0.5 : -0.5, 0, 1, pts[0][0], pts[0][1]]));
+  poligono(pts, null);
+  pincel.fillStyle = pad;
+  pincel.fill();
+}
+
 // Uma "caixa" isométrica: s = tamanho da base (0 a 1), base = altura onde começa, alt = altura da caixa
-function caixaIso(cx, cy, s, base, alt, corEsq, corDir, corTopo) {
+// Com detalhe: degradê de luz (claro em cima, sombra no pé), textura de reboco e bordas iluminadas.
+//   tex: 'tijolo' ou 'pastilha' para trocar o reboco
+function caixaIso(cx, cy, s, base, alt, corEsq, corDir, corTopo, tex) {
   const a = TW / 2 * s, b = TH / 2 * s;
   const y0 = cy - base, y1 = cy - base - alt;
-  poligono([[cx - a, y0], [cx, y0 + b], [cx, y1 + b], [cx - a, y1]], corEsq);
-  poligono([[cx, y0 + b], [cx + a, y0], [cx + a, y1], [cx, y1 + b]], corDir);
-  if (corTopo) poligono([[cx, y1 - b], [cx + a, y1], [cx, y1 + b], [cx - a, y1]], corTopo);
+  const esq = [[cx - a, y0], [cx, y0 + b], [cx, y1 + b], [cx - a, y1]];
+  const dir = [[cx, y0 + b], [cx + a, y0], [cx + a, y1], [cx, y1 + b]];
+  poligono(esq, corEsq);
+  poligono(dir, corDir);
+  if (alt >= 5 && s >= 0.2 && comDetalhe()) {
+    if (tex) { texturaNaParede(tex, 'esq', esq); texturaNaParede(tex, 'dir', dir); }
+    // luz: um pouco mais claro em cima, sombra de contato no pé da parede
+    const g = pincel.createLinearGradient(0, y1, 0, y0 + b);
+    g.addColorStop(0, 'rgba(255,244,225,0.13)');
+    g.addColorStop(0.75, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(25,15,8,0.22)');
+    pincel.beginPath();
+    for (const pts of [esq, dir]) { pincel.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < 4; i++) pincel.lineTo(pts[i][0], pts[i][1]); pincel.closePath(); }
+    pincel.fillStyle = g;
+    pincel.fill();
+    // quina da frente e borda de cima pegando luz
+    pincel.beginPath();
+    pincel.moveTo(cx - a, y1); pincel.lineTo(cx, y1 + b); pincel.lineTo(cx + a, y1);
+    pincel.moveTo(cx, y1 + b); pincel.lineTo(cx, y0 + b);
+    pincel.strokeStyle = 'rgba(255,250,235,0.32)';
+    pincel.lineWidth = 0.7;
+    pincel.stroke();
+  }
+  if (corTopo) {
+    poligono([[cx, y1 - b], [cx + a, y1], [cx, y1 + b], [cx - a, y1]], corTopo);
+  }
 }
 
 // Ponto numa parede: u vai de 0 a 1 ao longo da parede, v é a altura em pixels
@@ -188,6 +267,24 @@ function desenharSerraLonge(camada) {
   pts.push(projetar(fim, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, -RAIO_ARREDORES, FUNDO), projetar(-RAIO_ARREDORES, fim, FUNDO));
   nevoaAtual = camada ? 0.78 : 0.6;
   poligono(pts, C(camada ? '#5a7a68' : '#3a6432'));
+  // na serra mais perto, a favela subindo as encostas de baixo (como a Serrinha vista do subúrbio)
+  if (!camada) {
+    const R = -RAIO_ARREDORES;
+    for (let s = fim - 3; s >= borda + 1; s -= 0.45) {
+      for (const lado of [0, 1]) {
+        const crista = alturaCrista(s, 0, fase(s, lado ? 1.7 : 0.3));
+        if (crista < 3 || Math.sin(s * 0.5 + lado * 2) < -0.3) continue;
+        for (let k = 0; k < 3; k++) {
+          const sorte = rnd(Math.round(s * 20) + lado * 999, k);
+          const f = 0.35 + sorte * 0.55;               // de 0 (crista) a 1 (pé da serra)
+          const fora = borda + (R - borda) * f, alt = crista * (1 - f) + FUNDO * f;
+          const q = lado ? projetar(s, fora, alt) : projetar(fora, s, alt);
+          pincel.fillStyle = C(['#c9a080', '#d8cbb5', '#b07050', '#e0d8c8'][Math.floor(rnd(k, s * 7) * 4)]);
+          pincel.fillRect(q[0] - 2, q[1] - 2.5, 4, 2.5);
+        }
+      }
+    }
+  }
   nevoaAtual = 0;
 }
 
@@ -250,27 +347,51 @@ function desenharFundo(W, H, hora, tempo) {
   const hz = HORIZONTE_MUNDO;
   const wx0 = -camera.x / z, wx1 = (W - camera.x) / z, wy1 = (H - camera.y) / z;
 
-  // Morros da Zona Sul no horizonte, à direita, depois da ponta da serra
-  const corLonge = misturar(misturar('#14203a', '#93aba6', luz), '#c58a7a', crep * 0.3);
+  // Morros no horizonte, à direita, depois da ponta da serra (o que se vê do subúrbio olhando para o sul):
+  // o Corcovado com o Cristo, o Dois Irmãos bem ao longe, o Pão de Açúcar e os prédios na beira da baía
+  const corLonge = misturar(misturar('#14203a', '#a3b5b0', luz), '#c58a7a', crep * 0.3);
+  const corMeio = misturar(misturar('#121c34', '#7f978a', luz), '#a07a6a', crep * 0.3);
   const corPerto = misturar(misturar('#101a30', '#5e7f69', luz), '#8a6a60', crep * 0.3);
-  const mx = 1150;
-  // Pedra da Gávea (topo achatado, mais ao fundo)
+  // prédios da cidade na beira da água (bem baixinhos e com névoa)
+  ctx.fillStyle = misturar(corLonge, '#ffffff', 0.12);
+  for (let i = 0; i < 70; i++) {
+    const bx = 1180 + i * 16 + rnd(31, i) * 8, alt = 8 + rnd(33, i) * 30 * (1 - Math.abs(i - 35) / 50);
+    ctx.fillRect(bx, hz - alt, 9 + rnd(35, i) * 8, alt + 2);
+  }
+  // Dois Irmãos (bem ao longe)
+  const dx2 = 1560;
   ctx.fillStyle = corLonge;
   ctx.beginPath();
-  ctx.moveTo(mx + 120, hz);
-  ctx.bezierCurveTo(mx + 170, hz - 60, mx + 190, hz - 120, mx + 230, hz - 128);
-  ctx.lineTo(mx + 330, hz - 134);
-  ctx.bezierCurveTo(mx + 360, hz - 120, mx + 380, hz - 50, mx + 440, hz);
+  ctx.moveTo(dx2 - 150, hz);
+  ctx.bezierCurveTo(dx2 - 110, hz - 30, dx2 - 95, hz - 85, dx2 - 70, hz - 85);
+  ctx.bezierCurveTo(dx2 - 50, hz - 85, dx2 - 45, hz - 60, dx2 - 30, hz - 58);
+  ctx.bezierCurveTo(dx2 - 18, hz - 92, dx2 - 6, hz - 125, dx2 + 16, hz - 125);
+  ctx.bezierCurveTo(dx2 + 42, hz - 125, dx2 + 54, hz - 70, dx2 + 120, hz);
   ctx.fill();
-  // Morro Dois Irmãos (dois picos, o da direita maior)
+  // Pão de Açúcar e o Morro da Urca
+  const pa = 1900;
+  ctx.fillStyle = corMeio;
+  ctx.beginPath();
+  ctx.moveTo(pa - 130, hz);
+  ctx.quadraticCurveTo(pa - 110, hz - 55, pa - 70, hz - 50);
+  ctx.quadraticCurveTo(pa - 50, hz - 48, pa - 40, hz - 30);
+  ctx.bezierCurveTo(pa - 30, hz - 120, pa + 10, hz - 140, pa + 25, hz - 138);
+  ctx.bezierCurveTo(pa + 45, hz - 135, pa + 55, hz - 90, pa + 70, hz);
+  ctx.fill();
+  // Corcovado (pico pontudo) com o Cristo Redentor lá em cima
+  const mx = 1180;
   ctx.fillStyle = corPerto;
   ctx.beginPath();
-  ctx.moveTo(mx - 200, hz);
-  ctx.bezierCurveTo(mx - 150, hz - 40, mx - 125, hz - 112, mx - 95, hz - 112);
-  ctx.bezierCurveTo(mx - 70, hz - 112, mx - 60, hz - 80, mx - 40, hz - 78);
-  ctx.bezierCurveTo(mx - 25, hz - 120, mx - 10, hz - 165, mx + 20, hz - 165);
-  ctx.bezierCurveTo(mx + 55, hz - 165, mx + 70, hz - 90, mx + 160, hz);
+  ctx.moveTo(mx - 230, hz);
+  ctx.bezierCurveTo(mx - 160, hz - 60, mx - 70, hz - 150, mx - 20, hz - 228);
+  ctx.lineTo(mx + 8, hz - 236);
+  ctx.bezierCurveTo(mx + 40, hz - 190, mx + 110, hz - 90, mx + 240, hz);
   ctx.fill();
+  const cristo = luz > 0.3 ? misturar('#d8d2c4', '#f4efe2', luz) : '#e8d9a8'; // à noite fica iluminado
+  ctx.fillStyle = cristo;
+  ctx.fillRect(mx - 7, hz - 254, 4, 18);
+  ctx.fillRect(mx - 15, hz - 249, 20, 3);
+  ctx.beginPath(); ctx.arc(mx - 5, hz - 256, 2.4, 0, Math.PI * 2); ctx.fill();
   // Ilhas Cagarras (pequenas, à esquerda, no mar)
   ctx.fillStyle = corLonge;
   [[0, 34, 14], [48, 20, 8], [80, 14, 6]].forEach(([dx, larg, alt]) => {
@@ -381,16 +502,17 @@ function desenharTile(t, raio) {
   // Topo do quadrado (cor + luz da encosta)
   const n = ruido(x, y);
   let corTopo;
-  if (t.tipo === 'rua') corTopo = '#55565c';
+  if (t.tipo === 'rua') corTopo = '#57564f';
   else if (t.tipo === 'trilho') corTopo = '#8a8076'; // brita
   else if (t.tipo === 'canal') corTopo = '#557d70';  // água do canal (meio verde: é um valão)
   else if (t.tipo === 'mata') corTopo = misturar('#33602d', '#467a3a', n);
-  else if (t.tipo === 'suburbio' && (!t.obra || t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo))) corTopo = misturar('#78a656', '#8cb866', n);
+  else if (t.tipo === 'suburbio' && (!t.obra || t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo))) corTopo = misturar('#768c52', '#879c5e', n);
   else if (lote) corTopo = '#aba493';
   else {
-    corTopo = misturar('#6a9446', '#86a35a', n);
-    if (inclinacao(k) >= 2.3) corTopo = misturar(corTopo, '#a5683f', 0.6); // barranco: terra à mostra
-    else if (Math.sin(x * 1.7 + y * 2.3) + Math.cos(x * 0.9 - y * 1.4) > 1.25) corTopo = misturar(corTopo, '#9c6a43', 0.45); // terra batida
+    corTopo = misturar('#687f43', '#7d9152', n);
+    if (inclinacao(k) >= 3) corTopo = misturar(corTopo, '#8a8378', 0.6);        // paredão: granito à mostra
+    else if (inclinacao(k) >= 2.3) corTopo = misturar(corTopo, '#a5683f', 0.4); // barranco: terra à mostra
+    else if (Math.sin(x * 1.7 + y * 2.3) + Math.cos(x * 0.9 - y * 1.4) > 1.25) corTopo = misturar(corTopo, '#9c6a43', 0.3); // terra batida
   }
   const luz = achatado(t) ? 1 : luzDaEncosta(k);
   const grade = ui.ferramenta !== 'selecionar' ? 'rgba(0,0,0,0.13)' : null; // a grade só aparece ao construir
@@ -410,6 +532,8 @@ function desenharTile(t, raio) {
   }
 
   if (t.tipo === 'rua') desenharRua(t);
+  if (t.tipo === 'suburbio') detalhesDoLote(t);
+  if (t.tipo === 'morro' && !t.obra) matoNoMorro(t);
   if (t.tipo === 'canal') desenharCanal(t);
   if (t.trilho) desenharTrilho(t);
   if (t.ponte) desenharMuretaPonte(t);
@@ -655,8 +779,21 @@ function calcadao(dentro, fora) {
 // ---------- Construções ----------
 
 function desenharObra(t, noite) {
+  if (!noite && achatado(t)) sombraDaObra(t);
   const c = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
   desenharObraEm(t, c[0], c[1], noite);
+}
+
+// Sombra no chão (o sol vem da esquerda): quanto mais alta a construção, mais comprida a sombra
+function sombraDaObra(t) {
+  const alt = alturaObra(t);
+  if (alt < 10) return;
+  const { x, y, h } = t;
+  const a = 0.2, b = 0.8, len = Math.min(0.5, alt / 110);
+  const fim = Math.min(1, b + len);
+  const pts = [[x + a, y + a], [x + b, y + a], [x + fim, y + a + len * 0.3], [x + fim, y + b + len * 0.3], [x + b, y + b], [x + a, y + b]]
+    .map(([px, py]) => projetar(px, Math.min(y + 1, py), h));
+  poligono(pts, 'rgba(30,25,20,' + (0.26 * luzAtual).toFixed(2) + ')');
 }
 
 // Escolhe o desenho certo para cada tipo de construção
@@ -791,11 +928,14 @@ function desenharCasa(cx, cy, o, noite, faccao) {
     s = Math.min(0.88, 0.7 + i * 0.05 + (i > 0 ? rnd(o.var, 10 + i) * 0.03 : 0));
     const mat = materialDoAndar(o, i, def.andares);
     const terreo = i === 0;
+    // varanda com grade em alguns andares de cima (laje avançando, como na Rocinha)
+    const comVaranda = i > 0 && rnd(o.var, 90 + i) < 0.35;
     desenharAndar(cx, cy, s, base, AA, mat, {
       porta: terreo, acesa: noite && o.moradores > 0, semente: o.var + i * 31,
       muro: terreo ? muro : null, pixoClube: terreo ? pixoClube : null, pixoFaccao: terreo ? pixoFaccao : null,
       textoPixo: clube ? clube.pixos[Math.floor(rnd(o.var, 84) * clube.pixos.length)] : '',
     });
+    if (comVaranda) varanda(cx, cy, s, base, false);
     base += AA;
   }
   if (o.nivel === 1) telhadoFibrocimento(cx, cy, s, base, o);
@@ -876,8 +1016,8 @@ function camisa(x, y, clube) {
 }
 
 function desenharAndar(cx, cy, s, base, alt, mat, op) {
-  caixaIso(cx, cy, s, base, alt, C(mat.cor), C(escurecer(mat.cor, 0.78)), null);
-  if (mat.tijolo) {
+  caixaIso(cx, cy, s, base, alt, C(mat.cor), C(escurecer(mat.cor, 0.78)), null, mat.tijolo ? 'tijolo' : null);
+  if (mat.tijolo && !comDetalhe()) {
     pincel.beginPath();
     for (let v = base + 3; v < base + alt - 1; v += 3) {
       for (const lado of ['esq', 'dir']) {
@@ -906,14 +1046,45 @@ function desenharAndar(cx, cy, s, base, alt, mat, op) {
   janela('esq', cx, cy, s, 0.55, v1, 0.82, v2, vidro(1));
   janela('dir', cx, cy, s, 0.2, v1, 0.45, v2, vidro(2));
   if (s > 0.76) janela('dir', cx, cy, s, 0.6, v1, 0.84, v2, vidro(3));
+  if (rnd(op.semente, 9) < 0.4) arCondicionado('dir', cx, cy, s, 0.26, v1 - 0.5);
+  else if (rnd(op.semente, 10) < 0.3) arCondicionado('esq', cx, cy, s, 0.62, v1 - 0.5);
   // pixações no térreo
   if (op.pixoClube) pixar('dir', cx, cy, s, 0.08, base + 1.5, op.textoPixo, C(op.pixoClube.cores[0] === '#ffffff' ? '#111111' : op.pixoClube.cores[0]), 5);
   if (op.pixoFaccao) pixar('esq', cx, cy, s, 0.38, base + 1.5, op.pixoFaccao.sigla, C(escurecer(op.pixoFaccao.cor, 0.85)), 4.5);
 }
 
+// Janela com moldura, peitoril, vidro refletindo o céu e a divisória no meio
 function janela(lado, cx, cy, s, u1, v1, u2, v2, corVidro) {
   quadFace(lado, cx, cy, s, u1 - 0.03, v1 - 1, u2 + 0.03, v2 + 1, C('#e3dfd5'));
   quadFace(lado, cx, cy, s, u1, v1, u2, v2, corVidro);
+  if (!comDetalhe()) return;
+  const acesa = corVidro && corVidro[0] === '#';
+  if (!acesa) {
+    // reflexo do céu: faixa clara inclinada na parte de cima do vidro
+    const um = u1 + (u2 - u1) * 0.55;
+    poligono([pFace(lado, cx, cy, s, u1, v2), pFace(lado, cx, cy, s, um, v2), pFace(lado, cx, cy, s, u1, v1 + (v2 - v1) * 0.35)],
+      'rgba(200,225,240,' + (0.32 * luzAtual).toFixed(2) + ')');
+  } else {
+    pincel.fillStyle = 'rgba(255,210,120,0.18)';
+    const m = pFace(lado, cx, cy, s, (u1 + u2) / 2, (v1 + v2) / 2);
+    pincel.beginPath(); pincel.arc(m[0], m[1], 5, 0, Math.PI * 2); pincel.fill();
+  }
+  // divisória e peitoril
+  const meio1 = pFace(lado, cx, cy, s, (u1 + u2) / 2, v1), meio2 = pFace(lado, cx, cy, s, (u1 + u2) / 2, v2);
+  linha(meio1[0], meio1[1], meio2[0], meio2[1], C('#d8d3c8'), 0.6);
+  const p1 = pFace(lado, cx, cy, s, u1 - 0.04, v1 - 1.2), p2 = pFace(lado, cx, cy, s, u2 + 0.04, v1 - 1.2);
+  linha(p1[0], p1[1], p2[0], p2[1], C('#f1ede4'), 1.1);
+}
+
+// Ar-condicionado de janela (todo prédio e casa do Rio tem!) com a pinguinha
+function arCondicionado(lado, cx, cy, s, u, v) {
+  if (!comDetalhe()) return;
+  const a = pFace(lado, cx, cy, s, u, v), b = pFace(lado, cx, cy, s, u + 0.13, v);
+  const fora = lado === 'esq' ? [-2.2, 1.1] : [2.2, 1.1];
+  const caixa = [a, b, [b[0], b[1] - 4], [a[0], a[1] - 4]];
+  poligono(caixa.map(([x, y]) => [x + fora[0], y + fora[1]]), C('#e9e7e1'), C('#9e9b94'), 0.5);
+  poligono([[a[0] + fora[0], a[1] - 4 + fora[1]], [b[0] + fora[0], b[1] - 4 + fora[1]], [b[0], b[1] - 4], [a[0], a[1] - 4]], C('#f6f4ef'));
+  linha((a[0] + b[0]) / 2 + fora[0], (a[1] + b[1]) / 2 + fora[1], (a[0] + b[0]) / 2 + fora[0], (a[1] + b[1]) / 2 + fora[1] + 3, 'rgba(60,90,120,0.35)', 0.5);
 }
 
 // Casa de alvenaria ainda sem laje: telhado de telha ondulada com tijolos em cima
@@ -1249,6 +1420,7 @@ function desenharCena(tempo) {
   ctx.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom, dpr * camera.x, dpr * camera.y);
   const raio = raioPreview();
   const noite = luzDoDia(hora) < 0.4;
+  luzAtual = luzDoDia(hora);
   // Só desenha o que aparece na tela (o mapa é grande)
   const margemCima = 170 * camera.zoom;
   prepararTransito(tempo);
@@ -1258,7 +1430,9 @@ function desenharCena(tempo) {
     const margemBaixo = (t.h * HZ + 80) * camera.zoom;
     if (sx < -TW * camera.zoom || sx > W + TW * camera.zoom || sy < -margemCima || sy > H + margemBaixo) continue;
     if (t.fundo) {
+      desenhandoArredor = true;
       desenharArredor(t, noite);
+      desenhandoArredor = false;
       if (t.tipo === 'rua' || t.tipo === 'trilho') desenharTransitoDoTile(t, noite);
       if (t.trilho) { nevoaAtual = 0.3; desenharCatenaria(t); nevoaAtual = 0; }
       continue;
@@ -1272,12 +1446,42 @@ function desenharCena(tempo) {
     if (t.obra && t.obra.tipo === 'escadaria') desenharGenteNaEscada(t, tempo, noite);
     if (t.obra && t.obra.tipo === 'casa' && noSuburbio(t)) desenharCadeiraNaCalcada(t, noite);
   }
+  // textura fininha por cima de tudo (reboco, asfalto, grama): uma pintura só, presa ao mapa
+  if (camera.zoom >= 0.5) {
+    const z = camera.zoom;
+    pincel.fillStyle = textura('grao');
+    pincel.fillRect(-camera.x / z, -camera.y / z, W / z, H / z);
+  }
   desenharConflitos();
   desenharRotulosZonas();
   desenharIncendios(tempo);
   desenharPipas(tempo, hora);
   desenharAvisos(tempo);
   desenharMarcadores(tempo);
+  desenharLuzDoFilme(W, H, hora);
+}
+
+// "Câmera de cinema" (como o fim de tarde do Cities): névoa quente lá no alto, luz dourada e cantos mais escuros
+function desenharLuzDoFilme(W, H, hora) {
+  const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (luz > 0.05) {
+    const nevoa = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    nevoa.addColorStop(0, `rgba(255,226,190,${0.26 * luz})`);
+    nevoa.addColorStop(1, 'rgba(255,226,190,0)');
+    ctx.fillStyle = nevoa;
+    ctx.fillRect(0, 0, W, H);
+    const sol = ctx.createRadialGradient(W * 0.88, H * 0.05, 0, W * 0.88, H * 0.05, W * 0.9);
+    sol.addColorStop(0, `rgba(255,190,110,${0.16 * luz + 0.12 * crep})`);
+    sol.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = sol;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const canto = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.45, W / 2, H * 0.55, Math.max(W, H) * 0.8);
+  canto.addColorStop(0, 'rgba(25,18,10,0)');
+  canto.addColorStop(1, 'rgba(25,18,10,0.28)');
+  ctx.fillStyle = canto;
+  ctx.fillRect(0, 0, W, H);
 }
 
 // Desenha um mini-ícone de uma construção (para os botões da barra)
@@ -1311,4 +1515,31 @@ function desenharIcone(canvasIcone, tipo) {
   t.obra = { tipo, nivel: 0, moradores: 0, var: 4, nome: 'Bar' };
   desenharObraEm(t, centro[0], centro[1], false);
   pincel = antigo;
+}
+
+// Mato, bananeira e arbustos no terreno vazio do morro (o morro do Rio é verde, não um gramado liso)
+function matoNoMorro(t) {
+  if (camera.zoom < 0.45) return;
+  const sem = t.x * 41 + t.y * 23;
+  const n = Math.floor(rnd(sem, 1) * 4);
+  for (let i = 0; i < n; i++) {
+    const q = noChao(t, 0.15 + rnd(sem, i + 2) * 0.7, 0.15 + rnd(sem, i + 6) * 0.7);
+    const tipo = rnd(sem, i + 10);
+    if (tipo < 0.3) {
+      // bananeira: tronquinho e folhas compridas
+      linha(q[0], q[1], q[0], q[1] - 8, C('#6b7a3a'), 1.5);
+      pincel.strokeStyle = C('#5f8f3a');
+      pincel.lineWidth = 2.2;
+      pincel.beginPath();
+      for (const a of [-2.4, -1.9, -1.2, -0.7]) { pincel.moveTo(q[0], q[1] - 8); pincel.lineTo(q[0] + Math.cos(a) * 7, q[1] - 8 + Math.sin(a) * 5); }
+      pincel.stroke();
+    } else {
+      // arbusto redondo, com o lado do sol mais claro
+      const r = 3 + rnd(sem, i + 14) * 3.5;
+      pincel.fillStyle = C('#46632f');
+      pincel.beginPath(); pincel.arc(q[0], q[1] - r * 0.8, r, 0, Math.PI * 2); pincel.fill();
+      pincel.fillStyle = C('#5f7f3c');
+      pincel.beginPath(); pincel.arc(q[0] - r * 0.3, q[1] - r * 1.1, r * 0.55, 0, Math.PI * 2); pincel.fill();
+    }
+  }
 }

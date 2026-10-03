@@ -114,6 +114,16 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   ponta da frente; `desenharTransitoDoTile` desenha junto com o quadrado (ordem certa de desenho). Só visual.
   Sessão 9: as faixas saem de qualquer trecho reto de rua (≥ 4); entram também pedestres na calçada e o **trem**
   (6 vagões por linha, `transito.tremX` baixa a cancela). Pessoinhas não são desenhadas com zoom < 0,55.
+- **Visual moderno (sessão 10, desenho.js):** texturas geradas no jogo (`textura('grao'|'tijolo'|'pastilha')`,
+  `texturaNaParede` inclina o padrão junto com a parede); `caixaIso(..., tex)` faz degradê de luz, sombra no pé e borda
+  iluminada; `janela` com reflexo e peitoril; `arCondicionado`; `sombraDaObra` (sombra no chão, sol da esquerda);
+  `desenharLuzDoFilme` (névoa quente no alto, luz dourada, cantos escuros); uma camada de grão por cima do mapa.
+  Detalhe só com `comDetalhe()` (zoom ≥ 0,7 e fora dos arredores) para não pesar. `main.js` desenha um quadro sim,
+  um não quando o desenho passa de 28 ms (a simulação não muda).
+- **Cidade de enfeite (sessão 10):** serra dos arredores com favela (`enfeite: 'favela'`, `desenharFavelaDeFundo`) e
+  granito nas encostas em pé; subúrbio de enfeite com `sobrado` (laje + caixa d'água + loja com toldo) e árvores nos lotes;
+  serra ao longe com pontinhos de favela; Corcovado com o Cristo, Pão de Açúcar, Dois Irmãos e prédios na baía.
+  Casa do subúrbio nível 2 virou sobrado de laje. `CORES_PINTURA` agora são tons reais (bege, terracota, creme...).
 - **Celular:** eventos de toque em `ligarToque()` (interface.js); CSS em `@media (max-width: 900px), (max-height: 520px)`.
   `dpr` limitado a 2. Viewport sem zoom do navegador (o jogo faz o zoom).
 - Código e comentários em português, simples, para o dono conseguir ler.
@@ -501,6 +511,14 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Objetivos novos no fim: comprar uma área e fazer 5 quadrados de rua nova.
 - Renumeração: mapa de calor e afinação → 0.6.1; chuva → 0.7; luz → 0.8; vida comunitária → 0.9; polimento → 1.0.
 
+### v0.6.1 (sessão 10) — visual mais perto do Cities: Skylines
+- O dono mandou um print de referência (Juramento, Serrinha, Vila da Penha com estação e trem, Cristo e baía ao fundo)
+  e disse: "a maior diferença é a qualidade dos prédios e do gráfico, ainda está muito anos 90". Mecânicas intactas.
+- Cidade em volta densa (favela subindo a serra, sobrados com caixa d'água), cores reais, luz dourada, sombras,
+  texturas (reboco, tijolo, pastilha), janelas com reflexo, ar-condicionado, varandas, casa de máquinas, árvores cheias,
+  mato no morro, calçadas, passarela na estação, trem branco e vermelho, Cristo Redentor no horizonte.
+- Limite: é tudo desenhado com formas no canvas (regra do projeto), então não chega a ser foto-realista como o print.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -535,7 +553,10 @@ no subúrbio. Referências: Extra, Voz das Comunidades, RioOnWatch, Agência Bra
 ### ✅ 0.6 — Cidade maior e viva (feito na sessão 9)
 Mapa 36x36, linha do trem com estação, canal com pontes, compra de áreas, ruas novas, trem/pedestres/pipas.
 
-### 0.6.1 — Afinação e mapa de calor (próxima)
+### ✅ 0.6.1 — Visual moderno (feito na sessão 10)
+Texturas, luz e sombra, janelas com reflexo, cidade de enfeite densa, Cristo e baía no fundo.
+
+### 0.6.2 — Afinação e mapa de calor (próxima)
 - **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.
 - Afinar a economia depois de o dono jogar (preços dos serviços, manutenção, chance de incêndio, vagas lá fora).
 - Motos de mototáxi subindo o morro e ônibus parando no ponto (só visual).

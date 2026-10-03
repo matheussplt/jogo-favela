@@ -158,6 +158,14 @@ function criarArredores() {
         const suave = perto * perto * (3 - 2 * perto);
         t.h = Math.max(1, Math.round(1 + (alto - 1) * suave));
         t.tipo = Math.sin(x * 1.1 + y * 0.6) + Math.cos(x * 0.5 - y * 1.3) > 1.62 ? 'pedra' : 'serra';
+        // favela de enfeite subindo a serra (como o Juramento e a Serrinha vistos do subúrbio):
+        // muita casa embaixo, menos no meio, e a mata e as pedras lá no alto
+        const zonaFavela = Math.sin(x * 0.33 + 1) + Math.cos(y * 0.41 + 2) > -0.5;
+        const chance = t.h <= 6 ? 0.85 : t.h <= 10 ? 0.55 : 0.1;
+        if (t.tipo === 'serra' && zonaFavela && sorte(x, y, 5) < chance) {
+          t.enfeite = 'favela';
+          t.semente = Math.floor(sorte(x, y, 6) * 1e6);
+        }
       } else if (geografiaDoSuburbio(x, y).tipo !== 'suburbio') {
         const g = geografiaDoSuburbio(x, y);
         t.tipo = g.tipo;
@@ -168,7 +176,8 @@ function criarArredores() {
       } else {
         t.tipo = 'lote';
         const r = sorte(x, y, 1);
-        t.enfeite = r < 0.42 ? 'casa' : r < 0.74 ? 'predio' : r < 0.9 ? 'arvore' : null;
+        // subúrbio de enfeite cheio (Vicente de Carvalho, Irajá): sobrado de laje com caixa d'água é o mais comum
+        t.enfeite = r < 0.4 ? 'sobrado' : r < 0.6 ? 'casa' : r < 0.78 ? 'predio' : r < 0.93 ? 'arvore' : null;
         t.andares = 2 + Math.floor(sorte(x, y, 2) * 4);
         t.semente = Math.floor(sorte(x, y, 3) * 1e6);
       }

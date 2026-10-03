@@ -465,12 +465,29 @@ function desenharArvore(cx, cy, o) {
 // Amendoeira: a árvore das praças e calçadas do Rio (folhas que ficam vermelhas)
 function desenharAmendoeira(cx, cy, semente, escala) {
   const e = escala || 1;
+  if (luzAtual > 0.4) {
+    pincel.fillStyle = 'rgba(30,25,20,0.16)';
+    pincel.beginPath(); pincel.ellipse(cx + 7 * e, cy + 1, 12 * e, 4.5 * e, 0, 0, Math.PI * 2); pincel.fill();
+  }
   linha(cx, cy, cx, cy - 16 * e, C('#5b3b22'), 2.5 * e);
-  const camadas = [[0, -14, 13, 4.5], [0, -19, 11, 4], [0, -23.5, 8, 3.2]];
-  camadas.forEach(([dx, dy, rx, ry], i) => {
-    pincel.fillStyle = C(['#3f7a35', '#4a8a3c', '#57984a'][i]);
-    pincel.beginPath(); pincel.ellipse(cx + dx * e, cy + dy * e, rx * e, ry * e, 0, 0, Math.PI * 2); pincel.fill();
-  });
+  if (comDetalhe() && camera.zoom >= 0.9) {
+    // copa cheia: vários "tufos" de folhas, escuros embaixo e claros do lado do sol
+    const tufos = [[-7, -15, 7], [7, -15, 7], [0, -17, 8], [-5, -21, 6.5], [5, -21, 6.5], [0, -25, 5.5], [-9, -19, 5], [9, -19, 5]];
+    tufos.forEach(([dx, dy, r], i) => {
+      pincel.fillStyle = C(i < 3 ? '#2f6128' : i < 6 ? '#3e7a33' : '#367030');
+      pincel.beginPath(); pincel.arc(cx + dx * e, cy + dy * e, r * e, 0, Math.PI * 2); pincel.fill();
+    });
+    for (const [dx, dy, r] of [[-4, -23, 3.5], [-8, -18, 3], [2, -27, 2.8], [-1, -19, 3.2]]) {
+      pincel.fillStyle = C('#5f9a48');
+      pincel.beginPath(); pincel.arc(cx + dx * e, cy + dy * e, r * e, 0, Math.PI * 2); pincel.fill();
+    }
+  } else {
+    const camadas = [[0, -14, 13, 4.5], [0, -19, 11, 4], [0, -23.5, 8, 3.2]];
+    camadas.forEach(([dx, dy, rx, ry], i) => {
+      pincel.fillStyle = C(['#3f7a35', '#4a8a3c', '#57984a'][i]);
+      pincel.beginPath(); pincel.ellipse(cx + dx * e, cy + dy * e, rx * e, ry * e, 0, 0, Math.PI * 2); pincel.fill();
+    });
+  }
   // folhas vermelhas e laranjas
   for (let k = 0; k < 4; k++) {
     if (rnd(semente, k + 20) < 0.5) continue;
@@ -548,8 +565,14 @@ function desenharCasaSuburbio(t, cx, cy, o, noite) {
   muroIso([x + e, y + e], [x + 1 - e, y + e], h, alturaMuro, muro);
   muroIso([x + e, y + 1 - e], [x + e, y + e], h, alturaMuro, muro);
 
+  // árvore no quintal dos fundos (mangueira/amendoeira, como em todo quintal do subúrbio)
+  if (nivel <= 2 && rnd(o.var, 51) < 0.45) {
+    const q = projetar(x + 0.82, y + 0.2, h);
+    desenharAmendoeira(q[0], q[1], o.var + 5, 0.75);
+  }
   if (nivel >= 3) desenharPredio(cx, cy, o, noite, nivel === 4);
-  else desenharCasaTelhado(cx, cy, o, noite, nivel === 2);
+  else if (nivel === 2) desenharSobradoDeFundo({ semente: o.var }, cx, cy, noite && o.moradores > 0); // sobrado de laje com caixa d'água
+  else desenharCasaTelhado(cx, cy, o, noite, false);
 
   // muro da frente com portão (nível 2+: portão de garagem de ferro)
   muroIso([x + 1 - e, y + e], [x + 1 - e, y + 1 - e], h, alturaMuro, muro);
@@ -636,18 +659,21 @@ function desenharPredio(cx, cy, o, noite, luxo) {
   // andares de cima
   for (let i = 1; i < andares; i++) {
     const base = i * AA;
-    caixaIso(cx, cy, s, base, AA, C(cor), C(escurecer(cor, 0.8)), null);
-    // pastilhas: uma grade fininha
-    pincel.beginPath();
-    for (const lado of ['esq', 'dir']) {
-      for (let v = base + 2.5; v < base + AA; v += 2.5) {
-        const a = pFace(lado, cx, cy, s, 0, v), b = pFace(lado, cx, cy, s, 1, v);
-        pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+    caixaIso(cx, cy, s, base, AA, C(cor), C(escurecer(cor, 0.8)), null, 'pastilha');
+    if (rnd(o.var, i + 40) < 0.6) arCondicionado('dir', cx, cy, s, 0.44, base + 3.5);
+    // pastilhas de longe: uma grade fininha (de perto, a textura 'pastilha' já faz isso)
+    if (!comDetalhe()) {
+      pincel.beginPath();
+      for (const lado of ['esq', 'dir']) {
+        for (let v = base + 2.5; v < base + AA; v += 2.5) {
+          const a = pFace(lado, cx, cy, s, 0, v), b = pFace(lado, cx, cy, s, 1, v);
+          pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+        }
       }
+      pincel.strokeStyle = 'rgba(255,255,255,0.18)';
+      pincel.lineWidth = 0.5;
+      pincel.stroke();
     }
-    pincel.strokeStyle = 'rgba(255,255,255,0.18)';
-    pincel.lineWidth = 0.5;
-    pincel.stroke();
     // janelas na lateral
     janela('dir', cx, cy, s, 0.15, base + 4, 0.4, base + 10, acesa(i * 3) ? '#ffd86b' : C('#3d5266'));
     janela('dir', cx, cy, s, 0.6, base + 4, 0.85, base + 10, acesa(i * 3 + 1) ? '#ffd86b' : C('#3d5266'));
@@ -663,8 +689,15 @@ function desenharPredio(cx, cy, o, noite, luxo) {
     caixaIso(p[0], p[1] + 4, 0.25, 0, 8, C('#bdb7ab'), C('#a39d92'), C('#cfc9bd'));
     linha(cx + 10, cy - topo - 2, cx + 10, cy - topo - 14, C('#777777'), 1);
   } else {
-    cilindro(p[0], p[1], 6, 7, '#1f6fc5');
+    // casa de máquinas com a caixa d'água de concreto em cima (todo prédio do subúrbio tem)
+    caixaIso(p[0] + 4, p[1] + 3, 0.3, 0, 9, C('#d3cec3'), C('#b4aea2'), C('#c4bfb4'));
+    caixaIso(p[0] + 4, p[1] + 3, 0.34, 9, 6, C('#bdb7ab'), C('#a39d92'), C('#cfc9bd'));
+    const q = pTopo(cx, cy - topo - 2, s, 0.45, 0.2);
+    cilindro(q[0], q[1], 4.5, 5, '#1f6fc5');
   }
+  // antena de TV e para-raios
+  linha(cx - 8, cy - topo - 2, cx - 8, cy - topo - 16, C('#8a8a8a'), 0.8);
+  linha(cx - 12, cy - topo - 13, cx - 4, cy - topo - 15, C('#8a8a8a'), 0.8);
 }
 
 // Varanda saindo da parede da frente: laje fininha + guarda-corpo (vidro verde no prédio de luxo)
@@ -714,7 +747,7 @@ function detalhesDaRua(t, aoLongoDeY, cruzamento) {
     desenharCarro(c[0], c[1], aoLongoDeY, sem);
   }
   // árvore na calçada
-  if (rnd(sem, 2) < 0.22 && x >= M - 1 && y >= M - 1) {
+  if (rnd(sem, 2) < 0.38 && x >= M - 1 && y >= M - 1) {
     const c = p(0.2, 0.04);
     desenharAmendoeira(c[0], c[1], sem, 0.55);
   }
@@ -770,12 +803,15 @@ function desenharArredor(t, noite) {
   paredeDaBorda([x + 1, y + 1], [x + 1, y], k[2], k[1], kDir[3], kDir[0], corParede[1]);
 
   let topo;
-  if (t.tipo === 'rua') topo = '#55565c';
+  if (t.tipo === 'rua') topo = '#57564f';
   else if (t.tipo === 'trilho') topo = '#8a8076';
   else if (t.tipo === 'canal') topo = '#557d70';
   else if (t.tipo === 'pedra') topo = '#827e74'; // granito
-  else if (t.tipo === 'serra') topo = misturar('#33592c', '#3f6e35', ruido(x, y));
-  else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? misturar('#78a656', '#8cb866', ruido(x, y)) : '#aba493';
+  else if (t.tipo === 'serra') {
+    topo = t.enfeite === 'favela' ? misturar('#7a6a52', '#8a7860', ruido(x, y)) : misturar('#33592c', '#3f6e35', ruido(x, y));
+    if (inclinacao(k) >= 2.6) topo = misturar(topo, '#8a8378', 0.7); // encosta muito em pé: granito à mostra
+  }
+  else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? misturar('#768c52', '#879c5e', ruido(x, y)) : '#b3ada0';
   const corTopo = C(sombrear(topo, serra ? luzDaEncosta(k) : 1));
   poligono([p1, p2, p3, p4], corTopo, corTopo, 0.8);
 
@@ -785,24 +821,46 @@ function desenharArredor(t, noite) {
     if (t.tipo === 'canal') desenharCanal(t);
     if (t.trilho) desenharTrilho(t);
     if (t.ponte) desenharMuretaPonte(t);
+  } else if (t.enfeite === 'favela') {
+    desenharFavelaDeFundo(t, noite);
   } else if (t.tipo === 'serra') {
-    // copas das árvores da mata atlântica (versão leve: 2 por quadrado)
-    const sem = x * 31 + y * 17;
-    for (let i = 0; i < 2; i++) {
-      const q = noChao(t, 0.2 + rnd(sem, i) * 0.6, 0.2 + rnd(sem, i + 5) * 0.6);
-      pincel.fillStyle = C(['#2f5a2a', '#467d3a'][i]);
-      pincel.beginPath(); pincel.arc(q[0], q[1] - 7, 8, 0, Math.PI * 2); pincel.fill();
+    if (inclinacao(k) >= 2.6 && rnd(x * 31 + y * 17, 9) < 0.6) {
+      // paredão de pedra: só um tufo de mato
+      const q = noChao(t, 0.5, 0.5);
+      pincel.fillStyle = C('#4a6b38');
+      pincel.beginPath(); pincel.ellipse(q[0] + 6, q[1] - 3, 6, 3, 0, 0, Math.PI * 2); pincel.fill();
+    } else {
+      // copas da mata atlântica: 3 copas com o lado do sol mais claro
+      const sem = x * 31 + y * 17;
+      for (let i = 0; i < 3; i++) {
+        const q = noChao(t, 0.15 + rnd(sem, i) * 0.7, 0.15 + rnd(sem, i + 5) * 0.7);
+        const r = 6 + rnd(sem, i + 11) * 4;
+        pincel.fillStyle = C(['#2c5427', '#3a6a31', '#2f5a2a'][i]);
+        pincel.beginPath(); pincel.arc(q[0], q[1] - r, r, 0, Math.PI * 2); pincel.fill();
+        pincel.fillStyle = C('#52863f');
+        pincel.beginPath(); pincel.arc(q[0] - r * 0.3, q[1] - r * 1.3, r * 0.5, 0, Math.PI * 2); pincel.fill();
+      }
     }
   } else if (t.tipo === 'pedra') {
     // costão de granito com um tufo de mato
     pincel.fillStyle = C('#b3ada3');
     pincel.beginPath(); pincel.ellipse(c[0] - 4, c[1] - 3, 10, 4, 0, 0, Math.PI * 2); pincel.fill();
+  } else if (t.enfeite === 'sobrado') {
+    detalhesDoLote(t, true);
+    desenharSobradoDeFundo(t, c[0], c[1], noite);
   } else if (t.enfeite === 'casa') {
     desenharCasaTelhado(c[0], c[1], { var: t.semente, moradores: 1 }, noite, t.semente % 3 === 0);
   } else if (t.enfeite === 'predio') {
     predioDeFundo(c[0], c[1], t.andares, CORES_PINTURA[t.semente % CORES_PINTURA.length], noite, t.semente);
   } else if (t.enfeite === 'arvore') {
-    desenharAmendoeira(c[0], c[1], t.semente, 0.85);
+    desenharAmendoeira(c[0] + 4, c[1] - 2, t.semente, 1.05);
+    if (rnd(t.semente, 7) < 0.7) desenharAmendoeira(c[0] - 14, c[1] + 6, t.semente + 3, 0.85);
+  }
+  // árvore ou palmeira na frente de muitos lotes
+  if (t.tipo === 'lote' && t.enfeite && t.enfeite !== 'arvore' && rnd(t.semente, 21) < 0.45) {
+    const q = projetar(x + 0.86, y + 0.86, 0);
+    if (rnd(t.semente, 22) < 0.3) desenharPalmeira(q[0], q[1], t.semente);
+    else desenharAmendoeira(q[0], q[1], t.semente + 9, 0.85);
   }
   nevoaAtual = 0;
 }
@@ -884,10 +942,10 @@ function desenharPessoa(x, y, semente, sentada) {
 function desenharVagao(cx, cy, primeiro, frenteDireita) {
   const dx = 0.47, dy = 0.2;
   const ponto = (fx, fy, hpx) => { const q = projetar(fx, fy, 0); return [q[0] + cx, q[1] + cy - hpx]; };
-  poligono([ponto(-dx, dy, 2), ponto(dx, dy, 2), ponto(dx, dy, 15), ponto(-dx, dy, 15)], C('#d9dde0'));
-  poligono([ponto(dx, dy, 2), ponto(dx, -dy, 2), ponto(dx, -dy, 15), ponto(dx, dy, 15)], C(primeiro && frenteDireita ? '#f2c94c' : '#b8bec3'));
+  poligono([ponto(-dx, dy, 2), ponto(dx, dy, 2), ponto(dx, dy, 15), ponto(-dx, dy, 15)], C('#eceef0'));
+  poligono([ponto(dx, dy, 2), ponto(dx, -dy, 2), ponto(dx, -dy, 15), ponto(dx, dy, 15)], C(primeiro && frenteDireita ? '#c62828' : '#c3c7cb'));
   poligono([ponto(-dx, -dy, 15), ponto(dx, -dy, 15), ponto(dx, dy, 15), ponto(-dx, dy, 15)], C('#9aa1a7'));
-  poligono([ponto(-dx, dy, 4), ponto(dx, dy, 4), ponto(dx, dy, 6), ponto(-dx, dy, 6)], C('#1e5bb8'));
+  poligono([ponto(-dx, dy, 4), ponto(dx, dy, 4), ponto(dx, dy, 6.5), ponto(-dx, dy, 6.5)], C('#c62828'));
   // janelas
   for (let i = 0; i < 4; i++) {
     const u1 = -dx + 0.08 + i * 0.22;
@@ -1048,6 +1106,20 @@ function desenharCatenaria(t) {
   }
   const a = P(0, 0.5, alto), b = P(1, 0.5, alto);
   linha(a[0], a[1], b[0], b[1], 'rgba(40,40,40,0.55)', 0.7);
+  // passarela de pedestres por cima da linha, saindo da estação (como em Madureira)
+  const est = (xx, yy) => { const q = tileEm(xx, yy); return q && q.obra && q.obra.tipo === 'estacao'; };
+  if (est(x, LINHA_TREM[0] - 1) || est(x, LINHA_TREM[LINHA_TREM.length - 1] + 1)) {
+    const hP = 34, l1 = 0.38, l2 = 0.62;
+    poligono([P(l1, 0, hP), P(l2, 0, hP), P(l2, 1, hP), P(l1, 1, hP)], C('#c9c4b9'));
+    poligono([P(l1, 1, hP), P(l2, 1, hP), P(l2, 1, hP - 3), P(l1, 1, hP - 3)], C('#9d978b'));
+    poligono([P(l2, 0, hP), P(l2, 1, hP), P(l2, 1, hP - 3), P(l2, 0, hP - 3)], C('#8a8478'));
+    for (const l of [l1, l2]) {
+      const c1 = P(l, 0, hP + 6), c2 = P(l, 1, hP + 6);
+      linha(c1[0], c1[1], c2[0], c2[1], C('#5f676e'), 1);
+    }
+    // cobertura curva da passarela
+    poligono([P(l1 - 0.03, 0, hP + 10), P(l2 + 0.03, 0, hP + 10), P(l2 + 0.03, 1, hP + 10), P(l1 - 0.03, 1, hP + 10)], C('#7a8a96'));
+  }
 }
 
 // Água do canal: ondinhas e, de vez em quando, lixo boiando (é um valão de verdade)
@@ -1158,5 +1230,118 @@ function desenharPipas(tempo, hora) {
     pincel.lineWidth = 0.9;
     pincel.stroke();
     pincel.restore();
+  }
+}
+
+// =============================================================
+// CIDADE DE ENFEITE MAIS CHEIA (sessão 10) — para o mapa parecer uma cidade de verdade
+// =============================================================
+
+const CORES_FAVELA = ['#b4643c', '#b4643c', '#a9583a', '#c27a4e', '#d9c7a7', '#e0d6c2', '#c98f6e', '#a7b8a0', '#d8b7a0'];
+const CORES_SOBRADO = ['#e3d5bd', '#d7b994', '#c9c3b5', '#e8e2d4', '#b9a48a', '#d9a37e', '#a9b9a6', '#f0e6cf', '#e6c9a8'];
+
+// Caixa d'água azul em cima da laje (a marca do Rio visto de cima)
+function caixaDaguaPequena(x, y, e) {
+  caixaIso(x, y, 0.09 * e, 0, 4 * e, C('#1f6fc5'), C('#185aa0'), C('#3b86d6'));
+}
+
+// Favela subindo o morro: 2 casinhas de tijolo ou pintadas por quadrado, com laje e caixa d'água
+function desenharFavelaDeFundo(t, noite) {
+  const sem = t.semente;
+  const lugares = [[0.3, 0.32], [0.7, 0.62]];
+  lugares.forEach(([fx, fy], i) => {
+    if (i === 1 && rnd(sem, 1) < 0.25) return;
+    const p = noChao(t, fx + (rnd(sem, i + 2) - 0.5) * 0.12, fy + (rnd(sem, i + 4) - 0.5) * 0.12);
+    const andares = 1 + Math.floor(rnd(sem, i + 6) * 3);
+    const alt = andares * 10;
+    const cor = CORES_FAVELA[Math.floor(rnd(sem, i + 8) * CORES_FAVELA.length)];
+    const s = 0.4;
+    // embasamento descendo a encosta (a casa não fica "flutuando")
+    caixaIso(p[0], p[1], s, -6, alt + 6, C(cor), C(escurecer(cor, 0.78)), null);
+    // janelas de cada andar
+    for (let a = 0; a < andares; a++) {
+      const v = a * 10 + 3;
+      const acesa = noite && rnd(sem, i * 7 + a) > 0.4;
+      quadFace('esq', p[0], p[1], s, 0.3, v, 0.55, v + 4, acesa ? '#ffd27a' : C('#3a3f45'));
+      quadFace('dir', p[0], p[1], s, 0.45, v, 0.7, v + 4, acesa ? '#ffcf6b' : C('#33383d'));
+    }
+    // laje cinza (ou telha de amianto) e a caixa d'água azul
+    if (rnd(sem, i + 10) < 0.8) {
+      caixaIso(p[0], p[1], s + 0.02, alt, 1.5, C('#9c9890'), C('#85817a'), C('#a9a49b'));
+      const q = pTopo(p[0], p[1] - alt - 1.5, s, 0.4, -0.4);
+      caixaDaguaPequena(q[0], q[1], 1);
+    } else {
+      caixaIso(p[0], p[1], s + 0.03, alt, 1, C('#8f9396'), C('#7a7e81'), C('#a3a7aa'));
+    }
+  });
+}
+
+// Sobrado de subúrbio (2 ou 3 andares, laje, caixa d'água; às vezes loja embaixo com toldo)
+function desenharSobradoDeFundo(t, cx, cy, noite) {
+  const sem = t.semente;
+  const andares = 2 + (rnd(sem, 1) < 0.3 ? 1 : 0);
+  const alt = andares * 12;
+  const s = 0.66;
+  const cor = CORES_SOBRADO[sem % CORES_SOBRADO.length];
+  caixaIso(cx, cy, s, 0, alt, C(cor), C(escurecer(cor, 0.8)), null);
+  const loja = rnd(sem, 2) < 0.35;
+  // térreo: loja com toldo listrado, ou portão de garagem
+  if (loja) {
+    quadFace('esq', cx, cy, s, 0.1, 0, 0.9, 8, noite ? '#ffd98a' : C('#4a3f36'));
+    const c1 = ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][sem % 4];
+    toldo(cx, cy, s, 9, c1, '#f4efe6');
+  } else {
+    quadFace('esq', cx, cy, s, 0.15, 0, 0.5, 8, C('#6d6a66'));
+  }
+  // janelas dos andares de cima (com grade, como no subúrbio)
+  for (let a = 1; a < andares; a++) {
+    const v = a * 12 + 3;
+    const acesa = k => noite && rnd(sem, a * 3 + k) > 0.45 ? '#ffd27a' : C('#3d5266');
+    janela('esq', cx, cy, s, 0.15, v, 0.4, v + 5, acesa(1));
+    janela('esq', cx, cy, s, 0.6, v, 0.85, v + 5, acesa(2));
+    janela('dir', cx, cy, s, 0.3, v, 0.7, v + 5, acesa(3));
+    if (rnd(sem, a + 20) < 0.5) arCondicionado('dir', cx, cy, s, 0.12, v - 0.5);
+  }
+  janela('dir', cx, cy, s, 0.3, 3, 0.7, 8, noite ? '#ffd27a' : C('#3d5266'));
+  // laje com mureta e a caixa d'água azul
+  caixaIso(cx, cy, s + 0.02, alt, 2, C(escurecer(cor, 0.92)), C(escurecer(cor, 0.75)), C('#a8a49c'));
+  const q = pTopo(cx, cy - alt - 2, s, 0.45, -0.45);
+  caixaDaguaPequena(q[0], q[1], 1.2);
+  if (rnd(sem, 3) < 0.15) desenharPalmeira(cx + 22, cy + 6, sem);
+}
+
+// Calçada cinza na beira da rua, mato e tufos no terreno vazio (como o chão do Cities: Skylines)
+function detalhesDoLote(t, deEnfeite) {
+  const { x, y } = t;
+  const h = t.h || 0;
+  const rua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  const L = 0.12;
+  const faixa = (pts) => poligono(pts.map(([fx, fy]) => projetar(x + fx, y + fy, h)), C('#c2bdb1'));
+  if (rua(x, y - 1)) faixa([[0, 0], [1, 0], [1, L], [0, L]]);
+  if (rua(x + 1, y)) faixa([[1 - L, 0], [1, 0], [1, 1], [1 - L, 1]]);
+  if (rua(x, y + 1)) faixa([[0, 1 - L], [1, 1 - L], [1, 1], [0, 1]]);
+  if (rua(x - 1, y)) faixa([[0, 0], [L, 0], [L, 1], [0, 1]]);
+  if (deEnfeite || t.obra || camera.zoom < 0.6) return;
+  const sem = x * 53 + y * 29;
+  // terra batida e moitas no terreno baldio
+  if (rnd(sem, 1) < 0.45) {
+    const q = projetar(x + 0.3 + rnd(sem, 2) * 0.4, y + 0.3 + rnd(sem, 3) * 0.4, h);
+    pincel.fillStyle = C('#9a8566');
+    pincel.beginPath(); pincel.ellipse(q[0], q[1], 9, 4, 0, 0, Math.PI * 2); pincel.fill();
+  }
+  pincel.strokeStyle = C('#5e7339');
+  pincel.lineWidth = 1;
+  pincel.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const q = projetar(x + 0.15 + rnd(sem, i + 4) * 0.7, y + 0.15 + rnd(sem, i + 8) * 0.7, h);
+    pincel.moveTo(q[0] - 2, q[1]); pincel.lineTo(q[0], q[1] - 3); pincel.lineTo(q[0] + 2, q[1]);
+  }
+  pincel.stroke();
+  if (rnd(sem, 12) < 0.35) {
+    const q = projetar(x + 0.25 + rnd(sem, 13) * 0.5, y + 0.25 + rnd(sem, 14) * 0.5, h);
+    pincel.fillStyle = C('#4f6b34');
+    pincel.beginPath(); pincel.arc(q[0], q[1] - 3, 4, 0, Math.PI * 2); pincel.fill();
+    pincel.fillStyle = C('#62803f');
+    pincel.beginPath(); pincel.arc(q[0] - 1.5, q[1] - 4.5, 2.2, 0, Math.PI * 2); pincel.fill();
   }
 }
