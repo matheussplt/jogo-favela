@@ -706,7 +706,7 @@ function detalhesDaRua(t, aoLongoDeY, cruzamento) {
     linha(...p(0, 0.08), ...p(1, 0.08), C('#b9b4a8'), 2);
     if (!(x === N - 1 || y === N - 1)) linha(...p(0, 0.92), ...p(1, 0.92), C('#b9b4a8'), 2);
   }
-  if (cruzamento || t.area !== 'asfalto') return;
+  if (cruzamento || t.area !== 'asfalto' || t.trilho || t.ponte) return;
   const sem = x * 31 + y * 17;
   // carro estacionado
   if (rnd(sem, 1) < 0.3 && !(x === N - 1 || y === N - 1)) {
@@ -771,6 +771,8 @@ function desenharArredor(t, noite) {
 
   let topo;
   if (t.tipo === 'rua') topo = '#55565c';
+  else if (t.tipo === 'trilho') topo = '#8a8076';
+  else if (t.tipo === 'canal') topo = '#557d70';
   else if (t.tipo === 'pedra') topo = '#827e74'; // granito
   else if (t.tipo === 'serra') topo = misturar('#33592c', '#3f6e35', ruido(x, y));
   else topo = t.enfeite === 'casa' || !t.enfeite || t.enfeite === 'arvore' ? misturar('#78a656', '#8cb866', ruido(x, y)) : '#aba493';
@@ -778,8 +780,11 @@ function desenharArredor(t, noite) {
   poligono([p1, p2, p3, p4], corTopo, corTopo, 0.8);
 
   const c = projetar(x + 0.5, y + 0.5, alturaCentro(t));
-  if (t.tipo === 'rua') {
-    desenharRua(t);
+  if (t.tipo === 'rua' || t.tipo === 'trilho' || t.tipo === 'canal') {
+    if (t.tipo === 'rua') desenharRua(t);
+    if (t.tipo === 'canal') desenharCanal(t);
+    if (t.trilho) desenharTrilho(t);
+    if (t.ponte) desenharMuretaPonte(t);
   } else if (t.tipo === 'serra') {
     // copas das árvores da mata atlântica (versão leve: 2 por quadrado)
     const sem = x * 31 + y * 17;
@@ -823,16 +828,16 @@ function predioDeFundo(cx, cy, andares, cor, noite, sem) {
 let transito = null;
 
 function montarTransito() {
-  const mod4 = v => ((v % 4) + 4) % 4;
   const faixas = [];
   const R = RAIO_ARREDORES;
+  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  // procura trechos retos de rua (4 quadrados ou mais) em todas as fileiras e colunas:
+  // assim as ruas novas do jogador também ganham carros
   for (const eixo of ['x', 'y']) {
     for (let fixo = -R; fixo < N; fixo++) {
-      if (mod4(fixo) !== 3) continue;
       let ini = null;
       for (let p = -R; p <= N; p++) {
-        const t = p < N ? (eixo === 'y' ? quadradoEm(fixo, p) : quadradoEm(p, fixo)) : null;
-        const rua = t && t.tipo === 'rua';
+        const rua = p < N && (eixo === 'y' ? ehRua(fixo, p) : ehRua(p, fixo));
         if (rua && ini === null) ini = p;
         if (!rua && ini !== null) {
           if (p - ini >= 4) faixas.push({ eixo, fixo, ini, comp: p - ini });
@@ -841,9 +846,9 @@ function montarTransito() {
       }
     }
   }
-  const veiculos = [];
+  const veiculos = [], pedestres = [];
   faixas.forEach((f, i) => {
-    const n = Math.max(1, Math.round(f.comp / 6));
+    const n = Math.max(1, Math.round(f.comp / 9));
     for (let k = 0; k < n; k++) {
       const sem = i * 97 + k * 13 + 5;
       const r = rnd(sem, 1);
@@ -853,18 +858,57 @@ function montarTransito() {
         tipo: r < 0.1 ? 'onibus' : r < 0.2 ? 'pesado' : r < 0.33 ? 'kombi' : 'carro',
       });
     }
+    // gente andando na calçada
+    const np = Math.max(1, Math.round(f.comp / 5));
+    for (let k = 0; k < np; k++) {
+      const sem = i * 71 + k * 29 + 3;
+      pedestres.push({ faixa: f, sentido: rnd(sem, 1) < 0.5 ? 1 : -1, pos0: rnd(sem, 2) * f.comp,
+        vel: 0.08 + rnd(sem, 3) * 0.08, lado: rnd(sem, 4) < 0.5 ? 0.07 : 0.93, semente: sem });
+    }
   });
-  transito = { faixas, veiculos, tempo: 0, ultimo: null, porTile: new Map() };
+  transito = { faixas, veiculos, pedestres, tempo: 0, ultimo: null, porTile: new Map(), tremX: {} };
 }
 
-// Calcula onde cada veículo está agora e em que quadrado ele deve ser desenhado
+// Pessoa pequenininha (corpo + cabeça), só formas simples
+function desenharPessoa(x, y, semente, sentada) {
+  const roupa = ['#c62828', '#1e5bb8', '#f2c94c', '#f1efe9', '#2e7d32', '#ff8f00', '#7b1fa2', '#111111'][Math.floor(rnd(semente, 5) * 8)];
+  const pele = ['#8d5524', '#c68642', '#e0ac69', '#5c3317'][Math.floor(rnd(semente, 6) * 4)];
+  const alt = sentada ? 3 : 5;
+  pincel.fillStyle = C(roupa);
+  pincel.fillRect(x - 1.1, y - alt, 2.2, alt);
+  pincel.fillStyle = C(pele);
+  pincel.beginPath(); pincel.arc(x, y - alt - 1.2, 1.2, 0, Math.PI * 2); pincel.fill();
+}
+
+// Vagão do trem (comprido ao longo de x): metal claro com a faixa azul da "SuperVaga"
+function desenharVagao(cx, cy, primeiro, frenteDireita) {
+  const dx = 0.47, dy = 0.2;
+  const ponto = (fx, fy, hpx) => { const q = projetar(fx, fy, 0); return [q[0] + cx, q[1] + cy - hpx]; };
+  poligono([ponto(-dx, dy, 2), ponto(dx, dy, 2), ponto(dx, dy, 15), ponto(-dx, dy, 15)], C('#d9dde0'));
+  poligono([ponto(dx, dy, 2), ponto(dx, -dy, 2), ponto(dx, -dy, 15), ponto(dx, dy, 15)], C(primeiro && frenteDireita ? '#f2c94c' : '#b8bec3'));
+  poligono([ponto(-dx, -dy, 15), ponto(dx, -dy, 15), ponto(dx, dy, 15), ponto(-dx, dy, 15)], C('#9aa1a7'));
+  poligono([ponto(-dx, dy, 4), ponto(dx, dy, 4), ponto(dx, dy, 6), ponto(-dx, dy, 6)], C('#1e5bb8'));
+  // janelas
+  for (let i = 0; i < 4; i++) {
+    const u1 = -dx + 0.08 + i * 0.22;
+    poligono([ponto(u1, dy, 8), ponto(u1 + 0.15, dy, 8), ponto(u1 + 0.15, dy, 12.5), ponto(u1, dy, 12.5)], C('#3d5266'));
+  }
+}
+
+// Calcula onde cada veículo, trem e pedestre está agora e em que quadrado ele deve ser desenhado
 function prepararTransito(tempo) {
   if (!transito) montarTransito();
   const dt = transito.ultimo === null ? 0 : Math.min(0.1, (tempo - transito.ultimo) / 1000);
   transito.ultimo = tempo;
-  if (!estado.preso) transito.tempo += dt * estado.velocidade; // pausado = trânsito parado
+  if (!estado.preso) transito.tempo += dt * estado.velocidade; // pausado = tudo parado
   const temIndustria = estado.tiles.some(t => t.obra && ehIndustria(t.obra.tipo));
-  transito.porTile.clear();
+  const porTile = transito.porTile;
+  porTile.clear();
+  const guardar = (fx, fy, item) => {
+    const chave = fx + ',' + fy;
+    if (!porTile.has(chave)) porTile.set(chave, []);
+    porTile.get(chave).push(item);
+  };
   for (const v of transito.veiculos) {
     const f = v.faixa;
     let p = (v.pos0 + v.sentido * v.vel * transito.tempo) % f.comp;
@@ -876,11 +920,43 @@ function prepararTransito(tempo) {
     // desenhado junto com o quadrado onde está a ponta da frente (para não ser coberto pelo asfalto seguinte)
     const ponta = tipo === 'onibus' ? 0.43 : tipo === 'caminhao' ? 0.35 : 0.25;
     const fx = Math.floor(f.eixo === 'y' ? x : x + ponta), fy = Math.floor(f.eixo === 'y' ? y + ponta : y);
-    const chave = fx + ',' + fy;
     const alfa = Math.max(0, Math.min(1, p / 0.8, (f.comp - p) / 0.8));
-    if (!transito.porTile.has(chave)) transito.porTile.set(chave, []);
-    transito.porTile.get(chave).push({ x, y, aoLongoDeY: f.eixo === 'y', sentido: v.sentido, alfa, tipo, semente: v.semente });
+    guardar(fx, fy, { x, y, aoLongoDeY: f.eixo === 'y', sentido: v.sentido, alfa, tipo, semente: v.semente });
   }
+  // gente na calçada (de madrugada, bem menos)
+  const madrugada = estado.hora < 5 || estado.hora >= 23;
+  for (const g of transito.pedestres) {
+    if (madrugada && rnd(g.semente, 9) > 0.2) continue;
+    const f = g.faixa;
+    let p = (g.pos0 + g.sentido * g.vel * transito.tempo) % f.comp;
+    if (p < 0) p += f.comp;
+    const ao = f.ini + p, lado = f.fixo + g.lado;
+    const x = f.eixo === 'y' ? lado : ao, y = f.eixo === 'y' ? ao : lado;
+    guardar(Math.floor(x), Math.floor(y), { x, y, tipo: 'pessoa', alfa: 1, semente: g.semente });
+  }
+  // o trem do subúrbio: um em cada sentido, 6 vagões, passando de tempos em tempos
+  const xIni = -RAIO_ARREDORES, xFim = N - 1, rota = xFim - xIni;
+  const ciclo = rota + 6 + 24;
+  transito.tremX = {};
+  LINHA_TREM.forEach((linha, i) => {
+    const sentido = i === 0 ? 1 : -1;
+    const andou = (transito.tempo * 1.6 + i * ciclo * 0.5) % ciclo;
+    const cabeca = sentido > 0 ? xIni + andou : xFim - andou;
+    transito.tremX[linha] = [];
+    for (let k = 0; k < 6; k++) {
+      const cx = cabeca - sentido * (k * 1.0 + 0.5);
+      if (cx < xIni - 0.5 || cx > xFim + 0.5) continue;
+      transito.tremX[linha].push(cx);
+      const alfa = Math.max(0, Math.min(1, (cx - xIni) / 1.5, (xFim + 0.5 - cx) / 1.5));
+      guardar(Math.floor(cx + 0.48), linha, { x: cx, y: linha + 0.5, tipo: 'vagao', alfa, primeiro: k === 0, frenteDireita: sentido > 0 });
+    }
+  });
+}
+
+// Tem trem chegando perto deste ponto da linha? (para baixar a cancela)
+function tremPerto(x, linha) {
+  const lista = transito && transito.tremX[linha];
+  return !!lista && lista.some(cx => Math.abs(cx - (x + 0.5)) < 2.6);
 }
 
 // Desenha os veículos que estão neste quadrado de rua
@@ -891,6 +967,16 @@ function desenharTransitoDoTile(t, noite) {
   for (const v of lista) {
     const c = projetar(v.x, v.y, 0);
     pincel.globalAlpha = v.alfa;
+    if (v.tipo === 'pessoa') { if (camera.zoom >= 0.55) desenharPessoa(c[0], c[1], v.semente); pincel.globalAlpha = 1; continue; }
+    if (v.tipo === 'vagao') {
+      desenharVagao(c[0], c[1], v.primeiro, v.frenteDireita);
+      if (noite) {
+        pincel.fillStyle = 'rgba(255,230,150,0.35)';
+        pincel.beginPath(); pincel.ellipse(c[0], c[1] - 9, 14, 4, 0.45, 0, Math.PI * 2); pincel.fill();
+      }
+      pincel.globalAlpha = 1;
+      continue;
+    }
     if (v.tipo === 'onibus') desenharOnibus(c[0], c[1], v.aoLongoDeY, '#f2c94c');
     else if (v.tipo === 'caminhao') desenharCaminhao(c[0], c[1], v.aoLongoDeY, '#f1efe9', '#c62828');
     else desenharCarro(c[0], c[1], v.aoLongoDeY, v.semente, v.tipo === 'kombi');
@@ -903,4 +989,174 @@ function desenharTransitoDoTile(t, noite) {
     pincel.globalAlpha = 1;
   }
   nevoaAtual = 0;
+}
+
+// =============================================================
+// GEOGRAFIA DO SUBÚRBIO (sessão 9): linha do trem, canal, pontes, passagens de nível
+// =============================================================
+
+// Trilho: dormentes de madeira e os dois trilhos de aço ao longo de x
+function desenharTrilho(t) {
+  const { x, y } = t;
+  const P = (fx, fy) => projetar(x + fx, y + fy, 0);
+  if (t.tipo === 'trilho') {
+    pincel.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = P(0.08 + i * 0.17, 0.24), b = P(0.08 + i * 0.17, 0.76);
+      pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+    }
+    pincel.strokeStyle = C('#5d4632');
+    pincel.lineWidth = 2.2;
+    pincel.stroke();
+  }
+  for (const v of [0.36, 0.64]) {
+    const a = P(0, v), b = P(1, v);
+    linha(a[0], a[1], b[0], b[1], C('#cfd2d4'), 1.3);
+  }
+  // passagem de nível: cancela listrada (desce quando o trem vem chegando)
+  if (t.tipo === 'rua' && y === LINHA_TREM[0]) {
+    const baixa = tremPerto(x, LINHA_TREM[0]) || tremPerto(x, LINHA_TREM[1]);
+    for (const [fx, fy, dir] of [[0.04, 0.02, 1], [0.96, 0.02, -1]]) {
+      const base = P(fx, fy);
+      linha(base[0], base[1], base[0], base[1] - 7, C('#333333'), 1.4);
+      const fim = baixa ? P(fx + dir * 0.45, fy) : [base[0], base[1] - 22];
+      const fimY = baixa ? fim[1] - 6 : fim[1];
+      for (let i = 0; i < 4; i++) {
+        const a = [base[0] + (fim[0] - base[0]) * i / 4, base[1] - 6 + (fimY - base[1] + 6) * i / 4];
+        const b = [base[0] + (fim[0] - base[0]) * (i + 1) / 4, base[1] - 6 + (fimY - base[1] + 6) * (i + 1) / 4];
+        linha(a[0], a[1], b[0], b[1], C(i % 2 ? '#ffffff' : '#d32f2f'), 1.6);
+      }
+    }
+    // placa de "pare, olhe, escute"
+    const pl = P(0.04, 0.02);
+    pincel.fillStyle = C('#f2c94c');
+    pincel.save(); pincel.translate(pl[0] - 5, pl[1] - 14); pincel.rotate(Math.PI / 4);
+    pincel.fillRect(-3, -0.8, 6, 1.6); pincel.fillRect(-0.8, -3, 1.6, 6); pincel.restore();
+  }
+}
+
+// Postes e fios da rede aérea do trem elétrico (catenária)
+function desenharCatenaria(t) {
+  const { x, y } = t;
+  const P = (fx, fy, h) => { const q = projetar(x + fx, y + fy, 0); return [q[0], q[1] - h]; };
+  const alto = 26;
+  if (y === LINHA_TREM[0] && ((x % 3) + 3) % 3 === 0) {
+    const base = P(0.5, 0.04, 0), topo = P(0.5, 0.04, alto + 3);
+    linha(base[0], base[1], topo[0], topo[1], C('#6d6d6d'), 1.6);
+    const braco = P(0.5, LINHA_TREM.length - 0.1, alto + 3);
+    linha(topo[0], topo[1], braco[0], braco[1], C('#6d6d6d'), 1.1);
+  }
+  const a = P(0, 0.5, alto), b = P(1, 0.5, alto);
+  linha(a[0], a[1], b[0], b[1], 'rgba(40,40,40,0.55)', 0.7);
+}
+
+// Água do canal: ondinhas e, de vez em quando, lixo boiando (é um valão de verdade)
+function desenharCanal(t) {
+  const { x, y, h } = t;
+  const P = (fx, fy) => projetar(x + fx, y + fy, h);
+  const fase = (tempoAtual / 900 + y * 0.7) % 1;
+  pincel.beginPath();
+  for (const v of [0.25, 0.6]) {
+    const a = P(0.3, (v + fase * 0.3) % 1), b = P(0.62, (v + fase * 0.3) % 1);
+    pincel.moveTo(a[0], a[1]); pincel.lineTo(b[0], b[1]);
+  }
+  pincel.strokeStyle = 'rgba(220,235,220,0.25)';
+  pincel.lineWidth = 1;
+  pincel.stroke();
+  if (rnd(x * 13 + y * 7, 1) < 0.35) {
+    const q = P(0.3 + rnd(x, y) * 0.4, (0.2 + rnd(y, x) * 0.6 + fase * 0.4) % 1);
+    pincel.fillStyle = C(['#e53935', '#f5f5f5', '#1e88e5', '#fdd835'][Math.floor(rnd(x + y, 3) * 4)]);
+    pincel.fillRect(q[0] - 1.5, q[1] - 1, 3, 2);
+  }
+}
+
+// Mureta de concreto dos dois lados da ponte (a ponte vai ao longo de x)
+function desenharMuretaPonte(t) {
+  const { x, y } = t;
+  for (const v of [0.04, 0.96]) {
+    const a = projetar(x, y + v, 0), b = projetar(x + 1, y + v, 0);
+    poligono([a, b, [b[0], b[1] - 4], [a[0], a[1] - 4]], C('#c9c4b9'), C('#9f998d'), 0.6);
+  }
+}
+
+// Área à venda: chão mais escuro e borda tracejada onde encosta numa área já comprada
+function desenharAreaFechada(t, cantos) {
+  poligono(cantos, 'rgba(20,28,40,0.32)');
+  const lados = [[0, -1, [0, 0], [1, 0]], [1, 0, [1, 0], [1, 1]], [0, 1, [1, 1], [0, 1]], [-1, 0, [0, 1], [0, 0]]];
+  pincel.setLineDash([5, 4]);
+  for (const [dx, dy, a, b] of lados) {
+    const v = tileEm(t.x + dx, t.y + dy);
+    if (!v || !areaLiberada(v)) continue;
+    const pa = noChao(t, a[0], a[1]), pb = noChao(t, b[0], b[1]);
+    linha(pa[0], pa[1], pb[0], pb[1], 'rgba(255,255,255,0.8)', 1.6);
+  }
+  pincel.setLineDash([]);
+}
+
+// =============================================================
+// VIDA NO MAPA (sessão 9): gente na escadaria, cadeira na calçada, pipas no céu do morro
+// =============================================================
+
+// Morador subindo e descendo a escadaria
+function desenharGenteNaEscada(t, tempo, noite) {
+  const sem = t.x * 7 + t.y * 13;
+  if (camera.zoom < 0.55 || rnd(sem, 1) > 0.5 || (noite && rnd(sem, 2) > 0.3)) return;
+  const [a, b, c, d] = cantosDe(t);
+  const gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
+  const tt = transito ? transito.tempo : 0;
+  const f = 0.5 + 0.33 * Math.sin(tt * (0.25 + rnd(sem, 3) * 0.2) + rnd(sem, 4) * 6);
+  const p = Math.abs(gx) >= Math.abs(gy) ? noChao(t, f, 0.42) : noChao(t, 0.42, f);
+  desenharPessoa(p[0], p[1], sem);
+}
+
+// No subúrbio, morador com a cadeira na calçada, conversando com o vizinho (como em Irajá)
+function desenharCadeiraNaCalcada(t, noite) {
+  const o = t.obra;
+  if (camera.zoom < 0.55 || !o.moradores || rnd(o.var, 31) > 0.35 || estado.hora < 8 || estado.hora >= 22) return;
+  const rua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  let p;
+  if (rua(t.x + 1, t.y)) p = projetar(t.x + 0.93, t.y + 0.3, 0);
+  else if (rua(t.x, t.y + 1)) p = projetar(t.x + 0.3, t.y + 0.93, 0);
+  else return;
+  // cadeira de praia listrada
+  const cor = ['#e53935', '#1e88e5', '#fdd835', '#43a047'][o.var % 4];
+  poligono([[p[0] - 3, p[1]], [p[0] + 3, p[1]], [p[0] + 4, p[1] - 3], [p[0] - 2, p[1] - 3]], C(cor));
+  poligono([[p[0] + 2, p[1] - 3], [p[0] + 4, p[1] - 3], [p[0] + 3, p[1] - 8], [p[0] + 1, p[1] - 8]], C(escurecer(cor, 0.85)));
+  desenharPessoa(p[0], p[1] - 2, o.var, true);
+}
+
+// Pipas no céu do morro, soltas das lajes (uma das brincadeiras mais antigas da favela)
+function desenharPipas(tempo, hora) {
+  if (luzDoDia(hora) < 0.45) return;
+  const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa' && t.area === 'favela' && t.obra.moradores > 0 && rnd(t.obra.var, 41) < 0.3);
+  const cores = [['#e53935', '#fdd835'], ['#1e88e5', '#ffffff'], ['#43a047', '#fdd835'], ['#8e24aa', '#ff9800'], ['#111111', '#e53935']];
+  for (const t of casas.slice(0, 9)) {
+    const sem = t.obra.var;
+    const base = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
+    const bx = base[0], by = base[1] - alturaObra(t);
+    const kx = bx + (rnd(sem, 42) - 0.5) * 70 + Math.sin(tempo / 1300 + sem) * 6;
+    const ky = by - 70 - rnd(sem, 43) * 40 + Math.cos(tempo / 1100 + sem) * 4;
+    // linha (bem fininha, sem cerol!)
+    pincel.beginPath();
+    pincel.moveTo(bx, by);
+    pincel.quadraticCurveTo((bx + kx) / 2 + 8, (by + ky) / 2 + 12, kx, ky + 5);
+    pincel.strokeStyle = 'rgba(40,40,40,0.35)';
+    pincel.lineWidth = 0.6;
+    pincel.stroke();
+    // pipa (losango de duas cores) e a rabiola
+    const [c1, c2] = cores[sem % cores.length];
+    const inc = Math.sin(tempo / 700 + sem) * 0.25;
+    pincel.save();
+    pincel.translate(kx, ky);
+    pincel.rotate(inc);
+    poligono([[0, -6], [4.5, 0], [0, 6], [-4.5, 0]], c1);
+    poligono([[0, -6], [4.5, 0], [0, 0]], c2);
+    pincel.beginPath();
+    pincel.moveTo(0, 6);
+    for (let i = 1; i <= 6; i++) pincel.lineTo(Math.sin(tempo / 250 + i + sem) * 2.5, 6 + i * 3);
+    pincel.strokeStyle = c2;
+    pincel.lineWidth = 0.9;
+    pincel.stroke();
+    pincel.restore();
+  }
 }

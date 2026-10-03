@@ -444,3 +444,38 @@ function desenharIncendios(tempo) {
     }
   }
 }
+
+// ---------- Estação de trem (SuperVaga) ----------
+
+// Plataforma com cobertura do lado do trilho, bilheteria e gente esperando o trem
+function desenharEstacao(t, cx, cy, o, noite, fechada) {
+  const { x, y, h } = t;
+  // de que lado está o trilho? (y + 1 ou y − 1; no ícone, y + 1)
+  const ladoMais = t.preview || (quadradoEm(x, y + 1) && quadradoEm(x, y + 1).tipo === 'trilho');
+  const v0 = ladoMais ? 0.55 : 0.02, v1 = ladoMais ? 0.98 : 0.45;
+  pisoDoLote(t, 0.02, '#c2bcb0');
+  // plataforma elevada
+  const P = (fx, fy, hp) => { const q = projetar(x + fx, y + fy, h); return [q[0], q[1] - (hp || 0)]; };
+  poligono([P(0.03, v0, 5), P(0.97, v0, 5), P(0.97, v1, 5), P(0.03, v1, 5)], C('#d9d4c8'), C('#a8a296'), 0.8);
+  poligono([P(0.03, v1, 0), P(0.97, v1, 0), P(0.97, v1, 5), P(0.03, v1, 5)], C('#b5afa3'));
+  // faixa amarela de segurança na beira
+  const borda = ladoMais ? v1 - 0.05 : v0 + 0.05;
+  const fa = P(0.05, borda, 5.2), fb = P(0.95, borda, 5.2);
+  linha(fa[0], fa[1], fb[0], fb[1], C('#f2c94c'), 1.4);
+  // pilares e cobertura
+  for (const fx of [0.15, 0.5, 0.85]) {
+    const a = P(fx, (v0 + v1) / 2, 5), b = P(fx, (v0 + v1) / 2, 24);
+    linha(a[0], a[1], b[0], b[1], C('#7d8287'), 1.4);
+  }
+  poligono([P(0, v0 - 0.04, 24), P(1, v0 - 0.04, 24), P(1, v1 + 0.04, 24), P(0, v1 + 0.04, 24)], C('#1e5bb8'), C('#163f80'), 0.8);
+  // gente esperando
+  if (!fechada) for (let i = 0; i < 4; i++) {
+    const q = P(0.15 + i * 0.22, (v0 + v1) / 2 + 0.08, 5);
+    desenharPessoa(q[0], q[1], o.var + i);
+  }
+  // bilheteria do outro lado
+  const b = projetar(x + 0.5, y + (ladoMais ? 0.25 : 0.75), h);
+  caixaIso(b[0], b[1], 0.34, 0, 13, C('#f1ede4'), C('#d9d3c6'), C('#1e5bb8'));
+  janela('esq', b[0], b[1], 0.34, 0.2, 5, 0.8, 10, noite ? '#ffe9a8' : C('#6c8fae'));
+  placaLoja(cx, cy - 46, 'SUPERVAGA', '#1e5bb8', '#f2c94c');
+}

@@ -9,7 +9,8 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 6,
+    versao: 7,
+    areas: { inicial: true }, // áreas do mapa já compradas (como no Cities: Skylines)
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
     hora: CONFIG.horaInicial,
@@ -233,6 +234,8 @@ function resumo() {
     }
     if (OBRAS[o.tipo] && OBRAS[o.tipo].manutencao) despesa += OBRAS[o.tipo].manutencao; // caixa d'água, escola, ETE...
   }
+  // manutenção das ruas novas feitas pelo prefeito
+  despesa += Math.round(contar(ehRuaNova) * OBRAS.rua.manutencao);
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
   const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda);
   renda += impostos + rendaComercio + rendaIndustria;
@@ -297,7 +300,14 @@ function custoBase(tipo, t) {
 // Verifica se dá para construir. Devolve { ok, motivo, custo }
 function podeConstruir(tipo, t) {
   if (!t) return { ok: false, motivo: '' };
+  if (!areaLiberada(t)) {
+    const a = areaPorId(t.areaMapa);
+    return { ok: false, motivo: `Área "${a.nome}" ainda não é da prefeitura. Clique nela com 👆 Olhar para comprar.` };
+  }
+  if (tipo === 'rua') return podeFazerRua(t);
   if (t.tipo === 'rua') return { ok: false, motivo: 'Aqui é a rua do asfalto. Construa num terreno.' };
+  if (t.tipo === 'trilho') return { ok: false, motivo: 'Linha do trem: aqui só passa a composição da SuperVaga.' };
+  if (t.tipo === 'canal') return { ok: false, motivo: 'É o canal. Nem o prefeito constrói em cima da água (ainda).' };
   if (t.tipo === 'mata') return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
   if (t.obra) return { ok: false, motivo: 'Já tem uma construção aqui.' };
   if (tipo === 'caixa' && noSuburbio(t)) return { ok: false, motivo: "O subúrbio já tem água da rede. Caixa d'água é para o morro." };
@@ -321,6 +331,7 @@ function construir(tipo, t) {
   const r = podeConstruir(tipo, t);
   if (!r.ok) { if (r.motivo) avisar(r.motivo, 'erro'); return false; }
   estado.dinheiro -= r.custo;
+  if (tipo === 'rua') { fazerRua(t); return true; }
   t.obra = { tipo, nivel: 0, moradores: 0, var: Math.floor(Math.random() * 1e6) };
   if (tipo === 'casa' && noSuburbio(t)) t.obra.nivel = 1; // casa de subúrbio já é de alvenaria
   if (tipo === 'elevatoria' && !estado.tiles.some(e => e.obra && e.obra.tipo === 'ete')) {
@@ -372,6 +383,8 @@ function subirAndar(t) {
 }
 
 function podeDemolir(t) {
+  if (t && !areaLiberada(t)) return { ok: false, motivo: 'Essa área ainda não é da prefeitura.' };
+  if (t && !t.obra && ehRuaNova(t)) return { ok: true, rua: true };
   if (!t || !t.obra) return { ok: false, motivo: 'Não tem nada para demolir aqui.' };
   if (t.obra.tipo === 'casa' && t.obra.moradores > 0) {
     return { ok: false, motivo: 'Tem família morando aqui. Ninguém vai ser tirado de casa.' };
@@ -382,8 +395,67 @@ function podeDemolir(t) {
 function demolir(t) {
   const r = podeDemolir(t);
   if (!r.ok) { if (t && t.obra) avisar(r.motivo, 'erro'); return false; }
+  if (r.rua) {
+    // desfaz a rua nova: volta a ser terreno do subúrbio
+    t.tipo = 'suburbio';
+    t.area = 'suburbio';
+    transito = null;
+    recalcular();
+    return true;
+  }
   t.obra = null;
   recalcular();
+  return true;
+}
+
+// ---------- Ruas novas (como as estradas do Cities: Skylines, mas só no subúrbio) ----------
+
+// Rua feita pelo jogador (o terreno original era subúrbio)
+function ehRuaNova(t) {
+  return t.tipo === 'rua' && t.tipoOriginal === 'suburbio';
+}
+
+function podeFazerRua(t) {
+  if (t.tipo === 'rua') return { ok: false, motivo: 'Já é rua.' };
+  if (t.area !== 'suburbio' || t.tipo !== 'suburbio') {
+    return { ok: false, motivo: t.area === 'favela' ? 'No morro o caminho é a escadaria (rua só no subúrbio, que é plano).' : 'Rua só no terreno plano do subúrbio.' };
+  }
+  if (t.obra && !chaoDeGrama(t.obra.tipo)) return { ok: false, motivo: 'Tem uma construção aqui. Demola antes.' };
+  if (!vizinhos4(t).some(v => v.tipo === 'rua')) return { ok: false, motivo: 'A rua nova precisa encostar numa rua que já existe.' };
+  const custo = OBRAS.rua.custo;
+  if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
+  return { ok: true, custo, motivo: t.obra ? 'a árvore/banco/poste sai do caminho' : '' };
+}
+
+function fazerRua(t) {
+  t.obra = null; // árvore, banco ou poste saem do caminho
+  t.tipo = 'rua';
+  t.area = 'asfalto';
+  transito = null; // o trânsito recalcula as ruas
+  recalcular();
+  verificarObjetivos();
+}
+
+// ---------- Compra de áreas do mapa (como no Cities: Skylines) ----------
+
+function podeComprarArea(id) {
+  const a = areaPorId(id);
+  if (!a || estado.areas[id]) return { ok: false, motivo: 'Essa área já é da prefeitura.' };
+  if ((estado.popMaxima || 0) < a.pop) return { ok: false, motivo: `A cidade precisa chegar a ${a.pop} moradores (já teve ${estado.popMaxima || 0}).` };
+  if (estado.dinheiro < a.custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${a.custo.toLocaleString('pt-BR')}).` };
+  return { ok: true };
+}
+
+function comprarArea(id) {
+  const r = podeComprarArea(id);
+  if (!r.ok) { avisar(r.motivo, 'erro'); return false; }
+  const a = areaPorId(id);
+  estado.dinheiro -= a.custo;
+  estado.areas[id] = true;
+  avisar(`🗺️ A prefeitura comprou a área "${a.nome}"! Agora dá para construir lá.`, 'bom');
+  noticiar(`Prefeitura compra terreno na ${a.nome}; corretor jura que "vai valorizar mais que a Barra"`);
+  recalcular();
+  verificarObjetivos();
   return true;
 }
 
@@ -449,7 +521,7 @@ function novoDia() {
 
 const OBJETIVOS = [
   { texto: 'Construa 3 escadarias ligadas à rua', alvo: 3, premio: 100,
-    dica: 'A rua é a faixa cinza lá embaixo, na beira do mar. Comece a escadaria encostada nela.',
+    dica: 'Botão 🪜 Vias → Escadaria. A rua é a faixa cinza lá embaixo, no pé do morro: comece a escadaria encostada nela.',
     medir: () => contar(t => t.obra && t.obra.tipo === 'escadaria' && t.conectado) },
   { texto: 'Construa 4 barracos com acesso', alvo: 4, premio: 150,
     dica: 'Coloque os barracos do lado de uma escadaria conectada.',
@@ -499,6 +571,12 @@ const OBJETIVOS = [
   { texto: 'Chegue a 150 moradores', alvo: 150, premio: 600,
     dica: 'Mais casas, mais andares, mais água.',
     medir: () => resumo().populacao },
+  { texto: 'Compre uma área nova do mapa', alvo: 1, premio: 800,
+    dica: 'As partes escuras do mapa estão à venda. Clique nelas com 👆 Olhar para ver o preço (como no Cities: Skylines).',
+    medir: () => Object.keys(estado.areas).length - 1 },
+  { texto: 'Faça 5 quadrados de rua nova', alvo: 5, premio: 300,
+    dica: 'Botão 🪜 Vias → Rua. Segure e arraste no subúrbio, começando encostado numa rua.',
+    medir: () => contar(ehRuaNova) },
 ];
 
 function verificarObjetivos() {

@@ -29,6 +29,7 @@ function salvarJogo() {
       mandato: estado.mandato,
       popMaxima: estado.popMaxima,
       mudancasSuburbio: estado.mudancasSuburbio,
+      areas: estado.areas,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -59,7 +60,7 @@ function carregarJogo() {
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
         'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato',
-        'popMaxima', 'mudancasSuburbio']) {
+        'popMaxima', 'mudancasSuburbio', 'areas']) {
         if (dados[campo] !== undefined) novo[campo] = dados[campo];
       }
     }
@@ -71,7 +72,10 @@ function carregarJogo() {
     dados.tiles.forEach((d, i) => {
       const t = novo.tiles[Math.floor(i / ladoAntigo) * N + (i % ladoAntigo)];
       t.h = d.h;
-      t.tipo = d.tipo;
+      // v0.6: no mapa 24x24 a borda x = 23 / y = 23 era a orla; agora é uma rua comum (o tipo é o mesmo: 'rua')
+      if (!(t.tipo === 'canal' || t.tipo === 'trilho')) t.tipo = d.tipo;
+      if (t.tipo === 'rua') t.area = 'asfalto';          // rua nova feita pelo jogador
+      else if (t.tipoOriginal === 'rua') t.area = 'suburbio';
       t.obra = d.obra;
       // v0.3: casas do subúrbio usavam a escada da favela (até nível 5); agora o máximo é 4
       if (t.obra && t.obra.tipo === 'casa' && t.area === 'suburbio') t.obra.nivel = Math.min(4, Math.max(1, t.obra.nivel));

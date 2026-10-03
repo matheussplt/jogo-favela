@@ -1,8 +1,9 @@
-# Morro Acima (v0.5)
+# Morro Acima (v0.6)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
-Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado e a orla.
+Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado, a **linha do trem**, um **canal** e a orla.
+O mapa cresce como no Cities: Skylines: a prefeitura **compra áreas novas** quando a cidade cresce.
 O visual segue o **Cities: Skylines**: o morro é uma encosta de verdade (rampa com luz e sombra),
 as casas ficam em lotes planos com muro de arrimo e a escadaria acompanha o morro.
 Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
@@ -27,7 +28,7 @@ Você é o **prefeito do Rio**. O morro é disputado por três facções e a Pol
 
 | Passo | O que fazer | Por quê |
 |---|---|---|
-| 1 | **Escadaria** — comece encostado na **rua** (faixa cinza na beira do mar) e suba o morro | Sem acesso à rua, ninguém consegue morar |
+| 1 | **🪜 Vias → Escadaria** — comece encostado na **rua** (faixa cinza na beira do mar) e suba o morro | Sem acesso à rua, ninguém consegue morar |
 | 2 | **Moradia** — no morro, barraco do lado de uma escadaria | Os moradores chegam sozinhos com o tempo |
 | 3 | **Caixa d'água** — perto das casas (raio de 3 quadrados) | Água deixa as famílias felizes e é obrigatória para bater laje |
 | 4 | **Empregos** — lojas e transporte perto das casas | Com emprego e serviços, a casa sobe de nível sozinha |
@@ -48,6 +49,7 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
+- 🪁 **Vida no mapa** — trem passando, gente na calçada e na escadaria, cadeira de praia na calçada e pipas no céu do morro.
 - 🔥 **Incêndio** — de vez em quando algo pega fogo. Com bombeiro perto, é só susto.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
 
@@ -98,6 +100,26 @@ Botão **Comércio** (tecla 5) abre uma segunda barra com as lojas:
 | 🛣️ No subúrbio | supermercado (200) |
 
 Na zona da Patrulha o gás é **monopólio da milícia** (10–18% mais caro) e não dá para abrir depósito.
+
+### 🗺️ Mapa maior e áreas novas
+
+As partes **escuras** do mapa estão à venda. Clique nelas com 👆 **Olhar** para ver o preço:
+
+| Área | Libera com | Preço | O que tem |
+|---|---|---|---|
+| Beira do Canal | 100 moradores | R$ 3.000 | O canal (como o Rio Acari, em Irajá) com pontes |
+| Linha do Trem | 150 moradores | R$ 3.500 | O trem do subúrbio (como em Madureira e no Méier): dá para fazer estação |
+| Orla Nova | 250 moradores | R$ 5.000 | Onde o canal e o trem chegam ao mar |
+
+### 🛣️ Ruas novas
+
+Botão **🪜 Vias → Rua** (R$ 40 por quadrado): só no subúrbio, começando encostada numa rua. Segure e arraste para fazer
+várias. Casa encostada na rua nova já tem acesso. **Demolir** desfaz a rua nova.
+
+### 🚉 Trem
+
+A **Estação de trem** (🚌 Transporte, libera com 100 moradores) fica encostada no trilho e leva 80 trabalhadores para os
+empregos do Centro. A cancela da passagem de nível desce quando o trem vem.
 
 ### 🎪 Polos comerciais
 

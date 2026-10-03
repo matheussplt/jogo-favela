@@ -9,6 +9,17 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 - Escreve em português (de Portugal ou do Brasil — responder no mesmo tom); os **textos do jogo são em português do Brasil**.
 - No fim de cada sessão: resumo em 3 linhas (o que foi feito + proposta para a próxima versão).
 
+## Regras de referência (OBRIGATÓRIAS — o dono não precisa repetir)
+
+Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
+1. **Geografia real do Rio de Janeiro:** morro com favela, subúrbio plano em volta, linha do trem, canais/rios,
+   avenidas e o mar. Antes de inventar, pesquisar como é na cidade de verdade.
+2. **Cities: Skylines** como molde de **gráfico** (terreno suave, lotes planos, grade só ao construir, vida nas ruas)
+   e de **mecânica** (áreas compradas, ruas desenhadas pelo jogador, serviços com raio, procura, trânsito).
+3. **Visual dos bairros do subúrbio carioca:** Vila Valqueire, Tijuca, Méier, Vila da Penha, Irajá, Bangu
+   (e as favelas Juramento, Serrinha, Rocinha). Pesquisar nas fontes: Extra, Fala Roça, Voz das Comunidades,
+   Maré de Notícias, RioOnWatch.
+
 ## Visão do jogo (atualizada na sessão 5)
 
 **City builder** isométrico estilo SimCity 3000 / Cities: Skylines, numa favela do Rio de Janeiro,
@@ -72,7 +83,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
   - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → interface → main.
 - **Sem imagens externas**: tudo desenhado com formas no canvas 2D. **Emoji só na interface HTML**, nunca no canvas.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 6.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
   Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
@@ -90,9 +101,19 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Zona Sul, Cagarras, ondas, barcos e a serra ao longe (`desenharSerraLonge`, 2 camadas com névoa) andam e dão zoom
   com o mapa. Só céu, sol, lua e estrelas ficam parados.
 - **Grade** só aparece com uma ferramenta de construir (`ui.ferramenta !== 'selecionar'`).
+- **Mapa 36x36 (sessão 9):** `geografiaDoSuburbio(x, y)` (mapa.js) decide rua / trilho / canal / terreno, igual na área
+  jogável e nos arredores. `t.trilho` = passagem de nível, `t.ponte` = ponte. Canal tem `h = −1` e não entra na média
+  dos cantos (`alturaDoCanto`). `t.tipoOriginal` (rua feita pelo jogador = `ehRuaNova`) e `t.areaMapa` não são gravados:
+  vêm de `criarTerreno`. Ao carregar, rua → `area = 'asfalto'`.
+- **Áreas (sessão 9):** `AREAS` em mapa.js; `areaLiberada(t)`, `comprarArea(id)` (simulacao.js). Área fechada: chão
+  escuro + borda tracejada (`desenharAreaFechada`), não constrói nem demole; o painel mostra o botão de comprar.
+- **Ruas novas:** ferramenta `rua` (grupo 🪜 Vias) — só em terreno do subúrbio, encostada numa rua; `desenharRua` olha
+  as ruas vizinhas para saber a direção; mudou rua → `transito = null` (o trânsito se refaz).
 - **Trânsito (sessão 8, `desenho-cidade.js`):** `montarTransito()` acha as ruas retas (faixas, também nos arredores);
   `prepararTransito(tempo)` move os veículos (para com o jogo pausado) e guarda em `transito.porTile` o quadrado da
   ponta da frente; `desenharTransitoDoTile` desenha junto com o quadrado (ordem certa de desenho). Só visual.
+  Sessão 9: as faixas saem de qualquer trecho reto de rua (≥ 4); entram também pedestres na calçada e o **trem**
+  (6 vagões por linha, `transito.tremX` baixa a cancela). Pessoinhas não são desenhadas com zoom < 0,55.
 - **Celular:** eventos de toque em `ligarToque()` (interface.js); CSS em `@media (max-width: 900px), (max-height: 520px)`.
   `dpr` limitado a 2. Viewport sem zoom do navegador (o jogo faz o zoom).
 - Código e comentários em português, simples, para o dono conseguir ler.
@@ -118,9 +139,19 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../index.html` e `page.evaluate`
 (ex.: `novoDia()`, `construir('casa', tileEm(6,12))`, `estado.disputa = {zona:'vila', atacante:'rubra', dias:3}`, `prenderPrefeito()`).
 
-## Mapa (sessão 4)
+## Mapa (sessão 4, aumentado na sessão 9)
 
-- **24 x 24**. Morro = quadrados com x e y < 15 (o mesmo terreno da v0.1, não mudou de lugar).
+- **36 x 36** (era 24 x 24). Morro = quadrados com x e y < 15 (o mesmo terreno da v0.1, não mudou de lugar).
+- **Geografia nova (sessão 9):** linha do trem nas fileiras **y = 25 e 26** (ramal tipo Deodoro: Madureira, Méier),
+  com catenária e passagens de nível com cancela; **canal** na coluna **x = 30** (como o Rio Acari / Rio Irajá),
+  com pontes nas ruas; orla agora em x = 35 / y = 35.
+- **Áreas (como no Cities: Skylines):** Morro e Centro do Bairro (x, y < 24, já é sua) · Beira do Canal (x ≥ 24, y < 24:
+  100 moradores, R$ 3.000) · Linha do Trem (x < 24, y ≥ 24: 150, R$ 3.500) · Orla Nova (x, y ≥ 24: 250, R$ 5.000).
+- **Ruas novas:** R$ 40 por quadrado, manutenção R$ 0,50/dia, só no subúrbio, encostada numa rua (arrastar faz várias).
+  Árvore/banco/poste saem do caminho. Demolir desfaz a rua nova (as ruas originais não).
+- **Estação de trem** (🚌 Transporte, libera com 100): encostada no trilho, R$ 2.500, raio 6, 80 vagas lá fora.
+- **Vida no mapa:** trem passando, carros/ônibus/caminhões, gente na calçada e na escadaria, moradores com cadeira
+  de praia na calçada do subúrbio (Irajá), **pipas** no céu do morro (de dia).
 - **Avenida** x = 15 e y = 15 separa favela e subúrbio (é lá que estão os postes com "gato" e para o caveirão).
 - **Subúrbio** (`area: 'suburbio'`, `tipo: 'suburbio'`): plano (h = 0), ruas onde `x % 4 === 3` ou `y % 4 === 3`
   (quarteirões de 3 x 3). **Orla** nas bordas x = 23 e y = 23, com calçadão de ondas.
@@ -226,7 +257,7 @@ Barras de 0 a 100% — alto = falta: 🏠 Moradia (casas lotadas / vagas sobrand
 🛒 Comércio (casas com menos de 2 tipos perto), 🚌 Transporte (casas sem ponto perto). Mostra "Falta mais: ...".
 
 ### Barra de ferramentas (sessão 5)
-Olhar (1), Escadaria (2), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 12 opções em 2 linhas),
+Olhar (1), Escadaria (2 — desde a sessão 9 é o grupo 🪜 Vias: Escadaria e Rua), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 12 opções em 2 linhas),
 🛣️ Asfalto (6), 🚌 Transporte (7), 🌳 Praças (8), Subir nível (9), Demolir (0).
 Opções ainda bloqueadas aparecem cinzentas com 🔒 e o número de moradores.
 Sessão 8: + 🏛️ Serviços (P) e 🏭 Indústria (I).
@@ -328,6 +359,20 @@ Zonas podem ficar **neutras** quando uma operação zera a influência.
 - **"QG da propina" (2020):** prefeito do Rio preso de madrugada; empresas pagavam para fechar contratos e receber.
   Fonte: [CartaCapital](https://www.cartacapital.com.br/politica/crivella-e-preso-em-operacao-que-investiga-qg-da-propina-no-rio/).
 - **Jornal Extra:** famoso pelas capas criativas e manchetes com trocadilho. Fonte: [Wikipedia – Extra](https://en.wikipedia.org/wiki/Extra_(newspaper)).
+
+### Pesquisa da sessão 9 (geografia do subúrbio)
+- **Trem:** o ramal Deodoro da SuperVia (19 estações, intervalo de 6 a 8 min) passa por Méier, Engenho de Dentro, Cascadura,
+  Madureira... Fontes: [Wikipedia – Deodoro Line](https://en.wikipedia.org/wiki/Deodoro_Line), [SuperVia – Madureira](https://www.supervia.com.br/sua-viagem-e-servicos/conheca-as-estacoes/madureira/?id_branch=deodoro).
+- **Canais:** o Rio Acari corta Marechal Hermes, Guadalupe, Pavuna, Coelho Neto, Acari, Irajá; obras contra enchente.
+  Fontes: [Wikipedia – Rio Acari](https://en.wikipedia.org/wiki/Acari_River_(Rio_de_Janeiro)), [Rio-Águas – Rio Acari](https://fundacaorioaguas.prefeitura.rio/noticias/um-novo-rio-acari-livre-de-enchentes/).
+- **Pipas na laje:** uma das brincadeiras mais antigas da favela; na Rocinha se solta pipa das lajes porque as ruas são estreitas.
+  Fontes: [ArchDaily – Pipasgrafia](https://www.archdaily.com/pt/957146/pipasgrafia-cartografia-afetiva-mapeia-soltura-de-pipas-no-rio-de-janeiro),
+  [RioOnWatch – Festival de Pipa do Turano](https://rioonwatch.org.br/?p=65524), [Voz das Comunidades – pipa](https://vozdascomunidades.com.br/favelas/pipa-na-favela-perigos-em-meio-a-diversao/).
+- **Irajá e Bangu:** casas com puxadinho de comércio, vizinhos com cadeira na calçada no fim de semana, botecos de esquina;
+  Bangu nasceu com a vila operária da fábrica e tem ruas compridas com comércio misturado às casas.
+  Fontes: [QuintoAndar – Irajá](https://www.quintoandar.com.br/regioes-atendidas/iraja-rio-de-janeiro-rj-brasil-xplwty1jdv),
+  [Mackenzie – moradia e trabalho](https://editorarevistas.mackenzie.br/index.php/cpgau/article/download/arquitetura.moradia.trabalho.cadernos.pos.au.2020.2/10895),
+  [Wikipedia – Bangu](https://pt.wikipedia.org/wiki/Bangu).
 
 ### Pesquisa da sessão 8 (serviços, polos, indústria)
 - **CIEP:** escolas de horário integral dos anos 1980–90 (Darcy Ribeiro), projeto de Niemeyer com peças de concreto
@@ -448,6 +493,14 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Escolas com nomes de homenagem a sambistas e ao jongo da Serrinha (Mestre Darcy do Jongo, Clementina de Jesus, Tia Ciata, Cartola).
 - "UPP" e "Brizolão" não aparecem no jogo: usamos "Cabine da PM" e "CIEP".
 
+### v0.6 (sessão 9) — cidade maior e viva
+- Pedido do dono: mais vida no mapa, mapa maior e poder fazer ruas no subúrbio; seguir sempre a geografia do Rio,
+  o Cities: Skylines e o visual de Valqueire, Tijuca, Méier, Vila da Penha, Irajá e Bangu (virou regra fixa, no topo).
+- Mapa 36x36 com linha do trem, canal, pontes e passagens de nível; 3 áreas novas para comprar.
+- Grupo **🪜 Vias** (tecla 2): Escadaria e Rua. Estação de trem. Trem, pedestres, cadeiras na calçada e pipas.
+- Objetivos novos no fim: comprar uma área e fazer 5 quadrados de rua nova.
+- Renumeração: mapa de calor e afinação → 0.6.1; chuva → 0.7; luz → 0.8; vida comunitária → 0.9; polimento → 1.0.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -479,13 +532,17 @@ Largo comercial e shopping. Trânsito andando nas ruas.
 Escola, CIEP, cabine da PM, delegacia, bombeiros, ETE e elevatória; galpão e fábrica; incêndios; esgoto obrigatório
 no subúrbio. Referências: Extra, Voz das Comunidades, RioOnWatch, Agência Brasil (ver "Pesquisa da sessão 8").
 
-### 0.5.1 — Afinação e mapa de calor (próxima)
+### ✅ 0.6 — Cidade maior e viva (feito na sessão 9)
+Mapa 36x36, linha do trem com estação, canal com pontes, compra de áreas, ruas novas, trem/pedestres/pipas.
+
+### 0.6.1 — Afinação e mapa de calor (próxima)
 - **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.
 - Afinar a economia depois de o dono jogar (preços dos serviços, manutenção, chance de incêndio, vagas lá fora).
 - Motos de mototáxi subindo o morro e ônibus parando no ponto (só visual).
 - Capacidade das escolas (vagas de alunos) e posto de saúde/UPA (pode ficar na 0.8).
 
-### 0.6 — Chuva, encostas e baile
+### 0.7 — Chuva, encostas e baile
+- **Canal transborda** na chuva forte (enchente no subúrbio, como no Rio Acari).
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
 - **Prédios irregulares da milícia** (`obra.irregular`) com risco de **desabamento** (referência Muzema).
@@ -498,18 +555,18 @@ no subúrbio. Referências: Extra, Voz das Comunidades, RioOnWatch, Agência Bra
 - Mapa de calor (satisfação, segurança, emprego, comércio) como no Cities: Skylines.
 - Mais enfeites: canteiro de flores, orelhão, bica d'água, quadra de pelada, grafite em muro.
 
-### 0.7 — Luz e taxas
+### 0.8 — Luz e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - (Saneamento/esgoto passou para a 0.5.)
 - Cobranças da milícia detalhadas (gatonet, "segurança") como linhas separadas no painel.
 
-### 0.8 — Vida comunitária e eleições
+### 0.9 — Vida comunitária e eleições
 - Quadra, posto de saúde, associação de moradores, igreja (escola passou para a 0.5).
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".
 - Remoções (sátira às remoções para obras olímpicas)? Discutir com o dono antes.
 
-### 0.9 — Gente no mapa e polimento
-- Moradores andando nas escadarias, mototáxi, kombi, caveirão subindo a escadaria.
+### 1.0 — Gente no mapa e polimento
+- (Feito na 0.6: moradores nas escadarias e calçadas, trem, pipas.) Falta: mototáxi subindo o morro, caveirão na escadaria.
 - Sons simples (gerados no navegador, sem arquivos).
 - Becos estreitos, puxadinhos que avançam por cima do beco. Mapa maior ou morros diferentes.

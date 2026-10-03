@@ -364,9 +364,10 @@ function desenharTile(t, raio) {
   const altoEsq = Math.max(k[3] - kEsq[0], k[2] - kEsq[1]);
   const altoDir = Math.max(k[2] - kDir[3], k[1] - kDir[0]);
   // na beira da rua, o barranco tem muro de arrimo de concreto
-  const arrimoEsq = lote || (vEsq && vEsq.tipo === 'rua'), arrimoDir = lote || (vDir && vDir.tipo === 'rua');
-  const corEsq = t.tipo === 'rua' ? '#8d8a83' : arrimoEsq ? '#aaa397' : altoEsq >= 2.5 ? '#8b7b6b' : '#9a5a34';
-  const corDir = t.tipo === 'rua' ? '#77746e' : arrimoDir ? '#8f897e' : altoDir >= 2.5 ? '#706356' : '#7a4428';
+  const concreto = v => v && (v.tipo === 'rua' || v.tipo === 'canal' || v.tipo === 'trilho');
+  const arrimoEsq = lote || concreto(vEsq), arrimoDir = lote || concreto(vDir);
+  const corEsq = t.tipo === 'rua' || t.ponte ? '#8d8a83' : arrimoEsq ? '#aaa397' : altoEsq >= 2.5 ? '#8b7b6b' : '#9a5a34';
+  const corDir = t.tipo === 'rua' || t.ponte ? '#77746e' : arrimoDir ? '#8f897e' : altoDir >= 2.5 ? '#706356' : '#7a4428';
   const baixoEsq = paredeDaBorda([x, y + 1], [x + 1, y + 1], k[3], k[2], kEsq[0], kEsq[1], corEsq);
   const baixoDir = paredeDaBorda([x + 1, y + 1], [x + 1, y], k[2], k[1], kDir[3], kDir[0], corDir);
 
@@ -381,6 +382,8 @@ function desenharTile(t, raio) {
   const n = ruido(x, y);
   let corTopo;
   if (t.tipo === 'rua') corTopo = '#55565c';
+  else if (t.tipo === 'trilho') corTopo = '#8a8076'; // brita
+  else if (t.tipo === 'canal') corTopo = '#557d70';  // água do canal (meio verde: é um valão)
   else if (t.tipo === 'mata') corTopo = misturar('#33602d', '#467a3a', n);
   else if (t.tipo === 'suburbio' && (!t.obra || t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo))) corTopo = misturar('#78a656', '#8cb866', n);
   else if (lote) corTopo = '#aba493';
@@ -389,7 +392,7 @@ function desenharTile(t, raio) {
     if (inclinacao(k) >= 2.3) corTopo = misturar(corTopo, '#a5683f', 0.6); // barranco: terra à mostra
     else if (Math.sin(x * 1.7 + y * 2.3) + Math.cos(x * 0.9 - y * 1.4) > 1.25) corTopo = misturar(corTopo, '#9c6a43', 0.45); // terra batida
   }
-  const luz = t.tipo === 'rua' || lote ? 1 : luzDaEncosta(k);
+  const luz = achatado(t) ? 1 : luzDaEncosta(k);
   const grade = ui.ferramenta !== 'selecionar' ? 'rgba(0,0,0,0.13)' : null; // a grade só aparece ao construir
   // (sem grade, o contorno da mesma cor tapa as frestinhas entre os quadrados)
   const corFinal = C(sombrear(corTopo, luz));
@@ -407,6 +410,12 @@ function desenharTile(t, raio) {
   }
 
   if (t.tipo === 'rua') desenharRua(t);
+  if (t.tipo === 'canal') desenharCanal(t);
+  if (t.trilho) desenharTrilho(t);
+  if (t.ponte) desenharMuretaPonte(t);
+
+  // Área que a prefeitura ainda não comprou: mais escura, com a borda tracejada
+  if (!areaLiberada(t)) desenharAreaFechada(t, [p1, p2, p3, p4]);
 
   // Território: cor da facção que manda na zona e a fronteira entre zonas
   if (t.zona) desenharTerritorio(t, [p1, p2, p3, p4]);
@@ -607,12 +616,13 @@ function chaoDeGrama(tipo) {
 // Asfalto, faixa no meio, calçada, carros e o calçadão de ondas da orla (como em Copacabana)
 function desenharRua(t) {
   const { x, y } = t;
-  const mod4 = v => ((v % 4) + 4) % 4; // funciona também nos arredores (x ou y negativos)
-  const vertical = mod4(x) === 3, horizontal = mod4(y) === 3;
-  const cruzamento = vertical && horizontal;
-  const aoLongoDeY = vertical && !horizontal;
+  // Para que lado a rua vai? Olha as ruas vizinhas (serve para as ruas novas do jogador também)
+  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  const ladoX = ehRua(x - 1, y) || ehRua(x + 1, y), ladoY = ehRua(x, y - 1) || ehRua(x, y + 1);
+  const cruzamento = (ladoX && ladoY) || (!ladoX && !ladoY);
+  const aoLongoDeY = ladoY && !ladoX;
   // faixa tracejada no meio (amarela na avenida e na orla, branca nas ruas do subúrbio)
-  if (!cruzamento) {
+  if (!cruzamento && !t.trilho) {
     const avenida = x === M - 1 || y === M - 1 || x === N - 1 || y === N - 1;
     pincel.setLineDash([5, 5]);
     const a = aoLongoDeY ? projetar(x + 0.45, y, 0) : projetar(x, y + 0.45, 0);
@@ -682,6 +692,7 @@ function desenharObraEm(t, cx, cy, noite) {
     case 'elevatoria': desenharElevatoria(t, cx, cy, o, noite, fechada); break;
     case 'galpao': desenharGalpao(t, cx, cy, o, noite, fechada); break;
     case 'fabrica': desenharFabrica(t, cx, cy, o, noite, fechada); break;
+    case 'estacao': desenharEstacao(t, cx, cy, o, noite, fechada); break;
     case 'mototaxi': desenharMototaxi(cx, cy, o, noite, fechada); break;
     case 'onibus': desenharPontoOnibus(cx, cy, o, noite); break;
     case 'van': desenharPontoVan(cx, cy, o, noite, fechada); break;
@@ -707,7 +718,7 @@ function alturaObra(t) {
     posto: 42, supermercado: 46, mototaxi: 36, onibus: 28, van: 32,
     caixa: 48, praca: 26, arvore: 26, banco: 8, poste: 30,
     largo: 30, shopping: 52, escola: 40, ciep: 46, cabine: 22, delegacia: 42, bombeiros: 48,
-    ete: 26, elevatoria: 18, galpao: 40, fabrica: 62 };
+    ete: 26, elevatoria: 18, galpao: 40, fabrica: 62, estacao: 36 };
   return alturas[o.tipo] || 0;
 }
 
@@ -1248,17 +1259,23 @@ function desenharCena(tempo) {
     if (sx < -TW * camera.zoom || sx > W + TW * camera.zoom || sy < -margemCima || sy > H + margemBaixo) continue;
     if (t.fundo) {
       desenharArredor(t, noite);
-      if (t.tipo === 'rua') desenharTransitoDoTile(t, noite);
+      if (t.tipo === 'rua' || t.tipo === 'trilho') desenharTransitoDoTile(t, noite);
+      if (t.trilho) { nevoaAtual = 0.3; desenharCatenaria(t); nevoaAtual = 0; }
       continue;
     }
     desenharTile(t, raio);
     if (t.tipo === 'mata') desenharMata(t);
     if (t.obra) desenharObra(t, noite);
     if (t.tipo === 'rua') { desenharTransitoDoTile(t, noite); desenharPostesDoTile(t, noite); }
+    if (t.tipo === 'trilho') desenharTransitoDoTile(t, noite);
+    if (t.trilho) desenharCatenaria(t);
+    if (t.obra && t.obra.tipo === 'escadaria') desenharGenteNaEscada(t, tempo, noite);
+    if (t.obra && t.obra.tipo === 'casa' && noSuburbio(t)) desenharCadeiraNaCalcada(t, noite);
   }
   desenharConflitos();
   desenharRotulosZonas();
   desenharIncendios(tempo);
+  desenharPipas(tempo, hora);
   desenharAvisos(tempo);
   desenharMarcadores(tempo);
 }
@@ -1280,8 +1297,17 @@ function desenharIcone(canvasIcone, tipo) {
   const p = [projetar(0, 0, 0), projetar(1, 0, 0), projetar(1, 1, 0), projetar(0, 1, 0)];
   poligono([p[3], p[2], projetar(1, 1, -0.6), projetar(0, 1, -0.6)], C('#9a5a34'));
   poligono([p[2], p[1], projetar(1, 0, -0.6), projetar(1, 1, -0.6)], C('#7a4428'));
-  poligono(p, C(tipo === 'escadaria' || chaoDeGrama(tipo) ? '#6f9a4a' : '#aba493'));
+  poligono(p, C(tipo === 'rua' ? '#55565c' : tipo === 'escadaria' || chaoDeGrama(tipo) ? '#6f9a4a' : '#aba493'));
   const centro = projetar(0.5, 0.5, 0);
+  if (tipo === 'rua') {
+    pincel.setLineDash([5, 5]);
+    const a = projetar(0, 0.5, 0), b = projetar(1, 0.5, 0);
+    linha(a[0], a[1], b[0], b[1], C('#e8e8e8'), 1.6);
+    pincel.setLineDash([]);
+    desenharCarro(centro[0] + 6, centro[1] + 6, false, 3);
+    pincel = antigo;
+    return;
+  }
   t.obra = { tipo, nivel: 0, moradores: 0, var: 4, nome: 'Bar' };
   desenharObraEm(t, centro[0], centro[1], false);
   pincel = antigo;

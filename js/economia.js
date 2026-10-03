@@ -81,6 +81,7 @@ function motivoLugar(tipo, t) {
   if (def.onde === 'favela' && t.area !== 'favela') return 'Isso é coisa do morro: construa na favela.';
   if (def.onde === 'suburbio' && t.area !== 'suburbio') return 'Só cabe no subúrbio (terreno plano).';
   if ((def.onde === 'asfalto' || def.naRua) && !naBeiraDaRua(t)) return 'Precisa ficar encostado numa rua do asfalto.';
+  if (def.onde === 'trilho' && !vizinhos4(t).some(v => v.tipo === 'trilho')) return 'A estação precisa ficar encostada na linha do trem.';
   if (def.monopolioMilicia) {
     const f = faccaoDoTile(t);
     if (f && f.tipo === 'milicia') return `Aqui quem vende gás é a ${f.nome}. Ninguém abre concorrente.`;
@@ -266,6 +267,11 @@ function verificarDesbloqueios() {
     if (d && antes < d && agora >= d) {
       avisar(`🔓 Liberado: ${OBRAS[tipo].nome}! (a cidade chegou a ${d} moradores)`, 'bom');
       if (d >= 150) noticiar(`Cidade cresce e ganha ${OBRAS[tipo].nome.toLowerCase()}; prefeito já marcou a inauguração com fita e banda`);
+    }
+  }
+  for (const a of AREAS) {
+    if (a.pop && antes < a.pop && agora >= a.pop && !estado.areas[a.id]) {
+      avisar(`🗺️ Área nova à venda: ${a.nome} (R$ ${a.custo.toLocaleString('pt-BR')}). Clique na parte escura do mapa com 👆 Olhar.`, 'bom');
     }
   }
 }

@@ -8,7 +8,9 @@ const CONFIG = {
   nomeJogo: 'Morro Acima',
 
   // Mapa
-  tamanhoMapa: 24,      // o mapa tem 24 x 24 quadrados: o morro (16 x 16) + o subúrbio em volta
+  tamanhoMapa: 36,      // o mapa tem 36 x 36 quadrados: o morro (16 x 16) + o subúrbio em volta (v0.6: era 24)
+  linhaTrem: [25, 26],  // as duas linhas do trem do subúrbio (fileiras y), como o ramal Deodoro (Madureira, Méier)
+  colunaCanal: 30,      // o canal (como o Rio Acari / Rio Irajá) desce até o mar na coluna x = 30
   tamanhoMorro: 16,     // o morro fica no canto de trás (quadrados 0 a 15)
   larguraTile: 64,      // tamanho de cada quadrado na tela (pixels)
   alturaTile: 32,
@@ -44,6 +46,10 @@ const OBRAS = {
   escadaria: {
     nome: 'Escadaria', categoria: 'infra', custo: 15,
     descricao: 'Liga as casas à rua lá embaixo. No subúrbio vira um beco para o terreno do meio do quarteirão.',
+  },
+  rua: {
+    nome: 'Rua', categoria: 'infra', custo: 40, manutencao: 0.5,
+    descricao: 'Rua nova no subúrbio (terreno plano). Precisa encostar numa rua que já existe. Segure e arraste para fazer várias. Manutenção R$ 0,50/dia por quadrado.',
   },
   casa: {
     nome: 'Moradia', categoria: 'moradia', custo: 80, custoSuburbio: 220,
@@ -187,6 +193,12 @@ const OBRAS = {
     descricao: 'Van para a Barra e o Centro (30 vagas lá fora). Encostada numa rua. Na zona da Patrulha, a van é dela.',
     nomes: ['Van Barra-Centro', 'Cooperativa Vai e Vem'],
   },
+  estacao: {
+    empregos: 10, nome: 'Estação de trem', categoria: 'transporte', grupo: 'transporte', custo: 2500, raio: 6, vagasFora: 80,
+    onde: 'trilho', desbloqueio: 100,
+    descricao: 'Estação da SuperVaga encostada na linha do trem (como Madureira e Méier): leva 80 trabalhadores para o Centro. Atende 6 quadrados.',
+    nomes: ['Estação Madureirinha', 'Estação Méier de Baixo', 'Estação Cascadurinha'],
+  },
 
   // ---------- SERVIÇOS PÚBLICOS (como no Cities: Skylines) ----------
   //   manutencao: R$/dia · raio: até onde atende · educacao / policia / bombeiro / esgoto: o que oferece
@@ -309,7 +321,7 @@ const NIVEIS_SUBURBIO = [
 // "grupo" = botão que abre uma segunda barra com várias opções (como no SimCity).
 const FERRAMENTAS = [
   { id: 'selecionar', nome: 'Olhar',       tecla: '1', icone: '👆' },
-  { id: 'escadaria',  nome: 'Escadaria',   tecla: '2' },
+  { id: 'vias',       nome: 'Vias',        tecla: '2', grupo: ['escadaria', 'rua'], icone: '🪜' },
   { id: 'casa',       nome: 'Moradia',     tecla: '3' },
   { id: 'caixa',      nome: "Caixa d'água", tecla: '4' },
   { id: 'comercio',   nome: 'Comércio',    tecla: '5', grupo: GRUPO_COMERCIO, icone: '🛒' },

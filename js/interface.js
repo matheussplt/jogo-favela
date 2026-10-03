@@ -257,7 +257,7 @@ function ligarControles() {
     if (e.target === canvas) {
       ui.hover = tileNaTela(e.clientX, e.clientY);
       // segurar e arrastar constrói várias escadarias seguidas (ou demole várias coisas)
-      if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && ['escadaria', 'demolir', 'arvore', 'banco', 'poste'].includes(ui.ferramenta)) {
+      if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && FERRAMENTAS_DE_PINTAR.includes(ui.ferramenta)) {
         ui.ultimoTileAcao = ui.hover;
         aplicarFerramenta(ui.hover);
       }
@@ -378,6 +378,7 @@ function ligarControles() {
     if (acao === 'acordo') alternarAcordo(t.zona);
     if (acao === 'operacao') pedirOperacao(t.zona);
     if (acao === 'fechar') ui.selecionado = null;
+    if (acao === 'comprarArea') comprarArea(t.areaMapa);
     painelAssinatura = ''; // força redesenhar o painel
   });
 
@@ -493,7 +494,7 @@ function mostrarPrisao() {
 // 1 dedo, toque rápido = construir / selecionar
 // 1 dedo, arrastar = mover o mapa (com escadaria, árvore, banco, poste ou demolir: "pinta" vários quadrados)
 // 2 dedos = pinça para zoom e mover
-const FERRAMENTAS_DE_PINTAR = ['escadaria', 'demolir', 'arvore', 'banco', 'poste'];
+const FERRAMENTAS_DE_PINTAR = ['escadaria', 'rua', 'demolir', 'arvore', 'banco', 'poste'];
 const toque = { ativo: null, pinca: null };
 
 function ligarToque() {
@@ -677,7 +678,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
+  const assinatura = JSON.stringify([t.x, t.y, o, t.tipo, estado.areas, estado.popMaxima, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
     estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
@@ -685,13 +686,29 @@ function atualizarPainel() {
 
   const sim = v => v ? '<span class="sim">✔ Sim</span>' : '<span class="nao">✘ Não</span>';
   let titulo = '', linhas = [], botoes = '';
-  const terreno = t.tipo === 'rua' ? 'Rua do asfalto' : t.tipo === 'mata' ? 'Mata atlântica' :
+  const terreno = t.tipo === 'rua' ? (ehRuaNova(t) ? 'Rua nova' : t.trilho ? 'Passagem de nível' : t.ponte ? 'Ponte sobre o canal' : 'Rua do asfalto') :
+    t.tipo === 'trilho' ? 'Linha do trem' : t.tipo === 'canal' ? 'Canal' : t.tipo === 'mata' ? 'Mata atlântica' :
     noSuburbio(t) ? 'Subúrbio' : (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
 
-  if (!o) {
+  if (!areaLiberada(t)) {
+    // área à venda (como no Cities: Skylines)
+    const a = areaPorId(t.areaMapa);
+    const r = podeComprarArea(a.id);
+    titulo = `🗺️ ${a.nome}`;
+    linhas.push(a.descricao);
+    linhas.push(`Preço: <b>${formatarDinheiro(a.custo)}</b> · liberada com <b>${a.pop} moradores</b> (a cidade já teve ${estado.popMaxima || 0})`);
+    linhas.push('Depois de comprada, dá para construir casas, lojas, serviços e ruas novas lá.');
+    botoes += `<button data-acao="comprarArea" ${r.ok ? '' : 'disabled'} title="${r.ok ? '' : r.motivo}">🗺️ Comprar a área · ${formatarDinheiro(a.custo)}</button>`;
+    if (!r.ok) linhas.push(`<div class="falta">${r.motivo}</div>`);
+  } else if (!o) {
     titulo = terreno;
     if (t.tipo === 'mata') linhas.push('Área de floresta preservada. Aqui não se constrói.');
-    else if (t.tipo === 'rua') linhas.push('Rua do asfalto. As escadarias do morro começam encostadas nela.');
+    else if (t.tipo === 'rua') {
+      linhas.push(ehRuaNova(t) ? 'Rua feita pela prefeitura. Dá para desfazer com 🔨 Demolir.' : 'Rua do asfalto. As escadarias do morro começam encostadas nela.');
+      if (t.trilho) linhas.push('Passagem de nível: a cancela desce quando o trem vem. Pare, olhe e escute!');
+    }
+    else if (t.tipo === 'trilho') linhas.push('O trem do subúrbio (SuperVaga), como no ramal de Madureira e do Méier. Construa uma 🚉 Estação de trem encostada nele para levar gente aos empregos do Centro.');
+    else if (t.tipo === 'canal') linhas.push('Canal que desce até o mar, como o Rio Acari e o Rio Irajá. Na chuva forte, pode transbordar (em breve).');
     else if (noSuburbio(t)) {
       linhas.push('Terreno plano do subúrbio: já tem rua na porta e água da rede.');
       linhas.push('Casa aqui custa mais e já nasce de alvenaria. Bom lugar para comércio também.');
@@ -810,7 +827,7 @@ function atualizarPainel() {
   // Torcida da casa e zona/facção
   const clube = clubeDaCasa(o);
   if (clube) linhas.push(`⚽ Torcida: <b>${clube.nome}</b> — ${clube.apelido}`);
-  if (o) {
+  if (o || (ehRuaNova(t) && areaLiberada(t))) {
     const d = podeDemolir(t);
     botoes += `<button data-acao="demolir" class="secundario" ${d.ok ? '' : 'disabled'} title="${d.ok ? '' : d.motivo}">🔨 Demolir</button>`;
   }

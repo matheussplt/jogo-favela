@@ -18,7 +18,22 @@ const M = CONFIG.tamanhoMorro; // tamanho do morro (ele fica no canto de trás d
 //   - Morro (favela): quadrados com x e y menores que 15. Sobe para o fundo.
 //   - Subúrbio: o resto, plano, com ruas em grade a cada 4 quadrados.
 //   - As ruas x = 15 e y = 15 são a avenida que separa a favela do subúrbio.
-//   - As bordas da frente (x = 23 e y = 23) são a orla, com calçadão e mar.
+//   - As bordas da frente (x = 35 e y = 35) são a orla, com calçadão e mar.
+//   - v0.6: o trem do subúrbio corta o mapa (fileiras y = 25 e 26) e um canal desce até o mar (coluna x = 30).
+//     Onde a rua cruza o trem: passagem de nível (t.trilho). Onde cruza o canal: ponte (t.ponte).
+const LINHA_TREM = CONFIG.linhaTrem, COLUNA_CANAL = CONFIG.colunaCanal;
+
+// O que existe neste ponto do subúrbio (também usado nos arredores): rua, trilho, canal ou terreno
+function geografiaDoSuburbio(x, y) {
+  const mod4 = v => ((v % 4) + 4) % 4;
+  const rua = mod4(x) === 3 || mod4(y) === 3;
+  const trem = LINHA_TREM.includes(y);
+  const canal = x === COLUNA_CANAL;
+  if (trem) return { tipo: rua && !canal ? 'rua' : 'trilho', trilho: true, ponte: canal };
+  if (canal) return rua ? { tipo: 'rua', ponte: true } : { tipo: 'canal' };
+  return { tipo: rua ? 'rua' : 'suburbio' };
+}
+
 function criarTerreno() {
   const tiles = [];
   for (let y = 0; y < N; y++) {
@@ -32,14 +47,15 @@ function criarTerreno() {
         const base = ((M - 2 - x) + (M - 2 - y)) * 0.58;
         const ondas = Math.sin(x * 0.9 + 1.3) * 0.8 + Math.cos(y * 0.7 + 0.4) * 0.8 + Math.sin((x - y) * 0.5) * 0.7;
         h = Math.max(1, Math.round(base + ondas));
-      } else if (x % 4 === 3 || y % 4 === 3) {
-        tipo = 'rua';
-        area = 'asfalto';
-        h = 0;
       } else {
-        tipo = 'suburbio';
-        area = 'suburbio';
-        h = 0;
+        const g = geografiaDoSuburbio(x, y);
+        tipo = g.tipo;
+        area = { rua: 'asfalto', suburbio: 'suburbio', trilho: 'ferrovia', canal: 'agua' }[tipo];
+        h = tipo === 'canal' ? -1 : 0;
+        if (g.trilho || g.ponte) {
+          tiles.push({ x, y, h, tipo, area, obra: null, trilho: !!g.trilho, ponte: !!g.ponte });
+          continue;
+        }
       }
       tiles.push({ x, y, h, tipo, area, obra: null });
     }
@@ -48,6 +64,11 @@ function criarTerreno() {
   const alturaMax = Math.max(...tiles.map(t => t.h));
   for (const t of tiles) {
     if (t.tipo === 'morro' && t.h >= alturaMax - 3) t.tipo = 'mata';
+  }
+  // Guarda o tipo original (para saber se uma rua foi feita pelo jogador) e a área do mapa (compra de áreas)
+  for (const t of tiles) {
+    t.tipoOriginal = t.tipo;
+    t.areaMapa = areaDoMapa(t.x, t.y);
   }
   // O subúrbio já começa com algumas árvores e uma praça
   for (const t of tiles) {
@@ -109,7 +130,7 @@ function ordemDeDesenho() {
 //   - Na frente continua o mar.
 // Assim o mapa deixa de ser um "quadrado flutuando" e parece um pedaço do Rio.
 // =============================================================
-const RAIO_ARREDORES = 12;
+const RAIO_ARREDORES = 10;
 let arredores = [];
 const arredoresPorPos = new Map();
 
@@ -137,9 +158,13 @@ function criarArredores() {
         const suave = perto * perto * (3 - 2 * perto);
         t.h = Math.max(1, Math.round(1 + (alto - 1) * suave));
         t.tipo = Math.sin(x * 1.1 + y * 0.6) + Math.cos(x * 0.5 - y * 1.3) > 1.62 ? 'pedra' : 'serra';
-      } else if (mod4(x) === 3 || mod4(y) === 3) {
-        t.tipo = 'rua';
+      } else if (geografiaDoSuburbio(x, y).tipo !== 'suburbio') {
+        const g = geografiaDoSuburbio(x, y);
+        t.tipo = g.tipo;
         t.area = 'asfalto';
+        t.trilho = !!g.trilho;
+        t.ponte = !!g.ponte;
+        if (t.tipo === 'canal') t.h = -1;
       } else {
         t.tipo = 'lote';
         const r = sorte(x, y, 1);
@@ -174,15 +199,15 @@ const cantosBase = new Map();
 function alturaDoCanto(cx, cy) {
   let soma = 0, n = 0;
   for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
-    const a = alturaEm(cx + dx, cy + dy);
-    if (a !== null) { soma += a; n++; }
+    const q = quadradoEm(cx + dx, cy + dy);
+    if (q && q.tipo !== 'canal') { soma += q.h; n++; } // o canal é mais fundo: não puxa o terreno para baixo
   }
   return n ? soma / n : 0;
 }
 
 // O quadrado fica plano? (rua e lote construído; árvore, banco, poste e escadaria seguem a encosta)
 function achatado(t) {
-  if (t.tipo === 'rua') return true;
+  if (t.tipo === 'rua' || t.tipo === 'trilho' || t.tipo === 'canal') return true;
   if (t.fundo) return t.tipo === 'lote';
   return !!(t.obra && t.obra.tipo !== 'escadaria' && t.obra.tipo !== 'arvore' && t.obra.tipo !== 'banco' && t.obra.tipo !== 'poste');
 }
@@ -216,4 +241,33 @@ function noChao(t, fx, fy, extra) {
 // Quadrado em (x, y) na área jogável OU nos arredores (null = mar)
 function quadradoEm(x, y) {
   return tileEm(x, y) || arredoresPorPos.get(x + ',' + y) || null;
+}
+
+// =============================================================
+// ÁREAS DO MAPA (sessão 9) — como no Cities: Skylines, o mapa é maior do que o começo:
+// as áreas novas são compradas pela prefeitura quando a cidade cresce.
+// =============================================================
+const AREAS = [
+  { id: 'inicial', nome: 'Morro e Centro do Bairro', custo: 0, pop: 0,
+    dentro: (x, y) => x < 24 && y < 24, descricao: 'Onde tudo começa.' },
+  { id: 'canal', nome: 'Beira do Canal', custo: 3000, pop: 100,
+    dentro: (x, y) => x >= 24 && y < 24,
+    descricao: 'Ruas compridas na beira do canal, como em Irajá e Acari. Bom lugar para galpão e fábrica.' },
+  { id: 'trem', nome: 'Linha do Trem', custo: 3500, pop: 150,
+    dentro: (x, y) => x < 24 && y >= 24,
+    descricao: 'O trem do subúrbio passa aqui, como em Madureira e no Méier. Dá para fazer uma estação.' },
+  { id: 'orla', nome: 'Orla Nova', custo: 5000, pop: 250,
+    dentro: (x, y) => x >= 24 && y >= 24,
+    descricao: 'Onde o canal e o trem chegam ao mar. Calçadão e terreno para prédios.' },
+];
+
+function areaDoMapa(x, y) {
+  return (AREAS.find(a => a.dentro(x, y)) || AREAS[0]).id;
+}
+function areaPorId(id) {
+  return AREAS.find(a => a.id === id);
+}
+// O quadrado está numa área que a prefeitura já comprou?
+function areaLiberada(t) {
+  return !t.areaMapa || !!(estado.areas && estado.areas[t.areaMapa]);
 }
