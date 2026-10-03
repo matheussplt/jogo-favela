@@ -103,6 +103,13 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Câmera: arrastar/rodinha como antes (camera.x/y/zoom viram movimento do alvo), **Q/E giram, R/F inclinam**.
   Escolha 3D/clássico guardada em `localStorage['morro-acima-modo']`. Celular: pixel ratio 1,5 e sombra 1024.
   Testes: Chromium com `--enable-unsafe-swiftshader --use-angle=swiftshader`; testes do 2D usam o modo clássico.
+- **3D mais perto do print (sessão 12):** `cantos3d(t)` / `alturaNoPonto3d` = chão do 3D. Na favela o lote **não é
+  aplainado**: a casa se encaixa na encosta (chão a 60% entre o ponto baixo e o alto) com **embasamento** de tijolo
+  descendo até o chão. `descidaDaBorda` faz o morro descer suave nos 4 últimos quadrados antes da avenida (sem paredão;
+  só desenho, `t.h` não muda). `puxadinhos3d` cola 1 a 3 puxadinhos em volta da casa (favela amontoada).
+  Paisagem ao longe: duas "peles" com textura (`texturaFavelaLonge`, `texturaSuburbioLonge`) e transparência por ponto.
+  `luzDeCinema3d`: névoa dourada no alto e cantos escuros. Ícone de "sem água" só aparece de perto.
+  Estação de trem com passarela por cima das linhas. Caixas d'água menores.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
@@ -550,6 +557,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Modo clássico (2D) mantido no botão da barra de cima.
 - Renumeração: a 0.7 virou "3D"; chuva → 0.8; luz → 0.9; vida comunitária → 0.10; polimento → 1.0.
 
+### v0.7.1 (sessão 12) — 3D mais perto do print
+- O dono: "prossiga até chegar visualmente o mais próximo possível".
+- Favela encaixada no morro (sem degraus de lote), com puxadinhos colados e embasamentos; morro sem paredão na avenida;
+  favela e subúrbio "vistos de longe" com textura nas montanhas; luz de cinema de fim de tarde; câmera um pouco mais baixa;
+  passarela na estação; caixas d'água no tamanho certo; escadarias menos brancas. Mecânicas intactas.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -590,10 +603,13 @@ Texturas, luz e sombra, janelas com reflexo, cidade de enfeite densa, Cristo e b
 ### ✅ 0.7 — Jogo em 3D (feito na sessão 11)
 Motor three.js, prédios e terreno 3D, sol e sombras, paisagem do Rio ao fundo, trânsito e trem 3D, modo clássico.
 
-### 0.7.1 — Polir o 3D e afinar (próxima)
-- Favela mais densa e irregular de perto (puxadinhos colados, becos), mais tipos de prédio do subúrbio.
+### ✅ 0.7.1 — 3D mais perto do print (feito na sessão 12)
+Favela encaixada e amontoada, morro suave, paisagem com favela ao longe, luz de cinema, passarela da estação.
+
+### 0.7.2 — Polir o 3D (próxima)
+- Mais tipos de prédio do subúrbio (fachadas coloridas, varandas, comércio no térreo).
 - Pessoas e motos de mototáxi em 3D; fumaça da fábrica e fogo em 3D.
-- Desempenho no celular (menos desenhos por quadro).
+- Desempenho no celular (menos desenhos por quadro), depois de o dono testar no aparelho dele.
 
 ### 0.6.2 — Afinação e mapa de calor
 - **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.

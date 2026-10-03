@@ -242,34 +242,67 @@ function alturaLonge(x, z) {
   return h * borda - (1 - borda) * 0.6;
 }
 
+// Texturas de "cidade vista de longe" (de cima): favela = mosaico apertado de laje, tijolo e caixa d'água;
+// subúrbio = telhados de telha e lajes em quarteirões com ruas e árvores
+function texturaFavelaLonge() {
+  return texturaCanvas('favelaLonge', 256, 256, (g, w, h) => {
+    const r = sorte3(301);
+    g.fillStyle = '#5b5248'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
+    const cores = ['#a9a397', '#b4aa9a', '#9e9890', '#b7643f', '#a85a3a', '#c9bfae', '#d3c8b4', '#8f8a82', '#c28866'];
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * w, y = r() * h, s1 = 4 + r() * 7, s2 = 4 + r() * 7;
+      g.fillStyle = cores[Math.floor(r() * cores.length)];
+      g.fillRect(x, y, s1, s2);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + s2 - 1, s1, 1); // sombrinha
+      if (r() < 0.22) { g.fillStyle = '#2f6fbf'; g.fillRect(x + 1, y + 1, 2, 2); } // caixa d'água
+    }
+    for (let i = 0; i < 40; i++) {                                     // árvores no meio
+      g.fillStyle = r() < 0.5 ? '#3d5e2e' : '#4b6d36';
+      g.beginPath(); g.arc(r() * w, r() * h, 3 + r() * 5, 0, Math.PI * 2); g.fill();
+    }
+  });
+}
+function texturaSuburbioLonge() {
+  return texturaCanvas('suburbioLonge', 256, 256, (g, w, h) => {
+    const r = sorte3(303);
+    g.fillStyle = '#6f6c66'; g.fillRect(0, 0, w, h);                 // ruas
+    const q = 64;
+    for (let bx = 0; bx < w; bx += q) for (let by = 0; by < h; by += q) {
+      g.fillStyle = '#7d8c5a'; g.fillRect(bx + 6, by + 6, q - 12, q - 12);   // quintal
+      for (let i = 0; i < 14; i++) {
+        const x = bx + 7 + r() * (q - 22), y = by + 7 + r() * (q - 22), s1 = 7 + r() * 8, s2 = 7 + r() * 8;
+        g.fillStyle = ['#b65a35', '#c06a42', '#b8b0a0', '#cfc6b4', '#a9a296', '#e2dccd'][Math.floor(r() * 6)];
+        g.fillRect(x, y, s1, s2);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + s2 - 1, s1, 1);
+      }
+      if (r() < 0.6) { g.fillStyle = '#3f6a33'; g.beginPath(); g.arc(bx + 8 + r() * 48, by + 8 + r() * 48, 4 + r() * 4, 0, Math.PI * 2); g.fill(); }
+    }
+  });
+}
+
 function criarPaisagemLonge3d() {
   const tam = 300, passo = 1.5;
   const n = tam / passo;
   const geo = new THREE.PlaneGeometry(tam, tam, n, n);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  const cores = [];
+  const cores = [], pesoFavela = [], pesoSub = [];
   const cor = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + N / 2, z = pos.getZ(i) + N / 2;
     const h = alturaLonge(x, z);
     pos.setY(i, h);
     // mata atlântica escura nas encostas, granito nos picos altos
-    if (h > 18) cor.set('#7c7a70'); else if (h > 2) cor.set('#3c5a33').lerp(new THREE.Color('#58704a'), Math.random() * 0.4);
-    else cor.set('#6b7a52');
-    // favela pintada nas encostas de baixo (de longe, a favela vira um mosaico de tijolo, reboco e laje)
-    const mancha = Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
-    if (h > 0.4 && h < 9 && mancha > 0.5) {
-      const k = Math.random();
-      cor.set(k < 0.25 ? '#9c6a4c' : k < 0.55 ? '#b9ad98' : k < 0.8 ? '#8f8a82' : '#a88b74');
-      cor.lerp(new THREE.Color('#4f6440'), mancha < 0.8 ? 0.55 : 0.3); // telhados misturados com árvores
-    }
-    // subúrbio plano ao longe (telhados e ruas) nas partes baixas
-    else if (h <= 0.4 && h > -1) {
-      const k = Math.random();
-      cor.set(k < 0.2 ? '#a8664a' : k < 0.5 ? '#bdb5a5' : k < 0.75 ? '#7d7a72' : '#5f7a45');
-    }
+    const v = (Math.sin(x * 0.7) + Math.cos(z * 0.9)) * 0.1 + 0.2;
+    if (h > 17) cor.set('#7a776d'); else if (h > 2) cor.set('#365530').lerp(new THREE.Color('#516b43'), v);
+    else cor.set('#62744a');
     cores.push(cor.r, cor.g, cor.b);
+    // favela nas encostas de baixo (manchas, como Juramento e Serrinha vistos do subúrbio)
+    const mancha = Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
+    const wf = h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
+    pesoFavela.push(wf);
+    // subúrbio plano ao longe
+    pesoSub.push(h <= 0.6 && h > -1 ? Math.min(1, (0.6 - h) * 2.5) : 0);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
   geo.computeVertexNormals();
@@ -279,6 +312,23 @@ function criarPaisagemLonge3d() {
   malha.position.set(N / 2, 0, N / 2);
   malha.receiveShadow = true;
   g3.cena.add(malha);
+
+  // as duas "peles" de cidade por cima do terreno (a mesma forma, com a textura e a transparência por ponto)
+  const pele = (pesos, tex, repeticao, chave) => {
+    const gg = geo.clone();
+    const rgba = [];
+    for (const w of pesos) rgba.push(1, 1, 1, w);
+    gg.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+    tex.repeat.set(repeticao, repeticao);
+    const m = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, roughness: 1,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    m.position.copy(malha.position);
+    m.receiveShadow = true;
+    m.renderOrder = 1;
+    g3.cena.add(m);
+  };
+  pele(pesoFavela, texturaFavelaLonge(), 60, 'f');
+  pele(pesoSub, texturaSuburbioLonge(), 50, 's');
 
   const r = sorte3(77);
   const m = new THREE.Matrix4();
@@ -316,6 +366,48 @@ function criarPaisagemLonge3d() {
 
 const COR3 = (hex) => new THREE.Color(hex);
 
+// No 3D, a favela NÃO aplaina o lote: o chão continua seguindo o morro e a casa se encaixa na encosta,
+// com o embasamento descendo pelo barranco (como no Juramento e na Serrinha). Rua, trilho, canal e o
+// subúrbio continuam planos.
+function achatado3d(t) {
+  if (t.tipo === 'rua' || t.tipo === 'trilho' || t.tipo === 'canal') return true;
+  if (t.fundo) return t.tipo === 'lote';
+  if (t.area === 'favela') return false;
+  return achatado(t);
+}
+// O morro do jogo é uma rampa cortada em quadrado: na beira da avenida (x = 15, y = 15) ficava um paredão.
+// No 3D, o morro desce suave nos últimos quadrados antes da avenida (como um morro de verdade, igual ao print).
+// Só o desenho muda: a altura do jogo (t.h) continua a mesma.
+function descidaDaBorda(cx, cy) {
+  const d = Math.min(M - 1 - cx, M - 1 - cy);   // distância do canto até a avenida
+  if (d >= 4) return 1;
+  const f = Math.max(0, d) / 4;
+  return 0.12 + 0.88 * f * f * (3 - 2 * f);
+}
+function ehMorro3d(t) {
+  return t.tipo === 'morro' || t.tipo === 'mata' || (t.fundo && (t.tipo === 'serra' || t.tipo === 'pedra'));
+}
+const cantosSuaves = new Map();
+function cantos3d(t) {
+  if (achatado3d(t)) return [t.h, t.h, t.h, t.h];
+  const chave = t.x + ',' + t.y;
+  let c = cantosSuaves.get(chave);
+  if (!c) {
+    c = (t.obra && !t.fundo) ? [alturaDoCanto(t.x, t.y), alturaDoCanto(t.x + 1, t.y), alturaDoCanto(t.x + 1, t.y + 1), alturaDoCanto(t.x, t.y + 1)] : cantosDe(t).slice();
+    if (ehMorro3d(t)) {
+      const pts = [[t.x, t.y], [t.x + 1, t.y], [t.x + 1, t.y + 1], [t.x, t.y + 1]];
+      c = c.map((h, i) => h * descidaDaBorda(pts[i][0], pts[i][1]));
+    }
+    cantosSuaves.set(chave, c);
+  }
+  return c;
+}
+// altura num ponto dentro do quadrado, pelo chão do 3D
+function alturaNoPonto3d(t, fx, fy) {
+  const [a, b, c, d] = cantos3d(t);
+  return a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c * fx * fy + d * (1 - fx) * fy;
+}
+
 // Cor do chão de cada quadrado (a textura de grão multiplica por cima)
 function corDoChao3d(t) {
   const n = ruido(t.x, t.y);
@@ -325,9 +417,10 @@ function corDoChao3d(t) {
   if (t.tipo === 'mata' || t.tipo === 'serra') return t.enfeite === 'favela' ? '#8c7a62' : misturar('#2f4f29', '#3d6232', n);
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
+  if (t.area === 'favela' && t.obra && t.obra.tipo !== 'escadaria' && !chaoDeGrama(t.obra.tipo)) return misturar('#7a6a55', '#8a7a62', n); // chão de terra batida e cimento em volta das casas
   if (achatado(t)) return t.area === 'suburbio' && t.obra && (t.obra.tipo === 'casa' || chaoDeGrama(t.obra.tipo)) ? misturar('#6e8048', '#7f9152', n) : '#b1ab9e';
   if (t.area === 'suburbio') return misturar('#6e8048', '#7f9152', n);
-  const k = cantosDe(t);
+  const k = cantos3d(t);
   let c = misturar('#5f7a3d', '#738a49', n);
   if (inclinacao(k) >= 3) c = misturar(c, '#8a8378', 0.65);
   else if (inclinacao(k) >= 2.3) c = misturar(c, '#9b6a44', 0.45);
@@ -368,10 +461,10 @@ function montarTerreno3d() {
   const todos = [...estado.tiles, ...arredores];
   for (const t of todos) {
     const { x, y } = t;
-    const k = cantosDe(t).map(h => h * ALT);
+    const k = cantos3d(t).map(h => h * ALT);
     const p = [[x, k[0], y], [x + 1, k[1], y], [x + 1, k[2], y + 1], [x, k[3], y + 1]];
     c.set(corDoChao3d(t));
-    const plano = achatado(t);
+    const plano = achatado3d(t);
     const normais = plano ? [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] : [normalCanto(x, y), normalCanto(x + 1, y), normalCanto(x + 1, y + 1), normalCanto(x, y + 1)];
     quad(p[0], p[1], p[2], p[3], c, normais);
     // paredes nos 4 lados, onde este quadrado é mais alto que o vizinho
@@ -383,7 +476,7 @@ function montarTerreno3d() {
     ];
     for (const [dx, dy, i1, i2, j1, j2, n] of lados) {
       const v = quadradoEm(x + dx, y + dy);
-      const kv = v ? cantosDe(v).map(h => h * ALT) : [-0.6, -0.6, -0.6, -0.6];
+      const kv = v ? cantos3d(v).map(h => h * ALT) : [-0.6, -0.6, -0.6, -0.6];
       // canto i1 deste encosta no canto j2 do vizinho; i2 no j1
       const a1 = k[i1], a2 = k[i2], b1 = kv[j2], b2 = kv[j1];
       if (a1 <= b1 + 0.01 && a2 <= b2 + 0.01) continue;
@@ -457,7 +550,7 @@ function atualizarCamera3d() {
   // mais perto = câmera mais baixa (cinematográfico, como o print); mais longe = vista de cima
   const f = Math.max(0, Math.min(1, (dist - 8) / 55));
   // R e F inclinam a câmera (como no Cities)
-  const incl = Math.max(8, Math.min(75, 13 + f * 45 + (g3.inclinacaoExtra || 0))) * Math.PI / 180;
+  const incl = Math.max(8, Math.min(75, 11 + f * 42 + (g3.inclinacaoExtra || 0))) * Math.PI / 180;
   // arrastar: a diferença de camera.x/y (que os controles antigos já mexem) vira movimento no chão
   if (g3.ultimoX !== null) {
     const dx = camera.x - g3.ultimoX, dy = camera.y - g3.ultimoY;
@@ -481,8 +574,8 @@ function atualizarCamera3d() {
   g3.alvo3 = alvo;
   g3.dist = dist;
   // névoa: começa depois do que a câmera está olhando (perto fica nítido, longe fica azulado/quente)
-  g3.cena.fog.near = dist * 1.1;
-  g3.cena.fog.far = dist * 3.2 + 45;
+  g3.cena.fog.near = dist * 0.9;
+  g3.cena.fog.far = dist * 3.0 + 40;
   // a sombra do sol cobre a área que a câmera vê
   const sc = g3.sol.shadow.camera;
   const lado = Math.min(70, dist * 1.25);
@@ -520,7 +613,8 @@ function atualizarLuz3d(hora) {
   u.horizonte.value.set(misturar(misturar('#1e2d55', '#f0dcc0', luz), '#f4a76b', crep * 0.7));
   u.sol.value.copy(dir);
   u.corSol.value.copy(corSol).multiplyScalar(luz);
-  g3.cena.fog.color.set(misturar(misturar('#1a2440', '#e8d3b6', luz), '#e9a878', crep * 0.5));
+  const tardeNevoa = Math.max(0, Math.min(1, (hora - 14) / 3));
+  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', tardeNevoa * 0.5), '#e9a878', crep * 0.5));
   g3.renderer.toneMappingExposure = 0.85 + 0.05 * luz;
   g3.luz = luz;
 }
@@ -531,6 +625,7 @@ function desenharCena3d(tempo) {
   tempoAtual = tempo;
   const hora = horaAtual();
   if (g3.terrenoVersao !== g3.versaoMapa || !g3.terreno) {
+    cantosSuaves.clear();
     montarTerreno3d();
     if (typeof montarMato3d === 'function') montarMato3d();
     g3.terrenoVersao = g3.versaoMapa;
@@ -584,20 +679,38 @@ function desenharSobreposicao2d(tempo, hora) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
   pincel = ctx;
+  luzDeCinema3d(hora);
   if (typeof desenharDestaques3d === 'function') desenharDestaques3d(tempo, hora);
+}
+
+// Luz de cinema por cima do 3D (como o fim de tarde do print): névoa dourada lá no alto e cantos mais escuros
+function luzDeCinema3d(hora) {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
+  const tarde = Math.max(crep, Math.max(0, Math.min(1, (hora - 14) / 3)) * luz);
+  if (luz > 0.05) {
+    const g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+    g.addColorStop(0, `rgba(255,214,160,${0.18 + 0.14 * tarde})`);
+    g.addColorStop(1, 'rgba(255,214,160,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const v = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.42, W / 2, H * 0.55, Math.max(W, H) * 0.78);
+  v.addColorStop(0, 'rgba(20,14,8,0)');
+  v.addColorStop(1, 'rgba(20,14,8,0.32)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 
 // ---------- Destaques por cima do 3D (quadrado sob o mouse, alcance, território, avisos, fogo, pipas) ----------
 
 // os 4 cantos do quadrado na tela
 function cantosNaTela3d(t, extra) {
-  const k = cantosDe(t);
+  const k = cantos3d(t);
   const e = extra || 0.02;
   return [paraTela3d(t.x, t.y, k[0] + e), paraTela3d(t.x + 1, t.y, k[1] + e), paraTela3d(t.x + 1, t.y + 1, k[2] + e), paraTela3d(t.x, t.y + 1, k[3] + e)];
 }
 function topoDaObra3d(t) {
   const item = g3.obras.get(t.x + ',' + t.y);
-  return item ? item.grupo.userData.topo / ALT : alturaCentro(t) + 0.3;
+  return item ? item.grupo.userData.topo / ALT : alturaNoPonto3d(t, 0.5, 0.5) + 0.3;
 }
 
 function desenharDestaques3d(tempo, hora) {
@@ -607,7 +720,7 @@ function desenharDestaques3d(tempo, hora) {
   const territorio = ui.mapaTerritorio;
   const grade = ui.ferramenta !== 'selecionar' && ui.hover;
   for (const t of estado.tiles) {
-    const centro = paraTela3d(t.x + 0.5, t.y + 0.5, alturaCentro(t));
+    const centro = paraTela3d(t.x + 0.5, t.y + 0.5, alturaNoPonto3d(t, 0.5, 0.5));
     if (!naTela(centro)) continue;
     let cor = null;
     if (raio && distancia(t, raio.centro) <= raio.raio && t.tipo !== 'rua') cor = raio.cor;
@@ -644,8 +757,11 @@ function desenharDestaques3d(tempo, hora) {
     if (!naTela(p)) continue;
     if (o.fogo) fogoNaTela3d(p[0], p[1] + 14, tempo);
     if (!tipo) continue;
+    // de longe, o aviso de água fica escondido (como no Cities, os ícones só aparecem de perto); o de acesso sempre aparece
+    if (tipo === 'agua' && g3.dist > 26) continue;
+    const raioIcone = g3.dist > 26 ? 5 : 7;
     const x = p[0], y = p[1] + pulo;
-    pincel.beginPath(); pincel.arc(x, y, 8, 0, Math.PI * 2);
+    pincel.beginPath(); pincel.arc(x, y, raioIcone, 0, Math.PI * 2);
     pincel.fillStyle = tipo === 'acesso' ? '#e53935' : '#ffffff'; pincel.fill();
     pincel.strokeStyle = 'rgba(0,0,0,0.4)'; pincel.lineWidth = 1; pincel.stroke();
     if (tipo === 'acesso') { pincel.fillStyle = '#fff'; pincel.font = 'bold 11px sans-serif'; pincel.textAlign = 'center'; pincel.fillText('!', x, y + 4); }
