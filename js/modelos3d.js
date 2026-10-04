@@ -284,6 +284,86 @@ function arvore3d(sem, esc) {
 // ---------- Casas ----------
 
 // Puxadinhos colados em volta da casa principal: é isso que deixa a favela "amontoada" como no print
+// ---------- Clubes do Rio no 3D (v0.8.2) ----------
+// Só cores, listras e nomes/apelidos que a torcida picha (MENGÃO, CRF 1895, VASCÃO...). NUNCA escudo.
+// A torcida da casa vem de clubeDaCasa (sorteio pela semente) e não tem nada a ver com a facção da zona.
+function idDoClube(clube) { return Object.keys(CLUBES).find(k => CLUBES[k] === clube); }
+function clubeAoAcaso(sem) { const ids = Object.keys(CLUBES); return CLUBES[ids[Math.floor(rnd(sem, 501) * ids.length)]]; }
+
+// As listras de cada time: Flamengo rubro-negro em listras deitadas, Fluminense tricolor em pé,
+// Vasco preto com a faixa diagonal branca, Botafogo alvinegro em listras em pé
+function pintarListrasClube(g, clube, x, y, w, h) {
+  const [c1, c2, c3] = clube.cores;
+  if (clube.padrao === 'horizontal') {
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? c2 : c1; g.fillRect(x, y + i * h / 6, w, h / 6 + 1); }
+  } else if (clube.padrao === 'tricolor') {
+    for (let i = 0; i < 6; i++) { g.fillStyle = [c1, c2, c3][i % 3]; g.fillRect(x + i * w / 6, y, w / 6 + 1, h); }
+  } else if (clube.padrao === 'diagonal') {
+    g.fillStyle = c1; g.fillRect(x, y, w, h);
+    g.fillStyle = c2; g.beginPath(); g.moveTo(x, y + h * 0.15); g.lineTo(x + w * 0.2, y); g.lineTo(x + w, y + h * 0.85); g.lineTo(x + w * 0.8, y + h); g.closePath(); g.fill();
+  } else {
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c2 : c1; g.fillRect(x + i * w / 8, y, w / 8 + 1, h); }
+  }
+}
+
+// Letra de pichação carioca ("pixo reto"): comprida, apertada, com contorno
+function pixoNoCanvas(g, texto, x, y, tam, cor, contorno, giro) {
+  g.save();
+  g.translate(x, y); g.rotate(giro || 0); g.scale(0.62, 1.35);
+  g.font = `bold ${tam}px Impact, "Arial Black", "Arial Narrow", sans-serif`;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (contorno) { g.lineWidth = tam * 0.14; g.strokeStyle = contorno; g.strokeText(texto, 0, 0); }
+  g.fillStyle = cor; g.fillText(texto, 0, 0);
+  g.restore();
+}
+
+function texturaBandeiraClube(clube) {
+  const id = idDoClube(clube);
+  return texturaCanvas('bandeira_' + id, 64, 40, (g, w, h) => pintarListrasClube(g, clube, 0, 0, w, h), false);
+}
+// muro pintado com as listras do time e o apelido em letra grande
+function texturaMuroClube(clube) {
+  const id = idDoClube(clube);
+  return texturaCanvas('muroClube_' + id, 256, 80, (g, w, h) => {
+    pintarListrasClube(g, clube, 0, 0, w, h);
+    g.fillStyle = 'rgba(40,30,25,0.18)'; g.fillRect(0, h * 0.7, w, h * 0.3);          // encardido de baixo
+    const branco = clube.cores.includes('#ffffff') && clube.padrao !== 'tricolor';
+    pixoNoCanvas(g, clube.pixos[0], 18, h * 0.5, 46, branco ? '#c8102e' : '#ffffff', '#111111', 0);
+  }, false);
+}
+// pichação solta (fundo transparente): o nome/ano do time + rabiscos, tinta preta ou da cor do clube
+function texturaPixoClube(clube, k) {
+  const id = idDoClube(clube);
+  return texturaCanvas('pixo_' + id + '_' + k, 256, 96, (g, w, h) => {
+    const r = sorte3(600 + k * 17 + id.length);
+    const cor = k % 2 ? '#141414' : (clube.cores[0] === '#111111' ? '#141414' : clube.cores[0]);
+    pixoNoCanvas(g, clube.pixos[k % clube.pixos.length], 10, h * 0.48, 42, cor, k % 3 === 0 ? '#f2f2f2' : null, (r() - 0.5) * 0.12);
+    g.strokeStyle = cor; g.lineWidth = 2.5; g.beginPath();                          // rabisco (assinatura do pichador)
+    let x = 20 + r() * 40, y = h * 0.82; g.moveTo(x, y);
+    for (let i = 0; i < 7; i++) { x += 10 + r() * 14; y = h * 0.74 + r() * h * 0.2; g.lineTo(x, y); }
+    g.stroke();
+  }, false);
+}
+function matDecal(tex) {
+  return material3d('decal_' + tex.uuid, () => new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, roughness: 0.9,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+}
+// Um "adesivo" (pintura/pichação) colado numa parede: plano de w x h, de baixo para cima, virado para giro (0 = +z)
+function decal3d(g, tex, w, h, x, y, z, giro) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), matDecal(tex));
+  m.position.set(x, y, z); m.rotation.y = giro || 0;
+  g.add(m);
+}
+// Bandeira do time num mastro (na laje)
+function bandeiraClube3d(g, clube, x, y, z, giro) {
+  g.add(pos(cilindro3d(0.004, 0.24, matCor('#8a8a86'), 4), x, y, z));
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.094), material3d('band_' + idDoClube(clube), () =>
+    new THREE.MeshStandardMaterial({ map: texturaBandeiraClube(clube), side: THREE.DoubleSide, roughness: 0.8 })));
+  b.position.set(x + 0.075 * Math.cos(giro), y + 0.19, z - 0.075 * Math.sin(giro)); b.rotation.y = giro;
+  b.castShadow = true;
+  g.add(b);
+}
+
 // Casa da favela (v0.8.1): ocupa o lote QUASE INTEIRO, porque na favela as casas são coladas umas nas outras
 // (sem quintal nem grama no meio). O lote vira 1, 2 ou 3 "casinhas" de alturas e cores diferentes, como a
 // favela vista de cima: um mosaico de lajes, tijolo à mostra e caixas d'água azuis.
@@ -312,6 +392,7 @@ function casaFavela3d(t, o) {
     : r < 0.85 ? [[-0.25, -0.2, 0.5, 0.6], [0.25, -0.2, 0.5, 0.6], [0, 0.3, 1, 0.4]]
     : [[-0.2, 0, 0.6, 1], [0.3, -0.25, 0.4, 0.5], [0.3, 0.25, 0.4, 0.5]];
   let topoPrincipal = 0;
+  const clube = clubeDaCasa(o);               // a torcida da casa (ou null)
   pecas.forEach(([px, pz, pw, pd], k) => {
     const sorte = j => rnd(o.var + k * 101, j);
     // a primeira casinha tem a altura do nível; as outras variam um andar para cima ou para baixo
@@ -334,8 +415,18 @@ function casaFavela3d(t, o) {
       base += ANDAR3D;
     }
     if (k === 0) topoPrincipal = base;
+    // os clubes do Rio: parede pintada com as listras do time e pichação com o nome dele
+    if (k === 0 && clube && sorte(470) < 0.4) decal3d(g, texturaMuroClube(clube), w * 0.9, ANDAR3D * 0.72, cx, 0.02, cz + d / 2 + 0.004, 0);
+    if (sorte(471) < (clube ? 0.55 : 0.3)) {
+      const c = clube || clubeAoAcaso(o.var + k);
+      const lado = sorte(472) < 0.5 ? 1 : -1, andar = andares > 1 && sorte(473) < 0.5 ? 1 : 0;
+      decal3d(g, texturaPixoClube(c, Math.floor(sorte(474) * 4)), Math.min(0.34, d * 0.9), 0.13, cx + lado * (w / 2 + 0.004), andar * ANDAR3D + 0.07, cz, lado * Math.PI / 2);
+    }
+    const ehTelha = o.nivel === 1 || sorte(440) < 0.18;
+    // bandeira do time no mastro da laje (tem casa que pendura até em dia de jogo)
+    if (k === 0 && clube && !ehTelha && sorte(475) < 0.65) bandeiraClube3d(g, clube, cx + w * 0.4, base + 0.035, cz - d * 0.4, Math.PI / 4 * Math.floor(sorte(476) * 4));
     // em cima: telha de fibrocimento (casa simples) ou laje com mureta, caixa d'água e ferro de espera
-    if (o.nivel === 1 || sorte(440) < 0.18) {
+    if (ehTelha) {
       const tel = bloco(w + 0.02, 0.025, d + 0.02, matTex('metal', sorte(441) < 0.5 ? '#c9c9c4' : '#a7a49c'));
       tel.position.set(cx, base, cz); tel.rotation.x = 0.05; g.add(tel);
     } else {
@@ -348,9 +439,13 @@ function casaFavela3d(t, o) {
         }
       }
       // roupa no varal da laje (cor da torcida da casa)
-      if (sorte(457) < 0.3) {
-        const corda = bloco(w * 0.7, 0.05, 0.004, matCor(['#c62828', '#f1efe9', '#2e7d32', '#1e5bb8', '#f2c94c'][Math.floor(sorte(458) * 5)]));
-        corda.position.set(cx, base + 0.06, cz - d * 0.2); g.add(corda);
+      if (sorte(457) < (clube ? 0.5 : 0.3)) {
+        // varal: fio + roupas (com time, as camisas são do time da casa)
+        g.add(pos(bloco(w * 0.75, 0.003, 0.003, matCor('#3a3a3a')), cx, base + 0.11, cz - d * 0.2));
+        for (let j = 0; j < 4; j++) {
+          const corR = clube ? clube.cores[j % clube.cores.length] : ['#c62828', '#f1efe9', '#2e7d32', '#1e5bb8', '#f2c94c'][Math.floor(sorte(458 + j) * 5)];
+          g.add(pos(bloco(0.045, 0.05, 0.004, matCor(corR)), cx - w * 0.3 + j * w * 0.2, base + 0.06, cz - d * 0.2));
+        }
       }
     }
   });
@@ -635,6 +730,19 @@ function escadaria3d(t) {
     const altura = (alto - baixo) + andares * ANDAR3D + 0.02;
     const cx = (xa + xb) / 2, cz = (za + zb) / 2;
     g.add(pos(caixa3d(w, altura, d, fachada, matTex('laje', CORES_LAJE[c.k % CORES_LAJE.length])), cx, baixo - 0.02, cz));
+    // pichação de time na parede virada para o beco (é onde todo mundo passa)
+    if (rnd(sem, c.k + 80) < 0.4) {
+      const sx = Math.sign(cx) || 1, sz = Math.sign(cz) || 1;
+      const viradoX = c.k >= 30 ? false : c.k >= 20 ? true : rnd(sem, c.k + 81) < 0.5;   // canto: sorteia a parede
+      const tex = texturaPixoClube(clubeAoAcaso(sem + c.k), Math.floor(rnd(sem, c.k + 82) * 4));
+      if (viradoX) {
+        const fx = sx > 0 ? xa : xb, hc = h(0.5 + fx, 0.5 + cz);
+        decal3d(g, tex, Math.min(0.3, d * 0.95), 0.12, fx - sx * 0.004, hc + 0.03, cz, -sx * Math.PI / 2);
+      } else {
+        const fz = sz > 0 ? za : zb, hc = h(0.5 + cx, 0.5 + fz);
+        decal3d(g, tex, Math.min(0.3, w * 0.95), 0.12, cx, hc + 0.03, fz - sz * 0.004, sz > 0 ? Math.PI : 0);
+      }
+    }
     if (rnd(sem, c.k + 70) < 0.45 && w > 0.15 && d > 0.15) g.add(pos(caixaDagua3d(1), cx, baixo - 0.02 + altura, cz));
   }
   return g;

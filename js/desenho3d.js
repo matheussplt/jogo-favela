@@ -556,6 +556,7 @@ function montarTerreno3d() {
   if (muro) grupo.add(muro);
   const fiacao = postesEFios3d();
   if (fiacao) grupo.add(fiacao);
+  grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
   g3.terreno = grupo;
   g3.malhaTerreno = malha;
@@ -873,24 +874,24 @@ function fogoNaTela3d(x, y, tempo) {
 function atualizarTransito3d(tempo) {
   prepararTransito(tempo);
   if (!g3.frota) {
-    const caixaCarro = new THREE.BoxGeometry(0.2, 0.06, 0.1).translate(0, 0.045, 0);
-    const cabine = new THREE.BoxGeometry(0.11, 0.05, 0.09).translate(-0.01, 0.1, 0);
     const novo = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; m.count = 0; m.frustumCulled = false; g3.cena.add(m); return m; };
-    const texOnibus = texturaCanvas('onibus', 64, 32, (g, w, h) => { g.fillStyle = '#f2c94c'; g.fillRect(0, 0, w, h); g.fillStyle = '#2c3e50'; g.fillRect(2, 6, w - 4, 10); g.fillStyle = '#c0392b'; g.fillRect(0, 22, w, 3); });
     const texVagao = texturaCanvas('vagao', 128, 32, (g, w, h) => { g.fillStyle = '#eceef0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2c3e50'; for (let x = 6; x < w; x += 24) g.fillRect(x, 6, 16, 11); g.fillStyle = '#c62828'; g.fillRect(0, 21, w, 4); });
+    const mv = modelosVeiculos3d();
     g3.frota = {
-      carro: novo(caixaCarro, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 }), 500),
-      cabine: novo(cabine, new THREE.MeshStandardMaterial({ color: '#2b3b4c', roughness: 0.3 }), 500),
-      onibus: novo(new THREE.BoxGeometry(0.42, 0.13, 0.12).translate(0, 0.085, 0), new THREE.MeshStandardMaterial({ map: texOnibus, roughness: 0.5 }), 80),
-      caminhao: novo(new THREE.BoxGeometry(0.34, 0.14, 0.12).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6 }), 80),
+      carro: instanciasDoVeiculo3d(mv.carro, 500, g3.cena, true),
+      kombi: instanciasDoVeiculo3d(mv.kombi, 200, g3.cena, true),
+      onibus: instanciasDoVeiculo3d(mv.onibus, 80, g3.cena, true),
+      caminhao: instanciasDoVeiculo3d(mv.caminhao, 80, g3.cena, true),
       vagao: novo(new THREE.BoxGeometry(0.94, 0.16, 0.2).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.4, metalness: 0.2 }), 24),
       pessoa: novo(new THREE.BoxGeometry(0.03, 0.075, 0.03).translate(0, 0.0375, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
       moto: novo(new THREE.BoxGeometry(0.11, 0.035, 0.03).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#1d1d1d', roughness: 0.5 }), 200),
       piloto: novo(new THREE.BoxGeometry(0.03, 0.06, 0.035).translate(-0.01, 0.075, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 200),
+      bola: novo(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.6 }), 60),
     };
   }
   const f = g3.frota;
-  const n = { carro: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0 };
+  const n = { carro: 0, kombi: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0, bola: 0 };
+  const VEICULOS = { carro: 500, kombi: 200, onibus: 80, caminhao: 80 };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
   const eixoY = new THREE.Vector3(0, 1, 0), cor = new THREE.Color();
   const cores = ['#c62828', '#f2c94c', '#1e5bb8', '#f1efe9', '#2e7d32', '#6d4c41', '#9e9e9e', '#222222'];
@@ -898,25 +899,58 @@ function atualizarTransito3d(tempo) {
   for (const lista of transito.porTile.values()) {
     for (const it of lista) {
       if (it.alfa < 0.3) continue;
-      let tipo = it.tipo === 'kombi' ? 'carro' : it.tipo;
-      if (tipo === 'carro' && it.tipo !== 'kombi' && rnd(it.semente, 8) < 0.3) tipo = 'moto'; // moto (mototaxista de colete laranja, entregador)
+      let tipo = it.tipo;
+      if (tipo === 'carro' && rnd(it.semente, 8) < 0.3) tipo = 'moto'; // moto (mototaxista de colete laranja, entregador)
       if (tipo === 'pessoa' && !mostrarGente) continue;
-      if (n[tipo] === undefined || n[tipo] >= f[tipo].instanceMatrix.count) continue;
-      q.setFromAxisAngle(eixoY, it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? Math.PI / 2 : 0);
+      if (n[tipo] === undefined) continue;
+      if (VEICULOS[tipo] ? n[tipo] >= VEICULOS[tipo] : n[tipo] >= f[tipo].instanceMatrix.count) continue;
+      // o modelo olha para +x: no sentido negativo da rua, vira de frente para o outro lado
+      const virar = it.angulo === undefined && it.sentido < 0 ? Math.PI : 0;
+      q.setFromAxisAngle(eixoY, (it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? -Math.PI / 2 : 0) + virar);
       v.set(it.x, 0.012, it.y);
-      s.set(1, it.tipo === 'kombi' ? 1.5 : 1, 1);
+      s.set(1, 1, 1);
       m4.compose(v, q, s);
-      f[tipo].setMatrixAt(n[tipo], m4);
-      if (tipo === 'carro') {
-        f.cabine.setMatrixAt(n[tipo], m4);
-        f.carro.setColorAt(n[tipo], cor.set(it.tipo === 'kombi' ? '#f1efe9' : cores[Math.floor(rnd(it.semente, 4) * cores.length)]));
+      if (VEICULOS[tipo]) {
+        const corV = tipo === 'kombi' ? CORES_KOMBI[Math.floor(rnd(it.semente, 4) * CORES_KOMBI.length)] : tipo === 'caminhao' ? '#2a5ea8' : cores[Math.floor(rnd(it.semente, 4) * cores.length)];
+        colocarVeiculo3d(f[tipo], n[tipo], m4, cor.set(corV));
+        n[tipo]++;
+        continue;
       }
+      f[tipo].setMatrixAt(n[tipo], m4);
       if (tipo === 'pessoa') f.pessoa.setColorAt(n[tipo], cor.set(cores[Math.floor(rnd(it.semente, 5) * cores.length)]));
       if (tipo === 'moto') {
         f.piloto.setMatrixAt(n[tipo], m4);
         f.piloto.setColorAt(n[tipo], cor.set(rnd(it.semente, 9) < 0.5 ? '#ff6d00' : cores[Math.floor(rnd(it.semente, 6) * cores.length)]));
       }
       n[tipo]++;
+    }
+  }
+  // de noite (e de madrugada) o pessoal da calçada e do bar recolhe as cadeiras
+  const horaAgora = estado.hora;
+  for (const m of g3.grupoGente || []) m.visible = mostrarGente && horaAgora >= 8 && horaAgora < 23;
+  // pelada na rua: 4 crianças correndo atrás da bola (de dia)
+  if (mostrarGente && g3.peladas && horaAgora >= 8 && horaAgora < 18) {
+    const tt = transito.tempo;
+    for (const p of g3.peladas) {
+      // a bola vai e vem ao longo da rua, quicando
+      const fase = tt * 0.9 + rnd(p.sem, 1) * 6;
+      const ao = Math.sin(fase) * 0.32, lado = Math.sin(fase * 1.7) * 0.12;
+      const bx = p.x + (p.eixo === 'x' ? ao : lado), bz = p.z + (p.eixo === 'x' ? lado : ao);
+      if (n.bola < f.bola.instanceMatrix.count) {
+        q.identity(); v.set(bx, p.y + 0.012 + Math.abs(Math.sin(fase * 3)) * 0.04, bz); s.set(1, 1, 1);
+        m4.compose(v, q, s); f.bola.setMatrixAt(n.bola++, m4);
+      }
+      for (let k = 0; k < 4; k++) {
+        if (n.pessoa >= f.pessoa.instanceMatrix.count) break;
+        // cada criança corre perto da bola, de um lado (dois times)
+        const time = k < 2 ? -1 : 1, perto = 0.08 + rnd(p.sem, 10 + k) * 0.18;
+        const ox = Math.sin(fase * (0.8 + k * 0.15) + k) * perto + time * 0.1, oz = Math.cos(fase * (0.7 + k * 0.2) + k * 2) * perto * 0.6;
+        q.identity(); v.set(bx + (p.eixo === 'x' ? ox : oz), p.y + 0.012, bz + (p.eixo === 'x' ? oz : ox)); s.set(0.8, 0.8, 0.8);
+        m4.compose(v, q, s);
+        f.pessoa.setMatrixAt(n.pessoa, m4);
+        f.pessoa.setColorAt(n.pessoa, cor.set(time < 0 ? '#c8102e' : '#f1efe9'));
+        n.pessoa++;
+      }
     }
   }
   // gente subindo e descendo as escadarias do morro (vai de um lado ao outro, passando pelo patamar)
@@ -951,11 +985,12 @@ function atualizarTransito3d(tempo) {
     }
   }
   for (const k of Object.keys(n)) {
+    if (VEICULOS[k]) { fecharVeiculos3d(f[k], n[k]); continue; }
+    if (!f[k]) continue;
     f[k].count = n[k];
     f[k].instanceMatrix.needsUpdate = true;
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
-  f.cabine.count = n.carro; f.cabine.instanceMatrix.needsUpdate = true;
   f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
   atualizarFumaca3d(tempo);
 }
@@ -1009,7 +1044,8 @@ function atualizarFumaca3d(tempo) {
 // No Rio, a linha do trem é sempre separada da rua por um muro de placas de concreto (como em Acari e Irajá),
 // encardido embaixo e com pichação. Só abre nas passagens de nível e onde fica a plataforma da estação.
 function texturaMuroTrem() {
-  return texturaCanvas('muroTrem', 256, 64, (g, w, h) => {
+  // (v0.8.2: a textura cobre 4 placas seguidas, para a pichação não se repetir em toda placa)
+  return texturaCanvas('muroTrem', 1024, 64, (g, w, h) => {
     const r = sorte3(411);
     g.fillStyle = '#c9c6bd'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + r() * 0.06})`; g.fillRect(r() * w, r() * h, 2, 1); }
@@ -1019,8 +1055,18 @@ function texturaMuroTrem() {
     g.fillStyle = 'rgba(60,60,55,0.45)';
     for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h);           // juntas entre as placas
     g.fillRect(0, 2, w, 2);                                            // a viga de cima
+    // pichação das torcidas (só nomes e anos, nunca escudo) + rabiscos
+    const pixos = [['MENGÃO', '#c8102e', '#111111'], ['CRVG 1898', '#111111', null], ['FOGÃO', '#1a1a1a', '#e8e8e8'], ['FFC 1902', '#7a1f2b', null],
+      ['URUBU', '#111111', null], ['VASCÃO', '#111111', '#f2f2f2'], ['FLU', '#0b6b3a', null], ['CRF 1895', '#c8102e', null], ['GLORIOSO', '#111111', null]];
+    let px = 6;
+    while (px < w - 40) {
+      if (r() < 0.25) { px += 40 + r() * 60; continue; }              // pedaço de muro limpo
+      const [texto, cor, contorno] = pixos[Math.floor(r() * pixos.length)];
+      pixoNoCanvas(g, texto, px, 24 + r() * 18, 16 + r() * 7, cor, contorno, (r() - 0.5) * 0.12);
+      px += texto.length * 9 + 20 + r() * 40;
+    }
     const cores = ['#1e5bb8', '#c62828', '#111111', '#2e7d32', '#7b1fa2'];
-    for (let i = 0; i < 5; i++) {                                      // pichação
+    for (let i = 0; i < 10; i++) {                                     // rabiscos
       g.strokeStyle = cores[Math.floor(r() * cores.length)]; g.lineWidth = 2;
       g.beginPath();
       let x = r() * w, y = 18 + r() * 25;
@@ -1042,7 +1088,8 @@ function muroDoTrem3d() {
     const faces = [[0, 1, 5, 4, [0, 0, -1]], [2, 3, 7, 6, [0, 0, 1]], [1, 2, 6, 5, [1, 0, 0]], [3, 0, 4, 7, [-1, 0, 0]], [4, 5, 6, 7, [0, 1, 0]]];
     const largura = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
     for (const [a, b, c, d, n] of faces) {
-      const us = [[0, 0], [largura, 0], [largura, 1], [0, 1]];
+      const u0 = Math.min(x0, x1) / 4, u1 = u0 + largura / 4;   // a textura cobre 4 placas: cada placa mostra um pedaço diferente
+      const us = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]];
       for (const i of [0, 1, 2, 0, 2, 3]) {
         const v = [a, b, c, d][i];
         pos.push(...P[v]); nor.push(...n); uv.push(us[i][0], us[i][1]);
@@ -1243,7 +1290,13 @@ function postesEFios3d() {
     grupo.add(copa);
   }
   inst(new THREE.CylinderGeometry(0.012, 0.02, 0.5, 5).translate(0, 0.25, 0), g3.mat.troncoRua, palmeiras.map(a => [a.x, a.y, a.z, 0, a.s, a.s, a.s]), true);
-  inst(new THREE.ConeGeometry(0.2, 0.12, 7, 1, true).translate(0, 0.46, 0), g3.mat.palmaRua, palmeiras.map(a => [a.x, a.y, a.z, a.sem, a.s, a.s, a.s]), true);
+  // copa da palmeira: 7 folhas compridas caindo para os lados (antes era um cone, parecia guarda-sol)
+  const folhas = [];
+  for (let i = 0; i < 7; i++) {
+    const ang = i / 7 * Math.PI * 2;
+    folhas.push([new THREE.BoxGeometry(0.2, 0.006, 0.035).translate(0.1, 0, 0), 0, 0.5, 0, 0, ang, -0.45 - (i % 2) * 0.2]);
+  }
+  inst(juntarGeo3d(folhas), g3.mat.palmaRua, palmeiras.map(a => [a.x, a.y, a.z, a.sem, a.s, a.s, a.s]), true);
   return grupo;
 }
 
@@ -1297,4 +1350,203 @@ function montarChaoDoCalor3d() {
   m.renderOrder = 2;
   g3.cena.add(m);
   return m;
+}
+
+const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#3d8a4f', '#8fb7c9', '#efece4'];
+// ---------- Veículos 3D (v0.8.2): carro, Kombi, ônibus e caminhão com rodas, vidros e faróis ----------
+// Cada veículo é uma lista de peças (corpo, vidro, pneus, faróis...). Cada peça vira uma malha instanciada,
+// e todas as peças de um veículo recebem a mesma posição. "cor: true" = a peça pega a cor do veículo.
+function juntarGeo3d(partes) {
+  const pos = [], nor = [];
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+  for (const [geo, x, y, z, rx = 0, ry = 0, rz = 0] of partes) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s));
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    g.dispose();
+  }
+  const r = new THREE.BufferGeometry();
+  r.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  r.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return r;
+}
+
+function modelosVeiculos3d() {
+  if (g3.veiculos) return g3.veiculos;
+  // ônibus amarelo com faixa de janelas (as linhas municipais do subúrbio)
+  texturaCanvas('onibus', 64, 32, (g, w, h) => { g.fillStyle = '#f2c94c'; g.fillRect(0, 0, w, h); g.fillStyle = '#2c3e50'; g.fillRect(2, 6, w - 4, 10); g.fillStyle = '#c0392b'; g.fillRect(0, 22, w, 3); });
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const pneu = new THREE.CylinderGeometry(0.02, 0.02, 0.016, 10), pneuG = new THREE.CylinderGeometry(0.028, 0.028, 0.02, 10);
+  const rodas = (xs, z, p, r) => xs.flatMap(x => [[p, x, r, z, Math.PI / 2], [p, x, r, -z, Math.PI / 2]]);
+  // a "estufa" do carro (vidros inclinados na frente e atrás), vista de lado é um trapézio
+  const forma = new THREE.Shape();
+  forma.moveTo(-0.055, 0); forma.lineTo(0.05, 0); forma.lineTo(0.026, 0.038); forma.lineTo(-0.044, 0.038); forma.closePath();
+  const estufa = new THREE.ExtrudeGeometry(forma, { depth: 0.084, bevelEnabled: false }).translate(0, 0, -0.042);
+  const M = {
+    corpo: new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.25 }),
+    vidro: new THREE.MeshStandardMaterial({ color: '#1b2833', roughness: 0.12, metalness: 0.6 }),
+    pneu: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 }),
+    farol: new THREE.MeshBasicMaterial({ color: '#fff3c4' }),
+    lanterna: new THREE.MeshBasicMaterial({ color: '#b5161c' }),
+    branco: new THREE.MeshStandardMaterial({ color: '#efece4', roughness: 0.45 }),
+    onibus: new THREE.MeshStandardMaterial({ map: g3.tex.onibus, roughness: 0.5 }),
+    bau: new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6 }),
+  };
+  const farois = (x, y, z, w) => juntarGeo3d([[B(0.006, 0.012, w), x, y, z], [B(0.006, 0.012, w), x, y, -z]]);
+  g3.veiculos = {
+    carro: [
+      { geo: juntarGeo3d([[B(0.21, 0.042, 0.096), 0, 0.042, 0], [B(0.078, 0.008, 0.082), -0.012, 0.104, 0]]), mat: M.corpo, cor: true },
+      { geo: juntarGeo3d([[estufa, -0.012, 0.063, 0]]), mat: M.vidro },
+      { geo: juntarGeo3d(rodas([-0.064, 0.064], 0.046, pneu, 0.02)), mat: M.pneu },
+      { geo: farois(0.105, 0.048, 0.03, 0.022), mat: M.farol },
+      { geo: farois(-0.105, 0.05, 0.032, 0.02), mat: M.lanterna },
+    ],
+    // a Kombi: saia colorida embaixo, branca em cima, faixa de janelas e a frente reta
+    kombi: [
+      { geo: juntarGeo3d([[B(0.2, 0.05, 0.098), 0, 0.046, 0]]), mat: M.corpo, cor: true },
+      { geo: juntarGeo3d([[B(0.2, 0.046, 0.098), 0, 0.094, 0], [B(0.188, 0.012, 0.09), 0, 0.123, 0]]), mat: M.branco },
+      { geo: juntarGeo3d([[B(0.204, 0.024, 0.1), -0.004, 0.097, 0]]), mat: M.vidro },
+      { geo: juntarGeo3d(rodas([-0.062, 0.062], 0.046, pneu, 0.02)), mat: M.pneu },
+      { geo: farois(0.101, 0.052, 0.034, 0.018), mat: M.farol },
+    ],
+    onibus: [
+      { geo: juntarGeo3d([[B(0.42, 0.12, 0.12), 0, 0.09, 0]]), mat: M.onibus },
+      { geo: juntarGeo3d([[B(0.006, 0.05, 0.106), 0.211, 0.11, 0]]), mat: M.vidro },
+      { geo: juntarGeo3d(rodas([-0.14, 0.14], 0.058, pneuG, 0.028)), mat: M.pneu },
+      { geo: farois(0.212, 0.05, 0.042, 0.02), mat: M.farol },
+    ],
+    caminhao: [
+      { geo: juntarGeo3d([[B(0.09, 0.1, 0.112), 0.125, 0.075, 0]]), mat: M.corpo, cor: true },
+      { geo: juntarGeo3d([[B(0.006, 0.04, 0.1), 0.171, 0.1, 0]]), mat: M.vidro },
+      { geo: juntarGeo3d([[B(0.25, 0.13, 0.12), -0.048, 0.095, 0]]), mat: M.bau },
+      { geo: juntarGeo3d(rodas([-0.13, -0.03, 0.12], 0.058, pneuG, 0.028)), mat: M.pneu },
+      { geo: farois(0.171, 0.05, 0.04, 0.018), mat: M.farol },
+    ],
+  };
+  return g3.veiculos;
+}
+
+// Malhas instanciadas de um modelo (uma por peça). n = quantos veículos cabem.
+function instanciasDoVeiculo3d(modelo, n, grupo, dinamico) {
+  return modelo.map(p => {
+    const m = new THREE.InstancedMesh(p.geo, p.mat, n);
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; // (instanciado: o three.js não sabe onde estão as cópias)
+    if (dinamico) m.count = 0;
+    m.userData.cor = !!p.cor;
+    grupo.add(m);
+    return m;
+  });
+}
+function colocarVeiculo3d(partes, i, m4, cor) {
+  for (const m of partes) {
+    m.setMatrixAt(i, m4);
+    if (m.userData.cor && cor) m.setColorAt(i, cor);
+  }
+}
+function fecharVeiculos3d(partes, n) {
+  for (const m of partes) {
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+}
+
+// ---------- Vida no subúrbio (v0.8.2) ----------
+// Montado junto com o terreno: carros e Kombis estacionados no meio-fio, vizinho na cadeira de praia na calçada
+// (como em Irajá no fim de tarde), mesa de plástico com gente na porta do bar e lugares de pelada na rua
+// (as crianças e a bola andam em atualizarTransito3d).
+function montarVidaDoSuburbio3d() {
+  const grupo = new THREE.Group();
+  const estacionados = { carro: [], kombi: [] };
+  const cadeiras = [], sentados = [], mesas = [];
+  g3.peladas = [];
+  const chao = (q, fx, fy) => alturaNoPonto3d(q, fx, fy) * ALT;
+  const ehRua = q => q && q.tipo === 'rua' && !q.trilho && !q.ponte;
+  const cores = ['#c62828', '#f2c94c', '#1e5bb8', '#f1efe9', '#2e7d32', '#6d4c41', '#9e9e9e', '#222222'];
+  for (const t of [...estado.tiles, ...arredores]) {
+    if (!ehRua(t) || t.area === 'favela') continue;
+    const f = formaDaRua(t);
+    if (f.forma !== 'reta') continue;
+    const sem = Math.abs(t.x * 7331 + t.y * 1777) + 3;
+    const [dx, dy] = f.eixo === 'x' ? [1, 0] : [0, 1];
+    const [nx, ny] = f.eixo === 'x' ? [0, 1] : [1, 0];   // o lado da rua sem poste (o poste fica do outro lado)
+    // carro ou Kombi estacionado colado no meio-fio
+    if (rnd(sem, 1) < (t.fundo ? 0.25 : 0.42)) {
+      const x = t.x + 0.5 + nx * 0.33 - dx * 0.12, z = t.y + 0.5 + ny * 0.33 - dy * 0.12;
+      const kombi = rnd(sem, 2) < 0.25;
+      (kombi ? estacionados.kombi : estacionados.carro).push({ x, y: chao(t, x - t.x, z - t.y) + 0.012, z, giro: (f.eixo === 'x' ? 0 : -Math.PI / 2) + (rnd(sem, 3) < 0.5 ? Math.PI : 0),
+        cor: kombi ? CORES_KOMBI[Math.floor(rnd(sem, 4) * CORES_KOMBI.length)] : cores[Math.floor(rnd(sem, 4) * cores.length)] });
+    }
+    if (t.fundo) continue;
+    // pelada no meio da rua (as ruas do bairro, longe da avenida)
+    if (rnd(sem, 5) < 0.05 && t.x !== M - 1 && t.y !== M - 1) g3.peladas.push({ x: t.x + 0.5, y: chao(t, 0.5, 0.5), z: t.y + 0.5, eixo: f.eixo, sem });
+  }
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!o || !areaLiberada(t)) continue;
+    // vizinho na cadeira de praia, na calçada em frente de casa
+    if (o.tipo === 'casa' && noSuburbio(t) && o.moradores && rnd(o.var, 31) < 0.3) {
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const v = tileEm(t.x + dx, t.y + dy);
+        if (!ehRua(v)) continue;
+        const x = t.x + 0.5 + dx * 0.58 + (dy ? (rnd(o.var, 32) - 0.5) * 0.4 : 0), z = t.y + 0.5 + dy * 0.58 + (dx ? (rnd(o.var, 32) - 0.5) * 0.4 : 0);
+        const giro = Math.atan2(dx, dy) + Math.PI;           // de costas para a casa, olhando a rua
+        const y = chao(v, x - v.x, z - v.y);
+        cadeiras.push({ x, y, z, giro, cor: ['#e53935', '#1e88e5', '#fdd835', '#43a047'][o.var % 4] });
+        sentados.push({ x: x - Math.sin(giro) * 0.008, y, z: z - Math.cos(giro) * 0.008, giro, cor: cores[Math.floor(rnd(o.var, 33) * cores.length)] });
+        break;
+      }
+    }
+    // mesa de plástico com freguês na porta do bar, da lanchonete e da birosca
+    if (['birosca', 'lanchonete', 'bebidas', 'padaria'].includes(o.tipo) && t.acesso) {
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const v = tileEm(t.x + dx, t.y + dy);
+        if (!ehRua(v)) continue;
+        for (let k = 0; k < 2; k++) {
+          const lado = (k - 0.5) * 0.36;
+          const x = t.x + 0.5 + dx * 0.6 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.6 + (dx ? lado : 0);
+          const y = chao(v, x - v.x, z - v.y);
+          mesas.push({ x, y, z, cor: k ? '#f2c94c' : '#d32f2f' });
+          for (const s of [-1, 1]) {
+            const giro = Math.atan2(dy, dx) + (s > 0 ? 0 : Math.PI);
+            sentados.push({ x: x + (dy ? 0 : s * 0.05) * (dx || 1), y, z: z + (dx ? 0 : s * 0.05) * (dy || 1), giro, cor: cores[Math.floor(rnd(o.var + k, 34 + s) * cores.length)] });
+          }
+        }
+        break;
+      }
+    }
+  }
+  // monta tudo instanciado (leve)
+  const mv = modelosVeiculos3d();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  for (const tipo of ['carro', 'kombi']) {
+    const lista = estacionados[tipo];
+    if (!lista.length) continue;
+    const partes = instanciasDoVeiculo3d(mv[tipo], lista.length, grupo, false);
+    lista.forEach((a, i) => colocarVeiculo3d(partes, i, m4.compose(v.set(a.x, a.y, a.z), q.setFromAxisAngle(eixoY, a.giro), s), c.set(a.cor)));
+    fecharVeiculos3d(partes, lista.length);
+  }
+  const inst = (geo, mat, lista, cor) => {
+    if (!lista.length) return null;
+    const m = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((a, i) => {
+      m.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), q.setFromAxisAngle(eixoY, a.giro || 0), s));
+      if (cor) m.setColorAt(i, c.set(a.cor));
+    });
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+    grupo.add(m);
+    return m;
+  };
+  const matCorInst = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  // cadeira de praia: assento inclinado + encosto
+  const cadeira = juntarGeo3d([[new THREE.BoxGeometry(0.05, 0.006, 0.045), 0, 0.022, 0, 0.25], [new THREE.BoxGeometry(0.05, 0.05, 0.006), 0, 0.045, -0.026, -0.35]]);
+  inst(cadeira, matCorInst, cadeiras, true);
+  // gente sentada: tronco + pernas para a frente + cabeça
+  const sentado = juntarGeo3d([[new THREE.BoxGeometry(0.028, 0.04, 0.022), 0, 0.05, -0.008], [new THREE.BoxGeometry(0.026, 0.012, 0.04), 0, 0.03, 0.012], [new THREE.BoxGeometry(0.02, 0.02, 0.02), 0, 0.08, -0.008]]);
+  inst(sentado, new THREE.MeshStandardMaterial({ roughness: 0.85 }), sentados, true);
+  // mesa de bar de plástico (vermelha ou amarela)
+  const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
+  inst(mesa, matCorInst, mesas, true);
+  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa);
+  return grupo;
 }

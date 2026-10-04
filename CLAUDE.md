@@ -167,6 +167,17 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   da serra também colada (2–3 peças por quadrado). Textura de tijolo mais "suja" (massa cinza, manchas de chuva); telha velha.
   Subúrbio: casas maiores no lote, metade com laje, quintal cimentado, portão; árvores nas calçadas (amendoeira/palmeira,
   dentro de `postesEFios3d`). Só visual: nenhuma mecânica mudou.
+- **Sessão 18 (v0.8.2):** clubes no 3D (modelos3d.js): `pintarListrasClube`, `pixoNoCanvas` (letra de pixo apertada),
+  texturas `texturaBandeiraClube` / `texturaMuroClube` / `texturaPixoClube` (fundo transparente), `decal3d` (plano colado na parede,
+  material `matDecal` com alphaTest e polygonOffset), `bandeiraClube3d` (mastro na laje). Casa com torcida (`clubeDaCasa`): parede
+  pintada 40%, bandeira 65%, varal com camisas nas cores do time; pichação de time nas laterais e nas paredes do beco; muro do trem com
+  pixos variados (textura de 4 placas, `u0 = x/4`). Nunca escudo. **Veículos 3D** (desenho3d.js): `modelosVeiculos3d` (carro com estufa
+  de vidro inclinado, 4 rodas, faróis e lanternas; Kombi saia colorida + branco; ônibus e caminhão com rodas), `juntarGeo3d`,
+  `instanciasDoVeiculo3d` (uma InstancedMesh por peça, `frustumCulled = false` — instanciado com culling some!), `colocarVeiculo3d`,
+  `fecharVeiculos3d`; modelo olha para +x, sentido negativo gira 180°. **Vida no subúrbio** (`montarVidaDoSuburbio3d`, junto com o
+  terreno): carros/Kombis estacionados no meio-fio (42%), cadeira de praia com vizinho sentado na calçada, mesa de plástico com
+  fregueses na porta de bar/lanchonete/padaria (`g3.grupoGente` some de 23h às 8h), peladas na rua (`g3.peladas`: 4 crianças e a
+  bola, de 8h às 18h, em `atualizarTransito3d`). Trânsito 1 veículo a cada 6 quadrados (era 9). Palmeira com folhas (não cone).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -691,6 +702,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Feito: casas coladas ocupando o lote, escadaria como beco estreito entre paredes, chão de cimento/terra, favela da serra
   colada, tijolo e telha mais realistas, subúrbio mais denso com árvores nas calçadas. Mecânicas intactas.
 
+### v0.8.2 (sessão 18) — clubes, vida no subúrbio e carros
+- O dono: "o beco ficou bom"; pediu reforçar os clubes do Rio nas construções e pichações, mais vida no subúrbio e carros
+  mais bem modelados ("vamos aos poucos").
+- Feito: bandeiras, muros pintados, varais e pixos dos 4 clubes (só cores e nomes, sem escudo); carros, Kombi, ônibus e
+  caminhão novos; carros estacionados, cadeira na calçada, mesa de bar, pelada na rua, mais trânsito. Mecânicas intactas.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -747,8 +764,11 @@ mapa 60x60 com 7 áreas novas sem ruas, ruas diagonais, estradas antigas tortas,
 ### ✅ 0.8.1 — Polish visual da favela (feito na sessão 17)
 Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha realistas, subúrbio mais denso e arborizado.
 
-### 0.8.2 — Próxima (escolher com o dono)
+### ✅ 0.8.2 — Clubes, vida no subúrbio e carros (feito na sessão 18)
+
+### 0.8.3 — Próxima (escolher com o dono)
 - Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.
+- Gente com braços/pernas (hoje são caixinhas), mototáxi subindo o morro, ônibus parando no ponto.
 - Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).
 - **Separar o núcleo da tela** (regras de arquitetura): eventos no lugar de `avisar`/`transito = null`/`window.recalcular`,
   guarda-save trocável, `chaoDeGrama` e `formatarDinheiro` no núcleo. Sem mudar nada que o jogador vê.

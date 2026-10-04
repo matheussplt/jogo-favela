@@ -942,7 +942,7 @@ function montarTransito() {
 
   const veiculos = [], pedestres = [];
   faixas.forEach((f, i) => {
-    const n = Math.max(1, Math.round(f.comp / 9));
+    const n = Math.max(1, Math.round(f.comp / 6)); // (v0.8.2: mais trânsito)
     for (let k = 0; k < n; k++) {
       const sem = i * 97 + k * 13 + 5;
       const r = rnd(sem, 1);
