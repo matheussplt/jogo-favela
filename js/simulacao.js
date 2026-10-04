@@ -9,7 +9,7 @@ function novoEstado() {
   const tiles = criarTerreno();
   atribuirZonas(tiles);
   return {
-    versao: 7,
+    versao: 8,
     areas: { inicial: true }, // áreas do mapa já compradas (como no Cities: Skylines)
     dinheiro: CONFIG.dinheiroInicial,
     dia: 1,
@@ -41,7 +41,9 @@ function novoEstado() {
 // ---------- Cálculos que dependem do mapa ----------
 // Recalcula acesso, água, comércio perto, beleza e satisfação de cada tile.
 // Chamado sempre que algo é construído/demolido e a cada novo dia.
+let versaoCalculo = 0; // sobe a cada recalcular (o resumo só é refeito quando a cidade muda)
 function recalcular() {
+  versaoCalculo++;
   const tiles = estado.tiles;
   for (const t of tiles) {
     t.conectado = false; t.acesso = false; t.agua = false; t.satisfacao = 0;
@@ -109,7 +111,10 @@ function recalcular() {
   // 5. Empregos, transporte e renda (o motor — ver economia.js)
   calcularEmpregos();
 
-  // 6. Satisfação de cada casa
+  // 6. Valor do terreno de cada quadrado (perto da favela barato, longe valorizado — ver economia.js)
+  calcularValorDoTerreno();
+
+  // 7. Satisfação de cada casa
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.satisfacao = fatoresSatisfacao(t).reduce((soma, f) => soma + f.valor, 0);
@@ -192,7 +197,7 @@ function fatoresSatisfacao(t) {
   if (t.cabine) f.push({ texto: 'Abordagem da PM', valor: -2 });
   if (t.poluicao) f.push({ texto: 'Fumaça e barulho da indústria', valor: t.poluicao });
   if (t.obra.fogo) f.push({ texto: 'Incêndio!', valor: -20 });
-  if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: -8 });
+  if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: -10 });
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
@@ -212,10 +217,16 @@ function contar(condicao) {
   return estado.tiles.filter(condicao).length;
 }
 
-// Números gerais que aparecem na barra de cima
+// Números gerais que aparecem na barra de cima (guardados até a cidade mudar: o mapa é grande)
+let resumoGuardado = null;
 function resumo() {
+  const chave = versaoCalculo + '|' + estado.dia + '|' + Object.keys(estado.acordos).join(',') + '|' + JSON.stringify(estado.operacoes) + '|' + (estado.disputa ? estado.disputa.zona : '');
+  if (!resumoGuardado || resumoGuardado.chave !== chave) resumoGuardado = { chave, r: calcularResumo() };
+  return resumoGuardado.r;
+}
+function calcularResumo() {
   let populacao = 0, casas = 0, casasComAgua = 0, somaSat = 0, pesoSat = 0;
-  let renda = 0, rendaComercio = 0, rendaIndustria = 0, despesa = 0, somaSeg = 0;
+  let renda = 0, rendaComercio = 0, rendaIndustria = 0, despesa = 0, somaSeg = 0, iptu = 0;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     const o = t.obra;
@@ -223,6 +234,7 @@ function resumo() {
       casas++;
       populacao += o.moradores;
       if (t.agua) casasComAgua++;
+      if (noSuburbio(t)) iptu += o.moradores * CONFIG.iptu * (t.valor || 0) / 100; // v0.8: IPTU (a favela não paga)
       const peso = Math.max(1, o.moradores);
       somaSat += t.satisfacao * peso;
       somaSeg += segurancaDaCasa(t) * peso;
@@ -237,7 +249,8 @@ function resumo() {
   // manutenção das ruas novas feitas pelo prefeito
   despesa += Math.round(contar(ehRuaNova) * OBRAS.rua.manutencao);
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
-  const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda);
+  iptu = Math.round(iptu);
+  const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda) + iptu;
   renda += impostos + rendaComercio + rendaIndustria;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
@@ -252,6 +265,7 @@ function resumo() {
     rendaComercio,
     rendaIndustria,
     impostos,
+    iptu,
     despesa,
     saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
   };
@@ -278,6 +292,7 @@ function rendaDaLoja(t) {
   if (def.ganhaComMoto && estado.tiles.some(m => m.obra && m.obra.tipo === 'mototaxi' && distancia(m, t) <= 5)) fator *= 1.5;
   if (t.polo) fator *= 1 + OBRAS.largo.polo;                 // perto do Largo comercial: mais clientes
   if (t.shoppingPerto) fator *= 1 - OBRAS.shopping.concorrencia; // perto do shopping: perde clientes
+  fator *= 0.8 + (t.valor || 0) / 250;                            // v0.8: em bairro valorizado o cliente gasta mais
   return Math.round((def.rendaBase + clientesDaLoja(t) * def.porCliente) * fator);
 }
 
@@ -293,7 +308,7 @@ function custoNoTile(custoBase, t) {
 
 // Custo base: a casa do subúrbio é mais cara (já nasce de alvenaria)
 function custoBase(tipo, t) {
-  if (tipo === 'casa' && noSuburbio(t)) return OBRAS.casa.custoSuburbio;
+  if (tipo === 'casa' && noSuburbio(t)) return Math.round(OBRAS.casa.custoSuburbio * fatorDoTerreno(t)); // v0.8: terreno caro, casa cara
   return OBRAS[tipo].custo;
 }
 
@@ -309,7 +324,9 @@ function podeConstruir(tipo, t) {
   if (t.tipo === 'trilho') return { ok: false, motivo: 'Linha do trem: aqui só passa a composição da SuperVaga.' };
   if (t.tipo === 'canal') return { ok: false, motivo: 'É o canal. Nem o prefeito constrói em cima da água (ainda).' };
   if (t.tipo === 'mata') return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
-  if (t.obra) return { ok: false, motivo: 'Já tem uma construção aqui.' };
+  // árvore, banco e poste saem do caminho sozinhos (como no Cities: Skylines); o resto precisa demolir antes
+  const tiraEnfeite = t.obra && chaoDeGrama(t.obra.tipo) && !chaoDeGrama(tipo);
+  if (t.obra && !tiraEnfeite) return { ok: false, motivo: 'Já tem uma construção aqui.' };
   if (tipo === 'caixa' && noSuburbio(t)) return { ok: false, motivo: "O subúrbio já tem água da rede. Caixa d'água é para o morro." };
   const lugar = motivoLugar(tipo, t);
   if (lugar) return { ok: false, motivo: lugar };
@@ -323,7 +340,8 @@ function podeConstruir(tipo, t) {
   const ef = t.zona ? efeitosDaZona(t.zona) : null;
   if (ef && ef.taxaObra) extras.push('taxa de obra da Patrulha');
   let motivo = extras.length ? 'Mais caro: ' + extras.join(' + ') : '';
-  if (tipo === 'casa') motivo = (noSuburbio(t) ? 'Casa de subúrbio' : 'Barraco') + (motivo ? ' · ' + motivo : '');
+  if (tiraEnfeite) motivo = (motivo ? motivo + ' · ' : '') + 'a árvore/banco/poste sai do caminho';
+  if (tipo === 'casa') motivo = (noSuburbio(t) ? `Casa de subúrbio · terreno ${nomeDoValor(t.valor)} (vale ${t.valor})` : 'Barraco') + (motivo ? ' · ' + motivo : '');
   return { ok: true, custo, motivo };
 }
 
@@ -348,6 +366,9 @@ function construir(tipo, t) {
 
 // O prefeito pode pagar para adiantar a obra — mas só até o nível que a família SUSTENTA
 // (emprego + serviços). Senão a casa desceria de novo.
+function custoDeSubir(t, proximo) {
+  return custoNoTile(Math.round(proximo.custo * fatorDoTerreno(t)), t);
+}
 function podeSubir(t) {
   if (!t || !t.obra || t.obra.tipo !== 'casa') return { ok: false, motivo: 'Só dá para subir o nível de casas.' };
   const proximo = niveisDe(t)[t.obra.nivel + 1];
@@ -355,7 +376,7 @@ function podeSubir(t) {
   if (!t.acesso) return { ok: false, motivo: 'Primeiro a casa precisa de acesso (escadaria até a rua).' };
   const falta = requisitosFaltando(t, t.obra.nivel + 1);
   if (falta.length) return { ok: false, motivo: 'A família não sustenta esse nível. Falta: ' + falta.join('; ') + '.' };
-  const custo = custoNoTile(proximo.custo, t);
+  const custo = custoDeSubir(t, proximo);
   if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
   return { ok: true, custo, proximo };
 }
@@ -441,6 +462,10 @@ function fazerRua(t) {
 function podeComprarArea(id) {
   const a = areaPorId(id);
   if (!a || estado.areas[id]) return { ok: false, motivo: 'Essa área já é da prefeitura.' };
+  if (!areasVizinhas(id).some(v => estado.areas[v])) {
+    const nomes = areasVizinhas(id).map(v => areaPorId(v).nome).join(' ou ');
+    return { ok: false, motivo: `Primeiro compre uma área vizinha (${nomes}).` };
+  }
   if ((estado.popMaxima || 0) < a.pop) return { ok: false, motivo: `A cidade precisa chegar a ${a.pop} moradores (já teve ${estado.popMaxima || 0}).` };
   if (estado.dinheiro < a.custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${a.custo.toLocaleString('pt-BR')}).` };
   return { ok: true };
@@ -495,8 +520,14 @@ function novoDia() {
     if (o.moradores > capacidade) {
       o.moradores = Math.max(capacidade, o.moradores - 2); // sem acesso, as famílias vão embora aos poucos
     } else if (o.moradores < capacidade) {
-      if (t.satisfacao >= 70) o.moradores = Math.min(capacidade, o.moradores + 2);
-      else if (t.satisfacao >= 40) o.moradores += 1;
+      // v0.8: aluguel barato (perto da favela) atrai mais gente; aluguel caro só atrai quem pode pagar
+      const vt = CONFIG.valorTerreno;
+      let chegam = t.satisfacao >= 70 ? 2 : t.satisfacao >= 40 ? 1 : 0;
+      if (chegam && (t.valor || 0) < vt.aluguelBarato) chegam++;
+      if ((t.valor || 0) >= vt.aluguelCaro && t.satisfacao < 60) chegam = 0;
+      // no subúrbio, sem emprego perto ninguém aluga a casa (a favela enche mesmo assim: o aluguel é barato)
+      if (noSuburbio(t) && t.empregoPct < 0.35 && o.moradores >= capacidade / 2) chegam = 0;
+      o.moradores = Math.min(capacidade, o.moradores + chegam);
     }
   }
   // O motor: casas sobem/descem conforme emprego e serviços; famílias prósperas vão para o subúrbio
@@ -577,6 +608,16 @@ const OBJETIVOS = [
   { texto: 'Faça 5 quadrados de rua nova', alvo: 5, premio: 300,
     dica: 'Botão 🪜 Vias → Rua. Segure e arraste no subúrbio, começando encostado numa rua.',
     medir: () => contar(ehRuaNova) },
+  // v0.8
+  { texto: 'Abra o mapa de calor do valor do terreno', alvo: 1, premio: 200,
+    dica: 'Botão 🌡️ Calor lá em cima (ou tecla M). Perto da favela o terreno é barato; longe, valorizado.',
+    medir: () => estado.viuCalor ? 1 : 0 },
+  { texto: 'Desenhe 10 quadrados de rua numa área nova', alvo: 10, premio: 1000,
+    dica: 'As áreas novas (Vila Esperança, Vila Operária...) vêm sem ruas. Compre uma e desenhe o bairro com 🪜 Vias → Rua (arraste na diagonal para rua torta).',
+    medir: () => contar(t => ehRuaNova(t) && ehAreaNova(t.x, t.y)) },
+  { texto: 'Tenha um prédio com portaria', alvo: 1, premio: 1500,
+    dica: 'Só em terreno valorizado (50+): longe do morro, com praça, escola, polícia, esgoto, transporte e 3 tipos de comércio.',
+    medir: () => contar(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t) && t.obra.nivel >= 4) },
 ];
 
 function verificarObjetivos() {

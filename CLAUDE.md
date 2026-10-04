@@ -123,7 +123,22 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (até 3,5) e às casas dos 8 vizinhos, "gato" em 70%. Fios = `LineSegments`; a opacidade de `g3.mat.fio` cai com
   `g3.dist` (some de longe). **Gente nas escadarias** em `atualizarTransito3d`: até 2 por escadaria, vai e volta entre
   dois lados (`ladosDaEscada`) passando pelo patamar; menos gente de noite; `pessoa` agora tem 800 instâncias.
-- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
+- **Sessão 15 (v0.8):** mapa **60x60** (`CONFIG.tamanhoMapa`; `CONFIG.ladoComRuas` = 36). `geografiaDoSuburbio`: subúrbio antigo
+  (x e y < 36) em grade; **áreas novas** (`ehAreaNova`) só com `ESTRADAS_ANTIGAS` (linhas de pontos → `quadradosDaLinha`, escadinha
+  ligada pelo lado); arredores ao lado das áreas novas com `ruaTortaDeEnfeite` (grade entortada). **Rua diagonal**: `formaDaRua(q)`
+  (mapa.js) devolve 'reta' / 'cruz' / 'diagonal' (esquina com só 2 vizinhas, uma de lado e outra de frente); `pontosDaDiagonal`
+  dá o triângulo de asfalto; o canto de fora é grama (3D: `corDoChao3d`; 2D: `desenharRua` e `detalhesDoLote`). Trânsito:
+  esquinas não entram nos trechos retos; cadeias de ≥ 4 esquinas viram `faixa.diagonal` com `pontos` (carros com `angulo`, só no 3D).
+  `pintarAte` (interface.js): arrastar Rua/Escadaria preenche a escadinha entre dois quadrados. Árvore/banco/poste saem do caminho
+  ao construir. `areasVizinhas(id)`: só compra área encostada numa comprada. **Valor do terreno** (`calcularValorDoTerreno`,
+  economia.js, no fim de `recalcular`): `t.valor` (0–100, null em rua/trilho/canal/mata), `t.fatoresValor`, `t.vz` (o que chega:
+  beleza, escola, polícia, bombeiro, esgoto, transporte, lojas, shopping, largo, poluição, tiroteio, trem); números em
+  `CONFIG.valorTerreno`; `distanciaDaFavela` (busca em largura, uma vez); `fatorDoTerreno(t)` (custo da casa e do "adiantar" no
+  subúrbio); `custoDeSubir`. **Mapa de calor**: `MODOS_CALOR`, `ui.mapaCalor`, `valorDoCalor`, `corDoCalor` (interface.js);
+  3D `atualizarCalor3d` (chão `montarChaoDoCalor3d` + troca de material dos prédios, guarda o original em `userData.matOriginal`);
+  2D: chão pintado em `desenharTile` + plaquinha colorida em `desenharAvisos`. `resumo()` guardado até `versaoCalculo` mudar.
+- Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
+  Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
   Saves antigos (versão < 3) abrem, mas recebem o território novo. Saves de mapa 16x16 são encaixados
@@ -191,9 +206,19 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../index.html` e `page.evaluate`
 (ex.: `novoDia()`, `construir('casa', tileEm(6,12))`, `estado.disputa = {zona:'vila', atacante:'rubra', dias:3}`, `prenderPrefeito()`).
 
-## Mapa (sessão 4, aumentado na sessão 9)
+## Mapa (sessão 4, aumentado nas sessões 9 e 15)
 
-- **36 x 36** (era 24 x 24). Morro = quadrados com x e y < 15 (o mesmo terreno da v0.1, não mudou de lugar).
+- **60 x 60** desde a v0.8 (era 36). O subúrbio antigo (x e y < 36) continua em grade, com ruas prontas.
+  **Áreas novas (x ou y ≥ 36) vêm SEM ruas** (pedido do dono): o jogador desenha o bairro. Só existem as estradas antigas,
+  tortas (Estrada do Engenho Velho, da Água Grande, do Quitungo), a Avenida Beira-Trem (y = 27, como a Av. Pastor Martin
+  Luther King em Vicente de Carvalho), a Avenida do Morro (x = 15 descendo) e a Avenida Beira-Mar (x = 59 e y = 59).
+  O subúrbio de verdade não é uma grade (ver os mapas de Inhaúma, Del Castilho, Olaria, Juramento que o dono mandou):
+  esquina vira rua diagonal no desenho; o enfeite em volta das áreas novas tem ruas tortas.
+- Áreas novas (todas só compráveis se encostarem numa área já comprada): Loteamento Vila Esperança (x 36–47, y < 24: 300 hab.,
+  R$ 6.000) · Vila Operária (x < 24, y 36–47: 300, R$ 6.000) · Beira da Linha (x ≥ 36, y 24–35: 400, R$ 7.000) · Margem do Canal
+  (x 24–35, y ≥ 36: 400, R$ 7.000) · Jardim Bela Vista (x ≥ 48, y < 24: 500, R$ 9.000) · Recreio da Baía (x < 24, y ≥ 48: 500,
+  R$ 9.000) · Orla Nova da Baía (x e y ≥ 36: 700, R$ 14.000). A antiga "Orla Nova" (id `orla`) virou "Encontro do Trem com o Canal".
+- Morro = quadrados com x e y < 15 (o mesmo terreno da v0.1, não mudou de lugar).
 - **Geografia nova (sessão 9):** linha do trem nas fileiras **y = 25 e 26** (ramal tipo Deodoro: Madureira, Méier),
   com catenária e passagens de nível com cancela; **canal** na coluna **x = 30** (como o Rio Acari / Rio Irajá),
   com pontes nas ruas; orla agora em x = 35 / y = 35.
@@ -212,6 +237,30 @@ Testar: abrir `index.html`. Na sessão do Claude: Playwright com `file:///.../in
   (a ferramenta Escadaria, que no plano vira beco cimentado).
 - Começa com árvores espalhadas e uma praça (17, 17) no subúrbio. Ruas do subúrbio têm meio-fio,
   Fusca e Kombi estacionados e amendoeiras na calçada (só desenho, determinístico).
+
+## Valor do terreno e mapa de calor (sessão 15, v0.8) — molde: "land value" e "info views" do Cities: Skylines
+
+Regra do dono: **quanto mais perto da favela, mais barato de se morar; quanto mais longe, mais valorizado.**
+
+| Fator | Valor |
+|---|---|
+| Favela | 8 (nunca passa de 35) |
+| Subúrbio | 12 + 1,6 por quadrado de distância do morro (até +48) |
+| Perto da praia (até 4 quadrados) | até +14 |
+| Praças e árvores | beleza × 1,5 (até +15) |
+| Escola / delegacia / cabine / bombeiros / esgoto | +6 / +6 / +2 / +3 / +6 (favela +3) |
+| Estação de trem / ônibus ou van / mototáxi | +10 / +4 / +2 |
+| Comércio (tipos) / shopping / Largo | +1,5 por tipo (até +8) / +8 / +4 |
+| Fumaça da indústria / barulho do trem / tiroteio perto | poluição × 2 (até −20) / −6 / −10 |
+
+Efeitos: **IPTU** no subúrbio = R$ 3 × valor/100 por morador/dia (a favela não paga) · casa do subúrbio e "adiantar" custam
+× (0,6 + valor/100) · prédio de 3 andares exige valor 30, prédio com portaria 50 · aluguel barato (< 25): +1 morador/dia;
+aluguel caro (≥ 60): só chega gente com satisfação ≥ 60 · família que sai da favela vai para a casa mais barata ·
+loja rende × (0,8 + valor/250) · subúrbio sem emprego (< 35%) só enche até a metade.
+
+**Mapa de calor** (🌡️ na barra de cima, tecla M): valor do terreno, satisfação, segurança, emprego, água, esgoto, escola,
+polícia, bombeiros, transporte, comércio, poluição. Vermelho = ruim/baixo, verde = bom/alto; nos serviços, verde = chega
+e vermelho = construção sem o serviço. No 3D os prédios ficam da cor (como no Cities); no 2D o chão e uma plaquinha.
 
 ## Comércio dos moradores (sessão 4)
 
@@ -251,7 +300,7 @@ o mouse para plantar várias árvores/bancos/postes seguidos.
 3. **Emprego da casa** = empregados / trabalhadores, mínimo 20% (o "bico", trabalho informal).
 4. **Renda da família** = empregados × R$ 15 + desempregados × R$ 3 (bico). Na zona da milícia:
    gás caro (−5 a −9%) e van/mototáxi dela (−12%).
-5. **Arrecadação da prefeitura** = R$ 2 por morador + 20% da renda das famílias + renda das lojas.
+5. **Arrecadação da prefeitura** = R$ 2 por morador + 20% da renda das famílias + renda das lojas + IPTU do subúrbio (v0.8).
 6. **Nível sustentável:** o nível mais alto cujos requisitos (`exige`) a casa cumpre.
    - Abaixo dele e casa ≥ 80% cheia: 8%/dia de **subir sozinha** (grátis).
    - Acima dele: depois de 5 dias **desce** um nível (sobram moradores → vão embora). Prédios irregulares
@@ -259,7 +308,7 @@ o mouse para plantar várias árvores/bancos/postes seguidos.
    - O botão "Subir nível" (pago) só adianta até o nível sustentável.
 7. **Escada social:** casa da favela de nível ≥ 3 com emprego ≥ 70% → 10%/dia de mandar 2 moradores para
    uma casa do subúrbio com vaga (`estado.mudancasSuburbio`).
-8. **Satisfação nova:** transporte perto +4, desemprego (emprego < 35%) −8, van/mototáxi da Patrulha −3,
+8. **Satisfação nova:** transporte perto +4, desemprego (emprego < 35%) −10 (v0.8: era −8), van/mototáxi da Patrulha −3,
    gás da Patrulha −3.
 
 | Favela | Capacidade | Exige |
@@ -299,8 +348,8 @@ o mouse para plantar várias árvores/bancos/postes seguidos.
 | Tipo | Onde | Libera | Raio | Empregos | Vagas lá fora |
 |---|---|---|---|---|---|
 | Ponto de mototáxi | favela | 0 | 3 | 8 | (leva ao ônibus/van se existir) |
-| Ponto de ônibus | asfalto | 0 | 3 | 0 | 40 |
-| Ponto de van | asfalto | 50 | 4 | 4 | 30 |
+| Ponto de ônibus | asfalto | 0 | 3 | 0 | 30 (v0.8: era 40; custo R$ 300, manutenção R$ 3/dia) |
+| Ponto de van | asfalto | 50 | 4 | 4 | 25 (v0.8: era 30; custo R$ 450, manutenção R$ 3/dia) |
 
 Na zona da milícia, van e mototáxi são dela (tarifa: renda −12%, satisfação −3).
 
@@ -326,6 +375,8 @@ Nomes de paródia: Cariocão Shopping (Carioca Shopping, Vila da Penha), Nortão
 ## Serviços públicos e indústria (sessão 8, v0.5) — moldes do Cities: Skylines
 
 Botões novos: **🏛️ Serviços (tecla P)** e **🏭 Indústria (tecla I)**. Todo serviço tem `manutencao` (R$/dia) e empregos.
+**v0.8: a manutenção dos serviços dobrou** (escola 12, CIEP 24, cabine 8, DP 20, bombeiros 20, ETE 24, elevatória 6) — a tabela
+abaixo mostra os números antigos.
 Serviço só funciona com acesso, sem fogo e fora de tiroteio/operação (`t.servicoAtivo`, em `calcularServicos`).
 
 | Tipo | Onde | Libera | Custo | Raio | Manut. | Efeito |
@@ -585,6 +636,19 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - O dono escolheu a opção (a): postes com fiação emaranhada e "gato" (da foto de Acari) e gente andando nas escadarias.
 - Fios só aparecem de perto (de longe viravam uma grade preta). Mecânicas intactas.
 
+### v0.8 (sessão 15) — valor do terreno, mapa de calor, mapa maior e afinação
+- O dono mandou de novo o print de referência + Street View (Rua Dona Maria Enfermeira: postes e fios, morro ao fundo) e
+  mapas do Juramento, Inhaúma, Del Castilho, Olaria e Bonsucesso. Pedidos: opção (b) mapa de calor + afinar a economia;
+  **perto da favela mais barato, longe mais valorizado**; mapa bem maior; áreas novas **sem ruas** (o jogador faz);
+  subúrbio **não é regular**. O subúrbio antigo com ruas prontas pode ficar como está.
+- Feito: valor do terreno com efeitos (IPTU, custo, exigência de prédio, aluguel), mapa de calor com 12 modos (3D e 2D),
+  mapa 60x60 com 7 áreas novas sem ruas, estradas antigas tortas, esquina = rua diagonal (3D e 2D), carros nas diagonais (3D),
+  arrastar na diagonal faz rua em escadinha, árvore sai do caminho ao construir, 3 objetivos novos no fim.
+- **Afinação (com um robô que joga 150 dias sozinho):** a cidade sem emprego dava lucro enorme (R$ 584 mil no dia 150) e o ônibus
+  de R$ 150 dava 40 empregos. Agora: ônibus R$ 300 / 30 vagas / R$ 3 por dia; van R$ 450 / 25 vagas / R$ 3; IPTU R$ 3 × valor;
+  desemprego −10; subúrbio sem emprego só enche até a metade; manutenção dos serviços × 2. O começo ficou um pouco mais
+  lento e o fim de jogo bem menos "dinheiro infinito". Afinar mais quando o dono jogar.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -634,17 +698,17 @@ Dia mais lento, escadarias com curvas, muro do trem, prédios de conjunto e sobr
 ### ✅ 0.7.3 — Fiação e gente nas escadarias (feito na sessão 14)
 Postes com fios caídos, fios para as casas e o "gato" (rua e morro); gente subindo e descendo as escadarias em 3D.
 
-### 0.7.4 — Próxima (escolher com o dono)
-- Mototáxi subindo o morro e ônibus parando no ponto (3D).
-- Ou seguir para a 0.6.2 (mapa de calor e afinação da economia).
+### ✅ 0.8 — Valor do terreno, mapa de calor, mapa maior e afinação (feito na sessão 15)
+Perto da favela barato / longe valorizado (IPTU, custo, prédio com portaria só em terreno 50+), mapa de calor com 12 modos,
+mapa 60x60 com 7 áreas novas sem ruas, ruas diagonais, estradas antigas tortas, economia afinada com robô.
 
-### 0.6.2 — Afinação e mapa de calor
-- **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.
-- Afinar a economia depois de o dono jogar (preços dos serviços, manutenção, chance de incêndio, vagas lá fora).
-- Motos de mototáxi subindo o morro e ônibus parando no ponto (só visual).
-- Capacidade das escolas (vagas de alunos) e posto de saúde/UPA (pode ficar na 0.8).
+### 0.8.1 — Próxima (escolher com o dono)
+- Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).
+- Ruas com curva de verdade (raio maior que a esquina diagonal) e rotatória; becos no subúrbio novo.
+- Mototáxi subindo o morro e ônibus parando no ponto (3D). Carros nas diagonais também no desenho clássico.
+- Capacidade das escolas (vagas de alunos) e posto de saúde/UPA.
 
-### 0.8 — Chuva, encostas e baile
+### 0.9 — Chuva, encostas e baile
 - **Canal transborda** na chuva forte (enchente no subúrbio, como no Rio Acari).
 - **Chuva forte** (céu escuro, chuva animada) com risco de **deslizamento** em encostas íngremes sem proteção.
 - **Muro de contenção** (protege tiles vizinhos) — boa licitação "de verdade" (que a empreiteira pode não entregar).
@@ -658,12 +722,12 @@ Postes com fios caídos, fios para as casas e o "gato" (rua e morro); gente subi
 - Mapa de calor (satisfação, segurança, emprego, comércio) como no Cities: Skylines.
 - Mais enfeites: canteiro de flores, orelhão, bica d'água, quadra de pelada, grafite em muro.
 
-### 0.9 — Luz e taxas
+### 0.10 — Luz e taxas
 - **Luz:** postes/transformador da Laite Energia; sem luz → gato (risco de incêndio).
 - (Saneamento/esgoto passou para a 0.5.)
 - Cobranças da milícia detalhadas (gatonet, "segurança") como linhas separadas no painel.
 
-### 0.10 — Vida comunitária e eleições
+### 0.11 — Vida comunitária e eleições
 - Quadra, posto de saúde, associação de moradores, igreja (escola passou para a 0.5).
 - A escola fecha durante tiroteios.
 - **Eleição a cada X dias:** satisfação + manchetes decidem se o prefeito continua. Milícia pode "apoiar campanha".

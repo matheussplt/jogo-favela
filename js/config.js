@@ -8,7 +8,8 @@ const CONFIG = {
   nomeJogo: 'Morro Acima',
 
   // Mapa
-  tamanhoMapa: 36,      // o mapa tem 36 x 36 quadrados: o morro (16 x 16) + o subúrbio em volta (v0.6: era 24)
+  tamanhoMapa: 60,      // o mapa tem 60 x 60 quadrados (v0.8: era 36): o morro (16 x 16) + o subúrbio em volta
+  ladoComRuas: 36,      // até aqui o subúrbio já vem com ruas em grade; depois disso as áreas novas vêm SEM ruas
   linhaTrem: [25, 26],  // as duas linhas do trem do subúrbio (fileiras y), como o ramal Deodoro (Madureira, Méier)
   colunaCanal: 30,      // o canal (como o Rio Acari / Rio Irajá) desce até o mar na coluna x = 30
   tamanhoMorro: 16,     // o morro fica no canto de trás (quadrados 0 a 15)
@@ -31,6 +32,24 @@ const CONFIG = {
   raioAPe: 4,           // sem transporte, o morador só chega a empregos a 4 quadrados
   chanceCrescerDia: 0.08, // casa cheia que pode subir de nível: 8% por dia de subir sozinha
   diasParaDecair: 5,    // casa acima do que a renda aguenta: depois de 5 dias desce um nível
+
+  // VALOR DO TERRENO (v0.8): perto da favela é barato, longe é valorizado (0 a 100)
+  valorTerreno: {
+    baseFavela: 8,       // na favela o terreno vale pouco (e nunca passa de maxFavela)
+    maxFavela: 35,
+    baseSuburbio: 12,    // no subúrbio: 12 + 1,6 por quadrado de distância do morro (até +48)
+    porQuadrado: 1.6,
+    maxDistancia: 48,
+    praia: 14,           // até +14 na beira-mar
+    escola: 6, delegacia: 6, cabine: 2, bombeiro: 3, esgoto: 6,
+    estacao: 10, onibus: 4, mototaxi: 2,
+    comercioMax: 8, shopping: 8, largo: 4,
+    barulhoTrem: 6, tiroteio: 10,
+    custoMin: 0.6,       // casa do subúrbio custa (0,6 + valor/100) × o preço: terreno 20 = 80%, terreno 70 = 130%
+    aluguelBarato: 25,   // abaixo disso: aluguel barato, chega mais gente por dia
+    aluguelCaro: 60,     // acima disso: só se muda quem pode pagar (precisa satisfação alta)
+  },
+  iptu: 3,              // IPTU do subúrbio: R$ 3 × (valor/100) por morador por dia (a favela não paga IPTU)
 
   // Tempo
   segundosPorHora: 1.5, // na velocidade 1x, um dia dura 36 segundos (era 12 s: o dia passava rápido demais)
@@ -183,14 +202,14 @@ const OBRAS = {
     nomes: ['Mototáxi Subida Rápida', 'Ponto Moto Vila', 'Mototáxi Colete Laranja'],
   },
   onibus: {
-    empregos: 0, nome: 'Ponto de ônibus', categoria: 'transporte', grupo: 'transporte', custo: 150, raio: 3, vagasFora: 40,
+    empregos: 0, nome: 'Ponto de ônibus', categoria: 'transporte', grupo: 'transporte', custo: 300, raio: 3, vagasFora: 30, manutencao: 3,
     onde: 'asfalto', desbloqueio: 0,
-    descricao: 'Leva aos empregos lá fora (40 vagas na Zona Sul e no Centro). Precisa ficar encostado numa rua.',
+    descricao: 'Leva aos empregos lá fora (30 vagas na Zona Sul e no Centro). Precisa ficar encostado numa rua. Manutenção R$ 3/dia.',
   },
   van: {
-    empregos: 4, nome: 'Ponto de van', categoria: 'transporte', grupo: 'transporte', custo: 300, raio: 4, vagasFora: 30,
+    empregos: 4, nome: 'Ponto de van', categoria: 'transporte', grupo: 'transporte', custo: 450, raio: 4, vagasFora: 25, manutencao: 3,
     onde: 'asfalto', desbloqueio: 50,
-    descricao: 'Van para a Barra e o Centro (30 vagas lá fora). Encostada numa rua. Na zona da Patrulha, a van é dela.',
+    descricao: 'Van para a Barra e o Centro (25 vagas lá fora). Manutenção R$ 3/dia. Encostada numa rua. Na zona da Patrulha, a van é dela.',
     nomes: ['Van Barra-Centro', 'Cooperativa Vai e Vem'],
   },
   estacao: {
@@ -204,40 +223,40 @@ const OBRAS = {
   //   manutencao: R$/dia · raio: até onde atende · educacao / policia / bombeiro / esgoto: o que oferece
   //   Escola e polícia fecham durante tiroteio e operação (como acontece no Juramento e na Serrinha).
   escola: {
-    empregos: 6, nome: 'Escola municipal', categoria: 'servico', grupo: 'servicos', custo: 700, raio: 4, manutencao: 6,
+    empregos: 6, nome: 'Escola municipal', categoria: 'servico', grupo: 'servicos', custo: 700, raio: 4, manutencao: 12,
     desbloqueio: 20, educacao: true, bonusSat: 5,
     descricao: 'Escola da prefeitura (raio 4). Puxadinho de 3 andares e prédio do subúrbio precisam de escola perto. Em tiroteio, as aulas são suspensas.',
     nomes: ['E.M. Mestre Darcy do Jongo', 'E.M. Clementina de Jesus', 'E.M. Tia Ciata', 'E.M. Cartola'],
   },
   ciep: {
-    empregos: 15, nome: 'CIEP (horário integral)', categoria: 'servico', grupo: 'servicos', custo: 1800, raio: 7, manutencao: 12,
+    empregos: 15, nome: 'CIEP (horário integral)', categoria: 'servico', grupo: 'servicos', custo: 1800, raio: 7, manutencao: 24,
     onde: 'asfalto', desbloqueio: 120, educacao: true, bonusSat: 7,
     descricao: 'Escola de horário integral dos anos 80, de concreto pré-moldado (projeto de Niemeyer). Atende longe (raio 7). Encostado numa rua.',
     nomes: ['CIEP 1º de Maio', 'CIEP Zumbi dos Palmares', 'CIEP Chiquinha Gonzaga'],
   },
   cabine: {
-    empregos: 3, nome: 'Cabine da PM', categoria: 'servico', grupo: 'servicos', custo: 400, raio: 3, manutencao: 4,
+    empregos: 3, nome: 'Cabine da PM', categoria: 'servico', grupo: 'servicos', custo: 400, raio: 3, manutencao: 8,
     onde: 'favela', desbloqueio: 40, policia: 15, enfraquece: 1.5,
     descricao: 'Policiamento no morro: segurança +15 perto e a facção da zona perde força todo dia. Mas tem abordagem toda hora (satisfação −2).',
   },
   delegacia: {
-    empregos: 10, nome: 'Delegacia (DP)', categoria: 'servico', grupo: 'servicos', custo: 1400, raio: 6, manutencao: 10,
+    empregos: 10, nome: 'Delegacia (DP)', categoria: 'servico', grupo: 'servicos', custo: 1400, raio: 6, manutencao: 20,
     onde: 'asfalto', desbloqueio: 60, policia: 20, bonusSat: 3,
     descricao: 'Delegacia de bairro, no estilo "Delegacia Legal" (aço e vidro). Segurança +20 a até 6 quadrados. O prédio com portaria precisa de polícia perto.',
     nomes: ['21ª DP', '27ª DP', '38ª DP', '40ª DP'],
   },
   bombeiros: {
-    empregos: 10, nome: 'Quartel de bombeiros', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 7, manutencao: 10,
+    empregos: 10, nome: 'Quartel de bombeiros', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 7, manutencao: 20,
     onde: 'asfalto', desbloqueio: 50, bombeiro: true,
     descricao: 'Apaga incêndio rápido a até 7 quadrados. Sem bombeiro perto, o fogo derruba um andar e desaloja famílias. Barraco de madeira e "gato" de luz pegam fogo fácil.',
   },
   ete: {
-    empregos: 8, nome: 'Estação de esgoto (ETE)', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 4, manutencao: 12,
+    empregos: 8, nome: 'Estação de esgoto (ETE)', categoria: 'servico', grupo: 'servicos', custo: 1500, raio: 4, manutencao: 24,
     onde: 'suburbio', desbloqueio: 0, esgoto: true,
     descricao: 'A Companhia Sedenta de Águas trata o esgoto aqui (como a ETE da Penha). Atende 4 quadrados e faz as elevatórias funcionarem. O subúrbio só cresce com esgoto.',
   },
   elevatoria: {
-    empregos: 1, nome: 'Elevatória de esgoto', categoria: 'servico', grupo: 'servicos', custo: 300, raio: 4, manutencao: 3,
+    empregos: 1, nome: 'Elevatória de esgoto', categoria: 'servico', grupo: 'servicos', custo: 300, raio: 4, manutencao: 6,
     desbloqueio: 0, esgoto: true, precisaETE: true,
     descricao: 'Bombeia o esgoto até a ETE (só funciona se houver uma estação no mapa). Atende 4 quadrados. No morro, troca a vala negra por esgoto tratado (+5).',
   },
@@ -313,8 +332,8 @@ const NIVEIS_SUBURBIO = [
   null,
   { nome: 'Casa simples',               andares: 1, capacidade: 4,  exige: {} },
   { nome: 'Casa com muro e portão',     andares: 1, capacidade: 6,  custo: 300,  exige: { emprego: 0.4, comercio: 1, esgoto: true } },
-  { nome: 'Prédio baixo (3 andares)',   andares: 3, capacidade: 14, custo: 900,  exige: { emprego: 0.6, comercio: 2, transporte: true, esgoto: true, escola: true } },
-  { nome: 'Prédio com portaria',        andares: 5, capacidade: 24, custo: 1600, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4, esgoto: true, escola: true, policia: true } },
+  { nome: 'Prédio baixo (3 andares)',   andares: 3, capacidade: 14, custo: 900,  exige: { emprego: 0.6, comercio: 2, transporte: true, esgoto: true, escola: true, valor: 30 } },
+  { nome: 'Prédio com portaria',        andares: 5, capacidade: 24, custo: 1600, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4, esgoto: true, escola: true, policia: true, valor: 50 } },
 ];
 
 // Botões da barra de ferramentas (a tecla é o atalho do teclado).

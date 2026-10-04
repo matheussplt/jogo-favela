@@ -1,4 +1,4 @@
-# Morro Acima (v0.7.3)
+# Morro Acima (v0.8)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -44,7 +44,8 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 
 ### Recursos
 
-- 💰 **Dinheiro** — os cofres da prefeitura: R$ 2 por morador + 20% da renda das famílias + as lojas.
+- 💰 **Dinheiro** — os cofres da prefeitura: R$ 2 por morador + 20% da renda das famílias + as lojas + o IPTU do subúrbio.
+- 💲 **Valor do terreno** — **perto da favela é barato, longe é valorizado** (veja abaixo).
 - 👥 **Moradores** — chegam quando a casa tem acesso. Mais rápido se tiver água.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
@@ -71,8 +72,27 @@ Se faltar emprego ou serviço, a casa **desce** (depois de 5 dias). Clique numa 
 |---|---|---|
 | 1 | Casa simples | — |
 | 2 | Casa com muro e portão | emprego 40%, 1 tipo de comércio |
-| 3 | Prédio baixo (3 andares) | emprego 60%, 2 tipos, transporte |
-| 4 | Prédio com portaria e varandas | emprego 80%, 3 tipos, transporte, praças/árvores |
+| 3 | Prédio baixo (3 andares) | emprego 60%, 2 tipos, transporte, esgoto, escola, **terreno 30+** |
+| 4 | Prédio com portaria e varandas | emprego 80%, 3 tipos, transporte, praças/árvores, esgoto, escola, polícia, **terreno 50+** |
+
+No subúrbio, **sem emprego perto a casa só enche até a metade** (ninguém aluga sem trabalho por perto).
+
+### 💲 Valor do terreno (v0.8)
+
+Como no Cities: Skylines, cada pedaço do mapa tem um valor de 0 a 100 — com a regra carioca:
+
+- **Perto da favela é barato**: aluguel baixo, a casa enche mais rápido, não paga IPTU (na favela) e a casa do subúrbio sai mais em conta.
+- **Longe da favela é valorizado**: a casa custa mais, paga mais **IPTU** (R$ 3 × valor/100 por morador por dia) e só lá dá **prédio com portaria** (terreno 50+).
+- **Valorizam:** praça e árvore, escola, polícia, bombeiros, esgoto, estação de trem, ônibus, comércio, shopping e a praia.
+- **Desvalorizam:** fábrica e galpão (fumaça), barulho do trem e tiroteio perto.
+
+Clique em qualquer terreno para ver o valor e o porquê.
+
+### 🌡️ Mapa de calor (tecla M)
+
+Botão **🌡️ Calor** lá em cima. Pinta o mapa de **vermelho (ruim) a verde (bom)**: valor do terreno, satisfação, segurança,
+emprego, água, esgoto, escola, polícia, bombeiros, transporte, comércio e poluição. Nos serviços, verde = o serviço chega;
+vermelho = construção que está sem ele. No 3D os prédios ficam da cor, como no Cities.
 
 ### 🛒 Comércio dos moradores
 
@@ -110,12 +130,22 @@ As partes **escuras** do mapa estão à venda. Clique nelas com 👆 **Olhar** p
 |---|---|---|---|
 | Beira do Canal | 100 moradores | R$ 3.000 | O canal (como o Rio Acari, em Irajá) com pontes |
 | Linha do Trem | 150 moradores | R$ 3.500 | O trem do subúrbio (como em Madureira e no Méier): dá para fazer estação |
-| Orla Nova | 250 moradores | R$ 5.000 | Onde o canal e o trem chegam ao mar |
+| Encontro do Trem com o Canal | 250 moradores | R$ 5.000 | Onde o canal passa por baixo do trem |
+| Loteamento Vila Esperança | 300 | R$ 6.000 | **Sem ruas**: você desenha o bairro (Estrada do Engenho Velho) |
+| Vila Operária | 300 | R$ 6.000 | **Sem ruas**, ao longo da Estrada da Água Grande (como a vila operária de Bangu) |
+| Beira da Linha | 400 | R$ 7.000 | **Sem ruas**, só a Avenida Beira-Trem |
+| Margem do Canal | 400 | R$ 7.000 | **Sem ruas**, o canal descendo até o mar |
+| Jardim Bela Vista | 500 | R$ 9.000 | **Sem ruas**, beira-mar bem longe do morro (terreno caro) |
+| Recreio da Baía | 500 | R$ 9.000 | **Sem ruas**, beira-mar ao sul |
+| Orla Nova da Baía | 700 | R$ 14.000 | **Sem ruas**, o canto mais longe do morro: o terreno mais caro |
+
+O mapa agora tem **60 x 60** quadrados. Só dá para comprar uma área **encostada** numa que já é sua (como no Cities).
+O subúrbio de verdade não é uma grade certinha: nas áreas novas, **arraste na diagonal** e a rua sai torta, em diagonal.
 
 ### 🛣️ Ruas novas
 
 Botão **🪜 Vias → Rua** (R$ 40 por quadrado): só no subúrbio, começando encostada numa rua. Segure e arraste para fazer
-várias. Casa encostada na rua nova já tem acesso. **Demolir** desfaz a rua nova.
+várias. Arrastando na diagonal, a rua sai em diagonal (cada esquina vira um pedaço de rua torta). Árvore no caminho sai sozinha. Casa encostada na rua nova já tem acesso. **Demolir** desfaz a rua nova.
 
 ### 🚉 Trem
 
@@ -142,7 +172,7 @@ empregos do Centro. A cancela da passagem de nível desce quando o trem vem.
 | Elevatória de esgoto | qualquer lugar | R$ 300 | Leva o esgoto até a ETE. No morro, acaba com a vala negra (+5) |
 
 - **Esgoto:** no subúrbio é **obrigatório** (a casa não passa de "casa simples" sem ele). No morro é opcional.
-- Todo serviço tem **manutenção por dia** (aparece no painel).
+- Todo serviço tem **manutenção por dia** (aparece no painel). Na v0.8 ela dobrou: serviço público é o grande gasto da prefeitura, como no Cities.
 
 ### 🏭 Indústria (tecla I)
 
@@ -158,8 +188,8 @@ Só no subúrbio, encostada na rua, e **precisa de esgoto** para funcionar.
 | Ponto | Onde | Preço | O que faz |
 |---|---|---|---|
 | Mototáxi | morro | R$ 250 | 8 empregos; leva aos empregos do mapa e até o ônibus/van |
-| Ônibus | asfalto | R$ 150 | 40 vagas de emprego lá fora |
-| Van | asfalto (libera com 50) | R$ 300 | 30 vagas lá fora; na zona da Patrulha, a van é dela |
+| Ônibus | asfalto | R$ 300 | 30 vagas de emprego lá fora (manutenção R$ 3/dia) |
+| Van | asfalto (libera com 50) | R$ 450 | 25 vagas lá fora (R$ 3/dia); na zona da Patrulha, a van é dela |
 
 ### 🌳 Praças e enfeites
 

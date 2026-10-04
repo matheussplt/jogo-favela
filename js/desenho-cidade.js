@@ -888,7 +888,8 @@ let transito = null;
 function montarTransito() {
   const faixas = [];
   const R = RAIO_ARREDORES;
-  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  // (a esquina que vira diagonal não entra nos trechos retos: o carro não passa por cima da calçada)
+  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua' && formaDaRua(q).forma !== 'diagonal'; };
   // procura trechos retos de rua (4 quadrados ou mais) em todas as fileiras e colunas:
   // assim as ruas novas do jogador também ganham carros
   for (const eixo of ['x', 'y']) {
@@ -904,6 +905,41 @@ function montarTransito() {
       }
     }
   }
+  // trechos DIAGONAIS (v0.8): esquinas em escadinha viram uma rua diagonal; os carros andam por ela (no 3D)
+  const ehDiag = q => q && q.tipo === 'rua' && formaDaRua(q).forma === 'diagonal';
+  const vizDiag = q => { const f = formaDaRua(q); return [quadradoEm(q.x + f.dx, q.y), quadradoEm(q.x, q.y + f.dy)].filter(ehDiag); };
+  const visto = new Set();
+  for (const t0 of [...estado.tiles, ...arredores]) {
+    if (!ehDiag(t0) || visto.has(t0)) continue;
+    const grupo = [], pilha = [t0];
+    visto.add(t0);
+    while (pilha.length) { const q = pilha.pop(); grupo.push(q); for (const v of vizDiag(q)) if (!visto.has(v)) { visto.add(v); pilha.push(v); } }
+    if (grupo.length < 4) continue;
+    // põe em ordem, a partir de uma ponta
+    let atual = grupo.find(q => vizDiag(q).length <= 1) || grupo[0];
+    const ordemDiag = [], usados = new Set();
+    while (atual && !usados.has(atual)) { ordemDiag.push(atual); usados.add(atual); atual = vizDiag(atual).find(v => !usados.has(v)); }
+    // a linha do meio da rua passa pelo meio das bordas ligadas de cada quadrado
+    const pontos = [];
+    const meioDaBorda = (q, dx, dy) => [q.x + 0.5 + dx * 0.5, q.y + 0.5 + dy * 0.5];
+    ordemDiag.forEach((q, i) => {
+      const f = formaDaRua(q);
+      const lados = [[f.dx, 0], [0, f.dy]];
+      const prox = ordemDiag[i + 1], ant = ordemDiag[i - 1];
+      const daqui = (l, alvo) => alvo && q.x + l[0] === alvo.x && q.y + l[1] === alvo.y;
+      // sai pela borda que encosta no próximo quadrado (no último: pela que NÃO encosta no anterior)
+      const saida = (prox ? lados.find(l => daqui(l, prox)) : lados.find(l => !daqui(l, ant))) || lados[1];
+      const entrada = lados.find(l => l !== saida);
+      for (const b of [meioDaBorda(q, ...entrada), meioDaBorda(q, ...saida)]) {
+        const u = pontos[pontos.length - 1];
+        if (!u || u[0] !== b[0] || u[1] !== b[1]) pontos.push(b);
+      }
+    });
+    let comp = 0;
+    for (let i = 1; i < pontos.length; i++) comp += Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][1] - pontos[i - 1][1]);
+    faixas.push({ diagonal: true, pontos, comp, ini: 0 });
+  }
+
   const veiculos = [], pedestres = [];
   faixas.forEach((f, i) => {
     const n = Math.max(1, Math.round(f.comp / 9));
@@ -916,6 +952,7 @@ function montarTransito() {
         tipo: r < 0.1 ? 'onibus' : r < 0.2 ? 'pesado' : r < 0.33 ? 'kombi' : 'carro',
       });
     }
+    if (f.diagonal) return; // (gente andando só nas calçadas das ruas retas)
     // gente andando na calçada
     const np = Math.max(1, Math.round(f.comp / 5));
     for (let k = 0; k < np; k++) {
@@ -971,6 +1008,22 @@ function prepararTransito(tempo) {
     const f = v.faixa;
     let p = (v.pos0 + v.sentido * v.vel * transito.tempo) % f.comp;
     if (p < 0) p += f.comp;
+    if (f.diagonal) {
+      // anda pela linha do meio da rua diagonal, na mão de cada sentido
+      let resto = p, i = 1;
+      while (i < f.pontos.length - 1 && resto > Math.hypot(f.pontos[i][0] - f.pontos[i - 1][0], f.pontos[i][1] - f.pontos[i - 1][1])) {
+        resto -= Math.hypot(f.pontos[i][0] - f.pontos[i - 1][0], f.pontos[i][1] - f.pontos[i - 1][1]); i++;
+      }
+      const [ax, ay] = f.pontos[i - 1], [bx, by] = f.pontos[i];
+      const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
+      const mao = v.sentido > 0 ? 0.09 : -0.09;
+      const x = ax + ux * resto - uy * mao, y = ay + uy * resto + ux * mao;
+      const tipoD = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
+      const alfa = Math.max(0, Math.min(1, p / 0.8, (f.comp - p) / 0.8));
+      const angulo = Math.atan2(-(uy * v.sentido), ux * v.sentido);
+      guardar(Math.floor(x), Math.floor(y), { x, y, diagonal: true, angulo, sentido: v.sentido, alfa, tipo: tipoD, semente: v.semente });
+      continue;
+    }
     const ao = f.ini + p;                       // posição ao longo da rua
     const lado = f.fixo + (v.sentido > 0 ? 0.3 : 0.56); // mão de cada sentido
     const x = f.eixo === 'y' ? lado : ao, y = f.eixo === 'y' ? ao : lado;
@@ -1023,6 +1076,7 @@ function desenharTransitoDoTile(t, noite) {
   if (!lista) return;
   if (t.fundo) nevoaAtual = Math.min(0.55, Math.round(t.distancia / RAIO_ARREDORES * 6) / 10);
   for (const v of lista) {
+    if (v.diagonal) continue; // (no desenho clássico os carros só andam nas ruas retas)
     const c = projetar(v.x, v.y, 0);
     pincel.globalAlpha = v.alfa;
     if (v.tipo === 'pessoa') { if (camera.zoom >= 0.55) desenharPessoa(c[0], c[1], v.semente); pincel.globalAlpha = 1; continue; }
@@ -1314,7 +1368,8 @@ function desenharSobradoDeFundo(t, cx, cy, noite) {
 function detalhesDoLote(t, deEnfeite) {
   const { x, y } = t;
   const h = t.h || 0;
-  const rua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  // (do lado de uma esquina diagonal não tem calçada: lá o canto é de grama)
+  const rua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua' && formaDaRua(q).forma !== 'diagonal'; };
   const L = 0.12;
   const faixa = (pts) => poligono(pts.map(([fx, fy]) => projetar(x + fx, y + fy, h)), C('#c2bdb1'));
   if (rua(x, y - 1)) faixa([[0, 0], [1, 0], [1, L], [0, L]]);

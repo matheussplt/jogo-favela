@@ -23,10 +23,67 @@ const M = CONFIG.tamanhoMorro; // tamanho do morro (ele fica no canto de trás d
 //     Onde a rua cruza o trem: passagem de nível (t.trilho). Onde cruza o canal: ponte (t.ponte).
 const LINHA_TREM = CONFIG.linhaTrem, COLUNA_CANAL = CONFIG.colunaCanal;
 
+// ---------- Geografia (v0.8) ----------
+// - Subúrbio antigo (x e y < 36): ruas em grade a cada 4 quadrados, como sempre foi.
+// - Áreas novas (x ou y >= 36): terreno vazio. Quem faz as ruas é o jogador (como no Cities: Skylines).
+//   Só existem as "estradas antigas" (tortas, como a Estrada do Engenho da Pedra ou a Estrada da Água Grande),
+//   a avenida da orla e a avenida ao lado do trem (como a Av. Pastor Martin Luther King em Vicente de Carvalho).
+// - Arredores (fora do mapa) ao lado das áreas novas: subúrbio de enfeite com ruas tortas e quarteirões
+//   de tamanhos diferentes (o subúrbio de verdade não é uma grade certinha: olhe Inhaúma, Del Castilho, Olaria).
+const LADO_COM_RUAS = CONFIG.ladoComRuas;
+const mod = (v, m) => ((v % m) + m) % m;
+
+function ehAreaNova(x, y) {
+  return x >= LADO_COM_RUAS || y >= LADO_COM_RUAS;
+}
+
+// As estradas antigas das áreas novas: linhas com pontos (x, y). Entre dois pontos a estrada anda em "escadinha",
+// que o desenho transforma numa rua diagonal de verdade.
+const ESTRADAS_ANTIGAS = [
+  { nome: 'Estrada do Engenho Velho', pontos: [[36, 11], [41, 11], [46, 16], [50, 16], [55, 21], [N - 1, 21]] },
+  { nome: 'Estrada da Água Grande', pontos: [[7, 36], [7, 40], [13, 46], [20, 46], [26, 52], [31, 52], [36, 57], [36, N - 1]] },
+  { nome: 'Estrada do Quitungo', pontos: [[36, 31], [44, 31], [50, 37], [50, 45], [56, 51], [N - 1, 51]] },
+  { nome: 'Avenida Beira-Trem', pontos: [[36, 27], [N - 1, 27]] },
+  { nome: 'Avenida do Morro', pontos: [[15, 36], [15, N - 1]] },
+  { nome: 'Avenida Beira-Mar', pontos: [[N - 1, 0], [N - 1, N - 1]] },
+  { nome: 'Avenida Beira-Mar', pontos: [[0, N - 1], [N - 1, N - 1]] },
+];
+
+// Passa a linha de pontos para quadrados vizinhos (sempre encostados pelo lado, para a rua ficar ligada)
+function quadradosDaLinha(pontos) {
+  const lista = [];
+  for (let i = 0; i < pontos.length - 1; i++) {
+    let [x, y] = pontos[i];
+    const [x1, y1] = pontos[i + 1];
+    lista.push([x, y]);
+    while (x !== x1 || y !== y1) {
+      const dx = x1 - x, dy = y1 - y;
+      // anda no eixo que está mais "atrasado" (assim a diagonal sai em escadinha certinha)
+      if (dy === 0 || (dx !== 0 && Math.abs(dx) >= Math.abs(dy))) x += Math.sign(dx); else y += Math.sign(dy);
+      lista.push([x, y]);
+    }
+  }
+  return lista;
+}
+const ESTRADAS_POR_POS = new Map();
+for (const e of ESTRADAS_ANTIGAS) for (const [x, y] of quadradosDaLinha(e.pontos)) ESTRADAS_POR_POS.set(x + ',' + y, e.nome);
+
+// Ruas tortas do subúrbio de enfeite (fora do mapa, ao lado das áreas novas): uma grade "entortada",
+// com quarteirões compridos e ruas que dão degraus (o desenho faz a esquina virar diagonal)
+function ruaTortaDeEnfeite(x, y) {
+  const desvioX = v => Math.round(2.2 * Math.sin(v * 0.23 + 1.7));
+  const desvioY = v => Math.round(2.4 * Math.sin(v * 0.19 + 0.4));
+  const col = mod(x + desvioX(y), 5) === 0 || mod(x + desvioX(y - 1), 5) === 0;
+  const lin = mod(y + desvioY(x), 7) === 0 || mod(y + desvioY(x - 1), 7) === 0;
+  return col || lin;
+}
+
 // O que existe neste ponto do subúrbio (também usado nos arredores): rua, trilho, canal ou terreno
 function geografiaDoSuburbio(x, y) {
-  const mod4 = v => ((v % 4) + 4) % 4;
-  const rua = mod4(x) === 3 || mod4(y) === 3;
+  let rua;
+  if (!ehAreaNova(x, y)) rua = mod(x, 4) === 3 || mod(y, 4) === 3;          // subúrbio antigo: grade
+  else if (x >= 0 && y >= 0 && x < N && y < N) rua = ESTRADAS_POR_POS.has(x + ',' + y); // área nova: só as estradas
+  else rua = ruaTortaDeEnfeite(x, y);                                       // enfeite em volta das áreas novas
   const trem = LINHA_TREM.includes(y);
   const canal = x === COLUNA_CANAL;
   if (trem) return { tipo: rua && !canal ? 'rua' : 'trilho', trilho: true, ponte: canal };
@@ -247,6 +304,29 @@ function noChao(t, fx, fy, extra) {
   return projetar(t.x + fx, t.y + fy, alturaNoPonto(t, fx, fy) + (extra || 0));
 }
 
+// Forma da rua neste quadrado (para o desenho, 2D e 3D):
+//   'reta' (eixo 'x' ou 'y'), 'cruz' (cruzamento, T ou ponta solta) ou
+//   'diagonal': esquina com só 2 ruas vizinhas (uma do lado, outra na frente). Vira um pedaço de rua em diagonal:
+//   várias esquinas em escadinha formam uma rua diagonal de verdade (como as ruas tortas do subúrbio).
+//   dx, dy = para onde a rua sai (dx: 1 = leste, -1 = oeste · dy: 1 = sul, -1 = norte).
+function formaDaRua(q) {
+  const r = (a, b) => { const v = quadradoEm(a, b); return !!(v && v.tipo === 'rua'); };
+  const L = r(q.x - 1, q.y), R = r(q.x + 1, q.y), U = r(q.x, q.y - 1), D = r(q.x, q.y + 1);
+  const n = L + R + U + D;
+  if (!q.trilho && !q.ponte && n === 2 && (L || R) && (U || D)) return { forma: 'diagonal', dx: R ? 1 : -1, dy: D ? 1 : -1 };
+  const lx = L || R, ly = U || D;
+  if (lx && !ly) return { forma: 'reta', eixo: 'x' };
+  if (ly && !lx) return { forma: 'reta', eixo: 'y' };
+  return { forma: 'cruz' };
+}
+// Os 3 pontos do asfalto de um pedaço diagonal (o resto do quadrado é calçada)
+//   [ponta da borda de x, canto de dentro, ponta da borda de y] e o canto de fora (a calçada)
+function pontosDaDiagonal(q, f) {
+  const xe = q.x + (f.dx > 0 ? 1 : 0), ye = q.y + (f.dy > 0 ? 1 : 0);   // canto de dentro
+  const xo = q.x + (f.dx > 0 ? 0 : 1), yo = q.y + (f.dy > 0 ? 0 : 1);   // canto de fora
+  return { a: [xe, yo], c: [xe, ye], b: [xo, ye], fora: [xo, yo] };
+}
+
 // Quadrado em (x, y) na área jogável OU nos arredores (null = mar)
 function quadradoEm(x, y) {
   return tileEm(x, y) || arredoresPorPos.get(x + ',' + y) || null;
@@ -260,14 +340,36 @@ const AREAS = [
   { id: 'inicial', nome: 'Morro e Centro do Bairro', custo: 0, pop: 0,
     dentro: (x, y) => x < 24 && y < 24, descricao: 'Onde tudo começa.' },
   { id: 'canal', nome: 'Beira do Canal', custo: 3000, pop: 100,
-    dentro: (x, y) => x >= 24 && y < 24,
+    dentro: (x, y) => x >= 24 && x < 36 && y < 24,
     descricao: 'Ruas compridas na beira do canal, como em Irajá e Acari. Bom lugar para galpão e fábrica.' },
   { id: 'trem', nome: 'Linha do Trem', custo: 3500, pop: 150,
-    dentro: (x, y) => x < 24 && y >= 24,
+    dentro: (x, y) => x < 24 && y >= 24 && y < 36,
     descricao: 'O trem do subúrbio passa aqui, como em Madureira e no Méier. Dá para fazer uma estação.' },
-  { id: 'orla', nome: 'Orla Nova', custo: 5000, pop: 250,
-    dentro: (x, y) => x >= 24 && y >= 24,
-    descricao: 'Onde o canal e o trem chegam ao mar. Calçadão e terreno para prédios.' },
+  { id: 'orla', nome: 'Encontro do Trem com o Canal', custo: 5000, pop: 250,
+    dentro: (x, y) => x >= 24 && x < 36 && y >= 24 && y < 36,
+    descricao: 'Onde o canal passa por baixo da linha do trem. Ruas prontas, terreno para prédios.' },
+  // v0.8: áreas novas SEM ruas — o jogador desenha o bairro (só tem as estradas antigas e as avenidas)
+  { id: 'esperanca', nome: 'Loteamento Vila Esperança', custo: 6000, pop: 300, nova: true,
+    dentro: (x, y) => x >= 36 && x < 48 && y < 24,
+    descricao: 'Terreno vazio cortado pela Estrada do Engenho Velho. Você desenha as ruas. Longe do morro: terreno valorizado.' },
+  { id: 'operaria', nome: 'Vila Operária', custo: 6000, pop: 300, nova: true,
+    dentro: (x, y) => x < 24 && y >= 36 && y < 48,
+    descricao: 'Ao sul do trem, como a vila operária de Bangu. Ruas por fazer, ao longo da Estrada da Água Grande.' },
+  { id: 'beiralinha', nome: 'Beira da Linha', custo: 7000, pop: 400, nova: true,
+    dentro: (x, y) => x >= 36 && y >= 24 && y < 36,
+    descricao: 'O trem continua para o leste. Tem a Avenida Beira-Trem pronta; o resto você desenha.' },
+  { id: 'margemcanal', nome: 'Margem do Canal', custo: 7000, pop: 400, nova: true,
+    dentro: (x, y) => x >= 24 && x < 36 && y >= 36,
+    descricao: 'O canal desce até o mar. Cuidado: na 0.9 o canal vai transbordar na chuva forte.' },
+  { id: 'belavista', nome: 'Jardim Bela Vista', custo: 9000, pop: 500, nova: true,
+    dentro: (x, y) => x >= 48 && y < 24,
+    descricao: 'Bem longe da favela, na beira-mar. O terreno mais caro do leste: lugar de prédio com portaria.' },
+  { id: 'recreio', nome: 'Recreio da Baía', custo: 9000, pop: 500, nova: true,
+    dentro: (x, y) => x < 24 && y >= 48,
+    descricao: 'Beira-mar ao sul, cortada pela Avenida do Morro. Terreno valorizado, ruas por fazer.' },
+  { id: 'orlanova', nome: 'Orla Nova da Baía', custo: 14000, pop: 700, nova: true,
+    dentro: (x, y) => x >= 36 && y >= 36,
+    descricao: 'O canto mais longe do morro, de frente para a baía. O metro quadrado mais caro do mapa.' },
 ];
 
 function areaDoMapa(x, y) {
@@ -279,4 +381,20 @@ function areaPorId(id) {
 // O quadrado está numa área que a prefeitura já comprou?
 function areaLiberada(t) {
   return !t.areaMapa || !!(estado.areas && estado.areas[t.areaMapa]);
+}
+// Como no Cities: Skylines, só dá para comprar uma área encostada numa que já é da prefeitura
+const VIZINHAS_DA_AREA = {};
+function areasVizinhas(id) {
+  if (VIZINHAS_DA_AREA[id]) return VIZINHAS_DA_AREA[id];
+  const viz = new Set();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (areaDoMapa(x, y) !== id) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ax = x + dx, ay = y + dy;
+      if (ax < 0 || ay < 0 || ax >= N || ay >= N) continue;
+      const outra = areaDoMapa(ax, ay);
+      if (outra !== id) viz.add(outra);
+    }
+  }
+  return (VIZINHAS_DA_AREA[id] = [...viz]);
 }

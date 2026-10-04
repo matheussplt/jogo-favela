@@ -11,6 +11,7 @@ const ui = {
   pintando: false,      // segurando o botão com escadaria/demolir
   ultimoTileAcao: null,
   mapaTerritorio: false, // modo que pinta as zonas com a cor de cada facção (tecla T)
+  mapaCalor: null,       // v0.8: mapa de calor ligado (id do modo: 'valor', 'satisfacao'...) ou null (tecla M)
 };
 
 const $ = id => document.getElementById(id);
@@ -152,6 +153,21 @@ function aplicarFerramenta(t) {
   else if (f === 'demolir') demolir(t);
 }
 
+// Arrastando o mouse: aplica a ferramenta até o quadrado novo. Rua e escadaria preenchem o caminho
+// em "escadinha" (quadrados encostados pelo lado), assim arrastar na diagonal faz uma rua diagonal ligada.
+function pintarAte(t) {
+  const antes = ui.ultimoTileAcao;
+  ui.ultimoTileAcao = t;
+  if (!t) return;
+  if (antes && (ui.ferramenta === 'rua' || ui.ferramenta === 'escadaria') && distancia(antes, t) <= 6) {
+    const caminho = quadradosDaLinha([[antes.x, antes.y], [t.x, t.y]]).slice(1).map(([x, y]) => tileEm(x, y));
+    // no meio do caminho, quadrado que já é rua (ou não dá) é pulado sem mensagem de erro
+    for (const q of caminho) if (q === t || podeConstruir(ui.ferramenta, q).ok) aplicarFerramenta(q);
+  } else {
+    aplicarFerramenta(t);
+  }
+}
+
 // Pode fazer a ação no quadrado sob o mouse? (para pintar de branco ou vermelho)
 function avaliarHover() {
   const t = ui.hover, f = ui.ferramenta;
@@ -259,8 +275,7 @@ function ligarControles() {
       ui.hover = tileNaTela(e.clientX, e.clientY);
       // segurar e arrastar constrói várias escadarias seguidas (ou demole várias coisas)
       if (ui.pintando && ui.hover && ui.hover !== ui.ultimoTileAcao && FERRAMENTAS_DE_PINTAR.includes(ui.ferramenta)) {
-        ui.ultimoTileAcao = ui.hover;
-        aplicarFerramenta(ui.hover);
+        pintarAte(ui.hover);
       }
     } else {
       ui.hover = null;
@@ -310,6 +325,7 @@ function ligarControles() {
     else if (k === ' ') { e.preventDefault(); mudarVelocidade(estado.velocidade === 0 ? 1 : 0); }
     else if (k === 'escape') { escolherFerramenta('selecionar'); ui.selecionado = null; }
     else if (k === 't') alternarTerritorio();
+    else if (k === 'm') alternarCalor();
     else if ((k === 'q' || k === 'e') && modo3dAtivo()) g3.giroAlvo += (k === 'q' ? -1 : 1) * Math.PI / 4; // girar a câmera 3D
     else if ((k === 'r' || k === 'f') && modo3dAtivo()) g3.inclinacaoExtra = Math.max(-15, Math.min(25, (g3.inclinacaoExtra || 0) + (k === 'r' ? 5 : -5))); // inclinar
     else if (k === 'l') abrirLicitacoes();
@@ -327,6 +343,11 @@ function ligarControles() {
   $('btn-ajuda').addEventListener('click', abrirAjuda);
   $('btn-modo').addEventListener('click', alternarModo3d);
   $('btn-territorio').addEventListener('click', alternarTerritorio);
+  $('btn-calor').addEventListener('click', () => alternarCalor());
+  $('painel-calor').addEventListener('click', e => {
+    const b = e.target.closest('[data-calor]');
+    if (b) alternarCalor(b.dataset.calor || ui.mapaCalor);
+  });
   // tocar no objetivo/procura encolhe a coluna (útil no celular)
   $('coluna-esquerda').addEventListener('click', () => $('coluna-esquerda').classList.toggle('recolhida'));
   $('btn-licitacoes').addEventListener('click', abrirLicitacoes);
@@ -393,6 +414,7 @@ function ligarControles() {
 // Liga/desliga o mapa de território (zonas pintadas com a cor da facção)
 function alternarTerritorio() {
   ui.mapaTerritorio = !ui.mapaTerritorio;
+  if (ui.mapaTerritorio && ui.mapaCalor) alternarCalor(ui.mapaCalor); // um mapa de cada vez
   $('btn-territorio').classList.toggle('ativo', ui.mapaTerritorio);
   $('legenda-territorio').classList.toggle('escondido', !ui.mapaTerritorio);
   legendaAssinatura = '';
@@ -523,7 +545,7 @@ function ligarToque() {
       if (!a.pintou) { a.pintou = true; ui.ultimoTileAcao = tileNaTela(a.x, a.y); aplicarFerramenta(ui.ultimoTileAcao); }
       const t = tileNaTela(p.clientX, p.clientY);
       ui.hover = t;
-      if (t && t !== ui.ultimoTileAcao) { ui.ultimoTileAcao = t; aplicarFerramenta(t); }
+      if (t && t !== ui.ultimoTileAcao) pintarAte(t);
     } else {
       camera.x = a.camX + dx;
       camera.y = a.camY + dy;
@@ -659,6 +681,7 @@ function atualizarInterface() {
 
   atualizarPainel();
   atualizarLegenda();
+  atualizarPainelCalor();
   atualizarProcura();
   // comércio liberado: refaz a segunda barra para tirar o cadeado
   if (ui.popMaximaVista !== estado.popMaxima) {
@@ -682,7 +705,7 @@ function atualizarPainel() {
   }
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
-  const assinatura = JSON.stringify([t.x, t.y, o, t.tipo, estado.areas, estado.popMaxima, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio,
+  const assinatura = JSON.stringify([t.x, t.y, o, t.tipo, estado.areas, estado.popMaxima, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio, t.valor,
     estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
@@ -690,6 +713,12 @@ function atualizarPainel() {
 
   const sim = v => v ? '<span class="sim">✔ Sim</span>' : '<span class="nao">✘ Não</span>';
   let titulo = '', linhas = [], botoes = '';
+  // v0.8: valor do terreno (perto da favela barato, longe valorizado), com o "porquê" embaixo
+  const linhaValor = () => {
+    if (t.valor === null || t.valor === undefined) return;
+    linhas.push(`💲 Valor do terreno: <b>${t.valor}</b> <small>(${nomeDoValor(t.valor)})</small>`);
+    linhas.push('<div class="fatores">' + (t.fatoresValor || []).map(f => `${f.texto} ${f.valor >= 0 ? '+' : '−'}${Math.abs(f.valor)}`).join(' · ') + '</div>');
+  };
   const terreno = t.tipo === 'rua' ? (ehRuaNova(t) ? 'Rua nova' : t.trilho ? 'Passagem de nível' : t.ponte ? 'Ponte sobre o canal' : 'Rua do asfalto') :
     t.tipo === 'trilho' ? 'Linha do trem' : t.tipo === 'canal' ? 'Canal' : t.tipo === 'mata' ? 'Mata atlântica' :
     noSuburbio(t) ? 'Subúrbio' : (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
@@ -714,11 +743,13 @@ function atualizarPainel() {
     else if (t.tipo === 'trilho') linhas.push('O trem do subúrbio (SuperVaga), como no ramal de Madureira e do Méier. Construa uma 🚉 Estação de trem encostada nele para levar gente aos empregos do Centro.');
     else if (t.tipo === 'canal') linhas.push('Canal que desce até o mar, como o Rio Acari e o Rio Irajá. Na chuva forte, pode transbordar (em breve).');
     else if (noSuburbio(t)) {
-      linhas.push('Terreno plano do subúrbio: já tem rua na porta e água da rede.');
-      linhas.push('Casa aqui custa mais e já nasce de alvenaria. Bom lugar para comércio também.');
+      linhas.push(naBeiraDaRua(t) ? 'Terreno plano do subúrbio: rua na porta e água da rede.' : 'Terreno plano do subúrbio, ainda sem rua na porta. Faça uma rua (🪜 Vias → Rua) até aqui.');
+      linhas.push(`Casa aqui custa <b>${formatarDinheiro(custoBase('casa', t))}</b> e já nasce de alvenaria. Quanto mais longe do morro, mais caro (e mais IPTU).`);
+      linhaValor();
     }
     else {
       linhas.push(`Altura: ${t.h} degraus`);
+      linhaValor();
       if (ehIngreme(t)) linhas.push('Construir aqui custa 50% a mais. No futuro, a chuva forte vai ser perigosa nas encostas.');
       linhas.push('Escolha uma construção na barra de baixo para construir aqui.');
     }
@@ -740,6 +771,10 @@ function atualizarPainel() {
     linhas.push(`🛒 Comércio perto: ${lojasPerto.length ? '<b>' + lojasPerto.join(', ') + '</b>' : '<span class="nao">nenhum</span>'}`);
     if (t.beleza || t.iluminado) linhas.push(`🌳 Praças e enfeites: <b>+${t.beleza + (t.iluminado ? 3 : 0)}</b>`);
     linhas.push(`🙂 Satisfação: <b>${t.satisfacao}%</b>`);
+    linhaValor();
+    const vt = CONFIG.valorTerreno;
+    if (noSuburbio(t)) linhas.push(`🧾 IPTU: <b>${formatarDinheiro(Math.round(o.moradores * CONFIG.iptu * (t.valor || 0) / 100))}/dia</b>` + ((t.valor || 0) < vt.aluguelBarato ? ' · <small>aluguel barato: chega mais gente</small>' : (t.valor || 0) >= vt.aluguelCaro ? ' · <small>aluguel caro: só vem quem pode pagar</small>' : ''));
+    else linhas.push('<small>Na favela não tem IPTU, e o aluguel barato faz a casa encher rápido.</small>');
     linhas.push('<div class="fatores">' + fatoresSatisfacao(t).map(f => `${f.texto}${f.valor ? (f.valor > 0 ? ' +' : ' −') + Math.abs(f.valor) : ''}`).join(' · ') + '</div>');
     linhas.push(`<div class="andares">${desenhoAndares(t)}</div>`);
     // o motor: até onde a renda e os serviços sustentam a casa
@@ -755,7 +790,7 @@ function atualizarPainel() {
     const r = podeSubir(t);
     if (niveis[o.nivel + 1]) {
       const prox = niveis[o.nivel + 1];
-      botoes += `<button data-acao="subir" ${r.ok ? '' : 'disabled'} title="${r.ok ? '' : r.motivo}">⬆️ Adiantar: ${prox.nome} · ${formatarDinheiro(custoNoTile(prox.custo, t))}</button>`;
+      botoes += `<button data-acao="subir" ${r.ok ? '' : 'disabled'} title="${r.ok ? '' : r.motivo}">⬆️ Adiantar: ${prox.nome} · ${formatarDinheiro(custoDeSubir(t, prox))}</button>`;
     } else {
       linhas.push('Essa casa já está no tamanho máximo desta versão.');
     }
@@ -781,6 +816,7 @@ function atualizarPainel() {
     if (def.polo) linhas.push(`🎪 Lojas no polo (até ${def.raio} quadrados): <b>${contar(v => v.polo)}</b> rendendo +${Math.round(def.polo * 100)}%`);
     if (def.concorrencia) linhas.push(`🏬 Lojinhas a até 4 quadrados perdem ${Math.round(def.concorrencia * 100)}% para o shopping: <b>${contar(v => v.shoppingPerto)}</b>`);
     linhas.push(`Casas a até ${def.raio} quadrados ficam mais felizes: <b>+${def.bonus}</b> (área amarela).`);
+    linhaValor();
   } else if (ehTransporte(t)) {
     const def = OBRAS[o.tipo];
     titulo = o.nome || def.nome;
@@ -926,4 +962,104 @@ function alternarModo3d() {
   g3.canvas.style.display = ui.modo3d ? 'block' : 'none';
   $('btn-modo').innerHTML = (ui.modo3d ? '🧊' : '🗺️') + ' <span class="so-texto">' + (ui.modo3d ? '3D' : 'Clássico') + '</span>';
   avisar(ui.modo3d ? 'Modo 3D (Q e E giram a câmera).' : 'Modo clássico (desenho 2D).', 'info');
+}
+
+// =============================================================
+// MAPA DE CALOR (v0.8) — como as "info views" do Cities: Skylines.
+// Pinta o chão e os prédios: vermelho = ruim/baixo, amarelo = médio, verde = bom/alto.
+// Nos serviços (escola, polícia...): verde = chega aqui; vermelho = construção que está sem o serviço.
+// =============================================================
+const MODOS_CALOR = [
+  { id: 'valor', icone: '💲', nome: 'Valor do terreno', baixo: 'barato', alto: 'valorizado',
+    texto: 'Perto da favela o terreno é barato; longe dela, valorizado. Praças, escola, polícia, esgoto, trem e praia valorizam; fábrica, barulho do trem e tiroteio desvalorizam. Prédio de 3 andares precisa de terreno 30; prédio com portaria, 50.',
+    valor: t => t.valor === null || t.valor === undefined ? null : Math.min(1, t.valor / 80) },
+  { id: 'satisfacao', icone: '🙂', nome: 'Satisfação', baixo: 'infeliz', alto: 'feliz', soCasas: true,
+    texto: 'Satisfação dos moradores de cada casa. Clique numa casa para ver o que falta.',
+    valor: t => t.obra && t.obra.tipo === 'casa' && t.acesso ? t.satisfacao / 100 : null },
+  { id: 'seguranca', icone: '🛡️', nome: 'Segurança', baixo: 'perigoso', alto: 'seguro',
+    texto: 'Facções e tiroteios baixam a segurança; cabine da PM e delegacia sobem.',
+    valor: t => (t.tipo === 'suburbio' || t.tipo === 'morro') ? segurancaDoQuadrado(t) / 100 : null },
+  { id: 'emprego', icone: '💼', nome: 'Emprego', baixo: 'desemprego', alto: 'emprego', soCasas: true,
+    texto: 'Quantos trabalhadores de cada casa têm emprego. Lojas, transporte e indústria dão vagas.',
+    valor: t => t.obra && t.obra.tipo === 'casa' && t.trabalhadores ? Math.min(1, t.empregoPct / 0.8) : null },
+  { id: 'agua', icone: '💧', nome: 'Água', baixo: 'sem água', alto: 'com água', soCasas: true,
+    texto: "No morro a água vem da caixa d'água (raio 3). O subúrbio tem rede.",
+    valor: t => t.obra && t.obra.tipo === 'casa' ? (t.agua ? 1 : 0) : null },
+  { id: 'esgoto', icone: '🚽', nome: 'Esgoto', cobertura: v => v.esgoto,
+    texto: 'Onde chega o esgoto da ETE e das elevatórias. No subúrbio é obrigatório para a casa crescer.' },
+  { id: 'escola', icone: '🏫', nome: 'Escola', cobertura: v => v.escola > 0,
+    texto: 'Alcance das escolas e CIEPs. Puxadinho de 3 andares e prédio do subúrbio precisam de escola.' },
+  { id: 'policia', icone: '🚓', nome: 'Polícia', cobertura: v => v.policia > 0,
+    texto: 'Alcance da cabine da PM e da delegacia. Prédio com portaria precisa de polícia perto.' },
+  { id: 'bombeiro', icone: '🚒', nome: 'Bombeiros', cobertura: v => v.bombeiro,
+    texto: 'Alcance do quartel. Sem bombeiro perto, o incêndio derruba um andar.' },
+  { id: 'transporte', icone: '🚌', nome: 'Transporte', cobertura: v => v.transporte > 0,
+    texto: 'Alcance de mototáxi, ônibus, van e estação de trem. Sem transporte, o morador só chega a empregos a pé (4 quadrados).' },
+  { id: 'comercio', icone: '🛒', nome: 'Comércio', baixo: 'nenhum', alto: '4+ tipos',
+    texto: 'Quantos tipos diferentes de loja atendem cada lugar. A casa cresce com variedade de comércio.',
+    valor: t => (t.tipo === 'suburbio' || t.tipo === 'morro') && t.vz ? Math.min(1, Object.keys(t.vz.lojas).length / 4) : null },
+  { id: 'poluicao', icone: '🏭', nome: 'Poluição', baixo: 'muita fumaça', alto: 'limpo',
+    texto: 'Fumaça e barulho do galpão e da fábrica. Só aparecem os lugares atingidos.',
+    valor: t => t.vz && t.vz.poluicao ? Math.max(0, 1 + t.vz.poluicao / 10) * 0.5 : null },
+];
+// coberturas: verde onde o serviço chega; vermelho nas construções sem ele (como no Cities)
+for (const m of MODOS_CALOR) {
+  if (!m.cobertura) continue;
+  m.baixo = 'sem'; m.alto = 'chega';
+  m.valor = t => {
+    if (!t.vz || t.tipo === 'rua' || t.tipo === 'trilho' || t.tipo === 'canal' || t.tipo === 'mata') return null;
+    if (m.cobertura(t.vz)) return 1;
+    return t.obra && !chaoDeGrama(t.obra.tipo) && t.obra.tipo !== 'escadaria' ? 0 : null;
+  };
+}
+
+function segurancaDoQuadrado(t) {
+  if (t.obra && t.obra.tipo === 'casa') return segurancaDaCasa(t);
+  const base = t.zona ? segurancaDaZona(t.zona) : 70;
+  return Math.max(0, Math.min(100, base + (t.vz && t.vz.policia ? (t.vz.policia >= CONFIG.valorTerreno.delegacia ? 20 : 15) : 0)));
+}
+
+// Valor de 0 a 1 do modo atual neste quadrado (null = não pinta)
+function valorDoCalor(t) {
+  const m = MODOS_CALOR.find(m => m.id === ui.mapaCalor);
+  if (!m || !areaLiberada(t)) return null;
+  return m.valor(t);
+}
+// 0 → vermelho, 0,5 → amarelo, 1 → verde (em 10 degraus, para o 3D reaproveitar as cores)
+function corDoCalor(v) {
+  const q = Math.round(Math.max(0, Math.min(1, v)) * 10) / 10;
+  return q < 0.5 ? misturar('#d6442e', '#f2c94c', q * 2) : misturar('#f2c94c', '#2f9e4f', (q - 0.5) * 2);
+}
+
+function alternarCalor(id) {
+  ui.mapaCalor = id === undefined ? (ui.mapaCalor ? null : 'valor') : (ui.mapaCalor === id ? null : id);
+  if (ui.mapaCalor && ui.mapaTerritorio) alternarTerritorio(); // um mapa de cada vez
+  if (ui.mapaCalor === 'valor' && !estado.viuCalor) { estado.viuCalor = true; verificarObjetivos(); }
+  $('btn-calor').classList.toggle('ativo', !!ui.mapaCalor);
+  calorAssinatura = '';
+  atualizarPainelCalor();
+}
+
+let calorAssinatura = '';
+function atualizarPainelCalor() {
+  const p = $('painel-calor');
+  if (!ui.mapaCalor) { p.classList.add('escondido'); return; }
+  const m = MODOS_CALOR.find(m => m.id === ui.mapaCalor);
+  const assinatura = ui.mapaCalor + '|' + versaoCalculo;
+  if (assinatura === calorAssinatura) return;
+  calorAssinatura = assinatura;
+  p.classList.remove('escondido');
+  // um número para resumir: a média nas casas (ou a % de casas cobertas)
+  const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa' && t.acesso);
+  let resumoTxt = '';
+  if (casas.length) {
+    const vals = casas.map(t => m.valor(t)).filter(v => v !== null);
+    if (m.cobertura) resumoTxt = `${Math.round(vals.filter(v => v >= 1).length / casas.length * 100)}% das casas atendidas`;
+    else if (m.id === 'valor') resumoTxt = `Terreno médio das casas: ${Math.round(casas.reduce((s, t) => s + (t.valor || 0), 0) / casas.length)}`;
+    else if (vals.length) resumoTxt = `Média nas casas: ${Math.round(vals.reduce((s, v) => s + v, 0) / vals.length * 100)}%`;
+  }
+  p.innerHTML = `<h4>🌡️ Mapa de calor <button class="fechar" data-calor="">✕</button></h4>
+    <div class="modos">${MODOS_CALOR.map(x => `<button data-calor="${x.id}" class="${x.id === m.id ? 'ativo' : ''}" title="${x.nome}">${x.icone}<small>${x.nome}</small></button>`).join('')}</div>
+    <div class="escala"><span>${m.baixo}</span><div class="degrade"></div><span>${m.alto}</span></div>
+    <p>${m.texto}</p>${resumoTxt ? `<div class="resumo-calor">${resumoTxt}</div>` : ''}`;
 }

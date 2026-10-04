@@ -53,6 +53,7 @@ function requisitosFaltando(t, nivel) {
   if (e.esgoto && !t.esgoto) falta.push('esgoto (Estação de esgoto ou elevatória perto)');
   if (e.escola && !t.escola) falta.push('escola perto');
   if (e.policia && !t.policia) falta.push('polícia perto (delegacia)');
+  if (e.valor && (t.valor || 0) < e.valor) falta.push(`terreno valorizado: ${e.valor} (vale ${t.valor || 0}; longe do morro, praças, escola e transporte valorizam)`);
   return falta;
 }
 
@@ -243,7 +244,8 @@ function migrarParaSuburbio() {
     const o = t.obra;
     if (!o || o.tipo !== 'casa' || t.area !== 'favela') continue;
     if (o.nivel >= 3 && t.empregoPct >= 0.7 && o.moradores >= 3 && Math.random() < 0.1) {
-      const destino = vagas.find(v => v.obra.moradores + 2 <= capacidadeDe(v));
+      // a família vai primeiro para onde o aluguel é mais barato (perto do morro)
+      const destino = vagas.sort((a, b) => (a.valor || 0) - (b.valor || 0)).find(v => v.obra.moradores + 2 <= capacidadeDe(v));
       if (!destino) break;
       o.moradores -= 2;
       destino.obra.moradores += 2;
@@ -270,8 +272,120 @@ function verificarDesbloqueios() {
     }
   }
   for (const a of AREAS) {
-    if (a.pop && antes < a.pop && agora >= a.pop && !estado.areas[a.id]) {
+    if (a.pop && antes < a.pop && agora >= a.pop && !estado.areas[a.id] && areasVizinhas(a.id).some(v => estado.areas[v])) {
       avisar(`🗺️ Área nova à venda: ${a.nome} (R$ ${a.custo.toLocaleString('pt-BR')}). Clique na parte escura do mapa com 👆 Olhar.`, 'bom');
     }
   }
+}
+
+// =============================================================
+// VALOR DO TERRENO (v0.8) — como o "land value" do Cities: Skylines, com a regra carioca:
+//   PERTO DA FAVELA é barato (aluguel baixo, enche rápido, paga pouco imposto);
+//   LONGE DA FAVELA é valorizado (prédio com portaria, IPTU alto, casa mais cara de construir).
+// Praças, escola, polícia, esgoto, estação de trem, comércio e praia valorizam.
+// Fábrica, barulho do trem e tiroteio perto desvalorizam.
+// =============================================================
+const VT = CONFIG.valorTerreno;
+let distanciaDaFavela = null; // calculado uma vez (o terreno não muda)
+
+function calcularDistanciaDaFavela() {
+  // busca em largura a partir de todos os quadrados do morro (vizinhos de lado e de diagonal)
+  distanciaDaFavela = new Array(N * N).fill(Infinity);
+  const fila = [];
+  for (const t of estado.tiles) if (t.area === 'favela') { distanciaDaFavela[t.y * N + t.x] = 0; fila.push(t); }
+  for (let i = 0; i < fila.length; i++) {
+    const t = fila[i], d = distanciaDaFavela[t.y * N + t.x];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (v && distanciaDaFavela[v.y * N + v.x] > d + 1) { distanciaDaFavela[v.y * N + v.x] = d + 1; fila.push(v); }
+    }
+  }
+}
+
+// Passa por todos os quadrados no raio de um ponto
+function noRaio(c, raio, fn) {
+  for (let dy = -raio; dy <= raio; dy++) for (let dx = -raio; dx <= raio; dx++) {
+    const q = tileEm(c.x + dx, c.y + dy);
+    if (q) fn(q);
+  }
+}
+
+// Chamado no fim de recalcular(): o valor de TODOS os quadrados (as casas e os terrenos vazios, para o mapa de calor)
+function calcularValorDoTerreno() {
+  if (!distanciaDaFavela) calcularDistanciaDaFavela();
+  const tiles = estado.tiles;
+  for (const t of tiles) t.vz = { beleza: 0, escola: 0, policia: 0, bombeiro: false, esgoto: false, transporte: 0, lojas: {}, shopping: false, largo: false, poluicao: 0, tiroteio: false, trem: false };
+  for (const c of tiles) {
+    const o = c.obra;
+    if (!o || !OBRAS[o.tipo]) continue;
+    const def = OBRAS[o.tipo];
+    if (ehDecoracao(o.tipo)) noRaio(c, def.raio, q => { q.vz.beleza += def.beleza; });
+    else if (ehServico(o.tipo) && c.servicoAtivo) {
+      noRaio(c, def.raio, q => {
+        if (def.educacao) q.vz.escola = Math.max(q.vz.escola, VT.escola);
+        if (def.policia) q.vz.policia = Math.max(q.vz.policia, o.tipo === 'cabine' ? VT.cabine : VT.delegacia);
+        if (def.bombeiro) q.vz.bombeiro = true;
+        if (def.esgoto) q.vz.esgoto = true;
+      });
+    } else if (ehTransporte(c) && lojaAberta(c)) {
+      const bonus = o.tipo === 'estacao' ? VT.estacao : o.tipo === 'mototaxi' ? VT.mototaxi : VT.onibus;
+      noRaio(c, def.raio, q => { q.vz.transporte = Math.max(q.vz.transporte, bonus); });
+    } else if (ehComercio(o.tipo) && lojaAberta(c)) {
+      noRaio(c, def.raio, q => {
+        if (def.concorrencia) q.vz.shopping = true;
+        else if (def.polo) q.vz.largo = true;
+        else q.vz.lojas[o.tipo] = true;
+      });
+    }
+    if (def.poluicao && localFuncionando(c)) noRaio(c, def.raio, q => { if (q !== c) q.vz.poluicao += def.poluicao; });
+  }
+  // tiroteio perto (a bala perdida desvaloriza até o asfalto em volta)
+  if (estado.disputa) {
+    for (const z of tiles) if (z.zona === estado.disputa.zona && z.obra) noRaio(z, 3, q => { q.vz.tiroteio = true; });
+  }
+  for (const t of tiles) {
+    if (t.tipo === 'trilho' || t.tipo === 'canal' || t.tipo === 'mata' || t.tipo === 'rua') { t.valor = null; t.fatoresValor = []; continue; }
+    t.vz.trem = vizinhos4(t).some(v => v.tipo === 'trilho') && !vizinhos4(t).some(v => v.obra && v.obra.tipo === 'estacao');
+    t.fatoresValor = fatoresValor(t);
+    const soma = t.fatoresValor.reduce((s, f) => s + f.valor, 0);
+    t.valor = Math.round(Math.max(0, Math.min(t.area === 'favela' ? VT.maxFavela : 100, soma)));
+  }
+}
+
+// De onde vem o valor do terreno (aparece no painel, como os fatores da satisfação)
+function fatoresValor(t) {
+  const f = [];
+  const v = t.vz;
+  if (t.area === 'favela') f.push({ texto: 'Na favela o aluguel é barato', valor: VT.baseFavela });
+  else {
+    const d = distanciaDaFavela[t.y * N + t.x];
+    f.push({ texto: `Longe do morro (${d} quadrado${d > 1 ? 's' : ''})`, valor: Math.round(VT.baseSuburbio + Math.min(VT.maxDistancia, d * VT.porQuadrado)) });
+  }
+  const dMar = Math.min(N - 1 - t.x, N - 1 - t.y);
+  if (dMar < 5) f.push({ texto: 'Perto da praia', valor: Math.round(VT.praia * (1 - dMar / 5)) });
+  if (v.beleza) f.push({ texto: 'Praças e árvores', valor: Math.round(Math.min(BELEZA_MAX, v.beleza) * 1.5) });
+  if (v.escola) f.push({ texto: 'Escola perto', valor: v.escola });
+  if (v.policia) f.push({ texto: 'Policiamento', valor: v.policia });
+  if (v.bombeiro) f.push({ texto: 'Bombeiros perto', valor: VT.bombeiro });
+  if (v.esgoto) f.push({ texto: 'Esgoto tratado', valor: t.area === 'favela' ? Math.round(VT.esgoto / 2) : VT.esgoto });
+  if (v.transporte) f.push({ texto: v.transporte >= VT.estacao ? 'Estação de trem perto' : 'Transporte perto', valor: v.transporte });
+  const tipos = Object.keys(v.lojas).length;
+  if (tipos) f.push({ texto: `Comércio perto (${tipos} tipo${tipos > 1 ? 's' : ''})`, valor: Math.min(VT.comercioMax, Math.round(tipos * 1.5)) });
+  if (v.shopping) f.push({ texto: 'Shopping perto', valor: VT.shopping });
+  if (v.largo) f.push({ texto: 'Largo comercial perto', valor: VT.largo });
+  if (v.poluicao) f.push({ texto: 'Fumaça da indústria', valor: Math.max(-20, v.poluicao * 2) });
+  if (v.trem) f.push({ texto: 'Barulho do trem', valor: -VT.barulhoTrem });
+  if (v.tiroteio) f.push({ texto: 'Tiroteio perto', valor: -VT.tiroteio });
+  return f;
+}
+
+// Faixa do valor, em palavras (para o painel e o mapa de calor)
+function nomeDoValor(valor) {
+  if (valor === null || valor === undefined) return '—';
+  return valor < 20 ? 'muito barato' : valor < 35 ? 'barato' : valor < 50 ? 'médio' : valor < 65 ? 'valorizado' : 'muito valorizado';
+}
+
+// Terreno caro deixa a casa (e o "adiantar obra") do subúrbio mais cara; terreno barato, mais barata
+function fatorDoTerreno(t) {
+  return noSuburbio(t) ? VT.custoMin + (t.valor || 0) / 100 : 1;
 }

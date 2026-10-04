@@ -30,6 +30,7 @@ function salvarJogo() {
       popMaxima: estado.popMaxima,
       mudancasSuburbio: estado.mudancasSuburbio,
       areas: estado.areas,
+      viuCalor: estado.viuCalor,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -60,12 +61,15 @@ function carregarJogo() {
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
         'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato',
-        'popMaxima', 'mudancasSuburbio', 'areas']) {
+        'popMaxima', 'mudancasSuburbio', 'areas', 'viuCalor']) {
         if (dados[campo] !== undefined) novo[campo] = dados[campo];
       }
     }
     // v0.5: entraram 2 objetivos novos (esgoto e escola) antes de "Bata uma laje"
     if ((dados.versao || 1) < 6 && novo.objetivo >= 11) novo.objetivo += 2;
+    if ((dados.versao || 1) < 8) {
+      novo.noticias.unshift({ texto: 'Prefeitura cria o "valor do terreno": perto do morro é barato, longe é caro; prédio com portaria só em bairro valorizado', dia: novo.dia, jornal: 'O Extrato' });
+    }
     if ((dados.versao || 1) < 6) {
       novo.noticias.unshift({ texto: 'Nova lei: casa do subúrbio só cresce com esgoto; prédio precisa de escola. Prefeito promete "saneamento para ontem"', dia: novo.dia, jornal: 'O Extrato' });
     }

@@ -502,7 +502,8 @@ function desenharTile(t, raio) {
   // Topo do quadrado (cor + luz da encosta)
   const n = ruido(x, y);
   let corTopo;
-  if (t.tipo === 'rua') corTopo = '#57564f';
+  const diagonal = t.tipo === 'rua' && formaDaRua(t).forma === 'diagonal';
+  if (t.tipo === 'rua') corTopo = diagonal ? misturar('#768c52', '#879c5e', n) : '#57564f'; // esquina diagonal: canto de grama
   else if (t.tipo === 'trilho') corTopo = '#8a8076'; // brita
   else if (t.tipo === 'canal') corTopo = '#557d70';  // água do canal (meio verde: é um valão)
   else if (t.tipo === 'mata') corTopo = misturar('#33602d', '#467a3a', n);
@@ -542,7 +543,9 @@ function desenharTile(t, raio) {
   if (!areaLiberada(t)) desenharAreaFechada(t, [p1, p2, p3, p4]);
 
   // Território: cor da facção que manda na zona e a fronteira entre zonas
-  if (t.zona) desenharTerritorio(t, [p1, p2, p3, p4]);
+  if (t.zona && !ui.mapaCalor) desenharTerritorio(t, [p1, p2, p3, p4]);
+  // Mapa de calor (v0.8): o chão pintado de vermelho (ruim) a verde (bom)
+  if (ui.mapaCalor) { const v = valorDoCalor(t); if (v !== null) poligono([p1, p2, p3, p4], corAlfa(corDoCalor(v), 0.55)); }
 
   // Área de alcance (caixa d'água / birosca)
   if (raio && distancia(t, raio.centro) <= raio.raio && t.tipo !== 'rua') {
@@ -740,6 +743,20 @@ function chaoDeGrama(tipo) {
 // Asfalto, faixa no meio, calçada, carros e o calçadão de ondas da orla (como em Copacabana)
 function desenharRua(t) {
   const { x, y } = t;
+  // esquina que vira pedaço de rua diagonal (v0.8): triângulo de asfalto, meio-fio e faixa na diagonal
+  const forma = formaDaRua(t);
+  if (forma.forma === 'diagonal') {
+    const d = pontosDaDiagonal(t, forma);
+    const P = ([px, py]) => projetar(px, py, 0);
+    poligono([P(d.a), P(d.c), P(d.b)], C('#57564f'));
+    const meio = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
+    linha(...P(d.a), ...P(d.b), C('#b9b4a8'), 2);                         // meio-fio do lado de fora
+    pincel.setLineDash([5, 5]);
+    const m1 = meio(d.a, d.c, 0.5), m2 = meio(d.b, d.c, 0.5);              // faixa tracejada no meio
+    linha(...P(m1), ...P(m2), C('#e8e8e8'), 1.2);
+    pincel.setLineDash([]);
+    return;
+  }
   // Para que lado a rua vai? Olha as ruas vizinhas (serve para as ruas novas do jogador também)
   const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
   const ladoX = ehRua(x - 1, y) || ehRua(x + 1, y), ladoY = ehRua(x, y - 1) || ehRua(x, y + 1);
@@ -1346,6 +1363,16 @@ function desenharAvisos(tempo) {
   for (const t of ordem) {
     if (!t.obra) continue;
     const o = t.obra;
+    // mapa de calor: uma plaquinha com a cor em cima de cada construção (o prédio cobre o chão pintado)
+    if (ui.mapaCalor && !t.fundo && !chaoDeGrama(o.tipo) && o.tipo !== 'escadaria') {
+      const v = valorDoCalor(t);
+      if (v !== null) {
+        const c = projetar(t.x + 0.5, t.y + 0.5, alturaCentro(t));
+        const x = c[0], y = c[1] - alturaObra(t) - 8;
+        poligono([[x, y - 6], [x + 10, y], [x, y + 6], [x - 10, y]], corDoCalor(v), 'rgba(0,0,0,0.5)', 1);
+      }
+      continue;
+    }
     let tipo = null;
     if ((o.tipo === 'casa' || ehComercio(o.tipo) || ehTransporte(t) || ehServico(o.tipo) || ehIndustria(o.tipo)) && !t.acesso) tipo = 'acesso';
     else if (o.tipo === 'escadaria' && !t.conectado) tipo = 'acesso';

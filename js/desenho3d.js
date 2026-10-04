@@ -411,7 +411,7 @@ function alturaNoPonto3d(t, fx, fy) {
 // Cor do chão de cada quadrado (a textura de grão multiplica por cima)
 function corDoChao3d(t) {
   const n = ruido(t.x, t.y);
-  if (t.tipo === 'rua') return '#5a5955';
+  if (t.tipo === 'rua') return formaDaRua(t).forma === 'diagonal' ? misturar('#6e8048', '#7f9152', n) : '#5a5955'; // esquina diagonal: o canto de fora é grama
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') return t.enfeite === 'favela' ? '#8c7a62' : misturar('#2f4f29', '#3d6232', n);
@@ -490,12 +490,19 @@ function montarTerreno3d() {
       const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
       const y0 = k[0] + 0.012;
       const cantos = [[x, y0, y], [x + 1, y0, y], [x + 1, y0, y + 1], [x, y0, y + 1]];
-      if (t.tipo === 'rua') {
-        const lx = ehRua(x - 1, y) || ehRua(x + 1, y), ly = ehRua(x, y - 1) || ehRua(x, y + 1);
-        const cruz = (lx && ly) || (!lx && !ly);
+      const f = t.tipo === 'rua' ? formaDaRua(t) : null;
+      if (f && f.forma === 'diagonal') {
+        // esquina vira um pedaço de rua diagonal: triângulo de asfalto (o canto de fora fica de grama)
+        const d = pontosDaDiagonal(t, f);
+        const P = ([px, pz]) => [px, y0, pz];
+        // posição ao longo da diagonal (a textura continua de um quadrado para o outro)
+        const ao = ([px, pz]) => (f.dx === f.dy ? px - pz : px + pz) * 0.7071;
+        empurrarTri(ruaPos.reta, ruaPos.retaUv, [P(d.a), P(d.c), P(d.b)], [[ao(d.a), 0], [ao(d.c), 1], [ao(d.b), 0]]);
+      } else if (f) {
+        const cruz = f.forma === 'cruz';
         const lista = cruz ? 'cruz' : 'reta';
         // a textura da rua reta vai ao longo de x; se a rua vai ao longo de y, gira os UVs
-        const uvs = cruz || lx ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
+        const uvs = cruz || f.eixo === 'x' ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
         empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], cantos, uvs);
       }
       if (t.trilho) {
@@ -542,6 +549,9 @@ function montarTerreno3d() {
   g3.cena.add(grupo);
 }
 
+function empurrarTri(lista, listaUv, c, uvs) {
+  for (let i = 0; i < 3; i++) { lista.push(c[i][0], c[i][1], c[i][2]); listaUv.push(uvs[i][0], uvs[i][1]); }
+}
 function empurrarQuad(lista, listaUv, c, uvs) {
   for (const i of [0, 3, 2, 0, 2, 1]) { lista.push(c[i][0], c[i][1], c[i][2]); listaUv.push(uvs[i][0], uvs[i][1]); }
 }
@@ -643,6 +653,7 @@ function desenharCena3d(tempo) {
   atualizarCamera3d();
   atualizarLuz3d(hora);
   if (typeof sincronizarObras3d === 'function') sincronizarObras3d();
+  atualizarCalor3d();
   if (typeof atualizarTransito3d === 'function') atualizarTransito3d(tempo);
   if (typeof atualizarSobreposicao3d === 'function') atualizarSobreposicao3d();
   g3.renderer.render(g3.cena, g3.cam);
@@ -878,7 +889,7 @@ function atualizarTransito3d(tempo) {
       if (tipo === 'carro' && it.tipo !== 'kombi' && rnd(it.semente, 8) < 0.3) tipo = 'moto'; // moto (mototaxista de colete laranja, entregador)
       if (tipo === 'pessoa' && !mostrarGente) continue;
       if (n[tipo] === undefined || n[tipo] >= f[tipo].instanceMatrix.count) continue;
-      q.setFromAxisAngle(eixoY, it.aoLongoDeY ? Math.PI / 2 : 0);
+      q.setFromAxisAngle(eixoY, it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? Math.PI / 2 : 0);
       v.set(it.x, 0.012, it.y);
       s.set(1, it.tipo === 'kombi' ? 1.5 : 1, 1);
       m4.compose(v, q, s);
@@ -1192,4 +1203,56 @@ function postesEFios3d() {
     grupo.add(new THREE.LineSegments(geo, g3.mat.fio));
   }
   return grupo;
+}
+
+// ---------- Mapa de calor em 3D (v0.8): chão pintado + prédios coloridos, como as "info views" do Cities ----------
+function atualizarCalor3d() {
+  const chave = ui.mapaCalor ? ui.mapaCalor + '|' + versaoCalculo : '';
+  if (chave !== g3.calorChave) {
+    g3.calorChave = chave;
+    if (g3.calorChao) { g3.cena.remove(g3.calorChao); g3.calorChao.geometry.dispose(); g3.calorChao = null; }
+    if (chave) g3.calorChao = montarChaoDoCalor3d();
+  }
+  // prédios: troca o material pelo da cor (e devolve o original quando desliga)
+  for (const [k, item] of g3.obras) {
+    if (item.grupo.userData.calor === chave) continue;
+    item.grupo.userData.calor = chave;
+    const [x, y] = k.split(',').map(Number);
+    const t = tileEm(x, y);
+    const v = chave && t ? valorDoCalor(t) : null;
+    const mat = v === null ? (chave ? materialDoCalor3d(null) : null) : materialDoCalor3d(v);
+    item.grupo.traverse(m => {
+      if (!m.isMesh) return;
+      if (!m.userData.matOriginal) m.userData.matOriginal = m.material;
+      m.material = mat || m.userData.matOriginal;
+    });
+  }
+}
+
+// Material de uma cor do calor (null = cinza claro: construção que não entra neste mapa)
+function materialDoCalor3d(v) {
+  const cor = v === null ? '#cfcac0' : corDoCalor(v);
+  g3.matCalor = g3.matCalor || {};
+  return g3.matCalor[cor] || (g3.matCalor[cor] = new THREE.MeshLambertMaterial({ color: cor }));
+}
+
+function montarChaoDoCalor3d() {
+  const pos = [], cor = [];
+  const c = new THREE.Color();
+  for (const t of estado.tiles) {
+    const v = valorDoCalor(t);
+    if (v === null) continue;
+    c.set(corDoCalor(v));
+    const k = cantos3d(t), e = 0.035;
+    const P = [[t.x, k[0], t.y], [t.x + 1, k[1], t.y], [t.x + 1, k[2], t.y + 1], [t.x, k[3], t.y + 1]];
+    for (const i of [0, 3, 2, 0, 2, 1]) { pos.push(P[i][0], P[i][1] * ALT + e, P[i][2]); cor.push(c.r, c.g, c.b); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  if (!g3.mat.calorChao) g3.mat.calorChao = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  const m = new THREE.Mesh(geo, g3.mat.calorChao);
+  m.renderOrder = 2;
+  g3.cena.add(m);
+  return m;
 }

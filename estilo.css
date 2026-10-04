@@ -118,6 +118,26 @@ button { font-family: inherit; cursor: pointer; }
   border-top: 4px solid #c62828;
 }
 #legenda-territorio h4 { margin: 0 0 6px; color: #f2c94c; }
+/* ----- Mapa de calor (v0.8) ----- */
+#painel-calor {
+  position: fixed; right: 12px; bottom: 120px; width: 300px; z-index: 4;
+  background: rgba(26, 22, 30, 0.92); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  border-top: 4px solid #2f9e4f;
+}
+#painel-calor h4 { margin: 0 0 8px; color: #f2c94c; display: flex; justify-content: space-between; align-items: center; }
+#painel-calor .fechar { background: none; border: none; color: #b0a898; font-size: 15px; cursor: pointer; }
+#painel-calor .modos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#painel-calor .modos button {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff;
+  font-size: 16px; padding: 4px 2px; cursor: pointer; line-height: 1.1;
+}
+#painel-calor .modos button small { display: block; font-size: 9.5px; color: #cfc7b8; margin-top: 2px; }
+#painel-calor .modos button.ativo { background: rgba(47,158,79,0.45); border-color: #5fd17f; }
+#painel-calor .escala { display: flex; align-items: center; gap: 6px; margin: 9px 0 4px; font-size: 11px; color: #cfc7b8; }
+#painel-calor .degrade { flex: 1; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #d6442e, #f2c94c, #2f9e4f); }
+#painel-calor p { margin: 6px 0 0; font-size: 12px; color: #d8d0c0; line-height: 1.35; }
+#painel-calor .resumo-calor { margin-top: 6px; font-weight: bold; color: #9fe0b0; }
+#painel-info:not(.escondido) ~ #painel-calor { right: 304px; }
 #legenda-territorio .faccao { margin: 5px 0; }
 #legenda-territorio .faccao small { display: block; color: #b0a898; margin-left: 20px; }
 #legenda-territorio .cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
@@ -270,6 +290,11 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   .mensagem { padding: 5px 8px; font-size: 12px; }
   #legenda-territorio { right: 6px; bottom: auto; top: 68px; width: 190px; font-size: 11px; }
   #painel-info:not(.escondido) ~ #legenda-territorio { display: none; }
+  #painel-calor { right: 6px; bottom: auto; top: 68px; width: 230px; font-size: 11px; padding: 8px; }
+  #painel-calor .modos button { font-size: 13px; }
+  #painel-calor .modos button small { display: none; }
+  #painel-calor p { display: none; }
+  #painel-info:not(.escondido) ~ #painel-calor { display: none; }
   #dica-cursor { display: none !important; }
   .modal-caixa { padding: 14px 16px; max-width: 94vw; }
   .licitacao { flex-wrap: wrap; }
