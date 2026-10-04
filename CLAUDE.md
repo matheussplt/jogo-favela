@@ -20,6 +20,27 @@ Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
    (e as favelas Juramento, Serrinha, Rocinha). Pesquisar nas fontes: Extra, Fala Roça, Voz das Comunidades,
    Maré de Notícias, RioOnWatch.
 
+## Regras de arquitetura (OBRIGATÓRIAS — decisão do dono, sessão 16)
+
+1. **Continua web: JavaScript + three.js** durante todo o desenvolvimento. **Não migrar** para Unity, Godot ou engine nativa.
+2. **Núcleo separado da tela:** simulação, dados, economia, população, cidade e saves ficam **desacoplados** do desenho
+   (2D/3D) e da interface (HTML, mouse, toque). O núcleo não pode depender de `document`, `window`, `canvas`, `ui`,
+   `camera`, `g3`, three.js nem de funções de desenho. A tela só **lê** o `estado` e **chama ações** do núcleo
+   (`construir`, `demolir`, `novoDia`, `comprarArea`...).
+3. **Objetivo:** no futuro, empacotar para **desktop (Steam)** e **celular (Android/iOS)** sem reescrever o núcleo
+   (ex.: Electron/Tauri no PC, Capacitor no celular). Só trocam a "casca": tela, controles e onde se grava o save.
+4. Código novo já nasce assim. Código antigo vai sendo separado aos poucos (ver "Dívida de acoplamento").
+
+### Dívida de acoplamento (o que ainda está misturado — levantamento da sessão 16)
+- O núcleo chama **`avisar()`** (mensagens da interface) ~30 vezes em simulacao, economia, faccoes e prefeitura.
+  → trocar por um aviso de eventos (`eventos.emitir('aviso', texto, tipo)`) que a interface escuta.
+- `chaoDeGrama` está em `desenho.js` mas é usado pela simulação → mover para `config.js`/núcleo.
+- A simulação faz `transito = null` (estado do desenho) quando muda rua → emitir evento `'ruasMudaram'`.
+- `desenho3d.js` embrulha `window.recalcular` para saber que o mapa mudou → o 3D deve escutar um evento `'mapaMudou'`.
+- `save.js` usa `localStorage` direto e chama `mostrarSalvo()` (UI) → criar um "guarda-save" trocável
+  (localStorage na web; arquivo no Steam; armazenamento do aparelho no celular) e um evento `'salvou'`.
+- `prefeitura.js` usa `formatarDinheiro` (interface) → mover a formatação para o núcleo.
+
 ## Meta gráfica (sessão 11 — decisão do dono)
 
 **A meta gráfica é o print de referência** que o dono mandou: cidade em **3D de verdade**, estilo Cities: Skylines,
@@ -636,6 +657,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - O dono escolheu a opção (a): postes com fiação emaranhada e "gato" (da foto de Acari) e gente andando nas escadarias.
 - Fios só aparecem de perto (de longe viravam uma grade preta). Mecânicas intactas.
 
+### Sessão 16 — regra de arquitetura (sem mudança no jogo)
+- O dono gostou da 0.8 ("tá lindo") e vai jogar antes de pedir ajustes.
+- Decisão do dono: continuar em web/JS/three.js, não migrar de engine, e manter o núcleo (simulação, economia, saves)
+  desacoplado da tela para empacotar depois para Steam e celular. Virou regra fixa (topo deste arquivo), com a lista
+  do que ainda está misturado.
+
 ### v0.8 (sessão 15) — valor do terreno, mapa de calor, mapa maior e afinação
 - O dono mandou de novo o print de referência + Street View (Rua Dona Maria Enfermeira: postes e fios, morro ao fundo) e
   mapas do Juramento, Inhaúma, Del Castilho, Olaria e Bonsucesso. Pedidos: opção (b) mapa de calor + afinar a economia;
@@ -704,6 +731,8 @@ mapa 60x60 com 7 áreas novas sem ruas, ruas diagonais, estradas antigas tortas,
 
 ### 0.8.1 — Próxima (escolher com o dono)
 - Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).
+- **Separar o núcleo da tela** (regras de arquitetura): eventos no lugar de `avisar`/`transito = null`/`window.recalcular`,
+  guarda-save trocável, `chaoDeGrama` e `formatarDinheiro` no núcleo. Sem mudar nada que o jogador vê.
 - Ruas com curva de verdade (raio maior que a esquina diagonal) e rotatória; becos no subúrbio novo.
 - Mototáxi subindo o morro e ônibus parando no ponto (3D). Carros nas diagonais também no desenho clássico.
 - Capacidade das escolas (vagas de alunos) e posto de saúde/UPA.
