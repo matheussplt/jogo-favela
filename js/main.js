@@ -22,6 +22,7 @@ function iniciar() {
   try { ui.modo3d = localStorage.getItem('morro-acima-modo') !== 'classico'; } catch (e) { ui.modo3d = true; }
   if (!iniciar3d()) ui.modo3d = false;
   document.body.classList.toggle('modo3d', modo3dAtivo());
+  if (g3.ok) document.getElementById('txt-qualidade').textContent = qualidade3d().nome;
   const gravado = carregarJogo();
   iniciarEstado(gravado || novoEstado());
   centralizarCamera();

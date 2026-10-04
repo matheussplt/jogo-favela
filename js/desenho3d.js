@@ -171,6 +171,7 @@ function iniciar3d() {
     g3.alvo = { x: 9.5, z: 10.5 };
     g3.ultimoX = null;
   };
+  if (typeof iniciarVisual3d === 'function') iniciarVisual3d(); // atmosfera, qualidade, pós (visual3d.js)
   return true;
 }
 
@@ -182,6 +183,7 @@ function ajustarTamanho3d() {
   g3.canvas.style.height = h + 'px';
   g3.cam.aspect = w / h;
   g3.cam.updateProjectionMatrix();
+  if (typeof redimensionarPos3d === 'function') redimensionarPos3d(w, h);
 }
 
 // Céu: uma esfera grande com degradê (azul em cima, claro e quente no horizonte)
@@ -651,6 +653,7 @@ function atualizarLuz3d(hora) {
   g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', tardeNevoa * 0.5), '#e9a878', crep * 0.5));
   g3.renderer.toneMappingExposure = 0.85 + 0.05 * luz;
   g3.luz = luz;
+  if (typeof atualizarAtmosfera3d === 'function') atualizarAtmosfera3d(hora, dir, corSol, luz, crep);
 }
 
 // ---------- O quadro de cada frame ----------
@@ -670,7 +673,7 @@ function desenharCena3d(tempo) {
   atualizarCalor3d();
   if (typeof atualizarTransito3d === 'function') atualizarTransito3d(tempo);
   if (typeof atualizarSobreposicao3d === 'function') atualizarSobreposicao3d();
-  g3.renderer.render(g3.cena, g3.cam);
+  if (typeof renderizarCena3d === 'function') renderizarCena3d(); else g3.renderer.render(g3.cena, g3.cam);
   if (typeof desenharSobreposicao2d === 'function') desenharSobreposicao2d(tempo, hora);
 }
 
@@ -729,6 +732,7 @@ function luzDeCinema3d(hora) {
     g.addColorStop(1, 'rgba(255,214,160,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
+  if (g3.pos) return; // com o pós-processamento, a vinheta já vem no filtro de cinema
   const v = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.42, W / 2, H * 0.55, Math.max(W, H) * 0.78);
   v.addColorStop(0, 'rgba(20,14,8,0)');
   v.addColorStop(1, 'rgba(20,14,8,0.32)');

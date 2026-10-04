@@ -342,6 +342,12 @@ function ligarControles() {
   });
   $('btn-ajuda').addEventListener('click', abrirAjuda);
   $('btn-modo').addEventListener('click', alternarModo3d);
+  $('btn-qualidade').addEventListener('click', () => {
+    if (!modo3dAtivo()) { avisar('A qualidade dos gráficos vale para o modo 3D.', 'info'); return; }
+    const nome = proximaQualidade3d();
+    $('txt-qualidade').textContent = nome;
+    avisar(`⚙️ Gráficos: ${nome}` + (nome === 'Baixa' ? ' (mais leve, bom para celular).' : nome === 'Ultra' ? ' (para placa de vídeo forte).' : '.'), 'info');
+  });
   $('btn-territorio').addEventListener('click', alternarTerritorio);
   $('btn-calor').addEventListener('click', () => alternarCalor());
   $('painel-calor').addEventListener('click', e => {
