@@ -110,6 +110,12 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Paisagem ao longe: duas "peles" com textura (`texturaFavelaLonge`, `texturaSuburbioLonge`) e transparência por ponto.
   `luzDeCinema3d`: névoa dourada no alto e cantos escuros. Ícone de "sem água" só aparece de perto.
   Estação de trem com passarela por cima das linhas. Caixas d'água menores.
+- **Sessão 13 (v0.7.2):** `segundosPorHora` 0,5 → **1,5** (o dia dura 36 s em 1x). Escadaria 3D (`escadaria3d`) segue o
+  caminho: patamar no meio + trechos até cada lado que continua (`ladosDaEscada`: outra escadaria ou rua), com degraus e
+  muretas; a `assinaturaObra3d` inclui os lados (refaz quando vira curva/T). **Muro do trem** (`muroDoTrem3d`): placas de
+  concreto encardidas com pichação dos dois lados da linha, abre nas passagens de nível e na estação. Subúrbio: variantes
+  sobrado com varanda + telhado e prédio de conjunto ocre com telhado de 4 águas (`telhado4Aguas3d`). Trânsito 3D com
+  **motos** (piloto de colete laranja); **fumaça e chamas em 3D** (`atualizarFumaca3d`: chaminé da fábrica e fogo).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
@@ -563,6 +569,11 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   favela e subúrbio "vistos de longe" com textura nas montanhas; luz de cinema de fim de tarde; câmera um pouco mais baixa;
   passarela na estação; caixas d'água no tamanho certo; escadarias menos brancas. Mecânicas intactas.
 
+### v0.7.2 (sessão 13) — ajustes do dono + polimento 3D
+- O dono: velocidade boa; dia rápido demais; escadarias ruins nas curvas; mandou foto de Acari mostrando o muro entre a rua
+  e a linha do trem. Feito: dia 3× mais lento, escadaria com curvas/T, muro do trem, prédios de conjunto (ocre, 4 águas)
+  e sobrados com varanda, motos no trânsito, fumaça e fogo 3D.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -606,10 +617,13 @@ Motor three.js, prédios e terreno 3D, sol e sombras, paisagem do Rio ao fundo, 
 ### ✅ 0.7.1 — 3D mais perto do print (feito na sessão 12)
 Favela encaixada e amontoada, morro suave, paisagem com favela ao longe, luz de cinema, passarela da estação.
 
-### 0.7.2 — Polir o 3D (próxima)
-- Mais tipos de prédio do subúrbio (fachadas coloridas, varandas, comércio no térreo).
-- Pessoas e motos de mototáxi em 3D; fumaça da fábrica e fogo em 3D.
-- Desempenho no celular (menos desenhos por quadro), depois de o dono testar no aparelho dele.
+### ✅ 0.7.2 — Polir o 3D (feito na sessão 13)
+Dia mais lento, escadarias com curvas, muro do trem, prédios de conjunto e sobrados com varanda, motos, fumaça e fogo 3D.
+
+### 0.7.3 — Próxima (escolher com o dono)
+- Postes com fiação emaranhada ("gato") e fios nas ruas do subúrbio (aparece muito na foto de Acari).
+- Pessoas andando nas escadarias em 3D; mototáxi subindo o morro.
+- Ou seguir para a 0.6.2 (mapa de calor e afinação da economia).
 
 ### 0.6.2 — Afinação e mapa de calor
 - **Mapa de calor** (como no Cities): alcance de escola, polícia, bombeiros, esgoto, poluição, satisfação.

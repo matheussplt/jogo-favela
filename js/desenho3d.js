@@ -532,6 +532,8 @@ function montarTerreno3d() {
     m.receiveShadow = true;
     grupo.add(m);
   }
+  const muro = muroDoTrem3d();
+  if (muro) grupo.add(muro);
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
   g3.terreno = grupo;
   g3.malhaTerreno = malha;
@@ -755,7 +757,7 @@ function desenharDestaques3d(tempo, hora) {
     if (!tipo && !o.fogo) continue;
     const p = paraTela3d(t.x + 0.5, t.y + 0.5, topoDaObra3d(t) + 0.6);
     if (!naTela(p)) continue;
-    if (o.fogo) fogoNaTela3d(p[0], p[1] + 14, tempo);
+    // (o fogo agora é 3D: chamas e fumaça em atualizarFumaca3d)
     if (!tipo) continue;
     // de longe, o aviso de água fica escondido (como no Cities, os ícones só aparecem de perto); o de acesso sempre aparece
     if (tipo === 'agua' && g3.dist > 26) continue;
@@ -850,11 +852,13 @@ function atualizarTransito3d(tempo) {
       onibus: novo(new THREE.BoxGeometry(0.42, 0.13, 0.12).translate(0, 0.085, 0), new THREE.MeshStandardMaterial({ map: texOnibus, roughness: 0.5 }), 80),
       caminhao: novo(new THREE.BoxGeometry(0.34, 0.14, 0.12).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6 }), 80),
       vagao: novo(new THREE.BoxGeometry(0.94, 0.16, 0.2).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.4, metalness: 0.2 }), 24),
-      pessoa: novo(new THREE.BoxGeometry(0.025, 0.06, 0.025).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 400),
+      pessoa: novo(new THREE.BoxGeometry(0.03, 0.075, 0.03).translate(0, 0.0375, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 400),
+      moto: novo(new THREE.BoxGeometry(0.11, 0.035, 0.03).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#1d1d1d', roughness: 0.5 }), 200),
+      piloto: novo(new THREE.BoxGeometry(0.03, 0.06, 0.035).translate(-0.01, 0.075, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 200),
     };
   }
   const f = g3.frota;
-  const n = { carro: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0 };
+  const n = { carro: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0 };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
   const eixoY = new THREE.Vector3(0, 1, 0), cor = new THREE.Color();
   const cores = ['#c62828', '#f2c94c', '#1e5bb8', '#f1efe9', '#2e7d32', '#6d4c41', '#9e9e9e', '#222222'];
@@ -862,7 +866,8 @@ function atualizarTransito3d(tempo) {
   for (const lista of transito.porTile.values()) {
     for (const it of lista) {
       if (it.alfa < 0.3) continue;
-      const tipo = it.tipo === 'kombi' ? 'carro' : it.tipo;
+      let tipo = it.tipo === 'kombi' ? 'carro' : it.tipo;
+      if (tipo === 'carro' && it.tipo !== 'kombi' && rnd(it.semente, 8) < 0.3) tipo = 'moto'; // moto (mototaxista de colete laranja, entregador)
       if (tipo === 'pessoa' && !mostrarGente) continue;
       if (n[tipo] === undefined || n[tipo] >= f[tipo].instanceMatrix.count) continue;
       q.setFromAxisAngle(eixoY, it.aoLongoDeY ? Math.PI / 2 : 0);
@@ -875,6 +880,10 @@ function atualizarTransito3d(tempo) {
         f.carro.setColorAt(n[tipo], cor.set(it.tipo === 'kombi' ? '#f1efe9' : cores[Math.floor(rnd(it.semente, 4) * cores.length)]));
       }
       if (tipo === 'pessoa') f.pessoa.setColorAt(n[tipo], cor.set(cores[Math.floor(rnd(it.semente, 5) * cores.length)]));
+      if (tipo === 'moto') {
+        f.piloto.setMatrixAt(n[tipo], m4);
+        f.piloto.setColorAt(n[tipo], cor.set(rnd(it.semente, 9) < 0.5 ? '#ff6d00' : cores[Math.floor(rnd(it.semente, 6) * cores.length)]));
+      }
       n[tipo]++;
     }
   }
@@ -884,4 +893,115 @@ function atualizarTransito3d(tempo) {
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
   f.cabine.count = n.carro; f.cabine.instanceMatrix.needsUpdate = true;
+  f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
+  atualizarFumaca3d(tempo);
+}
+
+// ---------- Fumaça em 3D (chaminé da fábrica e construção pegando fogo) ----------
+function atualizarFumaca3d(tempo) {
+  if (!g3.fumaca) {
+    const geo = new THREE.IcosahedronGeometry(0.08, 1);
+    const mat = new THREE.MeshStandardMaterial({ color: '#8a8a88', roughness: 1, transparent: true, opacity: 0.55, depthWrite: false });
+    g3.fumaca = new THREE.InstancedMesh(geo, mat, 240);
+    g3.fumaca.frustumCulled = false;
+    g3.fumaca.count = 0;
+    g3.cena.add(g3.fumaca);
+    g3.chamas = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.2, 6).translate(0, 0.1, 0),
+      new THREE.MeshBasicMaterial({ color: '#ff8a20', transparent: true, opacity: 0.9 }), 120);
+    g3.chamas.frustumCulled = false;
+    g3.chamas.count = 0;
+    g3.cena.add(g3.chamas);
+  }
+  const fontes = [];
+  for (const t of estado.tiles) {
+    if (!t.obra) continue;
+    const item = g3.obras.get(t.x + ',' + t.y);
+    if (!item) continue;
+    if (t.obra.tipo === 'fabrica' && localFuncionando(t)) fontes.push({ x: t.x + 0.82, y: item.grupo.position.y + 1.22, z: t.y + 0.2, escuro: false, fogo: false });
+    if (t.obra.fogo) fontes.push({ x: t.x + 0.5, y: item.grupo.userData.topo, z: t.y + 0.5, escuro: true, fogo: true });
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  let k = 0, c = 0;
+  const seg = tempo / 1000;
+  for (const [i, f] of fontes.entries()) {
+    for (let j = 0; j < 8 && k < 240; j++) {
+      const vida = ((seg * 0.35 + j / 8 + i * 0.13) % 1);
+      v.set(f.x + vida * 0.5 + Math.sin(j * 2.1 + seg) * 0.05, f.y + vida * 1.1, f.z - vida * 0.25);
+      const e = 0.5 + vida * 2.2;
+      m4.compose(v, q, sc.set(e, e, e));
+      g3.fumaca.setMatrixAt(k++, m4);
+    }
+    if (f.fogo) for (let j = 0; j < 5 && c < 120; j++) {
+      const tremor = 0.7 + Math.abs(Math.sin(seg * 9 + j * 1.7)) * 0.6;
+      v.set(f.x + (j - 2) * 0.12, f.y - 0.05, f.z + Math.sin(j * 1.3) * 0.12);
+      m4.compose(v, q, sc.set(1, tremor * 1.4, 1));
+      g3.chamas.setMatrixAt(c++, m4);
+    }
+  }
+  g3.fumaca.count = k; g3.fumaca.instanceMatrix.needsUpdate = true;
+  g3.chamas.count = c; g3.chamas.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- Muro da linha do trem ----------
+// No Rio, a linha do trem é sempre separada da rua por um muro de placas de concreto (como em Acari e Irajá),
+// encardido embaixo e com pichação. Só abre nas passagens de nível e onde fica a plataforma da estação.
+function texturaMuroTrem() {
+  return texturaCanvas('muroTrem', 256, 64, (g, w, h) => {
+    const r = sorte3(411);
+    g.fillStyle = '#c9c6bd'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + r() * 0.06})`; g.fillRect(r() * w, r() * h, 2, 1); }
+    const sujo = g.createLinearGradient(0, h * 0.45, 0, h);           // encardido de baixo (chuva e lama)
+    sujo.addColorStop(0, 'rgba(70,80,60,0)'); sujo.addColorStop(1, 'rgba(70,80,60,0.55)');
+    g.fillStyle = sujo; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(60,60,55,0.45)';
+    for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h);           // juntas entre as placas
+    g.fillRect(0, 2, w, 2);                                            // a viga de cima
+    const cores = ['#1e5bb8', '#c62828', '#111111', '#2e7d32', '#7b1fa2'];
+    for (let i = 0; i < 5; i++) {                                      // pichação
+      g.strokeStyle = cores[Math.floor(r() * cores.length)]; g.lineWidth = 2;
+      g.beginPath();
+      let x = r() * w, y = 18 + r() * 25;
+      g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += 4 + r() * 8; y = 18 + r() * 28; g.lineTo(x, y); }
+      g.stroke();
+    }
+  });
+}
+
+function muroDoTrem3d() {
+  const pos = [], uv = [], nor = [];
+  const alt = 0.36, gross = 0.05;
+  const ehTrilho = q => q && q.trilho;
+  const temEstacao = q => q && q.obra && q.obra.tipo === 'estacao';
+  const caixa = (x0, z0, x1, z1) => {
+    // caixa fininha de (x0,z0) a (x1,z1), do chão até alt
+    const P = [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0, alt, z0], [x1, alt, z0], [x1, alt, z1], [x0, alt, z1]];
+    const faces = [[0, 1, 5, 4, [0, 0, -1]], [2, 3, 7, 6, [0, 0, 1]], [1, 2, 6, 5, [1, 0, 0]], [3, 0, 4, 7, [-1, 0, 0]], [4, 5, 6, 7, [0, 1, 0]]];
+    const largura = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+    for (const [a, b, c, d, n] of faces) {
+      const us = [[0, 0], [largura, 0], [largura, 1], [0, 1]];
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const v = [a, b, c, d][i];
+        pos.push(...P[v]); nor.push(...n); uv.push(us[i][0], us[i][1]);
+      }
+    }
+  };
+  for (const t of [...estado.tiles, ...arredores]) {
+    if (t.tipo !== 'trilho') continue;           // nas passagens de nível (rua) não tem muro
+    for (const dy of [-1, 1]) {
+      const v = quadradoEm(t.x, t.y + dy);
+      if (!v || ehTrilho(v) || temEstacao(v) || v.tipo === 'canal') continue;
+      const z = dy < 0 ? t.y + 0.02 : t.y + 1 - 0.02 - gross;
+      caixa(t.x, z, t.x + 1, z + gross);
+    }
+  }
+  if (!pos.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (!g3.mat.muroTrem) g3.mat.muroTrem = new THREE.MeshStandardMaterial({ map: texturaMuroTrem(), roughness: 0.95 });
+  const m = new THREE.Mesh(geo, g3.mat.muroTrem);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
 }

@@ -197,6 +197,18 @@ function telhado3d(w, d, alt, tex) {
   return m;
 }
 
+// telhado de 4 águas de telha de barro (os prediozinhos amarelos dos conjuntos do subúrbio)
+function telhado4Aguas3d(w, d, alt) {
+  const geo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4);
+  geo.translate(0, 0.5, 0);
+  geo.scale(w + 0.06, alt, d + 0.06);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 1.5);
+  const m = new THREE.Mesh(geo, matTex('telha'));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
 // placa com texto (nome da loja, ESCOLA, BOMBEIROS...)
 function placa3d(texto, fundo, letra, largura) {
   const chave = 'placa_' + texto + fundo + letra;
@@ -346,6 +358,16 @@ function casaSuburbio3d(t, o) {
     g.add(caixa3d(0.56, ANDAR3D * 1.05, 0.5, matFachada('reboco', cor, true)));
     g.add(pos(telhado3d(0.56, 0.5, 0.2), 0, ANDAR3D * 1.05, 0));
     if (rnd(o.var, 51) < 0.5) g.add(pos(arvore3d(o.var, 0.9), 0.32, 0, -0.3));
+  } else if (nivel === 2 && rnd(o.var, 60) < 0.3) {
+    // sobrado com varanda de grade no 2º andar e telhado de telha por cima da laje (muito comum em Irajá e Vila da Penha)
+    const corVar = ['#d9b65e', '#c98f6e', '#9fb3c2', '#a9b9a6', '#e2b98f'][o.var % 5];
+    g.add(caixa3d(0.6, ANDAR3D, 0.56, matFachada('reboco', corVar, true)));
+    g.add(pos(caixa3d(0.6, ANDAR3D, 0.56, matFachada('reboco', corVar, true), matTex('laje')), 0, ANDAR3D, 0));
+    g.add(pos(bloco(0.6, 0.035, 0.14, matTex('laje')), 0, ANDAR3D, 0.35));
+    g.add(pos(bloco(0.6, 0.1, 0.012, matCor('#2b2b2b', { transparent: true, opacity: 0.85 })), 0, ANDAR3D + 0.035, 0.42));
+    g.add(pos(telhado3d(0.6, 0.56, 0.16), 0, ANDAR3D * 2, 0));
+    g.add(pos(bloco(0.26, 0.2, 0.02, matTex('metal', '#6d7378')), 0.12, 0, 0.47));
+    if (rnd(o.var, 51) < 0.5) g.add(pos(arvore3d(o.var + 3, 0.85), -0.34, 0, -0.34));
   } else if (nivel === 2) {
     // sobrado de laje com caixa d'água (e às vezes loja embaixo)
     const loja = rnd(o.var, 2) < 0.35;
@@ -357,6 +379,15 @@ function casaSuburbio3d(t, o) {
     // portão de garagem
     g.add(pos(bloco(0.26, 0.2, 0.02, matTex('metal', '#8a9096')), 0, 0, 0.47));
     if (rnd(o.var, 51) < 0.45) g.add(pos(arvore3d(o.var + 3, 0.85), 0.36, 0, -0.34));
+  } else if (nivel === 3 && rnd(o.var, 61) < 0.45) {
+    // prédio de conjunto habitacional: 3 andares, ocre/amarelo, telhado de 4 águas (como os de Acari na foto)
+    const corC = ['#d9b65e', '#cfa955', '#e0c27a', '#c9a57a', '#d6c08a'][o.var % 5];
+    g.add(caixa3d(0.72, ANDAR3D * 3, 0.66, matFachada('reboco', corC, true), matTex('laje')));
+    g.add(pos(bloco(0.74, 0.04, 0.68, matCor('#d8d1c2')), 0, ANDAR3D * 3, 0));
+    g.add(pos(telhado4Aguas3d(0.72, 0.66, 0.22), 0, ANDAR3D * 3 + 0.04, 0));
+    // escada coletiva na lateral e varal na janela
+    g.add(pos(caixa3d(0.14, ANDAR3D * 3, 0.14, matFachada('reboco', '#e8e2d4')), 0.36, 0, 0.1));
+    g.add(pos(arvore3d(o.var + 7, 0.9), -0.36, 0, 0.36));
   } else {
     // prédio: 3 andares (pilotis + 2) ou 5 andares com portaria de vidro
     const andares = nivel === 4 ? 5 : 3;
@@ -476,31 +507,64 @@ function carro3d(cor) {
 }
 
 // Escadaria de concreto subindo o morro (degraus de verdade, seguindo a encosta)
+// Para que lados a escadaria continua? (outra escadaria ou a rua: é por onde as pessoas passam)
+function ladosDaEscada(t) {
+  const lados = [];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const v = tileEm(t.x + dx, t.y + dy);
+    if (v && (v.tipo === 'rua' || (v.obra && v.obra.tipo === 'escadaria'))) lados.push([dx, dy]);
+  }
+  return lados;
+}
+
+// Escadaria de concreto que segue o caminho de verdade: do meio do quadrado até cada lado que continua
+// (reta, curva em L, "T" ou cruzamento), com patamar no meio, degraus seguindo a encosta e mureta dos lados.
 function escadaria3d(t) {
   const g = new THREE.Group();
-  const [a, b, c, d] = cantos3d(t);
-  const gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
-  const queda = Math.max(Math.abs(gx), Math.abs(gy));
-  const conc = matCor('#9f998c', { roughness: 0.95 });
-  const lateral = matCor('#9d978b');
-  const n = queda < 0.15 ? 1 : Math.max(4, Math.min(12, Math.round(queda / 0.25)));
-  const aoLongoX = Math.abs(gx) >= Math.abs(gy);
-  for (let i = 0; i < n; i++) {
-    const f0 = i / n, f1 = (i + 1) / n;
-    const fm = (f0 + f1) / 2;
-    const hh = (aoLongoX ? alturaNoPonto3d(t, fm, 0.5) : alturaNoPonto3d(t, 0.5, fm)) * ALT;
-    const degrau = bloco(aoLongoX ? 1 / n + 0.005 : 0.62, 0.06, aoLongoX ? 0.62 : 1 / n + 0.005, conc);
-    degrau.position.set(aoLongoX ? fm - 0.5 : 0, hh - 0.03, aoLongoX ? 0 : fm - 0.5);
-    g.add(degrau);
+  const conc = matCor('#a39d90', { roughness: 0.95 });
+  const mureta = matCor('#8f897d', { roughness: 0.95 });
+  const larg = 0.36;
+  let lados = ladosDaEscada(t);
+  if (!lados.length) {
+    // sozinha: vai na direção em que o morro cai
+    const [a, b, c, d] = cantos3d(t);
+    const gx = ((b + c) - (a + d)) / 2, gy = ((d + c) - (a + b)) / 2;
+    lados = Math.abs(gx) >= Math.abs(gy) ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
   }
-  // corrimão
-  const p1 = aoLongoX ? [-0.45, alturaNoPonto3d(t, 0.05, 0.85) * ALT, 0.33] : [0.33, alturaNoPonto3d(t, 0.85, 0.05) * ALT, -0.45];
-  const p2 = aoLongoX ? [0.45, alturaNoPonto3d(t, 0.95, 0.85) * ALT, 0.33] : [0.33, alturaNoPonto3d(t, 0.85, 0.95) * ALT, 0.45];
-  const v1 = new THREE.Vector3(p1[0], p1[1] + 0.12, p1[2]), v2 = new THREE.Vector3(p2[0], p2[1] + 0.12, p2[2]);
-  const corr = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, v1.distanceTo(v2), 4), lateral);
-  corr.position.copy(v1).add(v2).multiplyScalar(0.5);
-  corr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
-  g.add(corr);
+  const h = (fx, fy) => alturaNoPonto3d(t, fx, fy) * ALT;
+  // patamar no meio
+  const hMeio = h(0.5, 0.5);
+  g.add(pos(bloco(larg + 0.04, 0.05, larg + 0.04, conc), 0, hMeio - 0.04, 0));
+  for (const [dx, dy] of lados) {
+    // trecho do meio (0) até a borda (1): a altura vai do patamar até a borda do quadrado
+    const hBorda = h(0.5 + dx * 0.5, 0.5 + dy * 0.5);
+    const queda = Math.abs(hBorda - hMeio);
+    const n = queda < 0.03 ? 1 : Math.max(2, Math.min(8, Math.round(queda / 0.05)));
+    const compr = 0.5 - larg / 2; // do lado do patamar até a borda
+    const grossura = Math.max(0.05, queda / n + 0.04);
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.5) / n;
+      const dist = larg / 2 + compr * f;
+      const topo = hMeio + (hBorda - hMeio) * f;   // cada degrau um pouco mais alto (ou mais baixo) que o anterior
+      const passo = compr / n + 0.004;
+      const degrau = bloco(dx ? passo : larg, grossura, dx ? larg : passo, conc);
+      degrau.position.set(dx * dist, topo - grossura, dy * dist);
+      g.add(degrau);
+    }
+    // muretas dos dois lados do trecho (acompanham a descida)
+    for (const lado of [-1, 1]) {
+      const ox = dy ? lado * (larg / 2 + 0.02) : 0, oz = dx ? lado * (larg / 2 + 0.02) : 0;
+      const a = new THREE.Vector3(dx * larg / 2 + ox, hMeio + 0.04, dy * larg / 2 + oz);
+      const b = new THREE.Vector3(dx * 0.5 + ox, hBorda + 0.04, dy * 0.5 + oz);
+      const comp = a.distanceTo(b);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, comp), mureta);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.castShadow = true; m.receiveShadow = true;
+      const dir = b.clone().sub(a).normalize();
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      g.add(m);
+    }
+  }
   return g;
 }
 
@@ -649,7 +713,9 @@ function mesclarGrupo3d(grupo) {
 
 function assinaturaObra3d(t) {
   const o = t.obra;
-  return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h].join('|');
+  // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
+  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') : '';
+  return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }
 
 function sincronizarObras3d() {

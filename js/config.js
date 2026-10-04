@@ -33,7 +33,7 @@ const CONFIG = {
   diasParaDecair: 5,    // casa acima do que a renda aguenta: depois de 5 dias desce um nível
 
   // Tempo
-  segundosPorHora: 0.5, // na velocidade 1x, um dia dura 12 segundos
+  segundosPorHora: 1.5, // na velocidade 1x, um dia dura 36 segundos (era 12 s: o dia passava rápido demais)
   horaInicial: 7,
 
   // Gravação
