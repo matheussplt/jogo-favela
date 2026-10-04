@@ -116,6 +116,13 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   concreto encardidas com pichação dos dois lados da linha, abre nas passagens de nível e na estação. Subúrbio: variantes
   sobrado com varanda + telhado e prédio de conjunto ocre com telhado de 4 águas (`telhado4Aguas3d`). Trânsito 3D com
   **motos** (piloto de colete laranja); **fumaça e chamas em 3D** (`atualizarFumaca3d`: chaminé da fábrica e fogo).
+- **Sessão 14 (v0.7.3):** `postesEFios3d` (desenho3d.js, montado junto com o terreno): poste a cada 2 quadrados na calçada
+  das ruas retas (não em cruzamento, ponte ou passagem de nível), 4 fios com "barriga" até o próximo poste, fios para as
+  casas (`ehCasa`: obra fora de `SEM_FIO` ou enfeite de `CASA_DE_ENFEITE`), bolo do "gato" em 35% dos postes, transformador,
+  luminária (entra em `g3.lampadas`). No morro: poste em escadaria com (x+y) % 3 = 0, ligado aos 2 postes mais perto
+  (até 3,5) e às casas dos 8 vizinhos, "gato" em 70%. Fios = `LineSegments`; a opacidade de `g3.mat.fio` cai com
+  `g3.dist` (some de longe). **Gente nas escadarias** em `atualizarTransito3d`: até 2 por escadaria, vai e volta entre
+  dois lados (`ladosDaEscada`) passando pelo patamar; menos gente de noite; `pessoa` agora tem 800 instâncias.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 7 (sessão 9: `estado.areas`).
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
   Ao carregar, casas do subúrbio com nível > 4 (da v0.3) descem para 4.
@@ -574,6 +581,10 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   e a linha do trem. Feito: dia 3× mais lento, escadaria com curvas/T, muro do trem, prédios de conjunto (ocre, 4 águas)
   e sobrados com varanda, motos no trânsito, fumaça e fogo 3D.
 
+### v0.7.3 (sessão 14) — fiação e gente nas escadarias
+- O dono escolheu a opção (a): postes com fiação emaranhada e "gato" (da foto de Acari) e gente andando nas escadarias.
+- Fios só aparecem de perto (de longe viravam uma grade preta). Mecânicas intactas.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -620,9 +631,11 @@ Favela encaixada e amontoada, morro suave, paisagem com favela ao longe, luz de 
 ### ✅ 0.7.2 — Polir o 3D (feito na sessão 13)
 Dia mais lento, escadarias com curvas, muro do trem, prédios de conjunto e sobrados com varanda, motos, fumaça e fogo 3D.
 
-### 0.7.3 — Próxima (escolher com o dono)
-- Postes com fiação emaranhada ("gato") e fios nas ruas do subúrbio (aparece muito na foto de Acari).
-- Pessoas andando nas escadarias em 3D; mototáxi subindo o morro.
+### ✅ 0.7.3 — Fiação e gente nas escadarias (feito na sessão 14)
+Postes com fios caídos, fios para as casas e o "gato" (rua e morro); gente subindo e descendo as escadarias em 3D.
+
+### 0.7.4 — Próxima (escolher com o dono)
+- Mototáxi subindo o morro e ônibus parando no ponto (3D).
 - Ou seguir para a 0.6.2 (mapa de calor e afinação da economia).
 
 ### 0.6.2 — Afinação e mapa de calor

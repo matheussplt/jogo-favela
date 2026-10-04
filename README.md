@@ -1,4 +1,4 @@
-# Morro Acima (v0.7.2)
+# Morro Acima (v0.7.3)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -49,7 +49,8 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 💧 **Água** — porcentagem das casas abastecidas por uma caixa d'água.
 - 🙂 **Satisfação** — média de como os moradores estão se sentindo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
-- 🪁 **Vida no mapa** — trem passando, gente na calçada e na escadaria, cadeira de praia na calçada e pipas no céu do morro.
+- 🪁 **Vida no mapa** — trem passando, gente na calçada e subindo e descendo as escadarias, cadeira de praia na calçada e pipas no céu do morro.
+- 🔌 **Postes com fiação** — fios caídos entre os postes, fios para as casas e o bolo de fios do "gato" (como em Acari); no morro, mais bagunçado ainda. De longe os fios somem para não pesar.
 - 🔥 **Incêndio** — de vez em quando algo pega fogo. Com bombeiro perto, é só susto.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
 

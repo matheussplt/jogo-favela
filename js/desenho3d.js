@@ -534,6 +534,8 @@ function montarTerreno3d() {
   }
   const muro = muroDoTrem3d();
   if (muro) grupo.add(muro);
+  const fiacao = postesEFios3d();
+  if (fiacao) grupo.add(fiacao);
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
   g3.terreno = grupo;
   g3.malhaTerreno = malha;
@@ -575,6 +577,12 @@ function atualizarCamera3d() {
   g3.cam.lookAt(alvo);
   g3.alvo3 = alvo;
   g3.dist = dist;
+  // os fios dos postes somem devagar quando a câmera se afasta (de longe viravam uma grade preta)
+  if (g3.mat.fio) {
+    const o = Math.max(0, Math.min(1, (32 - dist) / 14));
+    g3.mat.fio.opacity = o * 0.9;
+    g3.mat.fio.visible = o > 0.02;
+  }
   // névoa: começa depois do que a câmera está olhando (perto fica nítido, longe fica azulado/quente)
   g3.cena.fog.near = dist * 0.9;
   g3.cena.fog.far = dist * 3.0 + 40;
@@ -852,7 +860,7 @@ function atualizarTransito3d(tempo) {
       onibus: novo(new THREE.BoxGeometry(0.42, 0.13, 0.12).translate(0, 0.085, 0), new THREE.MeshStandardMaterial({ map: texOnibus, roughness: 0.5 }), 80),
       caminhao: novo(new THREE.BoxGeometry(0.34, 0.14, 0.12).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6 }), 80),
       vagao: novo(new THREE.BoxGeometry(0.94, 0.16, 0.2).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.4, metalness: 0.2 }), 24),
-      pessoa: novo(new THREE.BoxGeometry(0.03, 0.075, 0.03).translate(0, 0.0375, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 400),
+      pessoa: novo(new THREE.BoxGeometry(0.03, 0.075, 0.03).translate(0, 0.0375, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
       moto: novo(new THREE.BoxGeometry(0.11, 0.035, 0.03).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#1d1d1d', roughness: 0.5 }), 200),
       piloto: novo(new THREE.BoxGeometry(0.03, 0.06, 0.035).translate(-0.01, 0.075, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 200),
     };
@@ -885,6 +893,37 @@ function atualizarTransito3d(tempo) {
         f.piloto.setColorAt(n[tipo], cor.set(rnd(it.semente, 9) < 0.5 ? '#ff6d00' : cores[Math.floor(rnd(it.semente, 6) * cores.length)]));
       }
       n[tipo]++;
+    }
+  }
+  // gente subindo e descendo as escadarias do morro (vai de um lado ao outro, passando pelo patamar)
+  if (mostrarGente) {
+    const quantos = (g3.luz || 1) < 0.4 ? 0.2 : 0.55;  // de noite, pouca gente
+    for (const t of estado.tiles) {
+      if (!t.obra || t.obra.tipo !== 'escadaria') continue;
+      const lados = ladosDaEscada(t);
+      if (!lados.length) continue;
+      const sem = Math.abs(t.x * 131 + t.y * 977) + 5;
+      for (let k = 0; k < 2; k++) {
+        if (rnd(sem, 20 + k) > quantos || n.pessoa >= f.pessoa.instanceMatrix.count) continue;
+        const ia = Math.floor(rnd(sem, 30 + k) * lados.length);
+        const a = lados[ia];
+        const b = lados.length > 1 ? lados[(ia + 1 + Math.floor(rnd(sem, 40 + k) * (lados.length - 1))) % lados.length] : null;
+        const fase = (transito.tempo * (0.12 + rnd(sem, 50 + k) * 0.1) + rnd(sem, 60 + k) * 2) % 2;
+        const u = fase < 1 ? fase : 2 - fase;      // vai e volta
+        let lado = a, w = u;                      // w: 0 = patamar do meio, 1 = borda do quadrado
+        if (b) { if (u < 0.5) w = 1 - u * 2; else { lado = b; w = u * 2 - 1; } }
+        const [dx, dy] = lado;
+        const desvio = k ? 0.08 : -0.08;          // cada um anda de um lado da escada
+        const fx = 0.5 + dx * w * 0.5 + (dy ? desvio : 0), fy = 0.5 + dy * w * 0.5 + (dx ? desvio : 0);
+        const hMeio = alturaNoPonto3d(t, 0.5, 0.5), hBorda = alturaNoPonto3d(t, 0.5 + dx * 0.5, 0.5 + dy * 0.5);
+        q.setFromAxisAngle(eixoY, 0);
+        v.set(t.x + fx, (hMeio + (hBorda - hMeio) * w) * ALT + 0.004, t.y + fy);
+        s.set(1, 1, 1);
+        m4.compose(v, q, s);
+        f.pessoa.setMatrixAt(n.pessoa, m4);
+        f.pessoa.setColorAt(n.pessoa, cor.set(cores[Math.floor(rnd(sem, 70 + k) * cores.length)]));
+        n.pessoa++;
+      }
     }
   }
   for (const k of Object.keys(n)) {
@@ -1004,4 +1043,153 @@ function muroDoTrem3d() {
   const m = new THREE.Mesh(geo, g3.mat.muroTrem);
   m.castShadow = true; m.receiveShadow = true;
   return m;
+}
+
+// ---------- Postes com fiação emaranhada e o "gato" (como na foto de Acari) ----------
+// Na rua: um poste de concreto a cada 2 quadrados na calçada, 4 fios caídos até o próximo poste,
+// fios descendo para as casas dos dois lados da rua e, em vários postes, o bolo de fios do "gato".
+// No morro: postes ao lado das escadarias, ligados uns aos outros e às casas em volta (bem mais bagunçado).
+const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa']);
+const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
+
+function postesEFios3d() {
+  const grupo = new THREE.Group();
+  const fios = [];                                   // pares de pontos (cada par = um pedacinho de fio)
+  const postes = [], travessas = [], ninhos = [], trafos = [], lampadas = [];
+  const H = 0.78;                                    // altura do poste (um pouco mais que 2 andares)
+  const chao = (q, fx, fy) => alturaNoPonto3d(q, fx, fy) * ALT;
+  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
+  const ehCasa = q => q && ((q.obra && !SEM_FIO.has(q.obra.tipo)) || CASA_DE_ENFEITE.has(q.enfeite));
+  const semente = (x, y) => Math.abs(x * 7919 + y * 104729) + 17;
+  // fio entre dois pontos, com "barriga" no meio (o peso do fio), em pedacinhos
+  const fio = (a, b, barriga) => {
+    const N = 6;
+    const pt = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - barriga * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u];
+    for (let i = 0; i < N; i++) fios.push(...pt(i / N), ...pt((i + 1) / N));
+  };
+  // rua reta (não cruzamento): direção 'x' ou 'y'
+  const direcao = q => {
+    if (!q || q.tipo !== 'rua' || q.ponte || q.trilho) return null;
+    const lx = ehRua(q.x - 1, q.y) || ehRua(q.x + 1, q.y), ly = ehRua(q.x, q.y - 1) || ehRua(q.x, q.y + 1);
+    return lx && !ly ? 'x' : ly && !lx ? 'y' : null;
+  };
+  const temPoste = q => { const d = direcao(q); return d && (d === 'x' ? q.x : q.y) % 2 === 0 ? d : null; };
+
+  // ---- postes das ruas ----
+  for (const t of [...estado.tiles, ...arredores]) {
+    const d = temPoste(t);
+    if (!d) continue;
+    const [dx, dy] = d === 'x' ? [1, 0] : [0, 1];   // ao longo da rua
+    const [nx, ny] = d === 'x' ? [0, -1] : [-1, 0]; // para o lado da calçada do poste
+    const px = t.x + 0.5 + nx * 0.43, pz = t.y + 0.5 + ny * 0.43;
+    const b = chao(t, px - t.x, pz - t.y);
+    const sem = semente(t.x, t.y);
+    postes.push([px, b, pz, 0]);
+    travessas.push([px, b + H - 0.03, pz, d === 'x' ? 0 : Math.PI / 2]);
+    lampadas.push([px - nx * 0.11, b + H - 0.2, pz - ny * 0.11, d === 'x' ? Math.PI / 2 : 0]);
+    if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + ny * 0.05, 0]);
+    // 4 fios até o próximo poste (3 na travessa + o da TV/internet mais baixo)
+    const prox = quadradoEm(t.x + dx * 2, t.y + dy * 2);
+    if (temPoste(prox) === d) {
+      const qx = px + dx * 2, qz = pz + dy * 2, bq = chao(prox, qx - prox.x, qz - prox.y);
+      for (const [off, alt] of [[-0.07, H - 0.02], [0, H - 0.02], [0.07, H - 0.02], [0.02, H - 0.16]]) {
+        const ox = dy * off, oz = dx * off;      // espalha na travessa (perpendicular à rua)
+        fio([px + ox, b + alt, pz + oz], [qx + ox, bq + alt, qz + oz], 0.05 + rnd(sem, 4) * 0.04);
+      }
+    }
+    // fios para as casas: as de trás da calçada e, às vezes, as do outro lado da rua
+    const topo = [px, b + H - 0.12, pz];
+    for (const k of [0, 1]) {
+      const v = quadradoEm(t.x + nx + dx * k, t.y + ny + dy * k);
+      if (ehCasa(v) && rnd(sem, 10 + k) < 0.8) {
+        const ax = v.x + 0.5 - nx * 0.38, az = v.y + 0.5 - ny * 0.38;
+        fio(topo, [ax, chao(v, ax - v.x, az - v.y) + 0.42, az], 0.03);
+      }
+      const w = quadradoEm(t.x - nx + dx * k, t.y - ny + dy * k);
+      if (ehCasa(w) && rnd(sem, 12 + k) < 0.45) {
+        const ax = w.x + 0.5 + nx * 0.38, az = w.y + 0.5 + ny * 0.38;
+        fio(topo, [ax, chao(w, ax - w.x, az - w.y) + 0.42, az], 0.08);
+      }
+    }
+    // o "gato": bolo de fios enrolados no poste + fios soltos pendurados
+    if (rnd(sem, 5) < 0.35) {
+      const yn = b + H - 0.1;
+      ninhos.push([px, yn, pz, rnd(sem, 6) * 3]);
+      for (let i = 0; i < 3; i++) {
+        const ang = rnd(sem, 20 + i) * Math.PI * 2, r = 0.08 + rnd(sem, 30 + i) * 0.1;
+        fio([px, yn, pz], [px + Math.cos(ang) * r, yn - 0.02, pz + Math.sin(ang) * r], 0.08 + rnd(sem, 40 + i) * 0.08);
+      }
+    }
+  }
+
+  // ---- postes do morro (ao lado das escadarias) ----
+  const morro = [];
+  for (const t of estado.tiles) {
+    if (!t.obra || t.obra.tipo !== 'escadaria' || t.area !== 'favela' || (t.x + t.y) % 3 !== 0) continue;
+    const px = t.x + 0.13, pz = t.y + 0.13, b = chao(t, 0.13, 0.13);
+    morro.push({ t, px, pz, b, sem: semente(t.x, t.y) });
+  }
+  const Hm = H * 0.85;
+  for (let i = 0; i < morro.length; i++) {
+    const p = morro[i];
+    postes.push([p.px, p.b, p.pz, 0, 1, 0.85, 1]);
+    travessas.push([p.px, p.b + Hm - 0.03, p.pz, rnd(p.sem, 2) * Math.PI]);
+    const topo = [p.px, p.b + Hm - 0.06, p.pz];
+    // ligado aos 2 postes mais perto (até 3,5 quadrados), com 2 ou 3 fios cada
+    const perto = morro.map((o, j) => [j, Math.hypot(o.px - p.px, o.pz - p.pz)])
+      .filter(([j, dist]) => j !== i && dist <= 3.5).sort((a, b) => a[1] - b[1]).slice(0, 2);
+    for (const [j] of perto) {
+      if (j < i && perto.length > 1) continue;     // evita fio dobrado (o outro poste já ligou)
+      const o = morro[j];
+      const nf = 2 + Math.floor(rnd(p.sem, 50 + j) * 2);
+      for (let k = 0; k < nf; k++) fio([p.px, topo[1] - k * 0.04, p.pz], [o.px, o.b + Hm - 0.06 - k * 0.04, o.pz], 0.05 + k * 0.03);
+    }
+    // fios para as casas em volta (8 vizinhos)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const v = tileEm(p.t.x + dx, p.t.y + dy);
+      if (!ehCasa(v) || rnd(p.sem, 60 + dx * 3 + dy) > 0.75) continue;
+      fio(topo, [v.x + 0.5 - dx * 0.3, chao(v, 0.5, 0.5) + 0.35, v.y + 0.5 - dy * 0.3], 0.04);
+    }
+    if (rnd(p.sem, 5) < 0.7) {
+      ninhos.push([p.px, p.b + Hm - 0.1, p.pz, rnd(p.sem, 6) * 3]);
+      for (let k = 0; k < 4; k++) {
+        const ang = rnd(p.sem, 20 + k) * Math.PI * 2, r = 0.1 + rnd(p.sem, 30 + k) * 0.15;
+        fio(topo, [p.px + Math.cos(ang) * r, topo[1] - 0.05, p.pz + Math.sin(ang) * r], 0.1 + rnd(p.sem, 40 + k) * 0.1);
+      }
+    }
+  }
+  if (!postes.length) return null;
+
+  // ---- monta tudo (instanciado, para ficar leve) ----
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const inst = (geo, mat, lista, sombra) => {
+    if (!lista.length) return;
+    const m = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((p, i) => {
+      q.setFromEuler(e.set(0, p[3] || 0, 0));
+      m4.compose(v.set(p[0], p[1], p[2]), q, s.set(p[4] || 1, p[5] || 1, p[6] || 1));
+      m.setMatrixAt(i, m4);
+    });
+    m.castShadow = sombra; m.receiveShadow = true;
+    grupo.add(m);
+  };
+  if (!g3.mat.poste) {
+    g3.mat.poste = new THREE.MeshStandardMaterial({ color: '#8e8a82', roughness: 0.9 });
+    g3.mat.ninho = new THREE.MeshStandardMaterial({ color: '#1b1b1b', roughness: 0.7 });
+    g3.mat.trafo = new THREE.MeshStandardMaterial({ color: '#6f7a80', roughness: 0.5, metalness: 0.4 });
+    g3.mat.lampadaRua = new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffc970', emissiveIntensity: 0 });
+    g3.mat.fio = new THREE.LineBasicMaterial({ color: '#1a1a1a', transparent: true, opacity: 0.9 });
+    (g3.lampadas = g3.lampadas || new Set()).add(g3.mat.lampadaRua);
+  }
+  inst(new THREE.CylinderGeometry(0.011, 0.017, H, 5).translate(0, H / 2, 0), g3.mat.poste, postes, true);
+  inst(new THREE.BoxGeometry(0.018, 0.018, 0.2), g3.mat.poste, travessas, true);
+  inst(new THREE.SphereGeometry(0.045, 6, 4).scale(1, 0.7, 1), g3.mat.ninho, ninhos, true);
+  inst(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 8), g3.mat.trafo, trafos, true);
+  inst(new THREE.BoxGeometry(0.035, 0.015, 0.2), g3.mat.lampadaRua, lampadas, false);
+  if (fios.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
+    grupo.add(new THREE.LineSegments(geo, g3.mat.fio));
+  }
+  return grupo;
 }
