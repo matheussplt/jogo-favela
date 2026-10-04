@@ -657,12 +657,6 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - O dono escolheu a opção (a): postes com fiação emaranhada e "gato" (da foto de Acari) e gente andando nas escadarias.
 - Fios só aparecem de perto (de longe viravam uma grade preta). Mecânicas intactas.
 
-### Sessão 16 — regra de arquitetura (sem mudança no jogo)
-- O dono gostou da 0.8 ("tá lindo") e vai jogar antes de pedir ajustes.
-- Decisão do dono: continuar em web/JS/three.js, não migrar de engine, e manter o núcleo (simulação, economia, saves)
-  desacoplado da tela para empacotar depois para Steam e celular. Virou regra fixa (topo deste arquivo), com a lista
-  do que ainda está misturado.
-
 ### v0.8 (sessão 15) — valor do terreno, mapa de calor, mapa maior e afinação
 - O dono mandou de novo o print de referência + Street View (Rua Dona Maria Enfermeira: postes e fios, morro ao fundo) e
   mapas do Juramento, Inhaúma, Del Castilho, Olaria e Bonsucesso. Pedidos: opção (b) mapa de calor + afinar a economia;
@@ -675,6 +669,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   de R$ 150 dava 40 empregos. Agora: ônibus R$ 300 / 30 vagas / R$ 3 por dia; van R$ 450 / 25 vagas / R$ 3; IPTU R$ 3 × valor;
   desemprego −10; subúrbio sem emprego só enche até a metade; manutenção dos serviços × 2. O começo ficou um pouco mais
   lento e o fim de jogo bem menos "dinheiro infinito". Afinar mais quando o dono jogar.
+
+### Sessão 16 — regra de arquitetura (sem mudança no jogo)
+- O dono gostou da 0.8 ("tá lindo") e vai jogar antes de pedir ajustes.
+- Decisão do dono: continuar em web/JS/three.js, não migrar de engine, e manter o núcleo (simulação, economia, saves)
+  desacoplado da tela para empacotar depois para Steam e celular. Virou regra fixa (topo deste arquivo), com a lista
+  do que ainda está misturado.
 
 ## Roadmap
 
