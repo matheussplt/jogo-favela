@@ -158,6 +158,15 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   subúrbio); `custoDeSubir`. **Mapa de calor**: `MODOS_CALOR`, `ui.mapaCalor`, `valorDoCalor`, `corDoCalor` (interface.js);
   3D `atualizarCalor3d` (chão `montarChaoDoCalor3d` + troca de material dos prédios, guarda o original em `userData.matOriginal`);
   2D: chão pintado em `desenharTile` + plaquinha colorida em `desenharAvisos`. `resumo()` guardado até `versaoCalculo` mudar.
+- **Sessão 17 (v0.8.1, polish visual da favela):** `casaFavela3d` ocupa o lote quase todo (`LADO_FAVELA` = 0,97) dividido em
+  1–3 casinhas coladas de alturas/cores diferentes (lajes em `CORES_LAJE`, tijolo em `TONS_TIJOLO`, varal, ferro de espera);
+  barraco com puxadinho de madeira; `puxadinhos3d` saiu. `escadaria3d` virou **beco**: degraus de 0,24 de largura, concreto escuro,
+  e casas coladas nos cantos do quadrado (e nos lados sem escada) quando o vizinho é construído (`construido3d`,
+  `andaresDoVizinho3d`, máx. 2 andares para o beco aparecer); a assinatura inclui `vizinhosDaEscada3d`. Chão: beco cimentado,
+  lote vazio no meio das casas (`favelaEmVolta`, ≥ 2 vizinhos construídos) vira terra batida e não ganha mato. Favela de enfeite
+  da serra também colada (2–3 peças por quadrado). Textura de tijolo mais "suja" (massa cinza, manchas de chuva); telha velha.
+  Subúrbio: casas maiores no lote, metade com laje, quintal cimentado, portão; árvores nas calçadas (amendoeira/palmeira,
+  dentro de `postesEFios3d`). Só visual: nenhuma mecânica mudou.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -676,6 +685,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   desacoplado da tela para empacotar depois para Steam e celular. Virou regra fixa (topo deste arquivo), com a lista
   do que ainda está misturado.
 
+### v0.8.1 (sessão 17) — polish visual da favela
+- O dono: "a mecânica está boa, é momento de investir no polish". Mandou print do jogo (escadaria larga e branca no meio da
+  grama) e fotos reais (favela vista de cima: casas coladas, contínuas, sem grama; beco com gente e Kombi).
+- Feito: casas coladas ocupando o lote, escadaria como beco estreito entre paredes, chão de cimento/terra, favela da serra
+  colada, tijolo e telha mais realistas, subúrbio mais denso com árvores nas calçadas. Mecânicas intactas.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -729,7 +744,11 @@ Postes com fios caídos, fios para as casas e o "gato" (rua e morro); gente subi
 Perto da favela barato / longe valorizado (IPTU, custo, prédio com portaria só em terreno 50+), mapa de calor com 12 modos,
 mapa 60x60 com 7 áreas novas sem ruas, ruas diagonais, estradas antigas tortas, economia afinada com robô.
 
-### 0.8.1 — Próxima (escolher com o dono)
+### ✅ 0.8.1 — Polish visual da favela (feito na sessão 17)
+Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha realistas, subúrbio mais denso e arborizado.
+
+### 0.8.2 — Próxima (escolher com o dono)
+- Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.
 - Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).
 - **Separar o núcleo da tela** (regras de arquitetura): eventos no lugar de `avisar`/`transito = null`/`window.recalcular`,
   guarda-save trocável, `chaoDeGrama` e `formatarDinheiro` no núcleo. Sem mudar nada que o jogador vê.

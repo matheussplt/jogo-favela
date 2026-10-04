@@ -1291,7 +1291,8 @@ function desenharPipas(tempo, hora) {
 // CIDADE DE ENFEITE MAIS CHEIA (sessão 10) — para o mapa parecer uma cidade de verdade
 // =============================================================
 
-const CORES_FAVELA = ['#b4643c', '#b4643c', '#a9583a', '#c27a4e', '#d9c7a7', '#e0d6c2', '#c98f6e', '#a7b8a0', '#d8b7a0'];
+// (v0.8.1: menos laranja — tijolo de tons mais sujos e muito reboco cinza sem pintura, como nas fotos aéreas)
+const CORES_FAVELA = ['#b4643c', '#a9583a', '#c27a4e', '#d9c7a7', '#c8c0b0', '#b9b3a7', '#c98f6e', '#a7b0a0', '#d8b7a0', '#a29d93'];
 const CORES_SOBRADO = ['#e3d5bd', '#d7b994', '#c9c3b5', '#e8e2d4', '#b9a48a', '#d9a37e', '#a9b9a6', '#f0e6cf', '#e6c9a8'];
 
 // Caixa d'água azul em cima da laje (a marca do Rio visto de cima)
