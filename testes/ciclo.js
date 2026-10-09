@@ -1,7 +1,7 @@
 // Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
-// Vistas: palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+// Vistas: trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
 //         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -59,6 +59,15 @@ const VISTAS = {
     });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-gente.png` });
+  }
+  // vista "trem": mira no 1º vagão que estiver dentro do mapa (deixa o tempo andar até o trem aparecer)
+  if (!so || so.includes('trem')) {
+    await page.evaluate(() => { estado.velocidade = 1; g3.alvo = { x: 14, z: 25.5 }; camera.zoom = 2; estado.hora = 14; });
+    await page.waitForFunction(() => { const v = g3.frota && g3.frota.vagao; if (!v || !v.count) return false; const m = new THREE.Matrix4(), p = new THREE.Vector3();
+      for (let i = 0; i < v.count; i++) { v.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.x > 3 && p.x < 33) { window.__trem = { x: p.x, z: p.z }; return true; } } return false; }, null, { timeout: 120000 });
+    await page.evaluate(() => { estado.velocidade = 0; g3.alvo = { x: window.__trem.x, z: window.__trem.z }; camera.zoom = 5; g3.giro = g3.giroAlvo = Math.PI / 2 + 0.3; g3.inclinacaoExtra = 18; });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-trem.png` });
   }
   // vista "palmeira": mira numa palmeira de rua de verdade (a 1ª instância da copa)
   if (!so || so.includes('palmeira')) {

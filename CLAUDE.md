@@ -330,6 +330,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   **Ciclo 9 (mata de longe):** `corDaCopa3d` com hash misturado (`Math.imul`); itens com `semFlor` (árvores da favela/subúrbio de
   longe) só verde; `copasInstanciadas3d` gira em x/y/z e estica x/z; `montarMataLonge3d` com LOD: Média+ e `fora` < 30 → icosaedro
   subdividido (80 faces), o resto 20 faces (`g3.infoFloresta.longeRedondas`).
+  **Ciclo 10 (trem):** textura `vagao2` (inox), `g3.frota.vagaoTeto` (`geoTetoDoVagao3d`: teto, ar, truques, pantógrafo; copia as
+  matrizes do vagão no fim de `atualizarTransito3d`), `catenaria3d()` montada com o terreno (pórticos + fios em `g3.mat.fio`).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

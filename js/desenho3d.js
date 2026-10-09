@@ -631,6 +631,7 @@ function montarTerreno3d() {
   if (muro) grupo.add(muro);
   const fiacao = postesEFios3d();
   if (fiacao) grupo.add(fiacao);
+  grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
   g3.terreno = grupo;
@@ -1123,6 +1124,66 @@ function geoCopaPalmeira3d() {
   return g;
 }
 
+// Teto do vagão (cinza, com 2 aparelhos de ar), truques escuros embaixo e o pantógrafo subindo até o fio da catenária
+function geoTetoDoVagao3d() {
+  const partes = [
+    [new THREE.BoxGeometry(0.93, 0.02, 0.18), 0, 0.19, 0, [0.62, 0.64, 0.66]],
+    [new THREE.BoxGeometry(0.16, 0.025, 0.12), -0.25, 0.21, 0, [0.5, 0.52, 0.54]],
+    [new THREE.BoxGeometry(0.16, 0.025, 0.12), 0.25, 0.21, 0, [0.5, 0.52, 0.54]],
+    [new THREE.BoxGeometry(0.2, 0.035, 0.16), -0.3, 0.015, 0, [0.12, 0.12, 0.12]],
+    [new THREE.BoxGeometry(0.2, 0.035, 0.16), 0.3, 0.015, 0, [0.12, 0.12, 0.12]],
+    [new THREE.BoxGeometry(0.008, 0.21, 0.008), 0.02, 0.305, 0, [0.2, 0.2, 0.2], 0, 0, 0.45],     // braço do pantógrafo
+    [new THREE.BoxGeometry(0.008, 0.012, 0.12), 0.06, 0.41, 0, [0.2, 0.2, 0.2]],                   // sapata no fio
+  ];
+  const geo = juntarGeo3d(partes.map(([g, x, y, z, , rx, ry, rz]) => [g, x, y, z, rx || 0, ry || 0, rz || 0]));
+  const cores = [];
+  for (const [g, , , , k] of partes) { const n = g.index ? g.index.count : g.attributes.position.count; for (let i = 0; i < n; i++) cores.push(...k); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  return geo;
+}
+
+// (sessão 23, ciclo 10) CATENÁRIA: a linha do trem do subúrbio é elétrica. Pórtico de aço (2 postes + viga) a cada 3
+// quadrados atravessando as duas linhas, fio de contato em cima de cada linha (a 0,42) e o cabo mensageiro com barriga.
+// Postes fora da passagem de nível e da ponte. Os fios usam o material dos fios dos postes (somem de longe).
+function catenaria3d() {
+  const geos = [], fios = [];
+  const [l1, l2] = LINHA_TREM;
+  const z1 = l1 + 0.12, z2 = l2 + 1 - 0.12, hV = 0.5;
+  const xs = [];
+  for (const t of [...estado.tiles, ...arredores]) if (t.y === l1 && (t.tipo === 'trilho' || t.trilho)) xs.push(t.x);
+  xs.sort((a, b) => a - b);
+  const temX = new Set(xs);
+  for (const x of xs) {
+    const q = quadradoEm(x, l1);
+    if (((x % 3) + 3) % 3 !== 0 || q.tipo === 'rua' || q.ponte) continue;
+    for (const z of [z1, z2]) geos.push([new THREE.BoxGeometry(0.025, hV, 0.025), x + 0.5, hV / 2, z]);
+    geos.push([new THREE.BoxGeometry(0.02, 0.025, z2 - z1 + 0.06), x + 0.5, hV, (z1 + z2) / 2]);
+    for (const zc of [l1 + 0.5, l2 + 0.5]) geos.push([new THREE.BoxGeometry(0.006, 0.08, 0.006), x + 0.5, hV - 0.05, zc]);   // pêndulo até o fio
+  }
+  // fios: de ponta a ponta da linha, um trecho por quadrado (barriga leve no mensageiro)
+  for (const x of xs) {
+    if (!temX.has(x + 1)) continue;
+    for (const zc of [l1 + 0.5, l2 + 0.5]) {
+      fios.push(x, 0.42, zc, x + 1, 0.42, zc);
+      const ph = xx => hV - 0.06 - 0.04 * Math.sin(Math.PI * (((xx % 3) + 3) % 3) / 3);
+      fios.push(x, ph(x), zc, x + 1, ph(x + 1), zc);
+    }
+  }
+  const g = new THREE.Group();
+  if (geos.length) {
+    if (!g3.mat.catenaria) g3.mat.catenaria = new THREE.MeshStandardMaterial({ color: '#7d8186', roughness: 0.6, metalness: 0.4 });
+    const m = new THREE.Mesh(juntarGeo3d(geos), g3.mat.catenaria);
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  }
+  if (fios.length && g3.mat.fio) {
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
+    g.add(new THREE.LineSegments(lg, g3.mat.fio));
+  }
+  return g;
+}
+
 // Cabeça (cor de pele cheia) e pernas (pele escurecida = bermuda/calça escura) da gente do trânsito
 function geoPeleDaGente3d() {
   const partes = [[new THREE.BoxGeometry(0.016, 0.017, 0.016), 0, 0.071, 0, 1], [new THREE.BoxGeometry(0.009, 0.032, 0.01), 0.006, 0.016, 0, 0.45], [new THREE.BoxGeometry(0.009, 0.032, 0.01), -0.006, 0.016, 0, 0.45]];
@@ -1138,14 +1199,30 @@ function atualizarTransito3d(tempo) {
   prepararTransito(tempo);
   if (!g3.frota) {
     const novo = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; m.count = 0; m.frustumCulled = false; g3.cena.add(m); return m; };
-    const texVagao = texturaCanvas('vagao', 128, 32, (g, w, h) => { g.fillStyle = '#eceef0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2c3e50'; for (let x = 6; x < w; x += 24) g.fillRect(x, 6, 16, 11); g.fillStyle = '#c62828'; g.fillRect(0, 21, w, 4); });
+    // (sessão 23, ciclo 10) vagão de AÇO INOX (trens da SuperVia: catálogo), com caneluras, faixa de janelas escura,
+    // 3 portas de correr por lado e sujeira escorrida embaixo
+    const texVagao = texturaCanvas('vagao2', 256, 64, (g, w, h) => {
+      g.fillStyle = '#c3c7cb'; g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 4) { g.fillStyle = x % 8 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.10)'; g.fillRect(x, 0, 2, h); }   // caneluras do inox
+      g.fillStyle = '#1f2930'; g.fillRect(0, 12, w, 22);                                  // faixa das janelas
+      g.fillStyle = 'rgba(160,190,210,0.25)'; for (let x = 0; x < w; x += 18) g.fillRect(x + 2, 13, 13, 8);   // reflexo no vidro
+      for (const px of [28, 120, 212]) {                                                   // portas de correr
+        g.fillStyle = '#9aa0a6'; g.fillRect(px, 8, 22, 54);
+        g.fillStyle = '#26313a'; g.fillRect(px + 3, 14, 7, 18); g.fillRect(px + 12, 14, 7, 18);
+        g.fillStyle = '#5f666c'; g.fillRect(px + 10, 8, 2, 54);
+      }
+      g.fillStyle = '#2f3a8a'; g.fillRect(0, 38, w, 3);                                    // filete azul
+      const gr = g.createLinearGradient(0, 44, 0, h); gr.addColorStop(0, 'rgba(70,60,50,0)'); gr.addColorStop(1, 'rgba(70,60,50,0.45)');
+      g.fillStyle = gr; g.fillRect(0, 44, w, 20);
+    });
     const mv = modelosVeiculos3d();
     g3.frota = {
       carro: instanciasDoVeiculo3d(mv.carro, 500, g3.cena, true),
       kombi: instanciasDoVeiculo3d(mv.kombi, 200, g3.cena, true),
       onibus: instanciasDoVeiculo3d(mv.onibus, 80, g3.cena, true),
       caminhao: instanciasDoVeiculo3d(mv.caminhao, 80, g3.cena, true),
-      vagao: novo(new THREE.BoxGeometry(0.94, 0.16, 0.2).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.4, metalness: 0.2 }), 24),
+      vagao: novo(new THREE.BoxGeometry(0.94, 0.15, 0.2).translate(0, 0.105, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.35, metalness: 0.45 }), 24),
+      vagaoTeto: novo(geoTetoDoVagao3d(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }), 24),
       // (sessão 23, ciclo 6) gente com corpo: tronco e braços na cor da roupa (esta malha) + cabeça e pernas em
       // tons de pele variados (pessoaPele, mesma posição) — antes era uma caixinha de uma cor só
       pessoa: novo(juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
@@ -1258,6 +1335,9 @@ function atualizarTransito3d(tempo) {
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
   f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
+  // teto, truques e pantógrafo acompanham a caixa do vagão
+  f.vagaoTeto.instanceMatrix.array.set(f.vagao.instanceMatrix.array.subarray(0, n.vagao * 16));
+  f.vagaoTeto.count = n.vagao; f.vagaoTeto.instanceMatrix.needsUpdate = true;
   // cabeça e pernas acompanham o corpo (mesmas matrizes); o tom de pele de cada vaga é sorteado uma vez
   const pele = f.pessoaPele;
   if (!pele.userData.cores) {

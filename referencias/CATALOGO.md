@@ -116,6 +116,15 @@
   de longe; copas giradas em todos os eixos e esticadas diferente; na Média+, as copas a menos de 30 do mapa usam 80 faces (LOD).
 - **Custo medido (copas de longe):** Alta 6.769 redondas + 29.307 simples ≈ 1,13 milhão de triângulos (antes 0,72); Baixa igual.
 
+### Trem e catenária da SuperVia (ciclo 10 da sessão 23)
+- **Observado (texto, Rail Journal / Railway Gazette / JB via busca):** trens da SuperVia série 3000 (CNR Changchun) de **aço inox**,
+  4 carros por trem, 1.200 passageiros; a linha é eletrificada.
+- **Inferido:** caneluras no inox, faixa de janelas escura, 3 portas de correr por lado, ar-condicionado no teto, pantógrafo;
+  pórticos de aço atravessando as linhas — sem foto confirmada (sites de trem bloqueados pela rede).
+- **Decisão artística:** textura `vagao2` (inox canelado, janelas, portas, filete azul neutro — a cor real da faixa não foi
+  confirmada), teto com 2 aparelhos de ar e truques escuros, pantógrafo até o fio a 0,42; `catenaria3d`: pórtico a cada 3
+  quadrados (fora de passagem de nível e ponte), fio de contato + mensageiro com barriga.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -133,6 +142,8 @@
 | 2026-10-09 | https://www.tupi.fm/?p=1552287 | Rio Acari | desassoreamento e muro de contenção → bancos de lama no canal |
 | 2026-10-09 | https://cefet-rj.br/attachments/article/8821/36-Amendoeira_novo.pdf | Rio de Janeiro | amendoeira comum no litoral; plantio novo proibido em calçada (raiz quebra calçada) |
 | 2026-10-09 | https://en.bahiana.edu.br/noticia/38322/amendoeira | Brasil (litoral) | "sete-copas": copa estratificada; folhas amarelas e vermelhas antes de cair |
+| 2026-10-09 | https://www.railwaygazette.com/passenger/chinese-emu-enters-service-in-rio-de-janeiro/36804.article | SuperVia | (só o resumo da busca) trem de aço inox CNR, série 3000 |
+| 2026-10-09 | https://www.jb.com.br/rio/noticias/2011/06/07/amp/chineses-apresentam-o-primeiro-dos-34-trens-comprados-pelo-governo-do-rio.html | SuperVia | 34 trens chineses, 4 carros cada |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para
