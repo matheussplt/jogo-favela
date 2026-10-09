@@ -237,6 +237,23 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   `montarMato3d`: lote vazio no meio da favela ganha árvore grande (55%) ou bananeiras. `materialDoAndar` (desenho.js) continua
   só no 2D. **Instanciados sem `frustumCulled = false` sumiam** quando o canto 0,0 saía da tela: corrigido no enfeite
   (`montarEnfeite3d`), no mato e nos postes/árvores de rua (`postesEFios3d`).
+- **Sessão 22 (v0.8.6):** **modo "Testar tudo"** = `prepararModoTeste()` (simulacao.js, núcleo puro): `estado.modoTeste`
+  (gravado no save), R$ 1 milhão, `popMaxima` 1000 (tudo liberado), todas as áreas compradas, `objetivo` = fim. Favela: escadarias
+  a cada 3 colunas + travessas, caixas d'água em grade; depois `cobrir(lotes, tipo, maximo)` põe cada serviço até toda casa ficar
+  no raio dele (escolhe o lugar que cobre mais lotes livres; só onde `motivoLugar` deixa e com acesso: no morro encostado em
+  escadaria, no subúrbio na beira da rua); no subúrbio usa as versões de raio maior (1 ETE + elevatórias, CIEP, bombeiros, DP,
+  van, shopping ≤ 3, supermercado, mercadinho, farmácia); `colocar` põe 1 de cada tipo que faltou + 3 estações + indústria.
+  Casas em todo lote que sobrou, começando no nível máximo e descendo 4 vezes até `nivelSustentavel` → cidade estável (emprego
+  ~100%, satisfação alta, cresce sozinha). Áreas novas (x ou y ≥ 36) ficam vazias (para testar ruas). Janela de início:
+  `#btn-comecar` ("Jogar" / no meio do jogo "Continuar") e `#btn-modo-teste` (com jogo andando, confirma no 2º clique).
+  Teste `testes/modoteste.js`. **Prédios no mar** saíram (`g3.prediosBaia` escondido); `OUTRA_MARGEM` (112) = a outra margem da
+  baía em `alturaLonge`; fora do mapa, do lado de terra, a borda rebaixa só −0,08 (senão aparecia o mar como "faixa de canal"),
+  mas por baixo do mapa/arredores (`sobOMapa`) e do lado do mar continua −0,6 (senão a paisagem aparecia pelo canal); a cidade de
+  longe pula células com h < 0,05. **Chão:** natureza (grama/terra/pedra/mata) mistura a cor nos cantos com os vizinhos de natureza
+  (`misturaNoCanto` em `montarTerreno3d`; `quad` aceita 4 cores) — acabou o xadrez; rua/trilho/canal/lote cimentado com borda
+  nítida. Grama do morro mais natural com manchas de capim seco. `montarMato3d`: touceiras de capim (3 folhas), pedras de granito
+  nas encostas íngremes e nas pedras da serra, bananeira com 6 folhas largas (`juntarGeo3d`). Prédio com portaria em `CORES_PREDIO`.
+  Mata de longe com normal suave (copa redonda, sem facetas).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -792,6 +809,13 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   portão de ferro no térreo, fundo cego, telha de amianto e zinco inclinada, mureta e vasos na laje, árvores e bananeiras nos
   vazios da favela. Mesma velocidade (atlas de fachada: um material por cor). Mecânicas intactas.
 
+### v0.8.6 (sessão 22) — lapidar gráficos + modo "Testar tudo"
+- O dono: "acho melhor seguir lapidando os gráficos"; **Maracanã e Cristo serão construíveis como pontos de interesse tipo Cities:
+  Skylines** (monumentos); **mar e praia** é a segunda escolha depois da melhora gráfica; a "bagunça de prédios no mar no canto do
+  mapa" (consertada); e "manda o jogo com algumas coisas para eu já poder testar tudo de início" — mantendo a progressão normal.
+- Feito: modo "Testar tudo" (cidade pronta e equilibrada, tudo liberado), prédios fora do mar com a outra margem da baía, chão sem
+  xadrez, capim, granito, bananeiras de verdade, prédios coloridos no subúrbio, mata de longe arredondada.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -857,18 +881,22 @@ Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até 
 
 ### ✅ 0.8.5 — Favela de perto estilo Santa Marta (sessão 21)
 
-### Rumo à meta final (sessão 21 — escolher a ordem com o dono)
+### ✅ 0.8.6 — Lapidar gráficos + modo "Testar tudo" (sessão 22)
+
+### Rumo à meta final (ordem do dono, sessão 22: 1º gráficos, 2º mar e praia)
+- **Monumentos construíveis (como os "landmarks" do Cities: Skylines):** **Maracanã** e **Cristo Redentor** (decisão do dono, sessão 22)
+  — prédios únicos, caros, liberados por população, que dão beleza/valor do terreno/turismo num raio grande; o Cristo hoje é só
+  enfeite fixo no Corcovado ao longe.
+- **Mar e praia de verdade** (2ª escolha do dono): água com ondas e cor de praia, areia com gente e barracas, lanchas e navios.
 - ~~Favela de perto estilo Santa Marta~~ (feito na 0.8.5). Ainda dá para ir além: escadarias tortas com corrimão e mais gente,
   fios mais emaranhados, varandinhas com grade, casas mais estreitas e altas no topo do morro.
 - **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da cidade.
 - **Geografia fiel / Metrópole Carioca:** paisagem ao longe no lugar certo (Cristo e serra da Tijuca, Maracanã, baía) e, depois,
   bairros novos jogáveis (orla de Copacabana/Leme, Centro com porto e VLT).
-- **Mar e praia de verdade:** água com ondas e cor de praia, areia com gente e barracas, lanchas e navios.
 
-### 0.8.5 — Outras ideias (escolher com o dono)
-- **Próximo maior salto visual:** granito à mostra nos morros (Juramento) + vegetação tropical variada (palmeiras, bananeiras,
-  copas largas) + favela/subúrbio ao longe com 3–4 formas de casa (laje com puxadinho, telhado, prédio) em vez de só caixas.
-- Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.
+### Outras ideias (escolher com o dono)
+- **Lapidar mais:** casas de longe com 3–4 formas (laje com puxadinho, telhado, prédio) em vez de só caixas; mata de longe mais
+  densa e contínua; gente e Kombi no beco. (Granito, capim e bananeiras: feitos na 0.8.6.)
 - Gente com braços/pernas (hoje são caixinhas), mototáxi subindo o morro, ônibus parando no ponto.
 - Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).
 - **Separar o núcleo da tela** (regras de arquitetura): eventos no lugar de `avisar`/`transito = null`/`window.recalcular`,

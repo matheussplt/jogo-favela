@@ -1,4 +1,4 @@
-# Morro Acima (v0.8.5)
+# Morro Acima (v0.8.6)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -17,6 +17,11 @@ Você é o **prefeito do Rio**. O morro é disputado por três facções e a Pol
 1. Baixe a pasta do jogo (no GitHub: botão **Code → Download ZIP**) e descompacte.
 2. Dê **duplo clique em `index.html`**.
 3. Pronto. Não precisa instalar nada nem ter internet.
+
+**Dois jeitos de começar** (na janela de início):
+- **▶️ Jogar** — o jogo normal: começa pela favela e vai liberando tudo aos poucos (objetivos guiam você).
+- **🧪 Testar tudo** (v0.8.6) — a cidade já vem pronta: favela e subúrbio construídos, todas as áreas compradas, tudo liberado e
+  R$ 1 milhão. Para experimentar qualquer construção sem passar pela progressão. Para voltar ao jogo normal: 🔄 Novo.
 
 **No celular (versão de teste):** abra o link do jogo que o Claude publicou (claude.ai).
 - Toque para construir ou ver · arraste com 1 dedo para mover · pinça com 2 dedos para zoom.

@@ -6,12 +6,13 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.5** (sessão 21): favela de perto estilo **Santa Marta** (casas pintadas, janelas variadas, portão
-  no térreo, telha de amianto/zinco, plantas). Antes, na mesma sessão: v0.8.4 (**no Rio não tem subúrbio no morro**: favela de
-  longe e da serra refeitas) e v0.8.3 (luz de cinema, cidade até o horizonte, mata, câmera). Publicada no link do jogo.
-- **Meta final (sessão 21):** `referencias/12-META-FINAL-...jpg` — Copacabana, favela Santa Marta de perto, Centro com
-  porto e VLT, vista do Corcovado + interface estilo Cities (minimapa, painel de serviços). Descrita no `CLAUDE.md` ("Meta final").
-- **Próximo passo:** o dono escolhe o próximo item rumo à meta final (seção 4): interface, geografia ou mar/praia.
+- **Versão atual:** **v0.8.6** (sessão 22): **modo "🧪 Testar tudo"** (cidade pronta e equilibrada, tudo liberado, R$ 1 milhão —
+  pedido do dono para testar tudo de início; a progressão normal continua no "▶️ Jogar"), prédios que estavam no mar saíram
+  (a outra margem da baía virou terra), chão sem "xadrez", capim, granito e bananeiras no morro, prédios coloridos, mata de longe
+  arredondada. Antes, na sessão 21: v0.8.4 (morro = favela, não subúrbio) e v0.8.5 (favela estilo Santa Marta).
+- **Ordem do dono (sessão 22):** 1º continuar lapidando os gráficos; 2º **mar e praia**. **Maracanã e Cristo** vão virar
+  **monumentos construíveis** (como os "landmarks" do Cities: Skylines). Meta final: `referencias/12-META-FINAL-...jpg`.
+- **Próximo passo:** o dono testar a v0.8.6 (de preferência pelo 🧪 Testar tudo) e escolher: mais lapidação, mar e praia, ou monumentos.
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -59,16 +60,16 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 - Testes: todos passam (`bash testes/rodar-todos.sh`). Na máquina de teste (sem placa de vídeo) a Baixa ficou ~10–30% mais
   lenta por quadro com a cidade ao longe; Alta/Ultra só dá para avaliar num PC de verdade.
 
-## 4. Próximos passos (rumo à meta final — o dono escolhe a ordem)
+## 4. Próximos passos (ordem do dono, sessão 22)
 
-1. ~~Favela de perto estilo Santa Marta~~ — **feito na v0.8.5**. Dá para ir além depois: escadarias tortas com corrimão e
-   mais gente, varandinhas com grade, fios mais emaranhados.
-2. **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da
-   cidade (só `interface.js`/`index.html`/`estilo.css`; o núcleo só fornece os números).
-3. **Geografia fiel / Metrópole Carioca:** pôr a paisagem ao longe no lugar real (Cristo e serra da Tijuca, Maracanã, baía) e,
-   depois, bairros novos jogáveis (orla de Copacabana/Leme, Centro com porto e VLT). É a maior mudança: combinar com o dono.
-4. **Mar e praia de verdade:** água com ondas e cor de praia, areia com gente, lanchas.
-5. Pendências: o dono testar a velocidade no celular; separar núcleo da tela ("Dívida de acoplamento" no CLAUDE.md).
+1. **Ouvir o dono** depois de ele testar a v0.8.6 (o botão 🧪 Testar tudo mostra tudo de uma vez).
+2. **Continuar lapidando os gráficos** (prioridade do dono): casas de longe com 3–4 formas em vez de só caixas; mata de longe mais
+   densa e contínua; gente e Kombi no beco; escadarias tortas com corrimão; varandinhas com grade.
+3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios
+   (meta: print de Copacabana na referência 12). Hoje o mar é um plano com textura (`criarMar3d`).
+4. **Monumentos construíveis** (decisão do dono): **Maracanã** e **Cristo Redentor** como "landmarks" do Cities — únicos, caros,
+   liberados por população, com bônus grande de beleza/valor do terreno num raio. Mecânica nova no núcleo (`OBRAS`) + modelo 3D.
+5. Depois: interface estilo Cities (minimapa, painel de serviços), geografia fiel (Copacabana, Centro), separar núcleo da tela.
 
 ## 5. Como trabalhar neste projeto (lembretes rápidos)
 
