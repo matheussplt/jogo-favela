@@ -71,7 +71,8 @@ Arquivo novo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.
   ou medir quantos ms leva cada quadro em Média; se for o pós/SSAO pesado, otimizar (SSAO em meia resolução etc.).
   A luz em Média já parecia mais quente e com sombra mais bonita no morro.
 - **ATENÇÃO — testes do 3D ficaram lentos depois do visual3d.js:** mesmo em Baixa, cada `page.screenshot` levou ~30 s
-  no `testes/c3d.js` (antes o teste todo levava ~1 min) e chegou a estourar o tempo padrão de 30 s do Playwright.
+  no `testes/c3d.js` (antes o teste todo levava ~1 min) e chegou a estourar o tempo padrão de 30 s do Playwright — confirmado: o `c3d.js` falha na foto da
+  "vista cinema" (linha ~39: `camera.zoom = 0.9`, câmera longe, olhando o horizonte), ou seja, piora com a câmera afastada.
   Medido dentro da página, um quadro em Baixa leva só ~41 ms (céu 4 ms, montanhas ~0, PMREM 74 ms por hora de jogo),
   então a lentidão é em outro lugar — suspeitas: o PMREM sendo refeito toda hora quando o teste muda `estado.hora`,
   o céu de 900 de raio com `cam.far = 1000`, ou a primeira compilação dos shaders novos. **Primeiro passo da próxima
