@@ -128,6 +128,140 @@ function texturasFachada() {
     g.fillStyle = '#ffcc70'; g.fillRect(34, 34, 54, 52);
     g.fillStyle = '#5a4020'; g.fillRect(160, 34, 54, 52);
   });
+  texturasFavela();
+}
+
+// ---------- (sessão 21) FAVELA estilo Santa Marta: um "atlas" com 4 variantes de andar, uma embaixo da outra ----------
+// linha 0 = janela de alumínio com grade + basculante · 1 = janela com veneziana de madeira ·
+// 2 = parede quase cega (fundo da casa, colado no barranco) · 3 = térreo com portão de ferro e janelinha com grade.
+// Assim cada casa usa UM material só (por cor): leve no celular. caixaFavela3d escolhe a linha de cada lado da casa.
+// As janelas ficam no mesmo lugar no reboco, no tijolo e no mapa da noite (que acende as janelas).
+const ATLAS_FAVELA = [
+  [{ tipo: 'grade', x: 34, y: 34, w: 62, h: 50 }, { tipo: 'basculante', x: 168, y: 30, w: 46, h: 26 }],
+  [{ tipo: 'veneziana', x: 92, y: 28, w: 70, h: 60 }],
+  [{ tipo: 'basculante', x: 112, y: 24, w: 30, h: 18 }],
+  [{ tipo: 'porta', x: 30, y: 30, w: 54, h: 98 }, { tipo: 'grade', x: 150, y: 40, w: 50, h: 40 }],
+];
+function janelaFavela(g, j, tijolo) {
+  const { x, y, w, h, tipo } = j;
+  if (tipo === 'porta') {
+    g.fillStyle = tijolo ? '#8f8a82' : '#d8d3c8'; g.fillRect(x - 4, y - 4, w + 8, h + 4);   // batente
+    g.fillStyle = '#4b5056'; g.fillRect(x, y, w, h);                                          // portão de ferro
+    g.fillStyle = '#383c41'; for (let i = x + 4; i < x + w; i += 7) g.fillRect(i, y, 2, h);
+    g.fillStyle = '#23262a'; g.fillRect(x, y, w, 14);                                          // grade em cima
+    g.fillStyle = '#596067'; for (let i = x + 2; i < x + w; i += 5) g.fillRect(i, y, 1, 14);
+    g.fillStyle = '#c9b48a'; g.fillRect(x + w - 10, y + h * 0.55, 4, 8);                       // trinco
+    return;
+  }
+  // moldura: alumínio na casa rebocada; no tijolo, só a verga de concreto em cima
+  if (tijolo) { g.fillStyle = '#9a958c'; g.fillRect(x - 6, y - 8, w + 12, 7); }
+  else { g.fillStyle = '#e4e0d6'; g.fillRect(x - 3, y - 3, w + 6, h + 6); }
+  if (tipo === 'veneziana') {
+    g.fillStyle = '#1c1a19'; g.fillRect(x, y, w, h);                                           // fresta escura no meio
+    for (const [lx, lw] of [[x, w / 2 - 4], [x + w / 2 + 4, w / 2 - 4]]) {
+      g.fillStyle = '#7a5236'; g.fillRect(lx, y, lw, h);
+      g.fillStyle = '#5a3a24'; for (let i = y + 3; i < y + h; i += 5) g.fillRect(lx, i, lw, 2);
+    }
+  } else {
+    const gr = g.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, '#5f7385'); gr.addColorStop(0.5, '#2f3c48'); gr.addColorStop(1, '#1d252d');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);                                                  // vidro escuro (casa por dentro)
+    if (tipo === 'basculante') { g.fillStyle = '#c9ccce'; for (let i = y + h / 3; i < y + h; i += h / 3) g.fillRect(x, i, w, 2); }
+    else {
+      g.fillStyle = '#c9ccce'; g.fillRect(x + w / 2 - 1, y, 2, h);                              // divisória do alumínio
+      g.fillStyle = '#2a2a2a'; for (let i = x + 3; i < x + w; i += 7) g.fillRect(i, y - 2, 2, h + 4); // grade
+      g.fillRect(x - 2, y + h / 2, w + 4, 2);
+    }
+  }
+  g.fillStyle = tijolo ? '#9a958c' : '#ece8de'; g.fillRect(x - 5, y + h + 2, w + 10, 4);       // peitoril
+}
+function texturasFavela() {
+  const L = 128, W = 256, H = L * ATLAS_FAVELA.length;
+  const desenharLinhas = (g, tijolo) => ATLAS_FAVELA.forEach((js, k) => {
+    g.save(); g.translate(0, k * L);
+    g.fillStyle = tijolo ? '#a7a39b' : 'rgba(0,0,0,0.12)'; g.fillRect(0, L - 9, W, 9);       // viga
+    for (const j of js) janelaFavela(g, j, tijolo);
+    g.restore();
+  });
+  texturaCanvas('favelaReboco', W, H, (g) => {
+    g.fillStyle = '#f2efe8'; g.fillRect(0, 0, W, H); grao(g, W, H, 81, 0.1);
+    const r = sorte3(82);
+    for (let i = 0; i < 26; i++) {                                                             // chuva escorrida e mofo
+      const x = r() * W, y = r() * H, lw = 5 + r() * 18, lh = 20 + r() * 70;
+      const gr = g.createLinearGradient(0, y, 0, y + lh); gr.addColorStop(0, 'rgba(60,52,40,0.22)'); gr.addColorStop(1, 'rgba(60,52,40,0)');
+      g.fillStyle = gr; g.fillRect(x, y, lw, lh);
+    }
+    g.fillStyle = 'rgba(80,60,40,0.25)'; g.fillRect(0, H - 22, W, 13);                       // barro no pé do térreo
+    desenharLinhas(g, false);
+  });
+  texturaCanvas('favelaTijolo', W, H, (g) => {
+    const r = sorte3(83);
+    g.fillStyle = '#8f7462'; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 8) for (let x = (y / 8) % 2 ? -10 : 0; x < W; x += 20) {
+      const v = r(); g.fillStyle = `rgb(${150 + v * 42},${82 + v * 26},${58 + v * 18})`; g.fillRect(x + 1, y + 1, 18, 6);
+    }
+    for (let i = 0; i < 30; i++) {
+      const x = r() * W, y = r() * H, lw = 6 + r() * 20, lh = 20 + r() * 60;
+      const gr = g.createLinearGradient(0, y, 0, y + lh); gr.addColorStop(0, 'rgba(40,32,28,0.3)'); gr.addColorStop(1, 'rgba(40,32,28,0)');
+      g.fillStyle = gr; g.fillRect(x, y, lw, lh);
+    }
+    desenharLinhas(g, true);
+  });
+  texturaCanvas('favelaNoite', W, H, (g) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    ATLAS_FAVELA.forEach((js, k) => js.forEach((j, n) => {
+      if (j.tipo === 'porta') return;
+      g.fillStyle = j.tipo === 'veneziana' ? '#7a5424' : (k + n) % 2 ? '#ffcc70' : '#c99a50';
+      if (j.tipo === 'veneziana') g.fillRect(j.x + j.w / 2 - 4, k * L + j.y, 8, j.h);         // luz pela fresta
+      else g.fillRect(j.x, k * L + j.y, j.w, j.h);
+    }));
+  });
+  // telha de fibrocimento (amianto) ondulada, encardida, e telha de zinco enferrujada
+  const ondulada = (g, w, h, claro, escuro) => {
+    for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, escuro); gr.addColorStop(0.5, claro); gr.addColorStop(1, escuro); g.fillStyle = gr; g.fillRect(x, 0, 8, h); }
+  };
+  texturaCanvas('amianto', 128, 128, (g, w, h) => {
+    ondulada(g, w, h, '#c3c1ba', '#8e8c86');
+    const r = sorte3(84);
+    // sujeira escorrendo pelas ondas e pontinhos de líquen (sem "bolinhas" grandes)
+    for (let i = 0; i < 22; i++) {
+      const x = Math.floor(r() * 16) * 8 + 2, y = r() * h, lh = 15 + r() * 50;
+      const gr = g.createLinearGradient(0, y, 0, y + lh); gr.addColorStop(0, 'rgba(50,48,40,0.22)'); gr.addColorStop(1, 'rgba(50,48,40,0)');
+      g.fillStyle = gr; g.fillRect(x, y, 4, lh);
+    }
+    for (let i = 0; i < 90; i++) { g.fillStyle = r() < 0.6 ? 'rgba(80,90,50,0.3)' : 'rgba(200,190,150,0.3)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 62, w, 3);                                // emenda das placas
+  });
+  texturaCanvas('zinco', 128, 128, (g, w, h) => {
+    ondulada(g, w, h, '#a98f78', '#6d5a4a');
+    const r = sorte3(85);
+    for (let i = 0; i < 18; i++) { g.fillStyle = r() < 0.6 ? 'rgba(150,70,30,0.35)' : 'rgba(170,175,175,0.3)'; g.fillRect(r() * w, r() * h, 6 + r() * 24, 6 + r() * 20); }
+  });
+}
+function matFachadaFavela(tijolo, cor) {
+  return material3d('ff_' + (tijolo ? 't' : 'r') + cor, () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex[tijolo ? 'favelaTijolo' : 'favelaReboco'], color: cor, roughness: 0.9,
+      emissiveMap: g3.tex.favelaNoite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m);
+    return m;
+  });
+}
+// Um andar de casa da favela: cada lado escolhe a linha do atlas — linhas = [lado +x, lado -x, lado +z, lado -z]
+function caixaFavela3d(w, d, mat, matTopo, linhas) {
+  const h = ANDAR3D, n = ATLAS_FAVELA.length;
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const ladoDaFace = [0, 1, -1, -1, 2, 3];   // ordem das faces da BoxGeometry: +x, -x, +y, -y, +z, -z
+  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+    const k = f * 4 + i;
+    if (ladoDaFace[f] < 0) { uv.setXY(k, uv.getX(k) * w, uv.getY(k) * d); continue; }
+    const largura = f < 2 ? d : w, linha = linhas[ladoDaFace[f]];
+    uv.setXY(k, uv.getX(k) * largura / (JANELA3D * 2), (n - 1 - linha + uv.getY(k)) / n);
+  }
+  geo.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(geo, [mat, mat, matTopo, matTopo, mat, mat]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
 }
 
 // Materiais guardados (um por textura + cor) para o 3D não ficar pesado
@@ -404,12 +538,26 @@ function casaFavela3d(t, o) {
     const oPeca = { var: o.var + k * 101, nivel: o.nivel };
     const corLaje = CORES_LAJE[Math.floor(sorte(462) * CORES_LAJE.length)];
     let base = 0;
+    // (sessão 21, Santa Marta) a casa inteira tem um acabamento: tijolo à vista, reboco sem pintura ou pintada de cor forte;
+    // o último andar às vezes ainda está no tijolo (o puxadinho que não terminou)
+    const rA = sorte(480);
+    const acab = o.nivel === 1 || rA < 0.4 ? 'tijolo' : rA < 0.6 ? 'cinza' : 'pintada';
+    const corCasa = acab === 'tijolo' ? TONS_TIJOLO[Math.floor(sorte(460) * TONS_TIJOLO.length)]
+      : acab === 'cinza' ? CINZAS_FAVELA[Math.floor(sorte(481) * CINZAS_FAVELA.length)]
+      : PINTADAS_FAVELA[Math.floor(sorte(481) * PINTADAS_FAVELA.length)];
+    const topoCru = acab !== 'tijolo' && andares >= 2 && sorte(482) < 0.35;
+    // a frente (lados +x e +z, morro abaixo) tem porta e janelas; o fundo (−x, −z, colado no barranco) é quase cego
+    const linhaCima = sorte(483) < 0.5 ? 0 : 1, portaEmX = sorte(484) < 0.5;
     for (let i = 0; i < andares; i++) {
-      const mat = materialDoAndar(oPeca, i, andares);
-      const fachada = mat.tijolo ? matFachada('tijolo', TONS_TIJOLO[Math.floor(sorte(460) * TONS_TIJOLO.length)], true) : matFachada('reboco', mat.cor, true);
+      const cru = acab === 'tijolo' || (topoCru && i === andares - 1);
+      const fachada = matFachadaFavela(cru, cru ? (acab === 'tijolo' ? corCasa : TONS_TIJOLO[0]) : corCasa);
+      const frente = i === 0 ? 3 : sorte(485 + i) < 0.6 ? linhaCima : 1 - linhaCima;
+      const outra = i === 0 ? (sorte(492) < 0.5 ? 0 : 2) : sorte(493 + i) < 0.7 ? linhaCima : 2;
+      const fundo = sorte(500 + i) < 0.8 ? 2 : 0;
+      const linhas = portaEmX ? [frente, fundo, outra, fundo] : [outra, fundo, frente, fundo];
       // os andares de cima às vezes avançam um pouquinho (o puxadinho sobre o beco)
       const avanca = i > 0 && sorte(420 + i) < 0.3 ? 0.03 : 0;
-      g.add(pos(caixa3d(w + avanca, ANDAR3D, d + avanca * 0.5, fachada, matTex('laje', corLaje)), cx + (sorte(430 + i) - 0.5) * avanca, base, cz));
+      g.add(pos(caixaFavela3d(w + avanca, d + avanca * 0.5, fachada, matTex('laje', corLaje), linhas), cx + (sorte(430 + i) - 0.5) * avanca, base, cz));
       // varanda com grade em alguns andares
       if (i > 0 && sorte(90 + i) < 0.25 && w > 0.4) {
         const v = bloco(w * 0.6, 0.025, 0.08, matTex('laje')); v.position.set(cx, base, cz + d / 2 + 0.04); g.add(v);
@@ -425,15 +573,29 @@ function casaFavela3d(t, o) {
       const lado = sorte(472) < 0.5 ? 1 : -1, andar = andares > 1 && sorte(473) < 0.5 ? 1 : 0;
       decal3d(g, texturaPixoClube(c, Math.floor(sorte(474) * 4)), Math.min(0.34, d * 0.9), 0.13, cx + lado * (w / 2 + 0.004), andar * ANDAR3D + 0.07, cz, lado * Math.PI / 2);
     }
-    const ehTelha = o.nivel === 1 || sorte(440) < 0.18;
+    const ehTelha = o.nivel === 1 || sorte(440) < 0.4;   // (sessão 21: mais telha de amianto e de zinco, como no Santa Marta)
     // bandeira do time no mastro da laje (tem casa que pendura até em dia de jogo)
     if (k === 0 && clube && !ehTelha && sorte(475) < 0.65) bandeiraClube3d(g, clube, cx + w * 0.4, base + 0.035, cz - d * 0.4, Math.PI / 4 * Math.floor(sorte(476) * 4));
     // em cima: telha de fibrocimento (casa simples) ou laje com mureta, caixa d'água e ferro de espera
     if (ehTelha) {
-      const tel = bloco(w + 0.02, 0.025, d + 0.02, matTex('metal', sorte(441) < 0.5 ? '#c9c9c4' : '#a7a49c'));
-      tel.position.set(cx, base, cz); tel.rotation.x = 0.05; g.add(tel);
+      // telha ondulada de amianto (a mais comum) ou de zinco enferrujado, um pouco inclinada e passando da parede
+      const tel = bloco(w + 0.07, 0.018, d + 0.07, matTex(sorte(441) < 0.3 ? 'zinco' : 'amianto'));
+      tel.position.set(cx, base + 0.02, cz); tel.rotation.x = (sorte(442) < 0.5 ? 1 : -1) * 0.1; g.add(tel);
+      // tijolos e pedaços de madeira em cima da telha (para o vento não levar)
+      if (sorte(443) < 0.5) for (let j = 0; j < 3; j++) g.add(pos(bloco(0.05, 0.025, 0.025, matCor('#9c5136')), cx + (sorte(444 + j) - 0.5) * w * 0.8, base + 0.035, cz + (sorte(447 + j) - 0.5) * d * 0.7));
     } else {
       g.add(pos(bloco(w, 0.035, d, matTex('laje', corLaje)), cx, base, cz));
+      // mureta em volta da laje (terraço) e vasos de planta
+      if (sorte(600) < 0.35) {
+        const mm = matTex('laje', corLaje);
+        for (const [mw, md, mx, mz] of [[w, 0.018, 0, -d / 2], [w, 0.018, 0, d / 2], [0.018, d, -w / 2, 0], [0.018, d, w / 2, 0]]) g.add(pos(bloco(mw, 0.06, md, mm), cx + mx, base + 0.035, cz + mz));
+      }
+      if (sorte(601) < 0.35) for (let j = 0; j < 1 + Math.floor(sorte(602) * 3); j++) {
+        const vx = cx + (sorte(603 + j) - 0.5) * w * 0.8, vz = cz + (sorte(607 + j) - 0.5) * d * 0.8;
+        g.add(pos(cilindro3d(0.022, 0.03, matCor('#a5532f'), 6), vx, base + 0.035, vz));
+        const folha = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 0), matCor(sorte(611 + j) < 0.5 ? '#3f7a33' : '#5a8f3a', { flatShading: true }));
+        folha.position.set(vx, base + 0.09, vz); folha.castShadow = true; g.add(folha);
+      }
       if (sorte(450) < 0.75) g.add(pos(caixaDagua3d(1.1), cx + (sorte(451) - 0.5) * w * 0.6, base + 0.035, cz + (sorte(452) - 0.5) * d * 0.6));
       if (sorte(453) < 0.25) g.add(pos(caixaDagua3d(1.1), cx - (sorte(454) - 0.5) * w * 0.5, base + 0.035, cz + (sorte(455) - 0.5) * d * 0.5));
       if (o.nivel < NIVEIS_CASA.length - 1 && sorte(456) < 0.6) {
@@ -729,7 +891,7 @@ function escadaria3d(t) {
     // no máximo 2 andares: o beco continua aparecendo de cima (o jogador precisa ver o caminho)
     const andares = Math.max(1, Math.min(2, c.andares - (rnd(sem, c.k) < 0.5 ? 1 : 0)));
     const r = rnd(sem, c.k + 50);
-    const fachada = r < 0.45 ? matFachada('tijolo', TONS_TIJOLO[c.k % TONS_TIJOLO.length], true) : matFachada('reboco', r < 0.7 ? '#b9b3a7' : CORES_PINTURA[Math.floor(rnd(sem, c.k + 60) * CORES_PINTURA.length)], true);
+    const fachada = r < 0.45 ? matFachada('tijolo', TONS_TIJOLO[c.k % TONS_TIJOLO.length], true) : matFachada('reboco', r < 0.7 ? CINZAS_FAVELA[Math.floor(rnd(sem, c.k + 61) * CINZAS_FAVELA.length)] : PINTADAS_FAVELA[Math.floor(rnd(sem, c.k + 60) * PINTADAS_FAVELA.length)], true);
     const altura = (alto - baixo) + andares * ANDAR3D + 0.02;
     const cx = (xa + xb) / 2, cz = (za + zb) / 2;
     g.add(pos(caixa3d(w, altura, d, fachada, matTex('laje', CORES_LAJE[c.k % CORES_LAJE.length])), cx, baixo - 0.02, cz));
@@ -1032,6 +1194,7 @@ function montarEnfeite3d() {
       if (comCor) inst.setColorAt(i, new THREE.Color(it.cor));
     });
     inst.castShadow = true; inst.receiveShadow = true;
+    inst.frustumCulled = false;   // (sessão 21) senão o three só olha a "bola" de UMA caixa no canto 0,0 e some tudo
     g3.grupoEnfeite.add(inst);
   };
   // caixa unitária com UV para ~2 andares × 2 janelas (fica bom de longe)
@@ -1072,7 +1235,7 @@ function montarEnfeite3d() {
         k++;
       }
     });
-    for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; g3.grupoEnfeite.add(im); }
+    for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g3.grupoEnfeite.add(im); }
   }
 }
 
@@ -1080,11 +1243,17 @@ function montarEnfeite3d() {
 function montarMato3d() {
   if (g3.mato) { g3.cena.remove(g3.mato); g3.mato.traverse(o => o.geometry && o.geometry.dispose()); }
   const g = new THREE.Group();
-  const arbustos = [], bananeiras = [];
+  const arbustos = [], bananeiras = [], arvores = [];
   for (const t of estado.tiles) {
     if (t.obra || (t.tipo !== 'morro' && t.tipo !== 'suburbio')) continue;
-    if (t.tipo === 'morro' && favelaEmVolta(t)) continue; // no meio da favela não tem mato
     const sem = t.x * 41 + t.y * 23;
+    if (t.tipo === 'morro' && favelaEmVolta(t)) {
+      // no meio da favela não tem mato, mas tem árvore grande (mangueira, jaqueira) ou bananeira no quintal (sessão 21)
+      const fx = 0.35 + rnd(sem, 20) * 0.3, fy = 0.35 + rnd(sem, 21) * 0.3;
+      if (rnd(sem, 22) < 0.55) arvores.push({ x: t.x + fx, y: alturaNoPonto3d(t, fx, fy) * ALT, z: t.y + fy, s: 1 + rnd(sem, 23) * 0.5, sem });
+      else if (rnd(sem, 24) < 0.6) for (let i = 0; i < 2; i++) bananeiras.push({ x: t.x + fx + i * 0.2 - 0.1, y: alturaNoPonto3d(t, fx, fy) * ALT, z: t.y + fy + i * 0.15 - 0.07, s: 0.9 + rnd(sem, 25 + i) * 0.4, sem: sem + i });
+      continue;
+    }
     const n = t.tipo === 'morro' ? 2 + Math.floor(rnd(sem, 1) * 4) : (rnd(sem, 1) < 0.5 ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const fx = 0.12 + rnd(sem, i + 2) * 0.76, fy = 0.12 + rnd(sem, i + 6) * 0.76;
@@ -1100,7 +1269,22 @@ function montarMato3d() {
       m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s * 0.75, a.s)); inst.setMatrixAt(i, m4);
       inst.setColorAt(i, new THREE.Color(tons[((a.sem % 4) + 4) % 4]));
     });
-    inst.castShadow = true; inst.receiveShadow = true; g.add(inst);
+    inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; g.add(inst);
+  }
+  if (arvores.length) {
+    const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.045, 0.34, 5).translate(0, 0.17, 0), matCor('#5b3b22'), arvores.length);
+    const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), arvores.length * 2);
+    const tons = ['#2f6128', '#3e7a33', '#356c2d', '#2c5427'];
+    arvores.forEach((a, i) => {
+      m4.compose(v.set(a.x, a.y, a.z), q.identity(), sc.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4);
+      for (let j = 0; j < 2; j++) {
+        const e = a.s * (j ? 0.8 : 1.1);
+        m4.compose(v.set(a.x + (j ? 0.09 : -0.04) * a.s, a.y + (0.38 + j * 0.1) * a.s, a.z + (j ? -0.06 : 0.05) * a.s), q, sc.set(e, e * 0.8, e));
+        copa.setMatrixAt(i * 2 + j, m4);
+        copa.setColorAt(i * 2 + j, new THREE.Color(tons[(a.sem + j) % tons.length]));
+      }
+    });
+    for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
   }
   if (bananeiras.length) {
     const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.018, 0.2, 5).translate(0, 0.1, 0), matCor('#6b7a3a'), bananeiras.length);
@@ -1109,7 +1293,7 @@ function montarMato3d() {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.sem);
       m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4); folhas.setMatrixAt(i, m4);
     });
-    for (const im of [tronco, folhas]) { im.castShadow = true; im.receiveShadow = true; g.add(im); }
+    for (const im of [tronco, folhas]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
   }
   g3.mato = g;
   g3.cena.add(g);

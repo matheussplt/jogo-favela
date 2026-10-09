@@ -6,12 +6,12 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.4** (sessão 21): a evolução visual do 3D (v0.8.3: luz de cinema, cidade até o horizonte, mata,
-  câmera do horizonte) + a correção pedida pelo dono: **no Rio não tem subúrbio no morro** (favela de longe e da serra refeitas
-  como favela). Publicada no link do jogo (ver abaixo).
-- **Meta final nova (sessão 21):** `referencias/12-META-FINAL-...jpg` — Copacabana, favela Santa Marta de perto, Centro com
+- **Versão atual:** **v0.8.5** (sessão 21): favela de perto estilo **Santa Marta** (casas pintadas, janelas variadas, portão
+  no térreo, telha de amianto/zinco, plantas). Antes, na mesma sessão: v0.8.4 (**no Rio não tem subúrbio no morro**: favela de
+  longe e da serra refeitas) e v0.8.3 (luz de cinema, cidade até o horizonte, mata, câmera). Publicada no link do jogo.
+- **Meta final (sessão 21):** `referencias/12-META-FINAL-...jpg` — Copacabana, favela Santa Marta de perto, Centro com
   porto e VLT, vista do Corcovado + interface estilo Cities (minimapa, painel de serviços). Descrita no `CLAUDE.md` ("Meta final").
-- **Próximo passo:** o dono escolhe por onde seguir rumo à meta final (ver seção 4).
+- **Próximo passo:** o dono escolhe o próximo item rumo à meta final (seção 4): interface, geografia ou mar/praia.
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -61,8 +61,8 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 
 ## 4. Próximos passos (rumo à meta final — o dono escolhe a ordem)
 
-1. **Favela de perto estilo Santa Marta** (o coração do jogo): casas pintadas de cores fortes, telhas de amianto/zinco,
-   escadarias tortas com gente, plantas entre as casas (`casaFavela3d`, `escadaria3d` em `modelos3d.js`).
+1. ~~Favela de perto estilo Santa Marta~~ — **feito na v0.8.5**. Dá para ir além depois: escadarias tortas com corrimão e
+   mais gente, varandinhas com grade, fios mais emaranhados.
 2. **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da
    cidade (só `interface.js`/`index.html`/`estilo.css`; o núcleo só fornece os números).
 3. **Geografia fiel / Metrópole Carioca:** pôr a paisagem ao longe no lugar real (Cristo e serra da Tijuca, Maracanã, baía) e,

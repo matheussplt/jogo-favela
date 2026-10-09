@@ -226,6 +226,17 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   `modelos3d.js`. A mata usa a mesma lista para pôr árvore nas casinhas vazias. Célula inclinada (soma das diferenças de
   altura > 0,45) nunca é subúrbio. A favela de enfeite da serra (`montarEnfeite3d`, arredores) segue a mesma receita
   (3–5 casinhas por quadrado, `giro` nas cópias instanciadas).
+- **Sessão 21 (v0.8.5) — favela de perto estilo Santa Marta** (`modelos3d.js`): **atlas de fachada** `favelaReboco` /
+  `favelaTijolo` / `favelaNoite` (256×512, 4 linhas = `ATLAS_FAVELA`: 0 janela de alumínio com grade + basculante, 1 veneziana,
+  2 parede quase cega, 3 térreo com portão de ferro + janelinha; `janelaFavela`, `texturasFavela`). `caixaFavela3d(w, d, mat,
+  matTopo, linhas)` = UM andar com a linha de cada lado ([+x, −x, +z, −z]; v = (n − 1 − linha + v)/n); `matFachadaFavela(tijolo,
+  cor)` = um material por cor (leve). Em `casaFavela3d` cada casinha tem um acabamento: 40% tijolo, 20% reboco cinza
+  (`CINZAS_FAVELA`), 40% pintada de cor forte (`PINTADAS_FAVELA`); 35% com o último andar ainda no tijolo; frente (+x/+z, morro
+  abaixo) com porta no térreo, fundo (−x/−z) quase cego. Telhado: 40% telha ondulada (`amianto` 70% / `zinco` enferrujado 30%),
+  inclinada, com tijolos em cima; laje com mureta (35%) e vasos de planta (35%). Becos (`escadaria3d`): mesmas paletas.
+  `montarMato3d`: lote vazio no meio da favela ganha árvore grande (55%) ou bananeiras. `materialDoAndar` (desenho.js) continua
+  só no 2D. **Instanciados sem `frustumCulled = false` sumiam** quando o canto 0,0 saía da tela: corrigido no enfeite
+  (`montarEnfeite3d`), no mato e nos postes/árvores de rua (`postesEFios3d`).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -775,6 +786,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Feito: favela de longe e da serra refeitas como favela (casinhas baixas, coladas, tortas, tijolo/cinza/pintadas, árvores no meio);
   subúrbio de longe só no plano. Regra nova no topo deste arquivo.
 
+### v0.8.5 (sessão 21) — favela de perto estilo Santa Marta
+- O dono escolheu, das opções rumo à meta final, a **favela de perto** (print do Morro Santa Marta).
+- Feito: casas pintadas de cores fortes misturadas com tijolo e reboco cinza, janelas variadas (grade, basculante, veneziana),
+  portão de ferro no térreo, fundo cego, telha de amianto e zinco inclinada, mureta e vasos na laje, árvores e bananeiras nos
+  vazios da favela. Mesma velocidade (atlas de fachada: um material por cor). Mecânicas intactas.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -838,8 +855,11 @@ Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até 
 
 ### ✅ 0.8.4 — Favela no morro, não subúrbio (sessão 21)
 
+### ✅ 0.8.5 — Favela de perto estilo Santa Marta (sessão 21)
+
 ### Rumo à meta final (sessão 21 — escolher a ordem com o dono)
-- **Favela de perto estilo Santa Marta:** casas pintadas, telhas de amianto/zinco, escadarias tortas com gente, plantas.
+- ~~Favela de perto estilo Santa Marta~~ (feito na 0.8.5). Ainda dá para ir além: escadarias tortas com corrimão e mais gente,
+  fios mais emaranhados, varandinhas com grade, casas mais estreitas e altas no topo do morro.
 - **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da cidade.
 - **Geografia fiel / Metrópole Carioca:** paisagem ao longe no lugar certo (Cristo e serra da Tijuca, Maracanã, baía) e, depois,
   bairros novos jogáveis (orla de Copacabana/Leme, Centro com porto e VLT).

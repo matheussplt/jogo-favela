@@ -1,4 +1,4 @@
-# Morro Acima (v0.8.4)
+# Morro Acima (v0.8.5)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -53,6 +53,9 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 🛡️ **Segurança** — cai com facções, tiroteios e operações. Muito baixa = famílias vão embora.
 - 🪁 **Vida no mapa** — trem passando, gente na calçada e subindo e descendo as escadarias, cadeira de praia na calçada e pipas no céu do morro.
 - 🏘️ **Favela colada** — as casas ocupam o lote todo, coladas umas nas outras; a escadaria é um beco estreito entre as paredes; sem grama no meio (v0.8.1).
+- 🎨 **Favela de cores** (v0.8.5, como o Morro Santa Marta) — casas pintadas de azul, amarelo, verde, laranja e rosa misturadas com
+  tijolo à vista e reboco cinza; janelas com grade, basculante e veneziana; portão de ferro no térreo; telha de amianto e de zinco
+  enferrujado; vasos de planta na laje e mangueiras e bananeiras nos quintais.
 - ⚽ **Clubes do Rio** — bandeira na laje, muro pintado, varal com camisa do time e pichações (MENGÃO, CRVG 1898, FOGÃO, FFC 1902...). Só cores e nomes, nunca escudo.
 - 🚗 **Subúrbio vivo** — carros e Kombis estacionados, vizinho na cadeira de praia, mesa de bar na calçada e pelada no meio da rua.
 - 🔌 **Postes com fiação** — fios caídos entre os postes, fios para as casas e o bolo de fios do "gato" (como em Acari); no morro, mais bagunçado ainda. De longe os fios somem para não pesar.

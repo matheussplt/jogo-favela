@@ -1281,6 +1281,7 @@ function postesEFios3d() {
       m.setMatrixAt(i, m4);
     });
     m.castShadow = sombra; m.receiveShadow = true;
+    m.frustumCulled = false;   // (instanciado: senão some quando o canto 0,0 do mapa sai da tela)
     grupo.add(m);
   };
   if (!g3.mat.poste) {
@@ -1320,7 +1321,7 @@ function postesEFios3d() {
         copa.setColorAt(i * 2 + j, cor.set(tons[(a.sem + j) % tons.length]));
       }
     });
-    copa.castShadow = true; copa.receiveShadow = true;
+    copa.castShadow = true; copa.receiveShadow = true; copa.frustumCulled = false;
     grupo.add(copa);
   }
   inst(new THREE.CylinderGeometry(0.012, 0.02, 0.5, 5).translate(0, 0.25, 0), g3.mat.troncoRua, palmeiras.map(a => [a.x, a.y, a.z, 0, a.s, a.s, a.s]), true);
