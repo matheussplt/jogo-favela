@@ -6,14 +6,18 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.7** (sessão 23): a água do canal passa por **baixo** das ruas e do trem (laje fina + corrimão azul
-  de cano, estilo Rua Oliveira Belo) e a **passarela da estação** atravessa os 2 trilhos e desce de escada na calçada do outro
-  lado. Antes: v0.8.6 (modo "🧪 Testar tudo", gráficos lapidados) — aprovada pelo dono.
-- **Direção de arte (nova regra do dono, sessão 23):** seção "Direção de arte" no topo do `CLAUDE.md` — foto REAL antes de
-  modelar, catálogo `referencias/CATALOGO.md`, fotos antes/depois nos mesmos ângulos, nada de escadaria maciça / casa-caixa.
-  A meta final (`referencias/12`) é imagem de IA: serve para composição, arquitetura se confere em foto real.
-- **Ordem do dono:** 1º continuar lapidando os gráficos; 2º **mar e praia**; **Maracanã e Cristo** = monumentos construíveis.
-- **Próximo passo:** ouvir o dono sobre a v0.8.7; depois lapidar gráficos seguindo o ciclo da direção de arte (seção 4).
+- **Versão atual:** **v0.8.7** + **ciclos de direção de arte da sessão 23** (só visual, tudo publicado no link):
+  passarela de Madureira pela foto (`referencias/15`), casas da favela (borda de laje, lajes cinza gastas, caixas d'água,
+  giro), vida nos becos (cadeira, cachorro, moto, lixo), subúrbio (terreno baldio, ar-condicionado, grade), mata em manchas
+  com quaresmeira/ipê raros, canal = valão, gente com corpo e tons de pele, palmeira e amendoeira de verdade, noite com janelas
+  variadas e lâmpada na porta, mata de longe sem "pedras sextavadas".
+- **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
+  `referencias/CATALOGO.md` com **Observado / Inferido / Decisão artística**, comparar 2 técnicas, fotos antes/depois com
+  `node testes/ciclo.js PREFIXO [vistas]` (rodar dentro de `testes/saida/ciclo/`).
+- **Limite do ambiente:** a rede bloqueia baixar fotos (Wikimedia, Flickr, Unsplash...). Só texto. O dono pode liberar os
+  domínios em Network access do ambiente, ou mandar fotos (como a da passarela).
+- **Ordem do dono:** 1º gráficos (seguindo o ciclo); 2º **mar e praia**; **Maracanã e Cristo** = monumentos construíveis.
+- **Próximo passo:** ouvir o dono sobre os ciclos; seguir com o que falta (seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -65,9 +69,13 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 
 0. ~~Corrigir canal sob a rua e passarela da estação~~ — **feito na v0.8.7** (sessão 23). Fotos: `node testes/ponte.js`.
 1. **Ouvir o dono** depois de ele testar a v0.8.7 (o botão 🧪 Testar tudo mostra tudo de uma vez).
-2. **Continuar lapidando os gráficos** (prioridade do dono), **sempre pelo ciclo da "Direção de arte" do CLAUDE.md**
-   (pesquisar fotos reais → anotar no catálogo → mudar → fotos antes/depois → comparar): casas de longe com 3–4 formas em vez de só caixas; mata de longe mais
-   densa e contínua; gente e Kombi no beco; escadarias tortas com corrimão; varandinhas com grade.
+2. **Continuar lapidando os gráficos** pelo ciclo da direção de arte. Maiores problemas visuais que ainda faltam (sessão 23):
+   - casas da favela ainda são caixas retas no geral (falta: telhado de fibrocimento mais comum, varanda/puxadinho em balanço
+     sobre o beco, laje com churrasqueira/piscininha, fiação mais emaranhada perto das casas);
+   - trem e estação: o vagão é uma caixa com textura (pesquisar o trem da SuperVia de verdade);
+   - prédios do subúrbio repetem a mesma fachada (só 1 textura `predio`): fazer 2–3 fachadas (pastilha, reboco, tijolinho);
+   - favela de longe (`casinhasFavelaLonge`) e "pele" de favela no chão ainda parecem textura rosada de perto;
+   - **falta foto real** de: favela à noite, escadaria de beco, trem da SuperVia, rua do subúrbio com amendoeira.
 3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios
    (meta: print de Copacabana na referência 12). Hoje o mar é um plano com textura (`criarMar3d`).
 4. **Monumentos construíveis** (decisão do dono): **Maracanã** e **Cristo Redentor** como "landmarks" do Cities — únicos, caros,
