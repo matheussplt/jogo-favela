@@ -650,7 +650,17 @@ function montarMataLonge3d() {
     }
   });
   const g = new THREE.Group();
-  if (lista.length) g.add(copasInstanciadas3d(lista, new THREE.IcosahedronGeometry(0.42, 0), false));
+  if (lista.length) {
+    // (sessão 22) de longe a copa é "redonda": a luz usa a direção do centro para fora (normal suave), em vez das
+    // facetas duras do icosaedro (que pareciam pedras). Mesmo número de triângulos.
+    const geo = new THREE.IcosahedronGeometry(0.42, 0);
+    const P = geo.attributes.position, nrm = [];
+    for (let i = 0; i < P.count; i++) { const l = Math.hypot(P.getX(i), P.getY(i), P.getZ(i)); nrm.push(P.getX(i) / l, P.getY(i) / l, P.getZ(i) / l); }
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const copas = copasInstanciadas3d(lista, geo, false);
+    copas.material = material3d('copaMataLonge', () => new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    g.add(copas);
+  }
   g3.mataLonge = g;
   g3.cena.add(g);
   g3.infoFloresta = Object.assign(g3.infoFloresta || {}, { longe: lista.length });

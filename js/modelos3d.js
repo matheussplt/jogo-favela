@@ -620,6 +620,7 @@ function casaFavela3d(t, o) {
   return g;
 }
 
+const CORES_PREDIO = ['#e8e2d6', '#e6cfb0', '#d9b48f', '#cfd8d6', '#e3c9a0', '#c9b8a8', '#d4a98a', '#e6dccb', '#bfc9c4', '#e0b98c'];
 function casaSuburbio3d(t, o) {
   const g = new THREE.Group();
   const nivel = Math.min(4, Math.max(1, o.nivel));
@@ -672,7 +673,9 @@ function casaSuburbio3d(t, o) {
     const andares = nivel === 4 ? 5 : 3;
     const s = nivel === 4 ? 0.88 : 0.82;
     g.add(caixa3d(s, ANDAR3D, s, nivel === 4 ? matTex('vidro') : matCor('#4a4a48')));
-    const pc = nivel === 4 ? ['#e8e2d6', '#d9e2d6', '#e6dccb'][o.var % 3] : cor;
+    // (sessão 22) prédio com portaria: tons reais da Tijuca e da Vila da Penha (bege, salmão, amarelo-claro, cinza-azulado,
+    // pastilha terracota) e alguns brancos — antes eram 3 quase-brancos e o subúrbio virava um "mar de caixas brancas"
+    const pc = nivel === 4 ? CORES_PREDIO[o.var % CORES_PREDIO.length] : cor;
     g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada('predio', pc, true), matTex('laje')), 0, ANDAR3D, 0));
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
@@ -1243,10 +1246,23 @@ function montarEnfeite3d() {
 function montarMato3d() {
   if (g3.mato) { g3.cena.remove(g3.mato); g3.mato.traverse(o => o.geometry && o.geometry.dispose()); }
   const g = new THREE.Group();
-  const arbustos = [], bananeiras = [], arvores = [];
+  const arbustos = [], bananeiras = [], arvores = [], capins = [], pedras = [];
+  // (sessão 22) granito à mostra (como no Juramento): pedras nas encostas íngremes vazias e nas pedras da serra
+  const pedrasNo = (t, sem, quantas) => {
+    for (let i = 0; i < quantas; i++) {
+      const fx = 0.15 + rnd(sem, i + 40) * 0.7, fy = 0.15 + rnd(sem, i + 44) * 0.7;
+      pedras.push({ x: t.x + fx, y: alturaNoPonto3d(t, fx, fy) * ALT - 0.05, z: t.y + fy, s: 0.7 + rnd(sem, i + 48) * 0.9, sem: sem + i });
+    }
+  };
+  for (const t of arredores) if (t.tipo === 'pedra') pedrasNo(t, t.x * 41 + t.y * 23, 2);
   for (const t of estado.tiles) {
     if (t.obra || (t.tipo !== 'morro' && t.tipo !== 'suburbio')) continue;
     const sem = t.x * 41 + t.y * 23;
+    if (t.tipo === 'morro' && !favelaEmVolta(t)) {
+      const ing = inclinacao(cantos3d(t));
+      if (ing >= 2.6) pedrasNo(t, sem, 1 + Math.floor(rnd(sem, 39) * 3));
+      else if (ing >= 1.8 && rnd(sem, 38) < 0.3) pedrasNo(t, sem, 1);
+    }
     if (t.tipo === 'morro' && favelaEmVolta(t)) {
       // no meio da favela não tem mato, mas tem árvore grande (mangueira, jaqueira) ou bananeira no quintal (sessão 21)
       const fx = 0.35 + rnd(sem, 20) * 0.3, fy = 0.35 + rnd(sem, 21) * 0.3;
@@ -1258,7 +1274,8 @@ function montarMato3d() {
     for (let i = 0; i < n; i++) {
       const fx = 0.12 + rnd(sem, i + 2) * 0.76, fy = 0.12 + rnd(sem, i + 6) * 0.76;
       const it = { x: t.x + fx, y: alturaNoPonto3d(t, fx, fy) * ALT, z: t.y + fy, s: 0.5 + rnd(sem, i + 14) * 0.7, sem: sem + i };
-      (t.tipo === 'morro' && rnd(sem, i + 10) < 0.25 ? bananeiras : arbustos).push(it);
+      const r = rnd(sem, i + 10);
+      (t.tipo === 'morro' && r < 0.2 ? bananeiras : r < 0.6 ? capins : arbustos).push(it);   // capim colonião, arbusto ou bananeira
     }
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1269,6 +1286,35 @@ function montarMato3d() {
       m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s * 0.75, a.s)); inst.setMatrixAt(i, m4);
       inst.setColorAt(i, new THREE.Color(tons[((a.sem % 4) + 4) % 4]));
     });
+    inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; g.add(inst);
+  }
+  if (capins.length) {
+    // touceira de capim: 3 folhas finas e compridas, abertas para os lados (amarelado de seca ou verde)
+    const inst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.03, 0.2, 4).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), capins.length * 3);
+    const tons = ['#8f8a4f', '#7d8a45', '#a39a5a', '#6f7f3d'], eixo = new THREE.Euler();
+    capins.forEach((a, i) => {
+      for (let j = 0; j < 3; j++) {
+        const ang = a.sem * 2.1 + j * 2.1;
+        q.setFromEuler(eixo.set(Math.cos(ang) * 0.45, 0, Math.sin(ang) * 0.45));
+        m4.compose(v.set(a.x + Math.cos(ang) * 0.025, a.y, a.z + Math.sin(ang) * 0.025), q, sc.set(a.s, a.s * (0.8 + j * 0.15), a.s));
+        inst.setMatrixAt(i * 3 + j, m4);
+        inst.setColorAt(i * 3 + j, new THREE.Color(tons[(((a.sem + j) % 4) + 4) % 4]));
+      }
+    });
+    q.identity();
+    inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; g.add(inst);
+  }
+  if (pedras.length) {
+    // pedra de granito meio enterrada: achatada, girada, tons de cinza com um pouco de musgo
+    const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), pedras.length);
+    const tons = ['#8d877c', '#7d776d', '#9a948a', '#837c6c', '#6f7466'], eixo = new THREE.Euler();
+    pedras.forEach((a, i) => {
+      q.setFromEuler(eixo.set(rnd(a.sem, 1) * 0.6, rnd(a.sem, 2) * 6.28, rnd(a.sem, 3) * 0.6));
+      m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s * (1 + rnd(a.sem, 4) * 0.5), a.s * (0.45 + rnd(a.sem, 5) * 0.35), a.s));
+      inst.setMatrixAt(i, m4);
+      inst.setColorAt(i, new THREE.Color(tons[a.sem % tons.length]));
+    });
+    q.identity();
     inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; g.add(inst);
   }
   if (arvores.length) {
@@ -1288,7 +1334,14 @@ function montarMato3d() {
   }
   if (bananeiras.length) {
     const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.018, 0.2, 5).translate(0, 0.1, 0), matCor('#6b7a3a'), bananeiras.length);
-    const folhas = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 0.12, 6).translate(0, 0.23, 0), new THREE.MeshStandardMaterial({ color: '#5f8f3a', roughness: 0.9, flatShading: true }), bananeiras.length);
+    // (sessão 22) folhas de bananeira de verdade: 6 folhas largas e compridas, as novas mais em pé e as velhas caídas
+    // (antes era um cone em cima do palito e parecia um guarda-chuva)
+    const partes = [];
+    for (let i = 0; i < 6; i++) {
+      const inclina = i % 3 === 0 ? 0.75 : i % 3 === 1 ? 0.25 : -0.3;
+      partes.push([new THREE.BoxGeometry(0.17, 0.004, 0.055).translate(0.085, 0, 0), 0, 0.2, 0, 0, i / 6 * Math.PI * 2 + (i % 2) * 0.3, inclina]);
+    }
+    const folhas = new THREE.InstancedMesh(juntarGeo3d(partes), new THREE.MeshStandardMaterial({ color: '#5f8f3a', roughness: 0.85, side: THREE.DoubleSide }), bananeiras.length);
     bananeiras.forEach((a, i) => {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.sem);
       m4.compose(v.set(a.x, a.y, a.z), q, sc.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4); folhas.setMatrixAt(i, m4);

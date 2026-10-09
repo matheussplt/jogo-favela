@@ -254,9 +254,11 @@ function alturaLonge(x, z) {
   // (sessão 22) do lado de terra, o rebaixo fica logo abaixo dos arredores (−0,08), mas ACIMA do mar (−0,15):
   // antes ia a −0,6 e o mar aparecia como uma "faixa de canal" entre os arredores e a cidade de longe.
   // Do lado do mar (frente e a enseada da costa), continua fundo: ali é água mesmo.
+  // Por baixo do mapa e dos arredores continua fundo: senão aparece pelo canal, que é mais baixo que o chão.
   const ladoDoMar = (x > N && z > -R3) || (z > N && x > -R3) ||
     (x < 0 && z >= M - 1 && N - 1 - z < -x - 5) || (z < 0 && x >= M - 1 && N - 1 - x < -z - 5);
-  return h * borda - (1 - borda) * (ladoDoMar ? 0.6 : 0.08);
+  const sobOMapa = x >= -R3 && x <= N && z >= -R3 && z <= N;   // onde existem quadrados (jogável + arredores)
+  return h * borda - (1 - borda) * (ladoDoMar || sobOMapa ? 0.6 : 0.08);
 }
 
 // Texturas de "cidade vista de longe" (de cima): favela = mosaico apertado de laje, tijolo e caixa d'água;
@@ -452,9 +454,11 @@ function corDoChao3d(t) {
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado
   if (t.area === 'suburbio') return misturar('#6e8048', '#7f9152', n);
   const k = cantos3d(t);
-  let c = misturar('#5f7a3d', '#738a49', n);
-  if (inclinacao(k) >= 3) c = misturar(c, '#8a8378', 0.65);
-  else if (inclinacao(k) >= 2.3) c = misturar(c, '#9b6a44', 0.45);
+  // (sessão 22) encosta carioca: grama, manchas de capim seco (colonião) e terra/granito onde é íngreme
+  const capim = Math.max(0, Math.sin(t.x * 0.31 + t.y * 0.17) * Math.cos(t.y * 0.23 - t.x * 0.13));
+  let c = misturar(misturar('#56703a', '#6c8445', n), '#958c55', capim * 0.55);
+  if (inclinacao(k) >= 3) c = misturar(c, '#8a8378', 0.6);
+  else if (inclinacao(k) >= 2.3) c = misturar(c, '#8c6a48', 0.35);
   return c;
 }
 
@@ -477,7 +481,9 @@ function montarTerreno3d() {
     const l = Math.hypot(nx, 1, nz);
     return [nx / l, 1 / l, nz / l];
   };
+  // cor3: uma cor só, ou 4 cores (uma por canto: a, b, cc, d) para a cor do chão se misturar entre os quadrados
   const quad = (a, b, cc, d, cor3, normais, parede) => {
+    const cores = Array.isArray(cor3) ? cor3 : [cor3, cor3, cor3, cor3];
     // a, b, cc, d em ordem; dois triângulos (a, d, cc) e (a, cc, b) virados para cima/fora
     if (parede) {
       // confere se o triângulo está virado para fora (senão a luz fica errada): troca a ordem se precisar
@@ -485,11 +491,30 @@ function montarTerreno3d() {
       const cr = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       if (cr[0] * normais[0][0] + cr[1] * normais[0][1] + cr[2] * normais[0][2] < 0) { const t1 = b; b = d; d = t1; }
     }
-    for (const [p, n] of [[a, normais[0]], [d, normais[3]], [cc, normais[2]], [a, normais[0]], [cc, normais[2]], [b, normais[1]]]) {
-      pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); cor.push(cor3.r, cor3.g, cor3.b); uv.push(p[0] * 0.25, p[2] * 0.25);
+    for (const [p, i] of [[a, 0], [d, 3], [cc, 2], [a, 0], [cc, 2], [b, 1]]) {
+      const n = normais[i], k = cores[i];
+      pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); cor.push(k.r, k.g, k.b); uv.push(p[0] * 0.25, p[2] * 0.25);
     }
   };
   const todos = [...estado.tiles, ...arredores];
+  // (sessão 22) chão de natureza (grama, terra, pedra, mata) mistura a cor nos cantos com os vizinhos de natureza:
+  // some o "xadrez" de quadrados de borda dura. Rua, trilho, canal e lote cimentado continuam com a borda nítida.
+  const corDe = new Map();
+  for (const t of todos) corDe.set(t.x + ',' + t.y, { cor: new THREE.Color(corDoChao3d(t)), natureza: !achatado3d(t) });
+  const corCanto = new Map();
+  const misturaNoCanto = (cx, cy) => {
+    const chave = cx + ',' + cy;
+    if (corCanto.has(chave)) return corCanto.get(chave);
+    const m = new THREE.Color(0, 0, 0);
+    let n = 0;
+    for (const [qx, qy] of [[cx - 1, cy - 1], [cx, cy - 1], [cx - 1, cy], [cx, cy]]) {
+      const q = corDe.get(qx + ',' + qy);
+      if (q && q.natureza) { m.add(q.cor); n++; }
+    }
+    m.multiplyScalar(1 / Math.max(1, n));
+    corCanto.set(chave, m);
+    return m;
+  };
   for (const t of todos) {
     const { x, y } = t;
     const k = cantos3d(t).map(h => h * ALT);
@@ -497,7 +522,8 @@ function montarTerreno3d() {
     c.set(corDoChao3d(t));
     const plano = achatado3d(t);
     const normais = plano ? [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] : [normalCanto(x, y), normalCanto(x + 1, y), normalCanto(x + 1, y + 1), normalCanto(x, y + 1)];
-    quad(p[0], p[1], p[2], p[3], c, normais);
+    if (plano) quad(p[0], p[1], p[2], p[3], c, normais);
+    else quad(p[0], p[1], p[2], p[3], [misturaNoCanto(x, y), misturaNoCanto(x + 1, y), misturaNoCanto(x + 1, y + 1), misturaNoCanto(x, y + 1)], normais);
     // paredes nos 4 lados, onde este quadrado é mais alto que o vizinho
     const lados = [
       [0, -1, 0, 1, 2, 3, [0, 0, -1]], // lado de trás (y): cantos topo/direita × vizinho esquerda/baixo
