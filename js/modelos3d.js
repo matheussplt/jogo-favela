@@ -87,6 +87,50 @@ function texturasFachada() {
       }
     }
   });
+  // (sessão 23, ciclo 11) mais 2 fachadas de prédio do subúrbio, nas MESMAS posições de janela da 'predio' (o mapa da noite
+  // serve para as três): reboco pintado com faixa entre os andares e janela de correr com grade; tijolinho aparente
+  // (anos 70) com janela de moldura branca. A caixa da escada leva cobogó (ver 'cobogo').
+  const escorrido = (g) => {
+    for (const [x0, x1, y0] of [[26, 86, 90], [146, 232, 109]]) for (let x = x0; x < x1; x += 9) {
+      const gr2 = g.createLinearGradient(0, y0, 0, y0 + 18 + (x % 4) * 4); gr2.addColorStop(0, 'rgba(70,62,50,0.20)'); gr2.addColorStop(1, 'rgba(70,62,50,0)');
+      g.fillStyle = gr2; g.fillRect(x, y0, 5, 30);
+    }
+  };
+  const varanda = (g) => {
+    const gr = g.createLinearGradient(150, 20, 230, 110); gr.addColorStop(0, '#9fbfd6'); gr.addColorStop(1, '#2c3e50');
+    g.fillStyle = gr; g.fillRect(150, 18, 78, 96);
+    g.fillStyle = '#d9d4c8'; g.fillRect(146, 70, 86, 4);
+    g.fillStyle = '#3a3a3a'; for (let x = 146; x < 232; x += 7) g.fillRect(x, 74, 2, 34); g.fillRect(146, 106, 86, 3);
+  };
+  texturaCanvas('predioReboco', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 101, 0.08);
+    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, 0, w, 7);                         // faixa da laje entre os andares
+    janelaNaTextura(g, 26, 30, 60, 58, false);
+    g.fillStyle = '#2a2a2a'; for (let x = 28; x < 86; x += 6) g.fillRect(x, 30, 2, 58);  // grade na janela
+    varanda(g);
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 8, w, 8);
+    escorrido(g);
+  });
+  texturaCanvas('predioTijolinho', 256, 128, (g, w, h) => {
+    g.fillStyle = '#8a5a44'; g.fillRect(0, 0, w, h);
+    const r = sorte3(102);
+    for (let y = 0; y < h; y += 6) for (let x = (y / 6) % 2 ? -8 : 0; x < w; x += 16) {
+      const v = r(); g.fillStyle = `rgb(${158 + v * 30},${88 + v * 22},${62 + v * 14})`; g.fillRect(x + 1, y + 1, 14, 4);
+    }
+    g.fillStyle = '#e8e4da'; g.fillRect(0, 0, w, 8);                                   // viga de concreto pintada de branco
+    janelaNaTextura(g, 26, 30, 60, 58, false);
+    varanda(g);
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 8, w, 8);
+    escorrido(g);
+  });
+  // cobogó (elemento vazado de concreto): a parede da escada dos prédios dos anos 50–70
+  texturaCanvas('cobogo', 128, 128, (g, w, h) => {
+    g.fillStyle = '#e6e1d6'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
+      g.fillStyle = '#2b2a28'; g.beginPath(); g.arc(x + 8, y + 8, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 15, 16, 1); g.fillRect(x + 15, y, 1, 16);
+    }
+  });
   // loja no térreo: porta de aço levantada, vitrine e balcão
   texturaCanvas('loja', 256, 128, (g, w, h) => {
     g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 51);
@@ -464,6 +508,20 @@ function arvore3d(sem, esc) {
   }
   g.add(cilindro3d(0.035 * e, 0.22 * e, matCor('#5b3b22'), 6));
   if (!geoArvore.copa) geoArvore.copa = new THREE.IcosahedronGeometry(0.16, 1);
+  // (sessão 23) metade das árvores de lote é amendoeira: copa em 3 andares achatados (às vezes avermelhada)
+  if (rnd(sem, 4) < 0.5) {
+    const verm = rnd(sem, 5) < 0.18;
+    for (let j = 0; j < 3; j++) {
+      const c = new THREE.Mesh(geoArvore.copa, matCor(verm && j < 2 ? ['#b0602c', '#c2763a'][j] : ['#3f7a30', '#4a8535', '#5a8a35'][(j + sem) % 3], { roughness: 0.95, flatShading: true }));
+      c.position.set((rnd(sem, 6 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4), (0.22 + j * 0.075 + rnd(sem, 12 + j) * 0.02) * e, (rnd(sem, 9 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4));
+      const k = e * (1.5 - j * 0.33) * (0.85 + rnd(sem, 15 + j) * 0.3);
+      c.scale.set(k * (0.85 + rnd(sem, 18 + j) * 0.3), k * 0.3, k);
+      c.rotation.y = rnd(sem, 21 + j) * 3;
+      c.castShadow = true; c.receiveShadow = true;
+      g.add(c);
+    }
+    return g;
+  }
   const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d'];
   const blobs = [[0, 0.33, 0, 1.15], [0.1, 0.28, 0.05, 0.85], [-0.09, 0.3, -0.04, 0.9], [0.02, 0.43, -0.03, 0.8], [-0.04, 0.27, 0.1, 0.75]];
   blobs.forEach(([x, y, z, s], i) => {
@@ -774,7 +832,12 @@ function casaSuburbio3d(t, o) {
     // (sessão 22) prédio com portaria: tons reais da Tijuca e da Vila da Penha (bege, salmão, amarelo-claro, cinza-azulado,
     // pastilha terracota) e alguns brancos — antes eram 3 quase-brancos e o subúrbio virava um "mar de caixas brancas"
     const pc = nivel === 4 ? CORES_PREDIO[o.var % CORES_PREDIO.length] : cor;
-    g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada('predio', pc, true, o.var), matTex('laje')), 0, ANDAR3D, 0));
+    // (sessão 23) 3 acabamentos: pastilha (a de sempre), reboco pintado e tijolinho aparente (este ignora a cor)
+    const acab = Math.floor(rnd(o.var, 71) * 3);
+    const texP = ['predio', 'predioReboco', 'predioTijolinho'][acab];
+    g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada(texP, acab === 2 ? '#ffffff' : pc, true, o.var), matTex('laje')), 0, ANDAR3D, 0));
+    // caixa da escada com cobogó numa das laterais (prédio de 5 andares)
+    if (nivel === 4 && rnd(o.var, 72) < 0.6) g.add(pos(caixa3d(0.16, ANDAR3D * (andares - 1) + 0.06, 0.16, matTex('cobogo'), matTex('laje')), s / 2 + 0.02, ANDAR3D, -s / 4));
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
     // casa de máquinas com a caixa d'água de concreto

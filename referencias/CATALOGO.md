@@ -125,6 +125,14 @@
   confirmada), teto com 2 aparelhos de ar e truques escuros, pantógrafo até o fio a 0,42; `catenaria3d`: pórtico a cada 3
   quadrados (fora de passagem de nível e ponte), fio de contato + mensageiro com barriga.
 
+### Fachadas dos prédios do subúrbio (ciclo 11 da sessão 23)
+- **Observado (foto 07 e aéreas 04–08):** prédios baixos de reboco pintado e de tijolo; muita variedade de cor e acabamento.
+- **Inferido:** pastilha (anos 60–80, Tijuca/Méier), tijolinho aparente (anos 70) e cobogó na parede da escada são acabamentos
+  típicos dos prédios cariocas — conhecimento geral de arquitetura, **falta** foto de referência guardada.
+- **Decisão artística:** texturas `predioReboco` e `predioTijolinho` com as janelas no mesmo lugar da `predio` (o mapa da noite
+  serve para as três); sorteio de acabamento por prédio; torre de escada de cobogó em 60% dos prédios de 5 andares; árvores dos
+  lotes: metade amendoeira em andares tortos.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

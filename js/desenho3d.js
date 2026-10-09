@@ -1645,8 +1645,8 @@ function postesEFios3d() {
       for (let j = 0; j < 3; j++) {
         if (amendoeira) {
           // andares: largo e achatado embaixo, menor em cima, cada um um pouco deslocado
-          const esc = a.s * (1.35 - j * 0.32);
-          m4.compose(v.set(a.x + (rnd(a.sem, 63 + j) - 0.5) * 0.06 * a.s, a.y + (0.24 + j * 0.085) * a.s, a.z + (rnd(a.sem, 66 + j) - 0.5) * 0.06 * a.s), q.identity(), s.set(esc, esc * 0.32, esc));
+          const esc = a.s * (1.35 - j * 0.3) * (0.85 + rnd(a.sem, 69 + j) * 0.3), sj = j ? 1 : 0.4;
+          m4.compose(v.set(a.x + (rnd(a.sem, 63 + j) - 0.5) * 0.15 * a.s * sj, a.y + (0.24 + j * 0.075) * a.s, a.z + (rnd(a.sem, 66 + j) - 0.5) * 0.15 * a.s * sj), q.identity(), s.set(esc * (0.85 + rnd(a.sem, 72 + j) * 0.3), esc * 0.3, esc));
           copa.setColorAt(i * 3 + j, cor.set(vermelha && j < 2 ? outono[(a.sem + j) % outono.length] : tonsAmendoeira[(a.sem + j) % tonsAmendoeira.length]));
         } else {
           const esc = a.s * [1, 0.75, 0.6][j];
