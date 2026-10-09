@@ -57,6 +57,19 @@
   na entrada do beco encostada na rua, 45% moto parada na calçada e 55% monte de 3–6 sacos de lixo (preto, azul, ráfia).
   Tudo instanciado (1 desenho por tipo).
 
+### Rua e prédios do subúrbio (fotos `04`–`08` do dono, ciclo 3 da sessão 23)
+- **Observado (foto 07, Street View da R. Dona Maria Enfermeira, 2018):** rua sem árvore alinhada; calçada estreita e irregular,
+  com mato nas juntas; muro baixo pintado (verde); poste de concreto com dezenas de fios e transformador; casas de 2 andares no
+  alinhamento da calçada, varanda gradeada no 2º andar, cobertura de telha sobre a calçada na frente de loja, porta de aço;
+  carros parados dos dois lados ao longo do meio-fio; telhado de barro; morro com favela ao fundo.
+- **Observado (fotos 04, 05, 06 e 08, aéreas de Olaria, Ramos, Bonsucesso, Inhaúma, Del Castilho e Juramento):** mar de telhado de
+  barro e laje cinza; quase nenhum gramado (só praças, campos e o morro); lotes pequenos ocupados quase inteiros.
+- **Inferido:** ar-condicionado aparente na fachada e grade em cima do muro dos prédios (conhecimento geral do Rio quente e da
+  segurança; não aparece com nitidez nessas fotos).
+- **Decisão artística:** lote vazio ou só com árvore no subúrbio antigo = terreno baldio (capim seco + terra), áreas novas
+  continuam verdes; grade de ferro em cima do muro dos prédios; 38% de chance de ar-condicionado por andar e lado (0,07 × 0,045:
+  maior que o real, para ler de longe, como a gente do jogo); escorrido de sujeira embaixo das janelas na textura `predio`.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

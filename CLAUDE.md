@@ -309,6 +309,9 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   **Ciclo 2 (vida nos becos)** em `montarVidaDoSuburbio3d`: patamar de beco da favela ganha cadeira+morador (30%, entra em
   `cadeiras`/`sentados`, some de noite) ou vira-lata (12%, `caes`); entrada do beco na rua: moto parada na calçada (`motos`) e
   sacos de lixo (`lixo`). Instanciados com `inst` (geometrias `cao`, `motoP`, `saco` feitas com `juntarGeo3d`).
+  **Ciclo 3 (subúrbio):** `corDoChao3d`: lote vazio/árvore do subúrbio antigo = terreno baldio (`#8f805c` misturado; área nova
+  continua verde). `arCondicionado3d(g, semente, w, d, de, ate, oz)` (modelos3d.js) usa `matTex('laje')` (sem custo extra) no
+  prédio, no conjunto e no sobrado de laje; grade em cima do muro do prédio; textura `predio` com escorrido sob as janelas.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

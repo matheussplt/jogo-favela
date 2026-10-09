@@ -79,6 +79,13 @@ function texturasFachada() {
     g.fillStyle = '#d9d4c8'; g.fillRect(146, 70, 86, 4);
     g.fillStyle = '#3a3a3a'; for (let x = 146; x < 232; x += 7) g.fillRect(x, 74, 2, 34); g.fillRect(146, 106, 86, 3);
     g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 8, w, 8);
+    // (sessão 23) escorrido de sujeira embaixo do peitoril e da varanda (é onde a chuva lava a poeira da fachada)
+    for (const [x0, x1, y0] of [[26, 86, 90], [146, 232, 109]]) {
+      for (let x = x0; x < x1; x += 9) {
+        const gr2 = g.createLinearGradient(0, y0, 0, y0 + 18 + (x % 4) * 4); gr2.addColorStop(0, 'rgba(70,62,50,0.20)'); gr2.addColorStop(1, 'rgba(70,62,50,0)');
+        g.fillStyle = gr2; g.fillRect(x, y0, 5, 30);
+      }
+    }
   });
   // loja no térreo: porta de aço levantada, vitrine e balcão
   texturaCanvas('loja', 256, 128, (g, w, h) => {
@@ -708,6 +715,7 @@ function casaSuburbio3d(t, o) {
     g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, matFachada('reboco', cor, true), matTex('laje')), 0, ANDAR3D, -0.05));
     g.add(pos(bloco(0.82, 0.05, 0.72, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), 0, ANDAR3D * 2, -0.05));
     g.add(pos(caixaDagua3d(1.3), -0.22, ANDAR3D * 2 + 0.05, -0.2));
+    arCondicionado3d(g, o.var, 0.8, 0.7, 1, 2, -0.05);
     if (loja) { const td = toldo3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]); td.position.set(0, ANDAR3D * 0.85, 0.33); td.rotation.x = -0.9; g.add(td); }
     if (rnd(o.var, 51) < 0.3) g.add(pos(arvore3d(o.var + 3, 0.8), 0.38, 0, 0.38));
   } else if (nivel === 3 && rnd(o.var, 61) < 0.45) {
@@ -718,6 +726,7 @@ function casaSuburbio3d(t, o) {
     g.add(pos(telhado4Aguas3d(0.82, 0.74, 0.22), 0, ANDAR3D * 3 + 0.04, 0));
     // escada coletiva na lateral e varal na janela
     g.add(pos(caixa3d(0.14, ANDAR3D * 3, 0.14, matFachada('reboco', '#e8e2d4')), 0.36, 0, 0.1));
+    arCondicionado3d(g, o.var, 0.82, 0.74, 0, 3);
     g.add(pos(arvore3d(o.var + 7, 0.9), -0.36, 0, 0.36));
   } else {
     // prédio: 3 andares (pilotis + 2) ou 5 andares com portaria de vidro
@@ -734,8 +743,27 @@ function casaSuburbio3d(t, o) {
     g.add(pos(caixa3d(0.24, 0.16, 0.22, matFachada('reboco', '#d6d1c6'), matTex('laje')), -0.15, topo + 0.04, -0.12));
     g.add(pos(caixaDagua3d(1.2), 0.18, topo + 0.04, 0.12));
     if (nivel === 4) g.add(pos(bloco(0.12, 0.12, 0.12, matTex('vidro')), -0.38, 0, 0.36)); // guarita
+    // (sessão 23, foto 07) grade de ferro em cima do muro do prédio (todo prédio do subúrbio tem)
+    const altG = 0.07, mGrade = matCor('#2b2b2b', { transparent: true, opacity: 0.85 });
+    for (const [w, d, x, z] of [[0.96, 0.01, 0, -0.47], [0.01, 0.96, -0.47, 0], [0.01, 0.96, 0.47, 0], [0.34, 0.01, -0.31, 0.47], [0.34, 0.01, 0.31, 0.47]]) g.add(pos(bloco(w, altG, d, mGrade), x, 0.12, z));
+    arCondicionado3d(g, o.var, s, s, 1, andares);
   }
   return g;
+}
+
+// (sessão 23) ar-condicionado de janela/split aparente na fachada: a cara do Rio quente. Usa o MESMO material da laje
+// (matTex('laje'), já usado no prédio) para não custar mais nada no desenho. Andares de 'de' até 'ate' − 1.
+function arCondicionado3d(g, semente, w, d, de, ate, oz) {
+  const m = matTex('laje');
+  for (let i = de; i < ate; i++) {
+    for (const [lx, lz, giro] of [[0, d / 2, 0], [w / 2, 0, 1], [0, -d / 2, 0], [-w / 2, 0, 1]]) {
+      if (rnd(semente + i * 7, 900 + lx * 10 + lz * 20) > 0.38) continue;
+      const desl = (rnd(semente + i * 13, 910 + lx * 10 + lz * 20) - 0.5) * (giro ? d : w) * 0.7;
+      const ac = bloco(giro ? 0.035 : 0.07, 0.045, giro ? 0.07 : 0.035, m);   // maior que o real (a gente do jogo também é): para ler de longe
+      ac.position.set(lx + (giro ? Math.sign(lx) * 0.015 : desl), i * ANDAR3D + 0.03, (oz || 0) + lz + (giro ? desl : Math.sign(lz) * 0.015));
+      g.add(ac);
+    }
+  }
 }
 
 // ---------- Comércio, serviços, indústria ----------

@@ -451,9 +451,12 @@ function corDoChao3d(t) {
   if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#77756f', '#86837b', n); // beco cimentado
   if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a7166', '#878075', n); // cimento e terra em volta das casas
   if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#6a5c4b', '#776853', n); // lote vazio no meio da favela: terra batida, sem grama
-  if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar('#6e8048', '#7f9152', n)
+  // (sessão 23, fotos 04–08) no subúrbio quase não tem gramado: o lote com árvore é terreno de capim seco e terra
+  if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar(misturar('#6e8048', '#7f9152', n), '#8f805c', 0.5 + 0.3 * ruido(t.y, t.x))
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado
-  if (t.area === 'suburbio') return misturar('#6e8048', '#7f9152', n);
+  // (sessão 23, fotos 04–08) lote vazio ou só com árvore no subúrbio antigo = terreno baldio (capim seco e terra), não gramado;
+  // as áreas novas (ainda sem bairro) continuam verdes
+  if (t.area === 'suburbio') return ehAreaNova(t.x, t.y) ? misturar('#6e8048', '#7f9152', n) : misturar(misturar('#6e8048', '#7f9152', n), '#8f805c', 0.45 + 0.3 * ruido(t.y, t.x));
   const k = cantos3d(t);
   // (sessão 22) encosta carioca: grama, manchas de capim seco (colonião) e terra/granito onde é íngreme
   const capim = Math.max(0, Math.sin(t.x * 0.31 + t.y * 0.17) * Math.cos(t.y * 0.23 - t.x * 0.13));
