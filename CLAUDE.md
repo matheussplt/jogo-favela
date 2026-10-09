@@ -33,12 +33,22 @@ a favela do Rio de verdade, sem perder velocidade, jogabilidade nem o navegador/
    Juramento, subúrbio: rua, beco, escadaria, fachada, vista aérea; luz e conservação diferentes). A meta final
    (`referencias/12-...`) é imagem gerada por IA: serve para **composição e clima**, não para inventar arquitetura — conferir
    em foto real. Anotar tudo em **`referencias/CATALOGO.md`** (link, lugar, o que se observou, data).
+   **Pesquisar o ELEMENTO, não só o lugar** ("Santa Marta" é amplo demais). Buscar separado: escadarias e becos (Santa Marta,
+   Providência); fachadas e construções sobrepostas (Rocinha); casas, muros e ruas do subúrbio; passarelas do trem, canais e
+   infraestrutura (Penha, Vila da Penha, Madureira). Assim não se mistura coisa de contextos diferentes só porque é tudo Rio.
+   **No catálogo, separar:** **Observado** (visível na foto) · **Inferido** (provável, não confirmado) · **Decisão artística**
+   (adaptação para o jogo: escala, desempenho, jogabilidade). Suposição nunca vira regra de arquitetura.
 2. **Observar antes de modelar:** listar o que a foto mostra (forma, inclinação, largura, materiais, desgaste, corrimão,
    pilar, fios, plantas) e seguir a foto, não o "parece plausível".
 3. **Procurar antes de reinventar:** modelos glTF/GLB, texturas PBR (ex.: Poly Haven, CC0), ferramentas compatíveis com
    three.js. Conferir **licença** (uso comercial, redistribuição) e custo. Regra do projeto continua: tudo **dentro da pasta**
    (nada carregado da internet) e sem build; asset de fora só com licença conferida e anotada no catálogo, e só se ganhar da
    solução atual em resultado/peso.
+3b. **Escolha de técnica:** antes de um elemento importante, comparar pelo menos 2 caminhos quando fizer sentido — geometria
+   gerada no código, modelo 3D pronto, ou mistura (modelo + geometria + textura). Não escolher geometria gerada só porque o código
+   já existe, nem importar asset só porque é mais detalhado. Comparar: resultado esperado, fidelidade às fotos, custo de fazer,
+   desempenho e manutenção. Fazer um protótipo pequeno com fotos antes de espalhar pelo mapa. Se primitivas simples continuam
+   com cara artificial, criar/importar um modelo melhor em vez de empilhar remendos na mesma geometria.
 4. **Evitar:** casa-caixa repetida; escadaria maciça; vegetação uniforme; mancha aleatória que não é desgaste real; repetição
    de modelo/cor/fachada; enfeite genérico que não é do Rio. **Buscar:** silhuetas e alturas variadas, casas coladas umas nas
    outras e no morro, fachadas com anexos/varandas/grades/telhados variados, becos e escadarias que seguem o terreno,
@@ -285,10 +295,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   baixo; os vizinhos de rua ganham o muro da margem. `lajeDaPonte3d` põe a laje (topo 0, espessura `LAJE_PONTE` 0,06, lados só
   onde o vizinho é canal, face de baixo) na MESMA malha do chão (o clique acha a rua em cima da laje); a pele da rua/trilho fica
   em 0,012. `corrimaoDasPontes3d`: 2 canos azuis + 5 montantes, ~0,12, na beira que dá para o canal (`canalAoLado3d`).
-  `cantos3d` NÃO mudou (carros, postes e obras continuam em 0). **Passarela da estação** (modelos3d.js, case `estacao`): tabuleiro
-  de z = 0,25 (torre na plataforma) a 2,56 (calçada do outro lado dos 2 trilhos), pilar entre as linhas (1,5), patamar com
-  2 pilares e escada de 11 degraus descendo ao longo da calçada (para −x) em cima de uma laje inclinada com pilar, corrimão
-  azul do lado da rua. Fotos: `testes/ponte.js` (canal x = 30 e estações).
+  `cantos3d` NÃO mudou (carros, postes e obras continuam em 0). **Passarela da estação** (modelos3d.js, case `estacao`), pela foto de Madureira (`referencias/15`): ABERTA (sem cobertura),
+  tabuleiro de 0,24 de z = 0,25 (torre na plataforma) a 2,56 (calçada do outro lado dos 2 trilhos), vigas laterais de concreto com
+  grade azul de barras em pé (`grade`), pilar quadrado entre as linhas (1,5), patamar em 2 pilares e escada de 12 degraus descendo ao
+  longo da calçada (para −x) com laje inclinada, paredes laterais de concreto, corrimão/grade azul e pilar; 13 bonequinhos parados.
+  Fotos: `testes/ponte.js` (canal x = 30 e estações).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -858,7 +869,7 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 
 ### v0.8.7 (sessão 23) — canal sob a rua e passarela ligada
 - Feito: a água do canal passa por baixo das ruas e do trem (laje fina + corrimão azul, nada de ponte elaborada); a passarela da
-  estação atravessa os 2 trilhos e desce de escada (vazada, com pilar e corrimão azul) na calçada do outro lado.
+  estação atravessa os 2 trilhos e desce de escada na calçada do outro lado — refeita pela foto de Madureira (`referencias/15`): aberta, viga de concreto, grade azul, gente.
 - O dono mandou uma **direção de arte** (texto feito pelo GPT) → virou a seção "Direção de arte" no topo deste arquivo, com o
   catálogo `referencias/CATALOGO.md`. Mandou de novo a meta final (é a mesma `referencias/12`).
 
