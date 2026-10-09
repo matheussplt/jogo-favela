@@ -447,8 +447,9 @@ function corDoChao3d(t) {
   if (t.tipo === 'mata' || t.tipo === 'serra') return t.enfeite === 'favela' ? '#8c7a62' : misturar('#2f4f29', '#3d6232', n);
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
-  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#7d7366', '#8a7f70', n); // beco cimentado
-  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a6a55', '#8a7a62', n); // chão de terra batida e cimento em volta das casas
+  // (sessão 23, foto 11) beco de cimento cinza e encardido; em volta das casas, cimento com terra
+  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#77756f', '#86837b', n); // beco cimentado
+  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a7166', '#878075', n); // cimento e terra em volta das casas
   if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#6a5c4b', '#776853', n); // lote vazio no meio da favela: terra batida, sem grama
   if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar('#6e8048', '#7f9152', n)
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado

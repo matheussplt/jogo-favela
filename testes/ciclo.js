@@ -1,0 +1,43 @@
+// Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
+// para comparar ANTES e DEPOIS de cada mudança visual.
+// Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
+// Vistas: beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
+const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
+const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
+const pre = process.argv[2] || 'ciclo';
+const so = process.argv[3] ? process.argv[3].split(',') : null;
+const VISTAS = {
+  beco: [7.5, 8.5, 7, Math.PI / 4 + 0.4, -2, 10],
+  favela: [9, 10, 3.2, Math.PI / 4 + 0.2, 4, 15],
+  cima: [8, 8, 2.2, Math.PI / 4, 40, 12],
+  morro: [10, 12, 1.3, Math.PI / 4 + 0.3, 0, 16.5],
+  suburbio: [21.5, 19.5, 4, Math.PI / 4 + 0.5, -4, 9],
+  horizonte: [14, 20, 0.75, Math.PI / 4 + 0.35, -4, 16.8],
+  estacao: [12.5, 25.8, 3.4, Math.PI - 0.4, 14, 15],
+  canal: [30.5, 24, 2.6, Math.PI / 4 + 0.3, 22, 15],
+};
+(async () => {
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
+  const erros = []; page.on('pageerror', e => erros.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
+  page.on('console', m => { if (m.type() === 'error') erros.push('console: ' + m.text().slice(0, 160)); });
+  await page.goto(JOGO); await page.waitForTimeout(800);
+  await page.click('#btn-modo-teste'); await page.waitForTimeout(1500);
+  // esconde a interface para a foto mostrar só o 3D
+  await page.evaluate(() => {
+    estado.velocidade = 0;
+    for (const id of ['barra-topo', 'jornal', 'coluna-esquerda', 'barra-ferramentas', 'mensagens', 'painel-info']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+  });
+  for (const [nome, [x, z, zoom, giro, incl, hora]] of Object.entries(VISTAS)) {
+    if (so && !so.includes(nome)) continue;
+    await page.evaluate(([x, z, zoom, giro, incl, hora]) => { g3.alvo = { x, z }; camera.zoom = zoom; g3.giro = g3.giroAlvo = giro; g3.inclinacaoExtra = incl; estado.hora = hora; }, [x, z, zoom, giro, incl, hora]);
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-${nome}.png` });
+  }
+  const info = await page.evaluate(() => ({ chamadas: g3.renderer.info.render.calls, triangulos: g3.renderer.info.render.triangles }));
+  console.log('ultimo quadro:', JSON.stringify(info));
+  console.log('erros', erros.slice(0, 5));
+  await browser.close();
+})();

@@ -31,12 +31,34 @@
   rua; 13 bonequinhos parados (9 na passarela, 4 na escada) em vez de multidão; torre do lado da estação mantida (liga na
   plataforma); barras da grade a cada ~0,09 (de longe viram a faixa azul da foto).
 
+### Casa da favela, laje e beco (fotos `10` e `11` do dono + meta `12`, ciclo 1 da sessão 23)
+- **Observado (foto 10, de cima):** lajes de concreto **cinza** (não bege), muitas encardidas; **1 a 6 caixas d'água azuis por
+  laje**; telhados de fibrocimento cinza aqui e ali, poucas telhas de barro; casas de tijolo e reboco cinza dominam, poucas
+  pintadas (rosa, branco); quase nenhum chão à mostra; vielas estreitíssimas; nada alinhado.
+- **Observado (foto 11, beco):** chão de **cimento cinza** molhado com poça; **portas de aço/ferro** no térreo virado para o beco;
+  janela com grade; reboco cinza manchado, pichação; poste com fios; gente sentada em cadeira de plástico, criança com bola.
+- **Observado (meta 12, Santa Marta — imagem de IA, só clima):** a borda de cada laje aparece como **faixa de concreto** entre
+  os andares; cores fortes, mas gastas.
+- **Inferido:** a borda da laje passa uns 10–20 cm da parede (laje moldada no lugar, sem acabamento); a escada externa existe
+  porque cada andar é de uma família.
+- **Decisão artística:** borda de laje em cada andar (na casa toda de tijolo, só metade); cores pintadas desbotadas (paleta
+  nova `PINTADAS_FAVELA`); lajes cinza (`CORES_LAJE`) com textura de desgaste real (limo nas bordas, marca de poça, rachadura —
+  sem bolinhas); 0–4 caixas por laje; giro de até ±2° por casinha; área coberta de amianto em pilaretes (28%); escada externa
+  de concreto até o 1º andar (22%); casinhas dos becos com a mesma fachada do atlas e a porta virada para o beco.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
 |---|---|---|---|
 | 2026-10-09 | https://diariodorio.com/pista-de-caminhada-na-vila-da-penha-tem-sinalizacao-revitalizada/ | Rua Oliveira Belo, Vila da Penha | o Rio Quitungo corre canalizado no meio da Oliveira Belo; travessias simples sobre o canal. Usado na v0.8.7: laje fina + corrimão azul de cano (descrição do dono). |
 | 2026-10-09 | https://en.wikipedia.org/wiki/List_of_SuperVia_stations | estações da SuperVia (Madureira) | só a lista; não achei foto da passarela. A passarela da v0.8.7 segue a descrição do dono (concreto, cobertura azul, escada na calçada). **Falta:** foto real de passarela de estação do subúrbio. |
+
+| 2026-10-09 | https://www.brasilparalelo.com.br/noticias/youtuber-gringo-viraliza-ao-gravar-dentro-da-favela-da-rocinha-e-entrevistar-traficante | Rocinha (becos) | texto: becos estreitos, escadarias quase verticais, degraus de até 35 cm, fios como teia |
+| 2026-10-09 | https://clickpetroleoegas.com.br/rocinha-comunidade-mais-densa-brasil-rio-de-janeiro-dsca00/ | Rocinha (construções) | texto: ruas com menos de 2 m, prédios "um sobre o outro, sem alinhamento" → giro e desalinhamento das casinhas |
+| 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
+
+**Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para
+ler texto das páginas. Para o Claude VER fotos: o dono libera esses domínios em Network access do ambiente, ou manda as fotos.
 
 ## Assets de fora (entram no jogo)
 

@@ -300,6 +300,12 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   grade azul de barras em pé (`grade`), pilar quadrado entre as linhas (1,5), patamar em 2 pilares e escada de 12 degraus descendo ao
   longo da calçada (para −x) com laje inclinada, paredes laterais de concreto, corrimão/grade azul e pilar; 13 bonequinhos parados.
   Fotos: `testes/ponte.js` (canal x = 30 e estações).
+- **Sessão 23 — ciclo 1 de direção de arte (favela):** `casaFavela3d`: borda da laje em cada andar e na laje de cima (`bloco`
+  0,026 maior, material `matTex('laje', corLaje)` = sem custo extra), `PINTADAS_FAVELA` desbotada, `CORES_LAJE` cinza, textura
+  `laje` com desgaste real, 0–4 caixas d'água, área coberta de amianto, escada externa, e cada casinha gira até ±0,04 rad em
+  volta do centro dela (`n0` = filhos da peça). `escadaria3d`: as casinhas do beco usam `caixaFavela3d` (porta virada para o beco,
+  fundo cego), embasamento de tijolo, borda de laje e giro. Chão do beco cinza (`corDoChao3d`). Custo medido no ângulo "morro":
+  +6,6% de chamadas de desenho, +4% triângulos. Fotos fixas antes/depois: `testes/ciclo.js PREFIXO [vistas]`.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

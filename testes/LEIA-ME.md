@@ -25,6 +25,7 @@ python3 testes/publicar.py          # gera dist/morro-acima.html (arquivo único
 | `teste*.js` | economia, facções, licitações, prisão/vice, saves antigos | `ERROS: []` |
 | `emb3d.js` | o arquivo único (dist/) abre em 3D no PC e no celular | `pc 3D: true []` e `cel 3D: true []` |
 | `ref.js NOME` | fotos `NOME-ref/ref2/alto/perto.png` com a cidade cheia, no ângulo do print de referência | só fotos |
+| `ciclo.js PREFIXO [vistas]` | fotos fixas da direção de arte (beco, favela, cima, morro, suburbio, horizonte, estacao, canal) sem a interface + chamadas de desenho do último quadro | só fotos e `erros []` |
 | `ponte.js` | fotos do canal passando sob as ruas (laje + corrimão azul) e da passarela das estações; confere o clique na laje | `clique na ponte [30,23,"rua",true]` e `erros []` |
 | `favela.js`, `comeco.js`, `close.js`, `carros.js`, `calor.js` | fotos de partes específicas (favela, começo de jogo, becos, subúrbio, mapa de calor) | só fotos |
 | `robo.js [dias]` | robô joga sozinho e imprime a economia a cada 10 dias (para afinar números) | relatório |
