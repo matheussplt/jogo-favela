@@ -1,8 +1,9 @@
-const { JOGO, EMBRULHADO } = require('./caminhos');
+const { JOGO, EMBRULHADO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 850 } });
+  await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
   const erros = [];
   page.on('console', m => { if (m.type() === 'error' || m.type()==='warning') erros.push(m.text()); });
   page.on('pageerror', e => erros.push('PAGEERROR ' + e.message));

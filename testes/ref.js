@@ -1,10 +1,11 @@
 // Fotos da favela: perto (como o print do dono) e o enquadramento do print de referência
-const { JOGO, EMBRULHADO } = require('./caminhos');
+const { JOGO, EMBRULHADO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const pre = process.argv[2] || 'fv';
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1408, height: 768 } });
+  await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
   const erros = []; page.on('pageerror', e => erros.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
   // qualidade dos gráficos: QUALIDADE=baixa|media|alta|ultra (padrão: media; na máquina sem placa de vídeo, alta/ultra são MUITO lentas)
   await page.addInitScript(q => localStorage.setItem('morro-acima-qualidade', q), process.env.QUALIDADE || 'media');

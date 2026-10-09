@@ -1,10 +1,11 @@
-const { JOGO, EMBRULHADO } = require('./caminhos');
+const { JOGO, EMBRULHADO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium, devices } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch();
   for (const [nome, disp] of [['retrato', devices['iPhone 13']], ['deitado', devices['iPhone 13 landscape']]]) {
     const ctx = await browser.newContext({ ...disp });
     const page = await ctx.newPage();
+    await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
     const erros = [];
     page.on('pageerror', e => erros.push('PAGEERROR ' + e.message));
     await page.addInitScript(() => localStorage.setItem('morro-acima-modo', 'classico')); await page.goto(JOGO);
