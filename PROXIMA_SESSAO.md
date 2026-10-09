@@ -70,6 +70,13 @@ Arquivo novo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.
   pegou a cena antes de montar. Antes de concluir que é bug: aumentar as esperas do `testes/ref.js` (waitForTimeout)
   ou medir quantos ms leva cada quadro em Média; se for o pós/SSAO pesado, otimizar (SSAO em meia resolução etc.).
   A luz em Média já parecia mais quente e com sombra mais bonita no morro.
+- **ATENÇÃO — testes do 3D ficaram lentos depois do visual3d.js:** mesmo em Baixa, cada `page.screenshot` levou ~30 s
+  no `testes/c3d.js` (antes o teste todo levava ~1 min) e chegou a estourar o tempo padrão de 30 s do Playwright.
+  Medido dentro da página, um quadro em Baixa leva só ~41 ms (céu 4 ms, montanhas ~0, PMREM 74 ms por hora de jogo),
+  então a lentidão é em outro lugar — suspeitas: o PMREM sendo refeito toda hora quando o teste muda `estado.hora`,
+  o céu de 900 de raio com `cam.far = 1000`, ou a primeira compilação dos shaders novos. **Primeiro passo da próxima
+  sessão: achar e resolver isso** (comparar com `git checkout 3a28fae -- js/` num worktree), depois rodar
+  `bash testes/rodar-todos.sh` e conferir que tudo passa como antes (valores esperados em `testes/LEIA-ME.md`).
 - Medir com `testes/perfcheia.js` e comparar com o v0.8.2 (`git worktree add /tmp/velho 3a28fae`).
 
 ## 4. Plano das próximas etapas (em ordem)
