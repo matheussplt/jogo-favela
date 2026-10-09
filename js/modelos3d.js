@@ -617,6 +617,25 @@ function bandeiraClube3d(g, clube, x, y, z, giro) {
   g.add(b);
 }
 
+// (sessão 23, ciclo 13) Churrasco na laje: churrasqueira de tijolo com a grelha + 2 a 4 pessoas em pé + cadeira de plástico.
+// Gente do tamanho da do trânsito (tronco na cor da roupa, pernas escuras, cabeça no tom de pele). Paletas pequenas e
+// materiais guardados: no máximo uns 4 desenhos a mais por casa com churrasco.
+const ROUPAS_LAJE = ['#c62828', '#1e5bb8', '#f2c94c', '#f1efe9', '#2e7d32'];
+const PELES_LAJE = ['#5e3a26', '#8f5f3e', '#c08f6c', '#e0b394'];
+function gentNaLaje3d(g, cx, y, cz, sorte) {
+  g.add(pos(bloco(0.06, 0.045, 0.035, matCor('#9c5136')), cx + 0.1, y, cz - 0.08));          // churrasqueira de tijolo
+  g.add(pos(bloco(0.064, 0.006, 0.038, matCor('#2b2b2b')), cx + 0.1, y + 0.045, cz - 0.08));  // grelha
+  const n = 2 + Math.floor(sorte(561) * 3);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + sorte(562), r = 0.07 + sorte(563 + i) * 0.04;
+    const px = cx + 0.02 + Math.cos(a) * r, pz = cz + Math.sin(a) * r;
+    g.add(pos(bloco(0.018, 0.03, 0.014, matCor('#2b2b33')), px, y, pz));                       // bermuda/calça
+    g.add(pos(bloco(0.024, 0.03, 0.016, matCor(ROUPAS_LAJE[Math.floor(sorte(570 + i) * ROUPAS_LAJE.length)])), px, y + 0.03, pz));
+    g.add(pos(bloco(0.016, 0.017, 0.016, matCor(PELES_LAJE[Math.floor(sorte(580 + i) * PELES_LAJE.length)])), px, y + 0.06, pz));
+  }
+  if (sorte(590) < 0.6) g.add(pos(bloco(0.04, 0.025, 0.04, matCor('#f5f5f5')), cx - 0.1, y, cz + 0.08));   // cadeira de plástico branca
+}
+
 // Casa da favela (v0.8.1): ocupa o lote QUASE INTEIRO, porque na favela as casas são coladas umas nas outras
 // (sem quintal nem grama no meio). O lote vira 1, 2 ou 3 "casinhas" de alturas e cores diferentes, como a
 // favela vista de cima: um mosaico de lajes, tijolo à mostra e caixas d'água azuis.
@@ -738,6 +757,8 @@ function casaFavela3d(t, o) {
           const f = cilindro3d(0.006, 0.1, matCor('#5a4636'), 4); f.position.set(cx + fx * w * 0.44, base + 0.035, cz + fz * d * 0.44); g.add(f);
         }
       }
+      // (sessão 23, ciclo 13) a laje é o quintal da favela: churrasco com a família em pé, às vezes uma cadeira de plástico
+      if (k === 0 && o.nivel >= 2 && w > 0.35 && d > 0.35 && sorte(560) < 0.3) gentNaLaje3d(g, cx, base + 0.035, cz, sorte);
       // (sessão 23) área coberta na laje: telha de amianto em pilaretes cobrindo metade da laje (área de serviço)
       if (w > 0.3 && d > 0.3 && sorte(540) < 0.28) {
         const lado = sorte(541) < 0.5 ? -1 : 1, ac = 0.13;
@@ -1114,6 +1135,7 @@ function escadaria3d(t) {
     }
     if (rnd(sem, c.k + 70) < 0.6 && w > 0.15 && d > 0.15) g.add(pos(caixaDagua3d(0.95), cx + (rnd(sem, c.k + 71) - 0.5) * w * 0.4, baixo - 0.02 + altura + 0.011, cz + (rnd(sem, c.k + 72) - 0.5) * d * 0.4));
     if (rnd(sem, c.k + 73) < 0.3 && w > 0.2 && d > 0.2) g.add(pos(caixaDagua3d(0.95), cx - w * 0.25, baixo - 0.02 + altura + 0.011, cz + d * 0.25));
+    else if (rnd(sem, c.k + 75) < 0.08 && w > 0.25 && d > 0.25) gentNaLaje3d(g, cx, baixo - 0.02 + altura + 0.011, cz, j => rnd(sem + c.k * 7, j));   // churrasco na laje
     const giro = (rnd(sem, c.k + 74) - 0.5) * 0.07, cg = Math.cos(giro), sg = Math.sin(giro);
     for (let i = n0; i < g.children.length; i++) {
       const o = g.children[i], ddx = o.position.x - cx, ddz = o.position.z - cz;

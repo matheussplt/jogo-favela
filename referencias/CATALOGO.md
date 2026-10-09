@@ -140,6 +140,12 @@
 - **Decisão artística:** pilar de 0,032 nas 4 quinas de todo andar de tijolo cru (inclusive o último andar "ainda no tijolo"),
   com o material da laje (sem desenho a mais).
 
+### Laje como quintal (ciclo 13 da sessão 23)
+- **Observado (meta 12, foto 10):** gente e plantas nas lajes; a laje é área de lazer e de serviço.
+- **Inferido:** churrasco na laje com a família é costume carioca (conhecimento geral; **falta** foto guardada).
+- **Decisão artística:** 30% das casas principais (nível ≥ 2, laje grande) e 8% das casinhas dos becos têm churrasqueira de
+  tijolo + 2–4 pessoas em pé + cadeira branca (`gentNaLaje3d`); pessoas paradas (não andam).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

@@ -1,7 +1,7 @@
 // Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
-// Vistas: trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+// Vistas: laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
 //         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -59,6 +59,15 @@ const VISTAS = {
     });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-gente.png` });
+  }
+  // vista "laje": mira numa casa da favela que tem churrasco na laje (mesmo sorteio de casaFavela3d)
+  if (!so || so.includes('laje')) {
+    await page.evaluate(() => {
+      const t = estado.tiles.find(t => t.obra && t.obra.tipo === 'casa' && t.area === 'favela' && t.obra.nivel >= 2 && rnd(t.obra.var, 560) < 0.3 && rnd(t.obra.var, 440) >= 0.4 && t.x > 1 && t.y > 1) || tileEm(8, 8);
+      g3.alvo = { x: t.x + 0.5, z: t.y + 0.5 }; camera.zoom = 9; g3.giro = g3.giroAlvo = Math.PI / 4 + 0.3; g3.inclinacaoExtra = 30; estado.hora = 16;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-laje.png` });
   }
   // vista "trem": mira no 1º vagão que estiver dentro do mapa (deixa o tempo andar até o trem aparecer)
   if (!so || so.includes('trem')) {
