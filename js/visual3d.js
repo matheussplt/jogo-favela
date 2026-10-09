@@ -597,7 +597,15 @@ function montarCidadeLonge3d() {
 // Mata atlântica: (a) nos morros de longe; (b) no mapa, onde ainda não tem nada — denso nas áreas que a prefeitura
 // ainda não comprou e mais ralo nas áreas novas já compradas mas vazias (como no Cities: Skylines: comprar não derruba
 // a mata; ela some só onde o jogador constrói ou abre rua).
-const TONS_MATA = ['#2b4a24', '#33572a', '#3c6530', '#2f5127', '#466f35', '#28441f'];
+// (sessão 23) mais variação de verde (a mata atlântica é um mosaico) — quaresmeira roxa e ipê amarelo aparecem à parte
+const TONS_MATA = ['#2b4a24', '#33572a', '#3c6530', '#2f5127', '#466f35', '#28441f', '#4d6b2e', '#38502e', '#56733a'];
+// cor da copa: 1% quaresmeira (roxa, nativa da mata atlântica do RJ), 0,8% ipê amarelo, o resto verde
+function corDaCopa3d(sem, cor) {
+  const h = ((sem * 2654435761) >>> 0) % 1000;
+  if (h < 10) return cor.set(h < 5 ? '#6e4a8c' : '#7d5596');   // 1% quaresmeira (roxo escuro: com a luz dourada não vira rosa)
+  if (h < 18) return cor.set('#caa232');                        // 0,8% ipê amarelo
+  return cor.set(TONS_MATA[((sem % TONS_MATA.length) + TONS_MATA.length) % TONS_MATA.length]).multiplyScalar(0.9 + ((sem * 13) % 7) * 0.03);
+}
 function matCopa3d() {
   return material3d('copaMata', () => new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }));
 }
@@ -614,7 +622,7 @@ function copasInstanciadas3d(lista, geo, sombra) {
   lista.forEach((a, i) => {
     qt.setFromAxisAngle(eixoY, a.sem * 1.7);
     inst.setMatrixAt(i, m4.compose(v.set(a.x, a.y + 0.3 * a.s, a.z), qt, e.set(a.s, a.s * (a.achatada || 0.8), a.s)));
-    inst.setColorAt(i, cor.set(TONS_MATA[((a.sem % TONS_MATA.length) + TONS_MATA.length) % TONS_MATA.length]).multiplyScalar(0.9 + ((a.sem * 13) % 7) * 0.03));
+    inst.setColorAt(i, corDaCopa3d(a.sem, cor));
   });
   inst.frustumCulled = false;
   inst.castShadow = sombra; inst.receiveShadow = sombra;
@@ -634,10 +642,13 @@ function montarMataLonge3d() {
   celulasLonge3d(c => {
     const s = (k) => sorteLonge(c.i, c.j, k);
     if (c.tipo === 'mata') {
-      for (let k = 0; k < porCelula; k++) {
+      // (sessão 23) manchas: mata fechada nas grotas (mais copas, maiores, encostadas), capim nos espigões (árvore solta)
+      const mm = manchaMataLonge(c.x, c.z);
+      const n = mm > MATA_LIMITE ? porCelula + 1 : s(209) < 0.3 ? 1 : 0;
+      for (let k = 0; k < n; k++) {
         const x = c.x + (s(210 + k) - 0.5) * CELULA_LONGE, z = c.z + (s(220 + k) - 0.5) * CELULA_LONGE;
-        const esc = tamanho * (0.8 + s(230 + k) * 0.45) * (1 + c.fora / 150);
-        lista.push({ x, y: alturaLonge(x, z) - 0.15 * esc, z, s: esc / 0.42, sem: c.i * 7 + c.j + k, achatada: 0.65 });
+        const esc = tamanho * (mm > MATA_LIMITE ? 0.85 + s(230 + k) * 0.7 : 0.55 + s(230 + k) * 0.3) * (1 + c.fora / 150);
+        lista.push({ x, y: alturaLonge(x, z) - 0.15 * esc, z, s: esc / 0.42, sem: c.i * 7 + c.j + k, achatada: 0.78 + s(235 + k) * 0.15 });
       }
     } else if (c.tipo === 'favela') {
       // árvores no meio da favela, nos pedacinhos vazios (mangueira, jaqueira...)

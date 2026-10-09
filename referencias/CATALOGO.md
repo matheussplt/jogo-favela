@@ -70,6 +70,18 @@
   continuam verdes; grade de ferro em cima do muro dos prédios; 38% de chance de ar-condicionado por andar e lado (0,07 × 0,045:
   maior que o real, para ler de longe, como a gente do jogo); escorrido de sujeira embaixo das janelas na textura `predio`.
 
+### Mata das serras (ciclo 4 da sessão 23)
+- **Observado (foto 01, meta gráfica):** morros atrás do subúrbio verdes e cheios, copas que se encostam; favela subindo a encosta.
+- **Observado (texto, Embrapa — Espécies Arbóreas Brasileiras, Quaresmeira):** quaresmeira nativa da mata atlântica (inclusive
+  RJ), copa arredondada verde-escura, flores que abrem brancas e passam a roxo/rosa.
+- **Inferido:** a mata fecha nas grotas e vales (onde junta água) e o capim colonião ocupa os espigões nas serras degradadas da
+  Zona Norte (Serra da Misericórdia) — não achei fonte nem foto; o ipê amarelo nas encostas é conhecimento geral.
+- **Defeito encontrado (medido por raio na tela):** a "pele" de favela pintada no chão de longe vazava meio transparente por cima
+  da mata (peso 0–0,3, onde não existem casinhas) e deixava a serra bege.
+- **Decisão artística:** `manchaMataLonge(x, z)` (ruído) com `MATA_LIMITE` −0,35 → ~70% de mata fechada (mais copas, maiores),
+  o resto capim verde-amarelado com árvore solta; mesma regra na serra de longe, na serra dos arredores e na cor do chão; 1%
+  quaresmeira (roxo escuro, para não virar rosa com a luz dourada) e 0,8% ipê amarelo; pele de favela só com peso > 0,3.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -82,6 +94,7 @@
 | 2026-10-09 | https://www.brasildefato.com.br/2025/12/05/quase-20-da-populacao-de-favelas-vivem-em-vias-onde-nao-passam-carros/ | favelas (Censo 2022) | 19,1% em vias só de moto/bicicleta/pedestre → moto parada na entrada do beco |
 | 2026-10-09 | https://www.meioemensagem.com.br/opiniao/favelagrafia-um-novo-olhar-para-as-favelas-cariocas | favelas do Rio (Favelagrafia) | texto: pipa, bola na viela, varal, gato na porta |
 | 2026-10-09 | https://publico.recife.pe.leg.br/sapl_documentos/proposicao/16393_signed.pdf | Recife (comparação) | lixo em sacos levado até um ponto de coleta porque o caminhão não entra nas vielas |
+| 2026-10-09 | https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140068/1/Especies-Arboreas-Brasileiras-vol-4-Quaresmeira.pdf | mata atlântica (RJ, SP, MG, BA) | quaresmeira nativa, copa redonda verde-escura, flor roxa/rosa |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para

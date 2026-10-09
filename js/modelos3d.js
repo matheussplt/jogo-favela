@@ -1318,9 +1318,12 @@ function montarEnfeite3d() {
     if (t.tipo !== 'serra' || t.enfeite) continue;
     const k = cantos3d(t);
     if (inclinacao(k) >= 2.6 && rnd(t.x * 31 + t.y * 17, 9) < 0.6) continue; // paredão de pedra
-    for (let i = 0; i < 2; i++) {
-      const fx = 0.2 + r() * 0.6, fy = 0.2 + r() * 0.6;
-      listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: 1.2 + r() * 0.6, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
+    // (sessão 23) mancha de mata fechada (3 copas grandes encostadas) ou capim com árvore solta
+    const mm = manchaMataLonge(t.x + 0.5, t.y + 0.5);
+    const nArv = mm > MATA_LIMITE ? 3 : r() < 0.3 ? 1 : 0;
+    for (let i = 0; i < nArv; i++) {
+      const fx = 0.15 + r() * 0.7, fy = 0.15 + r() * 0.7;
+      listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: (mm > MATA_LIMITE ? 1.3 : 0.9) + r() * 0.7, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
     }
   }
   for (const t of estado.tiles) {
@@ -1386,7 +1389,8 @@ function montarEnfeite3d() {
         const dx = j ? 0.07 : -0.03, dz = j ? -0.05 : 0.04, esc = a.s * (j ? 0.8 : 1.05);
         m4.compose(v.set(a.x + dx * a.s, h + (0.3 + j * 0.08) * a.s, a.z + dz * a.s), q, s.set(esc, esc * 0.85, esc));
         copa.setMatrixAt(k, m4);
-        copa.setColorAt(k, new THREE.Color(tons[(((a.sem + j) % tons.length) + tons.length) % tons.length]));
+        // (sessão 23) na mata da serra, a mesma cor das copas de longe (com quaresmeira e ipê de vez em quando)
+        copa.setColorAt(k, a.mata && typeof corDaCopa3d === 'function' ? corDaCopa3d(a.sem * 3 + j, new THREE.Color()) : new THREE.Color(tons[(((a.sem + j) % tons.length) + tons.length) % tons.length]));
         k++;
       }
     });

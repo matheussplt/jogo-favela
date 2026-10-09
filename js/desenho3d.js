@@ -299,6 +299,13 @@ function texturaSuburbioLonge() {
   });
 }
 
+// (sessão 23, ciclo 4) MANCHAS DE MATA nas serras: a mata atlântica fecha nas grotas e vales (onde junta água) e o capim
+// toma os espigões. > 0 = mancha de mata fechada; < 0 = capim com árvore solta. Usada pela mata de longe, pela serra dos
+// arredores e pela cor do chão, para tudo combinar.
+const MATA_LIMITE = -0.35;   // acima disso é mancha de mata (~70% da serra: o Rio visto do subúrbio é de morro verde)
+function manchaMataLonge(x, z) {
+  return Math.sin(x * 0.19 + 1.3) * Math.cos(z * 0.17 - 0.4) + 0.6 * Math.sin((x + z) * 0.11 + 2.1) + 0.35 * Math.cos(x * 0.43 - z * 0.37) + 0.15;
+}
 function criarPaisagemLonge3d() {
   const tam = 300, passo = 1.5;
   const n = tam / passo;
@@ -313,13 +320,20 @@ function criarPaisagemLonge3d() {
     pos.setY(i, h);
     // mata atlântica escura nas encostas, granito nos picos altos
     const v = (Math.sin(x * 0.7) + Math.cos(z * 0.9)) * 0.1 + 0.2;
-    if (h > 17) cor.set('#7a776d'); else if (h > 2) cor.set('#365530').lerp(new THREE.Color('#516b43'), v);
-    else cor.set('#62744a');
+    if (h > 17) cor.set('#7a776d');
+    else if (h > 2) {
+      // mancha de mata = verde-escuro de floresta; fora dela, capim (colonião) verde-amarelado
+      const mm = manchaMataLonge(x, z);
+      cor.set('#304d2a').lerp(new THREE.Color('#4a6a3c'), v);
+      if (mm < MATA_LIMITE) cor.lerp(new THREE.Color('#687a42'), Math.min(1, (MATA_LIMITE - mm) * 2.5));
+    } else cor.set('#62744a');
     cores.push(cor.r, cor.g, cor.b);
     // favela nas encostas de baixo (manchas, como Juramento e Serrinha vistos do subúrbio)
     const mancha = Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
     const wf = h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
-    pesoFavela.push(wf);
+    // (sessão 23) a pele de favela só onde as casinhas de longe existem (peso > 0,3, igual a celulasLonge3d);
+    // antes ela vazava meio transparente por cima da mata e a serra ficava bege
+    pesoFavela.push(Math.max(0, Math.min(1, (wf - 0.3) / 0.15)));
     // subúrbio plano ao longe
     pesoSub.push(h <= 0.6 && h > -1 ? Math.min(1, (0.6 - h) * 2.5) : 0);
   }
@@ -444,7 +458,12 @@ function corDoChao3d(t) {
   if (t.tipo === 'rua') return formaDaRua(t).forma === 'diagonal' ? misturar('#6e8048', '#7f9152', n) : '#5a5955'; // esquina diagonal: o canto de fora é grama
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
-  if (t.tipo === 'mata' || t.tipo === 'serra') return t.enfeite === 'favela' ? '#8c7a62' : misturar('#2f4f29', '#3d6232', n);
+  if (t.tipo === 'mata' || t.tipo === 'serra') {
+    if (t.enfeite === 'favela') return '#8c7a62';
+    const mata = misturar('#2f4f29', '#3d6232', n);
+    // (sessão 23) serra dos arredores: fora da mancha de mata é capim (igual à serra de longe)
+    return t.tipo === 'serra' && manchaMataLonge(t.x + 0.5, t.y + 0.5) < MATA_LIMITE ? misturar(mata, '#687a42', 0.6) : mata;
+  }
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
   // (sessão 23, foto 11) beco de cimento cinza e encardido; em volta das casas, cimento com terra
