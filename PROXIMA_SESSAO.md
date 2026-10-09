@@ -8,7 +8,8 @@
 
 - **Versão estável e publicada:** **v0.8.2** (clubes do Rio, subúrbio vivo, carros novos). É a que está no link do jogo.
 - **Em andamento:** a **"grande evolução visual do 3D"** (pedido da sessão 19). **Etapa 1 (luz/atmosfera/pós) TERMINADA
-  e conferida na sessão 20.** Próximo: **Etapa 2** (cidade até o horizonte + floresta) — ver seção 4.
+  e conferida na sessão 20.** **Etapa 2 (cidade até o horizonte + mata) FEITA na sessão 20** (commit "WIP ... etapa 2"):
+  falta só conferir as fotos finais e rodar todos os testes. Depois: Etapa 3 (câmera + publicar) — ver seção 4.
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -74,7 +75,15 @@ Arquivo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.html`
 
 **Etapa 1 — ✅ feita** (sessão 20): conferida, afinada, testes completos, commit.
 
-**Etapa 2 — escala e horizonte (P0, o maior salto):** tudo em `visual3d.js`, só desenho:
+**Etapa 2 — FEITA na sessão 20 (falta conferir/testar).** O que ficou no `visual3d.js` (seções 4 e 5):
+`celulasLonge3d` (grade de células 1,6 sobre `alturaLonge`, fora do mapa+arredores até `alcanceLonge3d()` = 30 + 120 × `cidade`:
+plano → 'suburbio'/'rua' (rua a cada 5 células), encosta com `pesoFavelaLonge` > 0,3 → 'favela', resto → 'mata', h > 17 → 'pedra');
+`montarCidadeLonge3d` (caixa sem fundo em 2 grupos parede/teto `caixaLongeGeo`, parede com UV pela posição no mundo
+`matParedeLonge3d` + janelas de noite, teto `matTetoLonge3d`; telhado 4 águas; caixas d'água só perto na Baixa; prédios da baía
+de `criarPaisagemLonge3d` viram prédios com janela); `montarMataLonge3d` (copas grandes que se encostam; menos e maiores na Baixa;
+árvores nos vazios da favela) e `montarMataPerto3d` (no mapa: densa nas áreas não compradas, rala nas áreas novas compradas e vazias;
+chave = qualidade + áreas + `g3.versaoMapa`). `bordaDasAreas3d` (desenho3d.js): borda tracejada; véu da área fechada 0,14.
+`NEVOA_FRIA` 0,35 (névoa de longe azulada). Plano original abaixo (para referência):
 - `montarCidadeLonge3d(densidade)`: pontos numa grade (passo ~1,6) de ~140 unidades em volta do mapa, fora do mapa
   e dos arredores (x,z fora de [−R3−1, N+1]); altura de `alturaLonge(x,z)` (desenho3d.js; < −0,5 = mar, pular).
   Plano (h < 0,7) → subúrbio: caixas 0,9–1,4 de lado, 0,4–1,6 de altura (algumas torres), telhado 4 águas em ~30%.
