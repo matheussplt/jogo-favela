@@ -624,6 +624,7 @@ function montarTerreno3d() {
     m.receiveShadow = true;
     grupo.add(m);
   }
+  grupo.add(aguaDoCanal3d());
   const corrimao = corrimaoDasPontes3d();
   if (corrimao) grupo.add(corrimao);
   const muro = muroDoTrem3d();
@@ -658,6 +659,52 @@ function lajeDaPonte3d(t, quad) {
     quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -e, b[1]], [a[0], -e, a[1]], cLado, [n, n, n, n], true);
   }
 }
+// (sessão 23, ciclo 5) O canal do subúrbio é VALÃO (Rio Acari, Irajá, Quitungo — ver catálogo): água turva verde-marrom
+// por cima do plano azul do mar, bancos de lama com capim (o assoreamento que a prefeitura draga) e lixo boiando.
+function aguaDoCanal3d() {
+  const g = new THREE.Group();
+  const pos = [], lama = [], capim = [], lixo = [];
+  const y = -0.13;   // um pouco acima do mar (−0,15): o canal tem a água dele
+  for (const t of [...estado.tiles, ...arredores]) {
+    if (t.tipo !== 'canal' && !t.ponte) continue;
+    const { x, y: z } = t;
+    for (const [a, b] of [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]) pos.push(x + a, y, z + b);
+    if (t.ponte) continue;
+    const sem = Math.abs(x * 9173 + z * 3121) + 5;
+    // banco de lama encostado num dos muros, com touceiras de capim
+    if (rnd(sem, 1) < 0.35) {
+      const lado = rnd(sem, 2) < 0.5 ? 0.22 : 0.78, comp = 0.35 + rnd(sem, 3) * 0.4, cz = z + 0.2 + rnd(sem, 4) * 0.6;
+      lama.push({ x: x + lado, y: y - 0.004, z: cz, sx: 0.32, sz: comp });
+      for (let k = 0; k < 3; k++) capim.push({ x: x + lado + (rnd(sem, 10 + k) - 0.5) * 0.18, y: y + 0.004, z: cz + (rnd(sem, 20 + k) - 0.5) * comp * 0.8, s: 0.7 + rnd(sem, 30 + k) * 0.6 });
+    }
+    // garrafa PET, isopor, saco: o lixo que desce com a chuva
+    for (let k = 0; k < 4; k++) if (rnd(sem, 40 + k) < 0.45) lixo.push({ x: x + 0.15 + rnd(sem, 50 + k) * 0.7, y: y + 0.004, z: z + rnd(sem, 60 + k), giro: rnd(sem, 70 + k) * 6,
+      cor: ['#e9eef0', '#cfe3d5', '#f4f4f0', '#2b2b2b', '#3f6fb0', '#c8b48a'][Math.floor(rnd(sem, 80 + k) * 6)] });
+  }
+  if (!pos.length) return g;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.filter((_, i) => i % 3 !== 1).map(v => v / 15), 2));
+  geo.computeVertexNormals();
+  // água parada e suja: cinza-esverdeada, refletindo um pouco o céu (senão parece gramado)
+  if (!g3.mat.valao) g3.mat.valao = new THREE.MeshStandardMaterial({ color: '#5a604c', roughness: 0.22, metalness: 0.35, map: g3.tex.agua || null });
+  const agua = new THREE.Mesh(geo, g3.mat.valao);
+  agua.receiveShadow = true;
+  g.add(agua);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), eixoY = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  const inst = (geoI, mat, lista, f) => {
+    if (!lista.length) return;
+    const m = new THREE.InstancedMesh(geoI, mat, lista.length);
+    lista.forEach((a, i) => { f(a); m.setMatrixAt(i, m4.compose(v, q, e)); if (a.cor) m.setColorAt(i, c.set(a.cor)); });
+    m.frustumCulled = false; m.receiveShadow = true;
+    g.add(m);
+  };
+  inst(new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), matCor('#6b5a43', { roughness: 1 }), lama, a => { v.set(a.x, a.y, a.z); q.identity(); e.set(a.sx, 0.03, a.sz); });
+  inst(new THREE.ConeGeometry(0.025, 0.09, 4).translate(0, 0.045, 0), matCor('#6d8a3a', { roughness: 0.9 }), capim, a => { v.set(a.x, a.y, a.z); q.identity(); e.set(a.s, a.s, a.s); });
+  inst(new THREE.BoxGeometry(0.035, 0.012, 0.014), new THREE.MeshStandardMaterial({ roughness: 0.5 }), lixo, a => { v.set(a.x, a.y, a.z); q.setFromAxisAngle(eixoY, a.giro); e.set(1, 1, 1); });
+  return g;
+}
+
 // Corrimão azul de cano dos dois lados da ponte (como o da ponte sobre o Rio Quitungo, na Rua Oliveira Belo,
 // Vila da Penha): 2 canos deitados + montantes finos, ~0,12 de altura, na beira da laje que dá para o canal.
 function corrimaoDasPontes3d() {

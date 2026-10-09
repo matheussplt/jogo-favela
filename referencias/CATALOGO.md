@@ -82,6 +82,15 @@
   o resto capim verde-amarelado com árvore solta; mesma regra na serra de longe, na serra dos arredores e na cor do chão; 1%
   quaresmeira (roxo escuro, para não virar rosa com a luz dourada) e 0,8% ipê amarelo; pele de favela só com peso > 0,3.
 
+### Canal / valão do subúrbio (ciclo 5 da sessão 23)
+- **Observado (texto, Wikipedia "Acari River" e reportagem de 2025 citada nela):** moradores chamam o Rio Acari de **valão** —
+  canal de esgoto e lixo a céu aberto; corta área urbana densa. **(Tupi FM):** a Rio-Águas faz **desassoreamento** (tirar a lama
+  acumulada do leito) e reforça **muros de contenção** do Acari.
+- **Inferido:** água turva cinza-esverdeada/marrom, bancos de lama com capim dentro do canal, lixo boiando (garrafa PET,
+  isopor, saco) — conhecimento geral, sem foto no catálogo ainda.
+- **Decisão artística:** água do canal separada do mar (`aguaDoCanal3d`, plano a −0,13 com cor `#5a604c`, reflexo do céu na
+  Média+), 35% dos quadrados com banco de lama + 3 touceiras de capim, até 4 lixos boiando por quadrado (instanciados).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -95,6 +104,8 @@
 | 2026-10-09 | https://www.meioemensagem.com.br/opiniao/favelagrafia-um-novo-olhar-para-as-favelas-cariocas | favelas do Rio (Favelagrafia) | texto: pipa, bola na viela, varal, gato na porta |
 | 2026-10-09 | https://publico.recife.pe.leg.br/sapl_documentos/proposicao/16393_signed.pdf | Recife (comparação) | lixo em sacos levado até um ponto de coleta porque o caminhão não entra nas vielas |
 | 2026-10-09 | https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140068/1/Especies-Arboreas-Brasileiras-vol-4-Quaresmeira.pdf | mata atlântica (RJ, SP, MG, BA) | quaresmeira nativa, copa redonda verde-escura, flor roxa/rosa |
+| 2026-10-09 | https://en.wikipedia.org/wiki/Acari_River_(Rio_de_Janeiro) | Rio Acari (Zona Norte) | "valão": esgoto e lixo a céu aberto |
+| 2026-10-09 | https://www.tupi.fm/?p=1552287 | Rio Acari | desassoreamento e muro de contenção → bancos de lama no canal |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para

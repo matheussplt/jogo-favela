@@ -316,6 +316,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   `criarPaisagemLonge3d` (cor do chão), `montarMataLonge3d` (porCelula + 1 copas na mancha, 30% de árvore solta fora),
   `montarEnfeite3d` (serra dos arredores: 3 copas ou 0–1) e `corDoChao3d` (serra). `corDaCopa3d(sem, cor)` (visual3d.js) dá as
   cores (`TONS_MATA` + 1% quaresmeira + 0,8% ipê). Pele de favela de longe só com peso > 0,3 (antes vazava na mata).
+  **Ciclo 5 (valão):** `aguaDoCanal3d()` (desenho3d.js, montado com o terreno): plano de água turva a −0,13 nos quadrados de
+  canal e ponte (material `g3.mat.valao`), bancos de lama (meia-esfera achatada) com capim e lixo boiando, instanciados.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

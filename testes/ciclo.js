@@ -21,6 +21,7 @@ const VISTAS = {
   horizonte: [14, 20, 0.75, Math.PI / 4 + 0.35, -4, 16.8],
   estacao: [12.5, 25.8, 3.4, Math.PI - 0.4, 14, 15],
   canal: [30.5, 24, 2.6, Math.PI / 4 + 0.3, 22, 15],
+  valao: [30.5, 21.5, 7, 0.3, 6, 15],
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
