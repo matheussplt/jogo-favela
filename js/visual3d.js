@@ -15,11 +15,12 @@
 // O 3D continua só LENDO o estado do jogo (estado.tiles, estado.areas): SIMULAÇÃO → DADOS → DESENHO.
 // =============================================================
 
+// ambiente = luz do céu (environment map): bonita, mas dobra o custo de cada pixel → desligada na Baixa (celular)
 const QUALIDADES = {
-  baixa: { nome: 'Baixa', pixel: 1, sombra: 1024, pos: false, ssao: 0, msaa: 0, cidade: 0.3, floresta: 0.35 },
-  media: { nome: 'Média', pixel: 1.25, sombra: 2048, pos: true, ssao: 0, msaa: 4, cidade: 0.6, floresta: 0.65 },
-  alta: { nome: 'Alta', pixel: 1.5, sombra: 2048, pos: true, ssao: 8, msaa: 4, cidade: 1, floresta: 1 },
-  ultra: { nome: 'Ultra', pixel: 2, sombra: 4096, pos: true, ssao: 16, msaa: 4, cidade: 1.35, floresta: 1.3 },
+  baixa: { nome: 'Baixa', pixel: 1, sombra: 1024, ambiente: false, pos: false, ssao: 0, msaa: 0, cidade: 0.3, floresta: 0.35 },
+  media: { nome: 'Média', pixel: 1.25, sombra: 2048, ambiente: true, pos: true, ssao: 0, msaa: 4, cidade: 0.6, floresta: 0.65 },
+  alta: { nome: 'Alta', pixel: 1.5, sombra: 2048, ambiente: true, pos: true, ssao: 8, msaa: 4, cidade: 1, floresta: 1 },
+  ultra: { nome: 'Ultra', pixel: 2, sombra: 4096, ambiente: true, pos: true, ssao: 16, msaa: 4, cidade: 1.35, floresta: 1.3 },
 };
 const ORDEM_QUALIDADE = ['baixa', 'media', 'alta', 'ultra'];
 
@@ -50,7 +51,7 @@ function aplicarQualidade3d(primeiraVez) {
     g3.sol.shadow.mapSize.set(s, s);
     if (g3.sol.shadow.map) { g3.sol.shadow.map.dispose(); g3.sol.shadow.map = null; }
   }
-  if (g3.pos) { g3.pos.rt.dispose(); g3.pos = null; }
+  apagarPos3d();
   if (q.pos) criarPos3d();
   ajustarTamanho3d();
   g3.cidadeLongeChave = null;   // refaz a cidade ao longe e a floresta com a nova densidade
@@ -161,6 +162,8 @@ function criarMontanhasLonge3d() {
 }
 
 // ---------- Luz ambiente do céu (environment map) ----------
+const AMBIENTE_FORCA = 0.65;  // força da luz do céu (mais fraca = sombra mais marcada, menos cara de plástico)
+const HEMI_COM_AMBIENTE = 0.42; // a luz do hemisfério fica mais fraca quando a luz do céu está ligada
 // Gera, a partir das cores do céu da hora, uma "foto 360°" desfocada que ilumina tudo de leve
 // (o lado da sombra fica azulado, o vidro e o mar refletem o céu). É o que tira a cara de plástico.
 function atualizarAmbiente3d(topo, horizonte, chao, corSol, dirSol) {
@@ -179,9 +182,10 @@ function atualizarAmbiente3d(topo, horizonte, chao, corSol, dirSol) {
     g3.cenaAmbiente.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), g3.matAmbiente));
   }
   const u = g3.matAmbiente.uniforms;
-  // um pouco mais escuro que o céu de verdade (a luz direta do sol continua sendo a principal)
-  u.topo.value.copy(topo).multiplyScalar(0.55); u.horizonte.value.copy(horizonte).multiplyScalar(0.5);
-  u.chao.value.copy(chao).multiplyScalar(0.35); u.corSol.value.copy(corSol).multiplyScalar(0.35); u.sol.value.copy(dirSol);
+  // mais escuro que o céu de verdade (a luz direta do sol continua sendo a principal e a sombra precisa aparecer)
+  const f = g3.ambienteForca != null ? g3.ambienteForca : AMBIENTE_FORCA;
+  u.topo.value.copy(topo).multiplyScalar(0.55 * f); u.horizonte.value.copy(horizonte).multiplyScalar(0.5 * f);
+  u.chao.value.copy(chao).multiplyScalar(0.35 * f); u.corSol.value.copy(corSol).multiplyScalar(0.35 * f); u.sol.value.copy(dirSol);
   const rt = g3.pmrem.fromScene(g3.cenaAmbiente, 0.02);
   if (g3.rtAmbiente) g3.rtAmbiente.dispose();
   g3.rtAmbiente = rt;
@@ -201,17 +205,37 @@ function atualizarAtmosfera3d(hora, dirSol, corSol, luz, crep) {
   u.corNuvem.value.set(misturar(misturar('#33405e', '#fff8ee', luz), '#ffd2a6', crep * 0.6));
   u.sombraNuvem.value.set(misturar(misturar('#1b2238', '#b9b6c0', luz), '#c58f82', crep * 0.5));
   for (const m of g3.montanhas || []) m.material.color.copy(m.userData.cor).multiplyScalar(0.35 + 0.65 * luz).lerp(nevoa.color, m.userData.mistura);
-  // luz ambiente: refaz a cada hora do jogo (ou quando muda muito a luz)
+  // luz ambiente do céu (Média para cima): refaz a cada hora do jogo (ou quando muda muito a luz)
+  if (!qualidade3d().ambiente) {
+    if (g3.cena.environment) { g3.cena.environment = null; g3.ambienteChave = null; }
+    return;   // na Baixa fica só a luz do hemisfério, como na v0.8.2
+  }
   const chave = Math.floor(hora) + '|' + Math.round(luz * 10);
   if (chave !== g3.ambienteChave) {
     g3.ambienteChave = chave;
     atualizarAmbiente3d(u.topo.value, nevoa.color, new THREE.Color(misturar('#3a3428', '#8a7a62', luz)), corSol, dirSol);
   }
-  // com a luz do céu, a luz ambiente antiga (hemisfério) precisa ser mais fraca
-  g3.hemi.intensity *= 0.55;
+  // com a luz do céu, a luz ambiente antiga (hemisfério) precisa ser mais fraca — só de dia:
+  // de noite o céu quase não ilumina e é o hemisfério que deixa a cidade visível
+  const hemi = g3.hemiForca != null ? g3.hemiForca : HEMI_COM_AMBIENTE;
+  g3.hemi.intensity *= 1 - (1 - hemi) * luz;
 }
 
 // ---------- Pós-processamento ----------
+// Acerto de "câmera" do filtro de cinema (Média para cima). A foto de referência é bem mais escura e contrastada
+// que o 3D antigo (que ficava claro e lavado, cara de protótipo): exposição menor, mais contraste e cor.
+// (afinado na sessão 20 comparando fotos com a referência, de dia e de noite)
+const POS_EXPOSICAO = 0.8, POS_CONTRASTE = 1.3, POS_SATURACAO = 0.95, POS_CALOR = 0.35;
+const NEVOA2D_COM_POS = 0.4;   // força da névoa dourada 2D por cima do 3D (luzDeCinema3d) quando o pós está ligado
+const VERTICE_TELA = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+function quadDeTela3d(mat) {
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  const cena = new THREE.Scene();
+  cena.add(quad);
+  return cena;
+}
+
 function criarPos3d() {
   const q = qualidade3d();
   const r = g3.renderer;
@@ -221,19 +245,23 @@ function criarPos3d() {
   rt.texture.encoding = THREE.LinearEncoding;
   rt.depthTexture = new THREE.DepthTexture(w, h);
   rt.depthTexture.type = THREE.UnsignedIntType;
+  g3.pos = { rt, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+  if (q.ssao > 0) criarSsao3d(q.ssao, rt.depthTexture);
   const mat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false,
-    defines: { AMOSTRAS_SSAO: q.ssao },
+    defines: { COM_SSAO: q.ssao > 0 ? 1 : 0 },
     uniforms: {
-      tCor: { value: rt.texture }, tProf: { value: rt.depthTexture },
-      resolucao: { value: new THREE.Vector2(w, h) }, perto: { value: 0.3 }, longe: { value: 1000 },
-      exposicao: { value: 1 }, forcaSsao: { value: 0.9 }, raioSsao: { value: 0.45 }, tarde: { value: 0 }, noite: { value: 0 },
-      projecao: { value: 1 },
+      tCor: { value: rt.texture }, tProf: { value: rt.depthTexture }, tAo: { value: g3.pos.rtAo ? g3.pos.rtAo.texture : null },
+      resolucao: { value: new THREE.Vector2(w, h) }, resAo: { value: new THREE.Vector2(w, h) }, perto: { value: 0.3 }, longe: { value: 1000 },
+      exposicao: { value: 1 }, forcaSsao: { value: SSAO_FORCA }, tarde: { value: 0 }, noite: { value: 0 },
+      contraste: { value: POS_CONTRASTE }, saturacao: { value: POS_SATURACAO }, calor: { value: POS_CALOR },
     },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    vertexShader: VERTICE_TELA,
     fragmentShader: `
-      uniform sampler2D tCor; uniform sampler2D tProf; uniform vec2 resolucao; uniform float perto; uniform float longe;
-      uniform float exposicao; uniform float forcaSsao; uniform float raioSsao; uniform float tarde; uniform float noite; uniform float projecao;
+      uniform sampler2D tCor; uniform sampler2D tProf; uniform sampler2D tAo; uniform vec2 resolucao; uniform vec2 resAo;
+      uniform float perto; uniform float longe;
+      uniform float exposicao; uniform float forcaSsao; uniform float tarde; uniform float noite;
+      uniform float contraste; uniform float saturacao; uniform float calor;
       varying vec2 vUv;
       float linear(float d){ return perto * longe / (longe - d * (longe - perto)); }
       vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
@@ -245,23 +273,19 @@ function criarPos3d() {
       vec3 paraSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       void main(){
         vec3 cor = texture2D(tCor, vUv).rgb;
+      #if COM_SSAO == 1
+        // sombra de contato: a imagem de SSAO (meia resolução, com um "xadrez" de giros 4x4) é alisada aqui
+        // com 4x4 vizinhos — só os que estão na mesma distância (não borra a sombra de um prédio no outro)
         float d = texture2D(tProf, vUv).x;
-      #if AMOSTRAS_SSAO > 0
-        // sombra de contato (SSAO só com a profundidade): onde o vizinho na tela está mais perto da câmera,
-        // é um canto (beco, pé de parede, embaixo do telhado) — escurece um pouco
         if (d < 1.0) {
           float z = linear(d);
-          float raio = raioSsao * projecao / z;            // raio em fração da tela (menor de longe)
-          float oclusao = 0.0;
-          for (int i = 0; i < AMOSTRAS_SSAO; i++) {
-            float a = float(i) * 2.39996 + fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
-            float rr = raio * (0.3 + 0.7 * fract(float(i) * 0.618034));
-            vec2 o = vec2(cos(a), sin(a)) * rr * vec2(resolucao.y / resolucao.x, 1.0);
-            float zs = linear(texture2D(tProf, vUv + o).x);
-            float dif = z - zs;
-            oclusao += smoothstep(0.02, 0.25, dif) * (1.0 - smoothstep(1.2, 3.0, dif));
+          float soma = 0.0, peso = 0.0;
+          for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+            vec2 s = texture2D(tAo, vUv + (vec2(float(i), float(j)) - 1.5) / resAo).xy;
+            float w = exp(-abs(s.y * longe - z) / (0.04 * z + 0.05));
+            soma += s.x * w; peso += w;
           }
-          oclusao /= float(AMOSTRAS_SSAO);
+          float oclusao = soma / max(peso, 0.0001);
           cor *= 1.0 - oclusao * forcaSsao * (1.0 - smoothstep(60.0, 160.0, z));
         }
       #endif
@@ -269,20 +293,72 @@ function criarPos3d() {
         // cor de cinema: sombras levemente frias, luz quente (mais quente no fim da tarde), contraste suave
         float lum = dot(cor, vec3(0.2126, 0.7152, 0.0722));
         cor = mix(cor, cor * vec3(0.94, 0.99, 1.06), (1.0 - lum) * 0.5);
-        cor = mix(cor, cor * vec3(1.06, 1.0, 0.9), lum * (0.35 + tarde * 0.5) * (1.0 - noite));
-        cor = mix(vec3(lum), cor, 1.08);
-        cor = clamp((cor - 0.5) * 1.06 + 0.5, 0.0, 1.0);
+        cor = mix(cor, cor * vec3(1.06, 1.0, 0.9), lum * (0.35 + tarde * 0.5) * (1.0 - noite) * calor);
+        cor = mix(vec3(lum), cor, saturacao);
+        // contraste "proporcional" (potência em volta de 0,5): escurece os tons escuros sem nunca virar preto puro;
+        // some de noite (lá quase tudo é escuro e o contraste apagaria a cidade)
+        cor = clamp(0.5 * pow(max(cor, 0.0) / 0.5, vec3(mix(contraste, 1.0, noite))), 0.0, 1.0);
         // vinheta (cantos um pouco mais escuros, como lente de câmera)
         vec2 v = vUv - 0.5; v.x *= resolucao.x / resolucao.y;
         cor *= 1.0 - smoothstep(0.45, 1.05, length(v)) * 0.35;
         gl_FragColor = vec4(paraSRGB(cor), 1.0);
       }`,
   });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-  quad.frustumCulled = false;
-  const cena = new THREE.Scene();
-  cena.add(quad);
-  g3.pos = { rt, mat, cena, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+  g3.pos.mat = mat;
+  g3.pos.cena = quadDeTela3d(mat);
+}
+
+// Sombra de contato (SSAO), Alta e Ultra. Lê só a profundidade do quadro: refaz a posição de cada ponto,
+// acha para onde a superfície aponta (pelos vizinhos) e conta quantos pontos em volta ficam "por cima" dela
+// (beco, pé de parede, canto entre casas). Roda em meia resolução; o filtro final alisa o resultado.
+const SSAO_FORCA = 1, SSAO_RAIO = 0.7;     // raio em quadrados do mapa (uma casa tem ~1)
+function criarSsao3d(amostras, tProf) {
+  const rtAo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false,
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const matAo = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    defines: { AMOSTRAS: amostras },
+    uniforms: { tProf: { value: tProf }, texel: { value: new THREE.Vector2() }, perto: { value: 0.3 }, longe: { value: 1000 },
+      tanMeia: { value: new THREE.Vector2(1, 1) }, raio: { value: SSAO_RAIO } },
+    vertexShader: VERTICE_TELA,
+    fragmentShader: `
+      uniform sampler2D tProf; uniform vec2 texel; uniform float perto; uniform float longe; uniform vec2 tanMeia; uniform float raio;
+      varying vec2 vUv;
+      float linear(float d){ return perto * longe / (longe - d * (longe - perto)); }
+      vec3 posVista(vec2 uv){ float z = linear(texture2D(tProf, uv).x); return vec3((uv * 2.0 - 1.0) * tanMeia * z, -z); }
+      void main(){
+        if (texture2D(tProf, vUv).x >= 1.0) { gl_FragColor = vec4(0.0, 1.0, 0.0, 1.0); return; }   // céu
+        vec3 p = posVista(vUv);
+        // para onde a superfície aponta: pelos vizinhos (o lado mais parecido, para não errar nas quinas)
+        vec3 dx1 = posVista(vUv + vec2(texel.x, 0.0)) - p, dx2 = p - posVista(vUv - vec2(texel.x, 0.0));
+        vec3 dy1 = posVista(vUv + vec2(0.0, texel.y)) - p, dy2 = p - posVista(vUv - vec2(0.0, texel.y));
+        vec3 n = normalize(cross(abs(dx1.z) < abs(dx2.z) ? dx1 : dx2, abs(dy1.z) < abs(dy2.z) ? dy1 : dy2));
+        float z = -p.z;
+        vec2 raioTela = raio / (2.0 * z * tanMeia);                 // o raio no mundo vira fração da tela
+        float giro = (mod(floor(gl_FragCoord.x), 4.0) * 4.0 + mod(floor(gl_FragCoord.y), 4.0)) * 0.3927;
+        float oc = 0.0;
+        for (int i = 0; i < AMOSTRAS; i++) {
+          float t = (float(i) + 0.5) / float(AMOSTRAS);
+          float a = giro + t * 6.2832 * 2.618;                      // espiral: perto e longe, em volta toda
+          vec3 v = posVista(vUv + vec2(cos(a), sin(a)) * raioTela * t) - p;
+          float d2 = dot(v, v);
+          float c = max(0.0, dot(n, v) * inversesqrt(d2 + 0.0001) - 0.2);
+          oc += c * (1.0 - smoothstep(raio * raio, raio * raio * 4.0, d2));
+        }
+        gl_FragColor = vec4(min(1.0, 1.25 * oc / float(AMOSTRAS)), z / longe, 0.0, 1.0);
+      }`,
+  });
+  g3.pos.rtAo = rtAo;
+  g3.pos.matAo = matAo;
+  g3.pos.cenaAo = quadDeTela3d(matAo);
+}
+
+function apagarPos3d() {
+  if (!g3.pos) return;
+  g3.pos.rt.dispose();
+  if (g3.pos.rtAo) { g3.pos.rtAo.dispose(); g3.pos.matAo.dispose(); }
+  g3.pos.mat.dispose();
+  g3.pos = null;
 }
 
 function redimensionarPos3d(w, h) {
@@ -291,6 +367,12 @@ function redimensionarPos3d(w, h) {
   const W = Math.max(1, Math.floor(w * pr)), H = Math.max(1, Math.floor(h * pr));
   g3.pos.rt.setSize(W, H);
   g3.pos.mat.uniforms.resolucao.value.set(W, H);
+  if (g3.pos.rtAo) {
+    const Wa = Math.max(1, Math.ceil(W / 2)), Ha = Math.max(1, Math.ceil(H / 2));
+    g3.pos.rtAo.setSize(Wa, Ha);
+    g3.pos.mat.uniforms.resAo.value.set(Wa, Ha);
+    g3.pos.matAo.uniforms.texel.value.set(1 / W, 1 / H);
+  }
 }
 
 // Desenha o quadro: direto na tela (Baixa) ou passando pelo filtro de cinema (Média para cima)
@@ -299,13 +381,21 @@ function renderizarCena3d() {
   if (!g3.pos) { r.render(g3.cena, g3.cam); return; }
   const u = g3.pos.mat.uniforms;
   u.perto.value = g3.cam.near; u.longe.value = g3.cam.far;
-  u.projecao.value = g3.cam.projectionMatrix.elements[5] * 0.5;
-  u.exposicao.value = r.toneMappingExposure;
+  u.exposicao.value = r.toneMappingExposure * POS_EXPOSICAO;
   const hora = horaAtual();
-  u.tarde.value = Math.max(0, Math.min(1, (hora - 14) / 3)) * (g3.luz || 1);
-  u.noite.value = 1 - (g3.luz || 1);
+  const luz = g3.luz != null ? g3.luz : 1;   // (luz 0 = noite fechada; "g3.luz || 1" confundia com dia)
+  u.tarde.value = Math.max(0, Math.min(1, (hora - 14) / 3)) * luz;
+  u.noite.value = 1 - luz;
   r.setRenderTarget(g3.pos.rt);
   r.render(g3.cena, g3.cam);
+  if (g3.pos.rtAo) {
+    const ua = g3.pos.matAo.uniforms;
+    ua.perto.value = g3.cam.near; ua.longe.value = g3.cam.far;
+    const ty = Math.tan(g3.cam.fov * Math.PI / 360);
+    ua.tanMeia.value.set(ty * g3.cam.aspect, ty);
+    r.setRenderTarget(g3.pos.rtAo);
+    r.render(g3.pos.cenaAo, g3.pos.cam);
+  }
   r.setRenderTarget(null);
   r.render(g3.pos.cena, g3.pos.cam);
 }

@@ -938,7 +938,7 @@ function sincronizarObras3d() {
     if (!vistos.has(chave)) { g3.grupoObras.remove(item.grupo); g3.obras.delete(chave); }
   }
   // janelas acesas e postes de noite
-  const noite = 1 - (g3.luz || 1);
+  const noite = 1 - (g3.luz != null ? g3.luz : 1);   // (luz 0 = noite fechada: "g3.luz || 1" apagava as janelas)
   for (const m of g3.matNoite || []) m.emissiveIntensity = noite * 1.6;
   if (g3.lampadas) for (const m of g3.lampadas) m.emissiveIntensity = noite * 2;
   if (!g3.enfeiteMontado) { montarEnfeite3d(); g3.enfeiteMontado = true; }

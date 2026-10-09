@@ -726,9 +726,11 @@ function luzDeCinema3d(hora) {
   const W = canvas.clientWidth, H = canvas.clientHeight;
   const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
   const tarde = Math.max(crep, Math.max(0, Math.min(1, (hora - 14) / 3)) * luz);
-  if (luz > 0.05) {
+  // com o pós-processamento a névoa de verdade (visual3d.js) já faz o ar dourado: esta camada fica fraquinha
+  const forca = g3.pos ? (g3.nevoa2d != null ? g3.nevoa2d : NEVOA2D_COM_POS) : 1;
+  if (luz > 0.05 && forca > 0) {
     const g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
-    g.addColorStop(0, `rgba(255,214,160,${0.18 + 0.14 * tarde})`);
+    g.addColorStop(0, `rgba(255,214,160,${(0.18 + 0.14 * tarde) * forca})`);
     g.addColorStop(1, 'rgba(255,214,160,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
@@ -959,7 +961,7 @@ function atualizarTransito3d(tempo) {
   }
   // gente subindo e descendo as escadarias do morro (vai de um lado ao outro, passando pelo patamar)
   if (mostrarGente) {
-    const quantos = (g3.luz || 1) < 0.4 ? 0.2 : 0.55;  // de noite, pouca gente
+    const quantos = (g3.luz != null ? g3.luz : 1) < 0.4 ? 0.2 : 0.55;  // de noite, pouca gente
     for (const t of estado.tiles) {
       if (!t.obra || t.obra.tipo !== 'escadaria') continue;
       const lados = ladosDaEscada(t);

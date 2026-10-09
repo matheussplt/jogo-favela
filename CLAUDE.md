@@ -186,6 +186,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   céu com nuvens, montanhas ao longe, environment map do céu (PMREM), pós-processamento (render target + SSAO + ACES + cor de
   cinema + vinheta; `renderizarCena3d`). Ganchos em desenho3d.js: fim de `iniciar3d`, `ajustarTamanho3d`, `desenharCena3d`,
   fim de `atualizarLuz3d`. Testes agora ficam no repositório: `testes/` (`rodar-todos.sh`, `publicar.py` → `dist/`).
+- **Sessão 20 (Etapa 1 conferida):** a luz do céu (environment map) **dobra o custo de cada pixel** → só de Média para cima
+  (`ambiente` em `QUALIDADES`); a Baixa (celular e testes) ficou igual à v0.8.2 em velocidade e cara. Luz afinada contra a
+  referência (constantes `POS_*`, `AMBIENTE_FORCA`, `HEMI_COM_AMBIENTE`, `SSAO_FORCA` no `visual3d.js`). Contraste do filtro
+  é em potência (nunca vira preto puro) e some de noite. SSAO em meia resolução com normal da profundidade + alisamento 4x4.
+  **Regra:** para saber se é noite use `g3.luz != null ? g3.luz : 1` — nunca `g3.luz || 1` (luz 0 = noite fechada).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -776,9 +781,10 @@ Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha real
 
 ### ✅ 0.8.2 — Clubes, vida no subúrbio e carros (feito na sessão 18)
 
-### ⏳ Evolução visual do 3D (sessão 19, EM ANDAMENTO — plano em PROXIMA_SESSAO.md)
-Atmosfera/luz/pós (começado) → cidade até o horizonte, favela nos morros, floresta, áreas não compradas com mata →
-câmera, testes, publicar.
+### ⏳ Evolução visual do 3D (sessões 19–20, EM ANDAMENTO — plano em PROXIMA_SESSAO.md)
+✅ Etapa 1: atmosfera/luz/pós (presets de qualidade, névoa exponencial, céu com nuvens, luz do céu, filtro de cinema,
+SSAO; afinada e conferida na sessão 20) → Etapa 2: cidade até o horizonte, favela nos morros, floresta, áreas não
+compradas com mata → Etapa 3: câmera, testes, publicar.
 
 ### 0.8.3 — Próxima (escolher com o dono)
 - Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.

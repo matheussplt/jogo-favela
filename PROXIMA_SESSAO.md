@@ -1,13 +1,14 @@
 # ▶️ PRÓXIMA SESSÃO — comece por aqui
 
-> Arquivo de passagem de bastão (escrito no fim da sessão 19, out/2026). Quem abrir uma sessão nova neste repositório:
+> Arquivo de passagem de bastão (escrito na sessão 19 e atualizado na sessão 20, out/2026). Quem abrir uma sessão nova neste repositório:
 > leia isto **inteiro** antes de mexer em qualquer coisa, depois o `CLAUDE.md` (regras do projeto e do dono).
-> Quando esta etapa terminar, **apague a seção "Trabalho em andamento"** e escreva a nova situação aqui.
+> Quando uma etapa terminar, **atualize a seção 3 ("O que já está pronto") e a seção 1** com a nova situação.
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
 - **Versão estável e publicada:** **v0.8.2** (clubes do Rio, subúrbio vivo, carros novos). É a que está no link do jogo.
-- **Em andamento:** a **"grande evolução visual do 3D"** (pedido da sessão 19). Etapa 1 começada e **ainda não conferida**.
+- **Em andamento:** a **"grande evolução visual do 3D"** (pedido da sessão 19). **Etapa 1 (luz/atmosfera/pós) TERMINADA
+  e conferida na sessão 20.** Próximo: **Etapa 2** (cidade até o horizonte + floresta) — ver seção 4.
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -39,50 +40,39 @@ Diagnóstico feito (os maiores gargalos, em ordem):
 4. **P0 Áreas não compradas** (x ou y ≥ 36) aparecem como um gramado vazio enorme.
 5. **P1** céu sem nuvens, câmera não mostra horizonte, sem montanhas distantes. **P2** presets de qualidade.
 
-## 3. Trabalho em andamento (o que JÁ foi feito — commits `4e2536e` e o seguinte)
+## 3. O que já está pronto (Etapa 1 — sessões 19 e 20)
 
-Arquivo novo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.html`). Contém:
-- `QUALIDADES` (baixa/media/alta/ultra: pixel ratio, tamanho da sombra, pós on/off, amostras de SSAO, MSAA, densidade
-  `cidade` e `floresta` — essas duas AINDA NÃO são usadas por nada), `iniciarVisual3d`, `aplicarQualidade3d`,
-  `proximaQualidade3d`. Escolha guardada em `localStorage['morro-acima-qualidade']`; celular começa em Baixa.
-  Botão **⚙️** na barra de cima (`#btn-qualidade`, `#txt-qualidade`, ligado em `interface.js`; texto inicial em `main.js`).
-- `trocarNevoa3d`: substitui `THREE.ShaderChunk.fog_fragment` por névoa exponencial (`fogNear`/`fogFar` viram início/escala).
-  `atualizarAtmosfera3d` (chamada no fim de `atualizarLuz3d`) põe near = dist×0,45 e far = dist×4,2+120.
-- `trocarCeu3d`: céu novo (esfera 900) com nuvens (fbm), brilho do sol; abaixo do horizonte = cor da névoa.
-- `criarMontanhasLonge3d`: 2 anéis de montanhas (raio 330 e 470) sem névoa, cor misturada com a névoa a cada quadro.
-- `atualizarAmbiente3d`: **environment map** (PMREM) gerado de um céu simples a cada hora do jogo → `cena.environment`;
-  a luz hemisférica é multiplicada por 0,55 (já que o ambiente ilumina).
-- **Pós-processamento** (`criarPos3d`, `redimensionarPos3d`, `renderizarCena3d`): render num `WebGLRenderTarget`
-  HalfFloat (+MSAA no WebGL2, + `DepthTexture`) e um quad com: SSAO só com profundidade, ACES + exposição (o three NÃO
-  aplica tone mapping/sRGB quando desenha em render target, então o filtro faz isso), correção de cor de cinema e vinheta.
-  Com o pós ligado, a vinheta 2D de `luzDeCinema3d` é pulada. `desenharCena3d` chama `renderizarCena3d()`.
-- Câmera: `g3.cam.far = 1000`.
+Arquivo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.html`). Contém:
+- `QUALIDADES` (baixa/media/alta/ultra: pixel ratio, sombra, **`ambiente`** (luz do céu), pós on/off, amostras de SSAO,
+  MSAA, densidade `cidade` e `floresta` — essas duas AINDA NÃO são usadas: são para a Etapa 2). Escolha guardada em
+  `localStorage['morro-acima-qualidade']`; celular começa em Baixa, PC em Alta. Botão **⚙️** na barra de cima.
+- `trocarNevoa3d`: névoa exponencial (`fogNear`/`fogFar` viram início/escala). `atualizarAtmosfera3d` (fim de `atualizarLuz3d`).
+- `trocarCeu3d`: céu com nuvens (fbm) e brilho do sol. `criarMontanhasLonge3d`: 2 anéis de montanhas (raio 330 e 470).
+- `atualizarAmbiente3d`: **luz do céu** (environment map PMREM, refeito a cada hora do jogo), **só de Média para cima**.
+- **Pós-processamento** (Média+): `criarPos3d` → ACES + exposição, cor de cinema, vinheta. **SSAO** (Alta/Ultra) em
+  `criarSsao3d`: passo separado em meia resolução, com normal tirada da profundidade e espiral 4x4; o filtro final alisa
+  com 4x4 vizinhos que estão na mesma distância. `apagarPos3d` limpa tudo ao trocar a qualidade.
 
-**NADA disso foi conferido visualmente ainda** (só que o jogo abre sem erros). Pontos para conferir primeiro:
-- Rodar `QUALIDADE=media node testes/ref.js m` e `QUALIDADE=baixa node testes/ref.js b` (dentro de `testes/saida/`) e
-  comparar com `referencias/01-...jpg`. Brilho geral (ambiente + hemi 0,55 + ACES) pode ter ficado claro/escuro demais.
-- **SSAO com MSAA + DepthTexture** no r149: confirmar que a profundidade chega (se a imagem ficar preta/estranha em Alta,
-  usar MSAA 0 quando `ssao > 0`, ou desenhar a profundidade num passo separado).
-- **Na máquina de teste (sem placa de vídeo) Alta/Ultra com a cidade cheia são lentíssimas** (o screenshot estourou 30 s).
-  Use `QUALIDADE=media` ou `baixa` nos testes; o `testes/ref.js` já aceita isso e espera até 180 s.
-- Primeiro teste (fim da sessão 19): em **Baixa** a foto `ref` saiu igual à v0.8.2 (ok). Em **Média** a foto saiu com o
-  morro e o subúrbio ainda SEM casas e a câmera fora do lugar — o quadro está tão lento na máquina de teste que a foto
-  pegou a cena antes de montar. Antes de concluir que é bug: aumentar as esperas do `testes/ref.js` (waitForTimeout)
-  ou medir quantos ms leva cada quadro em Média; se for o pós/SSAO pesado, otimizar (SSAO em meia resolução etc.).
-  A luz em Média já parecia mais quente e com sombra mais bonita no morro.
-- **ATENÇÃO — testes do 3D ficaram lentos depois do visual3d.js:** mesmo em Baixa, cada `page.screenshot` levou ~30 s
-  no `testes/c3d.js` (antes o teste todo levava ~1 min) e chegou a estourar o tempo padrão de 30 s do Playwright — confirmado: o `c3d.js` falha na foto da
-  "vista cinema" (linha ~39: `camera.zoom = 0.9`, câmera longe, olhando o horizonte), ou seja, piora com a câmera afastada.
-  Medido dentro da página, um quadro em Baixa leva só ~41 ms (céu 4 ms, montanhas ~0, PMREM 74 ms por hora de jogo),
-  então a lentidão é em outro lugar — suspeitas: o PMREM sendo refeito toda hora quando o teste muda `estado.hora`,
-  o céu de 900 de raio com `cam.far = 1000`, ou a primeira compilação dos shaders novos. **Primeiro passo da próxima
-  sessão: achar e resolver isso** (comparar com `git checkout 3a28fae -- js/` num worktree), depois rodar
-  `bash testes/rodar-todos.sh` e conferir que tudo passa como antes (valores esperados em `testes/LEIA-ME.md`).
-- Medir com `testes/perfcheia.js` e comparar com o v0.8.2 (`git worktree add /tmp/velho 3a28fae`).
+**Sessão 20 (o que foi conferido e corrigido):**
+- **Lentidão dos testes resolvida:** a culpada era a **luz do céu (environment map)** — dobrava o custo de cada pixel
+  (1,2 s → 2,2 s por quadro na máquina sem placa de vídeo). Agora fica **desligada na Baixa** (celular e testes) →
+  Baixa voltou à velocidade da v0.8.2. O `c3d.js` passa de novo (80/0) em Baixa e Média.
+- **Afinação da luz** comparando fotos com a referência (ela é bem mais escura e contrastada; o 3D antigo era claro e
+  lavado = cara de protótipo). Valores no topo da seção "Pós-processamento" do `visual3d.js`:
+  `POS_EXPOSICAO 0,8`, `POS_CONTRASTE 1,3` (contraste "proporcional", em potência, que some de noite),
+  `POS_SATURACAO 0,95`, `POS_CALOR 0,35`, `NEVOA2D_COM_POS 0,4` (a névoa dourada 2D de `luzDeCinema3d` fica fraquinha
+  com o pós), `AMBIENTE_FORCA 0,65`, `HEMI_COM_AMBIENTE 0,42` (só de dia; de noite o hemisfério fica inteiro), `SSAO_FORCA 1`.
+- **SSAO refeito** (o antigo tinha granulado e escurecia telhados retos por engano).
+- **Bug antigo corrigido:** `g3.luz || 1` tratava a noite fechada (luz 0, das 19h30 às 5h) como dia → **janelas e postes
+  apagavam no meio da noite** (`modelos3d.js`), gente nas escadarias e o filtro de cinema também erravam. Agora `!= null`.
+- A Baixa continua com a cara da v0.8.2 (de propósito: celular). Média/Alta/Ultra têm a luz nova.
+- Scripts de medição usados (podem ser refeitos): medir o quadro real com `gl.readPixels` depois de `desenharCena3d`
+  (o tempo do JavaScript sozinho engana: a placa trabalha depois); fotos só do 3D com `renderer.domElement.toDataURL()`
+  logo depois de `renderizarCena3d()`.
 
 ## 4. Plano das próximas etapas (em ordem)
 
-**Etapa 1 — terminar** (atmosfera/luz/pós): conferir e afinar o que está acima. Testes completos. Commit.
+**Etapa 1 — ✅ feita** (sessão 20): conferida, afinada, testes completos, commit.
 
 **Etapa 2 — escala e horizonte (P0, o maior salto):** tudo em `visual3d.js`, só desenho:
 - `montarCidadeLonge3d(densidade)`: pontos numa grade (passo ~1,6) de ~140 unidades em volta do mapa, fora do mapa
