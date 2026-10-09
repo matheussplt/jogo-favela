@@ -6,10 +6,12 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.3 — evolução visual do 3D** (sessões 19–20): as 3 etapas do plano estão **feitas e testadas**
-  (luz/atmosfera/pós; cidade e favelas até o horizonte + mata; câmera). Publicada no link do jogo (ver abaixo).
-- **Próximo passo:** o dono testar no PC (Alta) e no celular (Baixa) e dizer o que achou; depois escolher a 0.8.4
-  (sugestão: granito e vegetação tropical variada + casas de longe com formas variadas — ver seção 4).
+- **Versão atual:** **v0.8.4** (sessão 21): a evolução visual do 3D (v0.8.3: luz de cinema, cidade até o horizonte, mata,
+  câmera do horizonte) + a correção pedida pelo dono: **no Rio não tem subúrbio no morro** (favela de longe e da serra refeitas
+  como favela). Publicada no link do jogo (ver abaixo).
+- **Meta final nova (sessão 21):** `referencias/12-META-FINAL-...jpg` — Copacabana, favela Santa Marta de perto, Centro com
+  porto e VLT, vista do Corcovado + interface estilo Cities (minimapa, painel de serviços). Descrita no `CLAUDE.md` ("Meta final").
+- **Próximo passo:** o dono escolhe por onde seguir rumo à meta final (ver seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -57,17 +59,16 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 - Testes: todos passam (`bash testes/rodar-todos.sh`). Na máquina de teste (sem placa de vídeo) a Baixa ficou ~10–30% mais
   lenta por quadro com a cidade ao longe; Alta/Ultra só dá para avaliar num PC de verdade.
 
-## 4. Próximos passos (para escolher com o dono)
+## 4. Próximos passos (rumo à meta final — o dono escolhe a ordem)
 
-1. **Ouvir o dono** depois de ele testar a v0.8.3 no PC e no celular (velocidade na Baixa, se a mata nas áreas não compradas
-   agrada, se a câmera nova incomoda). Ajustar o que ele pedir antes de qualquer coisa nova.
-2. **Próximo maior salto visual (sugestão para a 0.8.4):** granito à mostra nos morros (como o Juramento), vegetação tropical
-   variada (palmeiras, bananeiras, copas largas, não só "bolas") e casas de longe com 3–4 formas (laje com puxadinho, telhado,
-   prédio com varanda) em vez de só caixas; ruas de longe menos em grade.
-3. Se o celular ficar pesado: dividir a cidade/mata de longe em pedaços com "bola" própria (para o three não desenhar o que está
-   atrás da câmera) ou baixar `cidade`/`floresta` da Baixa.
-4. Pendências maiores fora do visual: separar núcleo da tela ("Dívida de acoplamento" no CLAUDE.md), afinar economia depois que o
-   dono jogar, pessoas com braços/pernas, mototáxi subindo o morro.
+1. **Favela de perto estilo Santa Marta** (o coração do jogo): casas pintadas de cores fortes, telhas de amianto/zinco,
+   escadarias tortas com gente, plantas entre as casas (`casaFavela3d`, `escadaria3d` em `modelos3d.js`).
+2. **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da
+   cidade (só `interface.js`/`index.html`/`estilo.css`; o núcleo só fornece os números).
+3. **Geografia fiel / Metrópole Carioca:** pôr a paisagem ao longe no lugar real (Cristo e serra da Tijuca, Maracanã, baía) e,
+   depois, bairros novos jogáveis (orla de Copacabana/Leme, Centro com porto e VLT). É a maior mudança: combinar com o dono.
+4. **Mar e praia de verdade:** água com ondas e cor de praia, areia com gente, lanchas.
+5. Pendências: o dono testar a velocidade no celular; separar núcleo da tela ("Dívida de acoplamento" no CLAUDE.md).
 
 ## 5. Como trabalhar neste projeto (lembretes rápidos)
 

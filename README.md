@@ -1,4 +1,4 @@
-# Morro Acima (v0.8.3)
+# Morro Acima (v0.8.4)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
@@ -57,7 +57,8 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - 🚗 **Subúrbio vivo** — carros e Kombis estacionados, vizinho na cadeira de praia, mesa de bar na calçada e pelada no meio da rua.
 - 🔌 **Postes com fiação** — fios caídos entre os postes, fios para as casas e o bolo de fios do "gato" (como em Acari); no morro, mais bagunçado ainda. De longe os fios somem para não pesar.
 - 🌆 **Cidade até o horizonte** (v0.8.3) — o subúrbio, os prédios e as favelas continuam fora do mapa até as montanhas,
-  com mata atlântica nos morros; de noite, milhares de janelas acendem. As áreas que a prefeitura ainda não comprou são
+  com mata atlântica nos morros; de noite, milhares de janelas acendem. Como no Rio de verdade, **morro é favela ou mata**
+  (casinhas baixas coladas, tijolo, reboco e algumas pintadas); subúrbio só no plano (v0.8.4). As áreas que a prefeitura ainda não comprou são
   **mata** (como no Cities: Skylines), com uma borda tracejada; a mata some onde você constrói ou abre rua.
 - ⚙️ **Qualidade dos gráficos** (v0.8.3) — **Baixa** (celular: leve), **Média**, **Alta** e **Ultra** (computador com placa
   de vídeo): da Média para cima entram a luz do céu, a cor de cinema e (Alta/Ultra) a sombra de contato entre as casas.

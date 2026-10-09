@@ -17,6 +17,8 @@ Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Deci
 Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
 1. **Geografia real do Rio de Janeiro:** morro com favela, subúrbio plano em volta, linha do trem, canais/rios,
    avenidas e o mar. Antes de inventar, pesquisar como é na cidade de verdade.
+   **No Rio NÃO existe subúrbio no morro** (dono, sessão 21): encosta = favela (casinhas baixas coladas, tijolo, reboco
+   cinza, algumas pintadas) ou mata/pedra. Subúrbio (ruas em grade, sobrados, prédios, torres) só no plano.
 2. **Cities: Skylines** como molde de **gráfico** (terreno suave, lotes planos, grade só ao construir, vida nas ruas)
    e de **mecânica** (áreas compradas, ruas desenhadas pelo jogador, serviços com raio, procura, trânsito).
 3. **Visual dos bairros do subúrbio carioca:** Vila Valqueire, Tijuca, Méier, Vila da Penha, Irajá, Bangu
@@ -51,6 +53,20 @@ com o Morro do Juramento / Serrinha, Vila da Penha com a estação e o trem, o C
 A regra antiga "só formas no canvas 2D, sem imagens" **foi tirada**. Agora o jogo desenha em **WebGL com three.js**
 (biblioteca guardada em `js/lib/three.min.js`, licença MIT em `js/lib/LICENSE-three.txt`). O desenho 2D antigo
 continua como **modo clássico** (botão 🧊/🗺️ na barra de cima; também é usado sozinho se o navegador não tiver WebGL).
+
+### Meta final (sessão 21 — dono): `referencias/12-META-FINAL-copacabana-santa-marta-centro-corcovado-e-UI.jpg`
+Quatro prints de "Metrópole Carioca" no estilo Cities: Skylines, **fiéis à geografia e ao mapa do Rio**:
+1. **Praia de Copacabana:** mar azul-esverdeado com ondas e lanchas, areia com gente e barracas, calçadão, Av. Atlântica com
+   prédios de 10–15 andares e palmeiras; Pão de Açúcar, Morro da Urca e as ilhas ao fundo.
+2. **Favela de perto (Morro Santa Marta / Leme):** casas pintadas de cores fortes (azul, verde, amarelo, laranja) misturadas com
+   tijolo, escadarias de concreto tortas com gente, telhas de amianto/zinco, caixas d'água, plantas e árvores entre as casas,
+   vista para a baía de Botafogo.
+3. **Centro:** arranha-céus, Theatro Municipal (cúpula neoclássica), VLT nos trilhos, porto (Píer Mauá) com navios de cruzeiro.
+4. **Vista do Corcovado:** o Cristo de perto, o Maracanã, a serra da Tijuca coberta de mata, a baía e a cidade densa.
+**Interface (UI) de referência:** barra no alto à esquerda com nome da cidade, bairro, população, dinheiro, felicidade, hora e
+data; "Demandas" (Residencial/Comercial/Industrial) no canto de cima à direita; **minimapa** com alertas (trânsito, energia) no
+canto de baixo à esquerda; painel de construção no meio embaixo (zoneamento + ferrovias, parques, serviços, demolir);
+**"Service Info"** no canto de baixo à direita (energia, água, esgoto em %, usuários de transporte por semana).
 
 ## Visão do jogo (atualizada na sessão 5)
 
@@ -203,6 +219,13 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   `bordaDasAreas3d` (desenho3d.js): borda tracejada entre área comprada e não comprada; véu da área fechada 0,14.
   Névoa de longe puxada para cinza-azulado (`NEVOA_FRIA` 0,35). **Câmera:** inclinação `10 + f × 34` (era `11 + f × 42`), mínimo 6°,
   R/F de −25 a +25 (F várias vezes = vista do horizonte). Custo na Baixa (máquina de teste sem placa): ~+10–30% por quadro.
+- **Sessão 21 (v0.8.4) — "no Rio não tem subúrbio no morro":** a favela de longe tinha virado torres finas em grade (o
+  embasamento da encosta ganhava janelas = "prédio no morro"). Agora `casinhasFavelaLonge(c)` dá 5–7 casinhas por célula em
+  lugares sorteados, pequenas (0,4–0,66), tortas (giro ±0,35 rad), 1–3 andares, embasamento curto (`max(hMin, hCentro − 0,22)`);
+  cores: 55% tijolo, ~27% reboco cinza (`CINZAS_FAVELA`), ~18% pintadas (`PINTADAS_FAVELA`, Santa Marta) — paletas em
+  `modelos3d.js`. A mata usa a mesma lista para pôr árvore nas casinhas vazias. Célula inclinada (soma das diferenças de
+  altura > 0,45) nunca é subúrbio. A favela de enfeite da serra (`montarEnfeite3d`, arredores) segue a mesma receita
+  (3–5 casinhas por quadrado, `giro` nas cópias instanciadas).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -746,6 +769,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Limites: a cidade ao longe são caixas (sem varanda nem telhado variado) e a mata são copas simples; sombra só perto da câmera;
   a máquina de teste não tem placa de vídeo, então Alta/Ultra e o celular de verdade precisam ser testados pelo dono.
 
+### v0.8.4 (sessão 21) — favela no morro, não subúrbio
+- O dono gostou da 0.8.3 ("gostei do mapa maior") e apontou: **no Rio não existem subúrbios no morro**. Mandou 4 prints da
+  meta final (Copacabana, Santa Marta, Centro, Corcovado) + a interface de referência (ver "Meta final").
+- Feito: favela de longe e da serra refeitas como favela (casinhas baixas, coladas, tortas, tijolo/cinza/pintadas, árvores no meio);
+  subúrbio de longe só no plano. Regra nova no topo deste arquivo.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -807,7 +836,16 @@ Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha real
 ### ✅ 0.8.3 — Evolução visual do 3D (sessões 19–20)
 Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até o horizonte, mata atlântica, câmera do horizonte.
 
-### 0.8.4 — Próxima (escolher com o dono)
+### ✅ 0.8.4 — Favela no morro, não subúrbio (sessão 21)
+
+### Rumo à meta final (sessão 21 — escolher a ordem com o dono)
+- **Favela de perto estilo Santa Marta:** casas pintadas, telhas de amianto/zinco, escadarias tortas com gente, plantas.
+- **Interface estilo Cities:** minimapa com alertas, painel "Serviços" (água/esgoto/luz em %), demandas no canto, barra da cidade.
+- **Geografia fiel / Metrópole Carioca:** paisagem ao longe no lugar certo (Cristo e serra da Tijuca, Maracanã, baía) e, depois,
+  bairros novos jogáveis (orla de Copacabana/Leme, Centro com porto e VLT).
+- **Mar e praia de verdade:** água com ondas e cor de praia, areia com gente e barracas, lanchas e navios.
+
+### 0.8.5 — Outras ideias (escolher com o dono)
 - **Próximo maior salto visual:** granito à mostra nos morros (Juramento) + vegetação tropical variada (palmeiras, bananeiras,
   copas largas) + favela/subúrbio ao longe com 3–4 formas de casa (laje com puxadinho, telhado, prédio) em vez de só caixas.
 - Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.

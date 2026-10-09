@@ -371,6 +371,9 @@ const LADO_FAVELA = 0.97;
 // lajes de concreto de vários tons (novas, encardidas, com manta) e tijolo de tons diferentes (olaria, queimado, sujo)
 const CORES_LAJE = ['#b7b1a6', '#a8a39a', '#c4bfb4', '#9b968c', '#b5a898', '#8f8a80'];
 const TONS_TIJOLO = ['#e8d6cb', '#d9c0b0', '#cdb4a4', '#f0e2d8'];
+// (sessão 21) favela da serra e de longe: reboco sem pintura e as casas pintadas (como no Santa Marta)
+const CINZAS_FAVELA = ['#a29d93', '#9b968c', '#b0a898', '#8f8a82', '#b9b3a7'];
+const PINTADAS_FAVELA = ['#4f86c6', '#e0b53f', '#5d9e5f', '#d97a4e', '#c95c7a', '#7fb3d5', '#e9d36a'];
 function casaFavela3d(t, o) {
   const g = new THREE.Group();
   const L = LADO_FAVELA;
@@ -953,23 +956,26 @@ function montarEnfeite3d() {
     if (!t.enfeite) continue;
     const cx = t.x + 0.5, cz = t.y + 0.5;
     if (t.enfeite === 'favela') {
-      // v0.8.1: a favela da serra também é colada — o quadrado inteiro vira 2 ou 3 casinhas encostadas
-      const r = rnd(t.semente, 1);
-      const pecas = r < 0.4 ? [[0.27, 0.5, 0.52, 0.96], [0.75, 0.5, 0.44, 0.96]]
-        : r < 0.75 ? [[0.5, 0.27, 0.96, 0.52], [0.5, 0.75, 0.96, 0.44]]
-        : [[0.27, 0.3, 0.5, 0.58], [0.75, 0.3, 0.46, 0.58], [0.5, 0.78, 0.96, 0.42]];
-      pecas.forEach(([fx, fy, pw, pd], i) => {
-        const alturas = [[fx - pw / 2, fy - pd / 2], [fx + pw / 2, fy - pd / 2], [fx + pw / 2, fy + pd / 2], [fx - pw / 2, fy + pd / 2]]
-          .map(([a, b]) => alturaNoPonto3d(t, Math.max(0, Math.min(1, a)), Math.max(0, Math.min(1, b))) * ALT);
-        const baixo = Math.min(...alturas), alto = Math.max(...alturas);
-        const andares = 1 + Math.floor(rnd(t.semente, i + 6) * 3);
-        const cor = CORES_FAVELA[Math.floor(rnd(t.semente, i + 8) * CORES_FAVELA.length)];
-        const tij = cor === '#b4643c' || cor === '#a9583a';
-        const topo = alto + andares * ANDAR3D;
-        (tij ? listas.tijolo : listas.favela).push({ x: t.x + fx, y: baixo - 0.05, z: t.y + fy, w: pw - 0.02, h: topo - baixo + 0.05, d: pd - 0.02, cor });
-        listas.laje.push({ x: t.x + fx, y: topo, z: t.y + fy, w: pw - 0.01, h: 0.03, d: pd - 0.01, cor: CORES_LAJE[Math.floor(rnd(t.semente, i + 20) * CORES_LAJE.length)] });
-        if (rnd(t.semente, i + 12) < 0.65) listas.caixa.push({ x: t.x + fx + (rnd(t.semente, i + 30) - 0.5) * pw * 0.5, y: topo + 0.03, z: t.y + fy + (rnd(t.semente, i + 31) - 0.5) * pd * 0.5 });
-      });
+      // (sessão 21) no Rio não tem subúrbio no morro: a favela da serra é igual à favela de longe — casinhas BAIXAS,
+      // pequenas, coladas e meio tortas, com embasamento curto (embasamento alto com janela vira "prédio na encosta")
+      const n = 3 + Math.floor(rnd(t.semente, 1) * 3);
+      for (let i = 0; i < n; i++) {
+        const fx = 0.18 + rnd(t.semente, i + 40) * 0.64, fy = 0.18 + rnd(t.semente, i + 50) * 0.64;
+        const pw = 0.34 + rnd(t.semente, i + 60) * 0.22, pd = 0.34 + rnd(t.semente, i + 70) * 0.22;
+        const lim = v => Math.max(0, Math.min(1, v));
+        const hc = alturaNoPonto3d(t, fx, fy) * ALT;
+        const hMin = Math.min(...[[fx - pw / 2, fy - pd / 2], [fx + pw / 2, fy - pd / 2], [fx + pw / 2, fy + pd / 2], [fx - pw / 2, fy + pd / 2]]
+          .map(([a, b]) => alturaNoPonto3d(t, lim(a), lim(b)) * ALT));
+        const base = Math.max(hMin, hc - 0.15) - 0.05;
+        const andares = 1 + Math.floor(Math.pow(rnd(t.semente, i + 6), 1.7) * 3);
+        const topo = hc + andares * ANDAR3D;
+        const r = rnd(t.semente, i + 80), giro = (rnd(t.semente, i + 90) - 0.5) * 0.7;
+        const cor = r < 0.82 ? CINZAS_FAVELA[Math.floor(rnd(t.semente, i + 8) * CINZAS_FAVELA.length)]
+          : PINTADAS_FAVELA[Math.floor(rnd(t.semente, i + 8) * PINTADAS_FAVELA.length)];
+        (r < 0.55 ? listas.tijolo : listas.favela).push({ x: t.x + fx, y: base, z: t.y + fy, w: pw, h: topo - base, d: pd, cor, giro });
+        listas.laje.push({ x: t.x + fx, y: topo, z: t.y + fy, w: pw + 0.01, h: 0.03, d: pd + 0.01, giro, cor: CORES_LAJE[Math.floor(rnd(t.semente, i + 20) * CORES_LAJE.length)] });
+        if (rnd(t.semente, i + 12) < 0.55) listas.caixa.push({ x: t.x + fx + (rnd(t.semente, i + 30) - 0.5) * pw * 0.4, y: topo + 0.03, z: t.y + fy + (rnd(t.semente, i + 31) - 0.5) * pd * 0.4 });
+      }
     } else if (t.enfeite === 'sobrado') {
       const andares = 2 + (rnd(t.semente, 1) < 0.3 ? 1 : 0);
       listas.sobrado.push({ x: cx, y: 0, z: cz, w: 0.64, h: andares * ANDAR3D, d: 0.6, cor: CORES_SOBRADO[t.semente % CORES_SOBRADO.length] });
@@ -1015,12 +1021,13 @@ function montarEnfeite3d() {
   }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const qGiro = new THREE.Quaternion(), eixoY = new THREE.Vector3(0, 1, 0);
   const instanciar = (lista, geo, mat, comCor) => {
     if (!lista.length) return;
     const inst = new THREE.InstancedMesh(geo, mat, lista.length);
     lista.forEach((it, i) => {
       v.set(it.x, it.y, it.z); s.set(it.w, it.h, it.d);
-      m4.compose(v, q, s);
+      m4.compose(v, it.giro ? qGiro.setFromAxisAngle(eixoY, it.giro) : q, s);
       inst.setMatrixAt(i, m4);
       if (comCor) inst.setColorAt(i, new THREE.Color(it.cor));
     });

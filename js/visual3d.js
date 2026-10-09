@@ -418,7 +418,19 @@ function renderizarCena3d() {
 //   resto da encosta → mata (ver FLORESTA).
 // Tudo "instanciado": uma forma só, desenhada milhares de vezes de uma vez (leve). O alcance depende da qualidade.
 const CELULA_LONGE = 1.6;
-const VAZIO_FAVELA_LONGE = 0.16;   // parte das casinhas da favela de longe que fica vazia (com árvore)
+const VAZIO_FAVELA_LONGE = 0.12;   // parte das casinhas da favela de longe que fica vazia (com árvore)
+// As casinhas de uma célula de favela de longe: 5 a 7, em lugares sorteados (sem grade), um pouco tortas.
+// A mata usa a mesma lista para pôr árvore nas que ficam vazias.
+function casinhasFavelaLonge(c) {
+  const s = (k) => sorteLonge(c.i, c.j, k);
+  const n = 5 + Math.floor(s(19) * 3), lista = [];
+  for (let k = 0; k < n; k++) {
+    lista.push({ k, vazia: s(20 + k) < VAZIO_FAVELA_LONGE,
+      x: c.x + (s(110 + k) - 0.5) * CELULA_LONGE * 0.92, z: c.z + (s(120 + k) - 0.5) * CELULA_LONGE * 0.92,
+      w: 0.4 + s(30 + k) * 0.26, d: 0.4 + s(40 + k) * 0.26, giro: (s(130 + k) - 0.5) * 0.7 });
+  }
+  return lista;
+}
 function manchaFavelaLonge(x, z) {
   return Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
 }
@@ -448,7 +460,9 @@ function celulasLonge3d(cada) {
     const h = alturaLonge(x, z);
     if (h < -0.4) continue;                                       // mar
     let tipo;
-    if (h > 0.7) tipo = pesoFavelaLonge(x, z, h) > 0.3 ? 'favela' : h > 17 ? 'pedra' : 'mata';
+    // no Rio não tem subúrbio no morro: subúrbio só no plano de verdade; encosta é favela ou mata
+    const inclinado = h > 0.25 && Math.abs(alturaLonge(x + 0.8, z) - alturaLonge(x - 0.8, z)) + Math.abs(alturaLonge(x, z + 0.8) - alturaLonge(x, z - 0.8)) > 0.45;
+    if (h > 0.7 || inclinado) tipo = pesoFavelaLonge(x, z, Math.max(h, 0.5)) > 0.3 ? 'favela' : h > 17 ? 'pedra' : 'mata';
     else tipo = i % 5 === 0 || j % 5 === 0 ? 'rua' : 'suburbio';
     cada({ i, j, x, z, h, fora, tipo });
   }
@@ -530,19 +544,23 @@ function montarCidadeLonge3d() {
       if (andares <= 2 && s(10) < 0.35) listas.telhado.push({ x, y: y + alt, z, w: w + 0.06, h: 0.28, d: d + 0.06 });
       else if (c.fora < alcanceCaixa && s(11) < 0.55) listas.caixa.push({ x: x + (s(12) - 0.5) * w * 0.5, y: y + alt, z: z + (s(13) - 0.5) * d * 0.5 });
     } else if (c.tipo === 'favela') {
-      // 4 casinhas coladas por célula, cada uma seguindo a encosta (com o "embasamento" descendo até o chão)
-      for (let k = 0; k < 4; k++) {
-        if (s(20 + k) < VAZIO_FAVELA_LONGE) continue;   // pedacinho vazio (vira árvore na mata de longe)
-        const sx = c.x + ((k % 2) - 0.5) * CELULA_LONGE * 0.5, sz = c.z + (Math.floor(k / 2) - 0.5) * CELULA_LONGE * 0.5;
-        const w = 0.55 + s(30 + k) * 0.22, d = 0.55 + s(40 + k) * 0.22;
-        const h0 = Math.min(alturaLonge(sx - w / 2, sz - d / 2), alturaLonge(sx + w / 2, sz + d / 2), alturaLonge(sx - w / 2, sz + d / 2), alturaLonge(sx + w / 2, sz - d / 2));
-        const h1 = alturaLonge(sx, sz);
-        const andares = 1 + Math.floor(Math.pow(s(50 + k), 1.4) * 4);   // muita casa de 1-2 andares, algumas de 4
-        const cor = CORES_FAVELA[Math.floor(s(60 + k) * CORES_FAVELA.length)];
-        const tijolo = cor === '#b4643c' || cor === '#a9583a' || s(70 + k) < 0.55;   // tijolo à mostra é o mais comum
+      // favela de verdade (Juramento, Santa Marta): casinhas BAIXAS, coladas e meio tortas, subindo o morro em degraus.
+      // O "embasamento" é curto (as casas de baixo escondem o resto): senão vira torre fina com janela = prédio no morro.
+      for (const p of casinhasFavelaLonge(c)) {
+        if (p.vazia) continue;
+        const k = p.k;
+        const h1 = alturaLonge(p.x, p.z);
+        const hMin = Math.min(alturaLonge(p.x - p.w / 2, p.z - p.d / 2), alturaLonge(p.x + p.w / 2, p.z + p.d / 2), alturaLonge(p.x - p.w / 2, p.z + p.d / 2), alturaLonge(p.x + p.w / 2, p.z - p.d / 2));
+        const base = Math.max(hMin, h1 - 0.22) - 0.08;
+        const andares = 1 + Math.floor(Math.pow(s(50 + k), 1.7) * 3);   // quase tudo de 1-2 andares, poucas de 3
         const topo = h1 + andares * ANDAR3D;
-        (tijolo ? listas.tijolo : listas.reboco).push({ x: sx, y: h0 - 0.1, z: sz, w, h: topo - h0 + 0.1, d, cor: tijolo ? TONS_TIJOLO[Math.floor(s(80 + k) * TONS_TIJOLO.length)] : cor });
-        if (c.fora < alcanceCaixa && s(90 + k) < 0.6) listas.caixa.push({ x: sx + (s(95 + k) - 0.5) * w * 0.5, y: topo, z: sz + (s(99 + k) - 0.5) * d * 0.5 });
+        const r = s(70 + k);
+        const tijolo = r < 0.55;                                          // tijolo à mostra é o mais comum
+        const cor = tijolo ? TONS_TIJOLO[Math.floor(s(80 + k) * TONS_TIJOLO.length)]
+          : r < 0.82 ? CINZAS_FAVELA[Math.floor(s(60 + k) * CINZAS_FAVELA.length)]   // reboco sem pintura
+          : PINTADAS_FAVELA[Math.floor(s(60 + k) * PINTADAS_FAVELA.length)];         // casa pintada (Santa Marta)
+        (tijolo ? listas.tijolo : listas.reboco).push({ x: p.x, y: base, z: p.z, w: p.w, h: topo - base, d: p.d, cor, giro: p.giro });
+        if (c.fora < alcanceCaixa && s(90 + k) < 0.55) listas.caixa.push({ x: p.x + (s(95 + k) - 0.5) * p.w * 0.5, y: topo, z: p.z + (s(99 + k) - 0.5) * p.d * 0.5 });
       }
     }
   });
@@ -553,10 +571,12 @@ function montarCidadeLonge3d() {
   }
   const grupo = new THREE.Group();
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), cor = new THREE.Color();
+  const eixoY = new THREE.Vector3(0, 1, 0);
   const instanciar = (lista, geo, mat) => {
     if (!lista.length) return;
     const inst = new THREE.InstancedMesh(geo, mat, lista.length);
     lista.forEach((it, i) => {
+      qt.setFromAxisAngle(eixoY, it.giro || 0);
       inst.setMatrixAt(i, m4.compose(v.set(it.x, it.y, it.z), qt, e.set(it.w, it.h, it.d)));
       if (it.cor) inst.setColorAt(i, cor.set(it.cor));
     });
@@ -623,10 +643,9 @@ function montarMataLonge3d() {
       }
     } else if (c.tipo === 'favela') {
       // árvores no meio da favela, nos pedacinhos vazios (mangueira, jaqueira...)
-      for (let k = 0; k < 4; k++) {
-        if (s(20 + k) >= VAZIO_FAVELA_LONGE) continue;
-        const x = c.x + ((k % 2) - 0.5) * CELULA_LONGE * 0.5, z = c.z + (Math.floor(k / 2) - 0.5) * CELULA_LONGE * 0.5;
-        lista.push({ x, y: alturaLonge(x, z), z, s: 1.2 + s(240 + k) * 0.5, sem: c.i + c.j + k });
+      for (const p of casinhasFavelaLonge(c)) {
+        if (!p.vazia) continue;
+        lista.push({ x: p.x, y: alturaLonge(p.x, p.z), z: p.z, s: 1.1 + s(240 + p.k) * 0.5, sem: c.i + c.j + p.k });
       }
     } else if (c.tipo === 'suburbio' && s(1) > 0.9) {
       lista.push({ x: c.x, y: c.h, z: c.z, s: 1.4 + s(241) * 0.6, sem: c.i + c.j });   // árvore da rua / quintal
