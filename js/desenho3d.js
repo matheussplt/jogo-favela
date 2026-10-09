@@ -581,7 +581,8 @@ function atualizarCamera3d() {
   // mais perto = câmera mais baixa (cinematográfico, como o print); mais longe = vista de cima
   const f = Math.max(0, Math.min(1, (dist - 8) / 55));
   // R e F inclinam a câmera (como no Cities)
-  const incl = Math.max(8, Math.min(75, 11 + f * 42 + (g3.inclinacaoExtra || 0))) * Math.PI / 180;
+  // (sessão 20: de longe a câmera deita um pouco mais — 10 + f × 34 — para ver a cidade continuando até as montanhas)
+  const incl = Math.max(6, Math.min(75, 10 + f * 34 + (g3.inclinacaoExtra || 0))) * Math.PI / 180;
   // arrastar: a diferença de camera.x/y (que os controles antigos já mexem) vira movimento no chão
   if (g3.ultimoX !== null) {
     const dx = camera.x - g3.ultimoX, dy = camera.y - g3.ultimoY;

@@ -327,7 +327,7 @@ function ligarControles() {
     else if (k === 't') alternarTerritorio();
     else if (k === 'm') alternarCalor();
     else if ((k === 'q' || k === 'e') && modo3dAtivo()) g3.giroAlvo += (k === 'q' ? -1 : 1) * Math.PI / 4; // girar a câmera 3D
-    else if ((k === 'r' || k === 'f') && modo3dAtivo()) g3.inclinacaoExtra = Math.max(-15, Math.min(25, (g3.inclinacaoExtra || 0) + (k === 'r' ? 5 : -5))); // inclinar
+    else if ((k === 'r' || k === 'f') && modo3dAtivo()) g3.inclinacaoExtra = Math.max(-25, Math.min(25, (g3.inclinacaoExtra || 0) + (k === 'r' ? 5 : -5))); // inclinar (até ver o horizonte)
     else if (k === 'l') abrirLicitacoes();
     else {
       const f = FERRAMENTAS.find(f => f.tecla === k);

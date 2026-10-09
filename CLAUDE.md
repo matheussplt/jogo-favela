@@ -181,7 +181,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   terreno): carros/Kombis estacionados no meio-fio (42%), cadeira de praia com vizinho sentado na calçada, mesa de plástico com
   fregueses na porta de bar/lanchonete/padaria (`g3.grupoGente` some de 23h às 8h), peladas na rua (`g3.peladas`: 4 crianças e a
   bola, de 8h às 18h, em `atualizarTransito3d`). Trânsito 1 veículo a cada 6 quadrados (era 9). Palmeira com folhas (não cone).
-- **Sessão 19 (em andamento, ver PROXIMA_SESSAO.md):** `js/visual3d.js` = direção de arte do 3D: presets de qualidade
+- **Sessão 19 (v0.8.3, ver também PROXIMA_SESSAO.md):** `js/visual3d.js` = direção de arte do 3D: presets de qualidade
   (`QUALIDADES`, botão ⚙️, `localStorage['morro-acima-qualidade']`), névoa exponencial (troca `THREE.ShaderChunk.fog_fragment`),
   céu com nuvens, montanhas ao longe, environment map do céu (PMREM), pós-processamento (render target + SSAO + ACES + cor de
   cinema + vinheta; `renderizarCena3d`). Ganchos em desenho3d.js: fim de `iniciar3d`, `ajustarTamanho3d`, `desenharCena3d`,
@@ -191,6 +191,18 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   referência (constantes `POS_*`, `AMBIENTE_FORCA`, `HEMI_COM_AMBIENTE`, `SSAO_FORCA` no `visual3d.js`). Contraste do filtro
   é em potência (nunca vira preto puro) e some de noite. SSAO em meia resolução com normal da profundidade + alisamento 4x4.
   **Regra:** para saber se é noite use `g3.luz != null ? g3.luz : 1` — nunca `g3.luz || 1` (luz 0 = noite fechada).
+  **Cidade ao longe** (`visual3d.js`, seção 4): `celulasLonge3d` = grade de células de 1,6 sobre `alturaLonge`, fora do mapa e
+  dos arredores (`foraDoMapa3d` ≥ 2,5) até `alcanceLonge3d()` (30 + 120 × `cidade` da qualidade); plano → subúrbio em quarteirões
+  (rua a cada 5 células, torres onde `torreAqui`), encosta com a mesma mancha da pele de favela (`pesoFavelaLonge`) → favela colada
+  (4 casinhas por célula, `VAZIO_FAVELA_LONGE` vazias), resto → mata. Tudo `InstancedMesh` com `frustumCulled = false` e sem sombra.
+  Caixa sem fundo em 2 grupos (`caixaLongeGeo`): parede com UV pela posição no mundo (`matParedeLonge3d`, `onBeforeCompile`; janelas
+  de noite via `g3.matNoite`) e teto de laje que quase ignora a cor da cópia (`matTetoLonge3d`). Os prédios da baía de
+  `criarPaisagemLonge3d` (`g3.prediosBaia`) viram prédios com janela. **Mata:** `montarMataLonge3d` (chave = qualidade; copas
+  grandes que se encostam: `3 × floresta` por célula, tamanho ÷ √n) e `montarMataPerto3d` (chave = qualidade + `estado.areas` +
+  `g3.versaoMapa`: mata densa nas áreas não compradas, rala nas áreas novas compradas e vazias; some onde tem obra ou rua).
+  `bordaDasAreas3d` (desenho3d.js): borda tracejada entre área comprada e não comprada; véu da área fechada 0,14.
+  Névoa de longe puxada para cinza-azulado (`NEVOA_FRIA` 0,35). **Câmera:** inclinação `10 + f × 34` (era `11 + f × 42`), mínimo 6°,
+  R/F de −25 a +25 (F várias vezes = vista do horizonte). Custo na Baixa (máquina de teste sem placa): ~+10–30% por quadro.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -254,7 +266,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | `js/desenho-servicos.js` | Desenhos da 0.5: Largo, shopping, escola, CIEP, cabine, delegacia, bombeiros, ETE, elevatória, galpão, fábrica, caminhão, ônibus, viatura e o **fogo** |
 | `js/desenho3d.js` | Motor 3D (three.js): cena, câmera, luz, céu, terreno, paisagem, clique, destaques, trânsito 3D |
 | `js/modelos3d.js` | Modelos 3D das construções, fachadas geradas, cidade de enfeite e mata |
-| `js/visual3d.js` | Direção de arte do 3D: qualidade, atmosfera, céu, luz ambiente, pós-processamento (e, a fazer: cidade ao longe, floresta) |
+| `js/visual3d.js` | Direção de arte do 3D: qualidade, atmosfera, céu, luz ambiente, pós-processamento (SSAO), cidade ao longe, mata |
 | `testes/` | Testes automáticos (Playwright) e `publicar.py` (arquivo único para o link do celular) — ver `testes/LEIA-ME.md` |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
@@ -723,6 +735,17 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Feito: bandeiras, muros pintados, varais e pixos dos 4 clubes (só cores e nomes, sem escudo); carros, Kombi, ônibus e
   caminhão novos; carros estacionados, cadeira na calçada, mesa de bar, pelada na rua, mais trânsito. Mecânicas intactas.
 
+### v0.8.3 (sessões 19–20) — evolução visual do 3D
+- O dono mandou de novo o print de referência como meta de **qualidade visual** ("sentir que é um city-builder 3D de verdade,
+  não um protótipo web"): sem mexer em simulação/economia/saves/2D, continuar em three.js, nada de imagem de fundo, presets
+  de qualidade para PC e celular.
+- Feito: qualidade Baixa/Média/Alta/Ultra (⚙️), névoa exponencial e azulada ao longe, céu com nuvens, montanhas no horizonte,
+  luz do céu (environment map), filtro de cinema (ACES, contraste, vinheta), SSAO; cidade e favelas até as montanhas com janelas
+  acesas de noite; mata atlântica nos morros e nas áreas não compradas (borda tracejada); câmera que deita mais de longe e
+  R/F até o horizonte. Bug antigo corrigido: janelas e postes apagavam na noite fechada.
+- Limites: a cidade ao longe são caixas (sem varanda nem telhado variado) e a mata são copas simples; sombra só perto da câmera;
+  a máquina de teste não tem placa de vídeo, então Alta/Ultra e o celular de verdade precisam ser testados pelo dono.
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -781,12 +804,12 @@ Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha real
 
 ### ✅ 0.8.2 — Clubes, vida no subúrbio e carros (feito na sessão 18)
 
-### ⏳ Evolução visual do 3D (sessões 19–20, EM ANDAMENTO — plano em PROXIMA_SESSAO.md)
-✅ Etapa 1: atmosfera/luz/pós (presets de qualidade, névoa exponencial, céu com nuvens, luz do céu, filtro de cinema,
-SSAO; afinada e conferida na sessão 20) → Etapa 2: cidade até o horizonte, favela nos morros, floresta, áreas não
-compradas com mata → Etapa 3: câmera, testes, publicar.
+### ✅ 0.8.3 — Evolução visual do 3D (sessões 19–20)
+Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até o horizonte, mata atlântica, câmera do horizonte.
 
-### 0.8.3 — Próxima (escolher com o dono)
+### 0.8.4 — Próxima (escolher com o dono)
+- **Próximo maior salto visual:** granito à mostra nos morros (Juramento) + vegetação tropical variada (palmeiras, bananeiras,
+  copas largas) + favela/subúrbio ao longe com 3–4 formas de casa (laje com puxadinho, telhado, prédio) em vez de só caixas.
 - Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.
 - Gente com braços/pernas (hoje são caixinhas), mototáxi subindo o morro, ônibus parando no ponto.
 - Afinar a economia depois de o dono jogar a 0.8 (o robô não substitui um jogador).

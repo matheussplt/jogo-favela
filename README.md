@@ -1,11 +1,12 @@
-# Morro Acima (v0.8.2)
+# Morro Acima (v0.8.3)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
 Em volta do morro há um **subúrbio** plano, com ruas, casas de telhado, a **linha do trem**, um **canal** e a orla.
 O mapa cresce como no Cities: Skylines: a prefeitura **compra áreas novas** quando a cidade cresce.
 O jogo é em **3D**, no estilo do **Cities: Skylines**: sol com sombras, o Cristo e o Pão de Açúcar ao fundo,
-trem e carros andando. (O botão 🧊/🗺️ lá em cima troca para o desenho clássico, em 2D.)
+trem e carros andando, e a cidade continuando até as montanhas, com favelas nos morros e mata atlântica.
+(O botão 🧊/🗺️ lá em cima troca para o desenho clássico, em 2D. O botão ⚙️ escolhe a qualidade dos gráficos.)
 Você é o **prefeito do Rio**. O morro é disputado por três facções e a Polícia Federal está de olho nas suas licitações.
 
 > Jogo com temas adultos, em tom de sátira (estilo GTA). Facções, políticos, empresas e marcas são paródias inventadas.
@@ -55,6 +56,11 @@ Siga o **🎯 Objetivo** no canto de cima: ele vai te guiando passo a passo.
 - ⚽ **Clubes do Rio** — bandeira na laje, muro pintado, varal com camisa do time e pichações (MENGÃO, CRVG 1898, FOGÃO, FFC 1902...). Só cores e nomes, nunca escudo.
 - 🚗 **Subúrbio vivo** — carros e Kombis estacionados, vizinho na cadeira de praia, mesa de bar na calçada e pelada no meio da rua.
 - 🔌 **Postes com fiação** — fios caídos entre os postes, fios para as casas e o bolo de fios do "gato" (como em Acari); no morro, mais bagunçado ainda. De longe os fios somem para não pesar.
+- 🌆 **Cidade até o horizonte** (v0.8.3) — o subúrbio, os prédios e as favelas continuam fora do mapa até as montanhas,
+  com mata atlântica nos morros; de noite, milhares de janelas acendem. As áreas que a prefeitura ainda não comprou são
+  **mata** (como no Cities: Skylines), com uma borda tracejada; a mata some onde você constrói ou abre rua.
+- ⚙️ **Qualidade dos gráficos** (v0.8.3) — **Baixa** (celular: leve), **Média**, **Alta** e **Ultra** (computador com placa
+  de vídeo): da Média para cima entram a luz do céu, a cor de cinema e (Alta/Ultra) a sombra de contato entre as casas.
 - 🔥 **Incêndio** — de vez em quando algo pega fogo. Com bombeiro perto, é só susto.
 - 🚨 **Risco PF** — risco de investigação da Polícia Federal. Acima de 40%, o prefeito pode ser preso.
 
@@ -269,7 +275,8 @@ Construir em **encosta íngreme** (terreno de barro, com desnível grande) custa
 | Escolher ferramenta | Clicar na barra de baixo, ou teclas 1 a 9 e 0 (5 Comércio, 6 Asfalto, 7 Transporte, 8 Praças, 9 Subir, 0 Demolir), P Serviços, I Indústria |
 | Várias escadarias/árvores seguidas | Segurar o botão e arrastar |
 | Girar a câmera (3D) | Q e E |
-| Inclinar a câmera (3D) | R e F |
+| Inclinar a câmera (3D) | R e F (aperte F várias vezes para ver o horizonte) |
+| Qualidade dos gráficos (3D) | Botão ⚙️ na barra de cima (Baixa → Média → Alta → Ultra) |
 | Pausar | Barra de espaço |
 | Voltar para "Olhar" | Esc |
 | Mapa de território | T |
@@ -293,7 +300,10 @@ js/desenho-cidade.js ← lojas, praças, árvores, subúrbio, carros e trânsito
 js/desenho-servicos.js ← escola, polícia, bombeiros, esgoto, indústria, fogo
 js/desenho3d.js ← o motor 3D (câmera, sol, céu, terreno, paisagem do Rio)
 js/modelos3d.js ← as construções em 3D
+js/visual3d.js  ← a "direção de arte" do 3D: qualidade, céu, névoa, luz, filtro de cinema, cidade ao longe, mata
 js/lib/three.min.js ← biblioteca de 3D (three.js, licença MIT)
 js/interface.js ← botões, mouse e painéis
 js/main.js      ← liga tudo
+testes/         ← testes automáticos (para o Claude conferir que nada quebrou) — ver testes/LEIA-ME.md
+referencias/    ← fotos e prints de referência que o dono mandou
 ```

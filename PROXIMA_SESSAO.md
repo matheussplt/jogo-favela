@@ -6,10 +6,10 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão estável e publicada:** **v0.8.2** (clubes do Rio, subúrbio vivo, carros novos). É a que está no link do jogo.
-- **Em andamento:** a **"grande evolução visual do 3D"** (pedido da sessão 19). **Etapa 1 (luz/atmosfera/pós) TERMINADA
-  e conferida na sessão 20.** **Etapa 2 (cidade até o horizonte + mata) FEITA na sessão 20** (commit "WIP ... etapa 2"):
-  falta só conferir as fotos finais e rodar todos os testes. Depois: Etapa 3 (câmera + publicar) — ver seção 4.
+- **Versão atual:** **v0.8.3 — evolução visual do 3D** (sessões 19–20): as 3 etapas do plano estão **feitas e testadas**
+  (luz/atmosfera/pós; cidade e favelas até o horizonte + mata; câmera). Publicada no link do jogo (ver abaixo).
+- **Próximo passo:** o dono testar no PC (Alta) e no celular (Baixa) e dizer o que achou; depois escolher a 0.8.4
+  (sugestão: granito e vegetação tropical variada + casas de longe com formas variadas — ver seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -41,70 +41,33 @@ Diagnóstico feito (os maiores gargalos, em ordem):
 4. **P0 Áreas não compradas** (x ou y ≥ 36) aparecem como um gramado vazio enorme.
 5. **P1** céu sem nuvens, câmera não mostra horizonte, sem montanhas distantes. **P2** presets de qualidade.
 
-## 3. O que já está pronto (Etapa 1 — sessões 19 e 20)
+## 3. O que foi feito (v0.8.3 — sessões 19 e 20)
 
-Arquivo **`js/visual3d.js`** (carregado depois de `modelos3d.js` no `index.html`). Contém:
-- `QUALIDADES` (baixa/media/alta/ultra: pixel ratio, sombra, **`ambiente`** (luz do céu), pós on/off, amostras de SSAO,
-  MSAA, densidade `cidade` e `floresta` — essas duas AINDA NÃO são usadas: são para a Etapa 2). Escolha guardada em
-  `localStorage['morro-acima-qualidade']`; celular começa em Baixa, PC em Alta. Botão **⚙️** na barra de cima.
-- `trocarNevoa3d`: névoa exponencial (`fogNear`/`fogFar` viram início/escala). `atualizarAtmosfera3d` (fim de `atualizarLuz3d`).
-- `trocarCeu3d`: céu com nuvens (fbm) e brilho do sol. `criarMontanhasLonge3d`: 2 anéis de montanhas (raio 330 e 470).
-- `atualizarAmbiente3d`: **luz do céu** (environment map PMREM, refeito a cada hora do jogo), **só de Média para cima**.
-- **Pós-processamento** (Média+): `criarPos3d` → ACES + exposição, cor de cinema, vinheta. **SSAO** (Alta/Ultra) em
-  `criarSsao3d`: passo separado em meia resolução, com normal tirada da profundidade e espiral 4x4; o filtro final alisa
-  com 4x4 vizinhos que estão na mesma distância. `apagarPos3d` limpa tudo ao trocar a qualidade.
+Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequenos em `desenho3d.js`. Detalhes técnicos no
+`CLAUDE.md` (notas "Sessão 19" e "Sessão 20" das Regras técnicas). Resumo:
+- **Etapa 1 — luz/atmosfera/pós:** `QUALIDADES` (⚙️ Baixa/Média/Alta/Ultra), névoa exponencial (`trocarNevoa3d`) puxada para
+  cinza-azulado ao longe (`NEVOA_FRIA`), céu com nuvens, montanhas no horizonte, luz do céu (environment map, só Média+:
+  dobrava o custo na Baixa), filtro de cinema (ACES, contraste em potência que some de noite, vinheta), SSAO em meia resolução
+  (Alta/Ultra). Valores afinados comparando fotos com a referência (constantes `POS_*`, `AMBIENTE_FORCA`...).
+- **Etapa 2 — escala e horizonte:** `celulasLonge3d` + `montarCidadeLonge3d` (subúrbio, torres e favela colada até as montanhas,
+  janelas acesas de noite, prédios da baía com janela), `montarMataLonge3d` (mata nos morros), `montarMataPerto3d` (mata nas áreas
+  não compradas e rala nas áreas novas vazias; some onde se constrói), `bordaDasAreas3d` (borda tracejada).
+- **Etapa 3 — câmera:** inclinação `10 + f × 34` (deita mais de longe), R/F de −25 a +25 (F várias vezes = vista do horizonte).
+- **Bug antigo corrigido:** `g3.luz || 1` → janelas e postes apagavam na noite fechada. Regra: usar `g3.luz != null ? g3.luz : 1`.
+- Testes: todos passam (`bash testes/rodar-todos.sh`). Na máquina de teste (sem placa de vídeo) a Baixa ficou ~10–30% mais
+  lenta por quadro com a cidade ao longe; Alta/Ultra só dá para avaliar num PC de verdade.
 
-**Sessão 20 (o que foi conferido e corrigido):**
-- **Lentidão dos testes resolvida:** a culpada era a **luz do céu (environment map)** — dobrava o custo de cada pixel
-  (1,2 s → 2,2 s por quadro na máquina sem placa de vídeo). Agora fica **desligada na Baixa** (celular e testes) →
-  Baixa voltou à velocidade da v0.8.2. O `c3d.js` passa de novo (80/0) em Baixa e Média.
-- **Afinação da luz** comparando fotos com a referência (ela é bem mais escura e contrastada; o 3D antigo era claro e
-  lavado = cara de protótipo). Valores no topo da seção "Pós-processamento" do `visual3d.js`:
-  `POS_EXPOSICAO 0,8`, `POS_CONTRASTE 1,3` (contraste "proporcional", em potência, que some de noite),
-  `POS_SATURACAO 0,95`, `POS_CALOR 0,35`, `NEVOA2D_COM_POS 0,4` (a névoa dourada 2D de `luzDeCinema3d` fica fraquinha
-  com o pós), `AMBIENTE_FORCA 0,65`, `HEMI_COM_AMBIENTE 0,42` (só de dia; de noite o hemisfério fica inteiro), `SSAO_FORCA 1`.
-- **SSAO refeito** (o antigo tinha granulado e escurecia telhados retos por engano).
-- **Bug antigo corrigido:** `g3.luz || 1` tratava a noite fechada (luz 0, das 19h30 às 5h) como dia → **janelas e postes
-  apagavam no meio da noite** (`modelos3d.js`), gente nas escadarias e o filtro de cinema também erravam. Agora `!= null`.
-- A Baixa continua com a cara da v0.8.2 (de propósito: celular). Média/Alta/Ultra têm a luz nova.
-- Scripts de medição usados (podem ser refeitos): medir o quadro real com `gl.readPixels` depois de `desenharCena3d`
-  (o tempo do JavaScript sozinho engana: a placa trabalha depois); fotos só do 3D com `renderer.domElement.toDataURL()`
-  logo depois de `renderizarCena3d()`.
+## 4. Próximos passos (para escolher com o dono)
 
-## 4. Plano das próximas etapas (em ordem)
-
-**Etapa 1 — ✅ feita** (sessão 20): conferida, afinada, testes completos, commit.
-
-**Etapa 2 — FEITA na sessão 20 (falta conferir/testar).** O que ficou no `visual3d.js` (seções 4 e 5):
-`celulasLonge3d` (grade de células 1,6 sobre `alturaLonge`, fora do mapa+arredores até `alcanceLonge3d()` = 30 + 120 × `cidade`:
-plano → 'suburbio'/'rua' (rua a cada 5 células), encosta com `pesoFavelaLonge` > 0,3 → 'favela', resto → 'mata', h > 17 → 'pedra');
-`montarCidadeLonge3d` (caixa sem fundo em 2 grupos parede/teto `caixaLongeGeo`, parede com UV pela posição no mundo
-`matParedeLonge3d` + janelas de noite, teto `matTetoLonge3d`; telhado 4 águas; caixas d'água só perto na Baixa; prédios da baía
-de `criarPaisagemLonge3d` viram prédios com janela); `montarMataLonge3d` (copas grandes que se encostam; menos e maiores na Baixa;
-árvores nos vazios da favela) e `montarMataPerto3d` (no mapa: densa nas áreas não compradas, rala nas áreas novas compradas e vazias;
-chave = qualidade + áreas + `g3.versaoMapa`). `bordaDasAreas3d` (desenho3d.js): borda tracejada; véu da área fechada 0,14.
-`NEVOA_FRIA` 0,35 (névoa de longe azulada). Plano original abaixo (para referência):
-- `montarCidadeLonge3d(densidade)`: pontos numa grade (passo ~1,6) de ~140 unidades em volta do mapa, fora do mapa
-  e dos arredores (x,z fora de [−R3−1, N+1]); altura de `alturaLonge(x,z)` (desenho3d.js; < −0,5 = mar, pular).
-  Plano (h < 0,7) → subúrbio: caixas 0,9–1,4 de lado, 0,4–1,6 de altura (algumas torres), telhado 4 águas em ~30%.
-  Encosta (0,7 < h < 9) com "mancha" de ruído → **favela** colada (caixas 0,5–0,8, seguindo a encosta).
-  Resto → floresta. Densidade cai com a distância. Tudo `InstancedMesh` (`frustumCulled = false`!) com cor por cópia.
-  **Janelas sem UV:** `material.onBeforeCompile` trocando `#include <uv_vertex>` por UV calculada da posição no mundo
-  (`modelMatrix * instanceMatrix * vec4(position,1)`: u = (x+z)×1,2, v = y×3,3; no telhado, um ponto liso da textura)
-  e `emissiveMap` com janelas acesas → a cidade ao longe acende de noite (somar o material em `g3.matNoite`).
-  Caixas d'água azuis só nas mais perto (d < 100). Refazer quando a qualidade mudar (`g3.cidadeLongeChave`).
-  Pode acrescentar morros em `alturaLonge` (lista `picos`) perto do mapa para ter mais "Serrinhas" com favela.
-- `montarFloresta3d()`: mata atlântica instanciada (copas icosaedro de 2–3 formas/tons, escala e giro variados;
-  detalhe 1 perto, 0 longe; palmeiras nas partes baixas) em: quadrados `mata` do morro, serra dos arredores sem
-  `enfeite`, encostas de `alturaLonge` sem favela e **quadrados de áreas ainda não compradas** (natureza, como no
-  Cities). Chave de refazer = `JSON(estado.areas) + qualidade` (NÃO pôr dentro de `montarMato3d`, que roda a cada obra).
-- Talvez também: tirar a escuridão 2D das áreas fechadas no 3D e mostrar só a borda tracejada.
-
-**Etapa 3 — câmera e acabamento:** curva da inclinação em `atualizarCamera3d` (hoje `11 + f*42`; algo como `10 + f*34`
-deixa ver o horizonte de longe), deixar R/F inclinar mais para baixo (`inclinacaoExtra` mín. −25, incl ≥ 6°),
-água da baía refletindo o céu (o environment map ajuda), testes completos (`bash testes/rodar-todos.sh`),
-CLAUDE.md + README (versão **v0.9**? — combinar com o dono; o roadmap chama a chuva de 0.9), `index.html` (versão),
-commit/push, `python3 testes/publicar.py` e republicar o MESMO link.
+1. **Ouvir o dono** depois de ele testar a v0.8.3 no PC e no celular (velocidade na Baixa, se a mata nas áreas não compradas
+   agrada, se a câmera nova incomoda). Ajustar o que ele pedir antes de qualquer coisa nova.
+2. **Próximo maior salto visual (sugestão para a 0.8.4):** granito à mostra nos morros (como o Juramento), vegetação tropical
+   variada (palmeiras, bananeiras, copas largas, não só "bolas") e casas de longe com 3–4 formas (laje com puxadinho, telhado,
+   prédio com varanda) em vez de só caixas; ruas de longe menos em grade.
+3. Se o celular ficar pesado: dividir a cidade/mata de longe em pedaços com "bola" própria (para o three não desenhar o que está
+   atrás da câmera) ou baixar `cidade`/`floresta` da Baixa.
+4. Pendências maiores fora do visual: separar núcleo da tela ("Dívida de acoplamento" no CLAUDE.md), afinar economia depois que o
+   dono jogar, pessoas com braços/pernas, mototáxi subindo o morro.
 
 ## 5. Como trabalhar neste projeto (lembretes rápidos)
 
