@@ -25,6 +25,32 @@ Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
    (e as favelas Juramento, Serrinha, Rocinha). Pesquisar nas fontes: Extra, Fala Roça, Voz das Comunidades,
    Maré de Notícias, RioOnWatch.
 
+## Direção de arte (OBRIGATÓRIA — pedido do dono, sessão 23)
+
+O Claude também é **diretor de arte / artista de cenário / técnico de arte** do jogo. Objetivo: o 3D parecer o subúrbio e
+a favela do Rio de verdade, sem perder velocidade, jogabilidade nem o navegador/celular.
+1. **Foto real primeiro.** Antes de criar ou mudar algo visual importante, pesquisar fotos REAIS (Santa Marta, Serrinha, Penha,
+   Juramento, subúrbio: rua, beco, escadaria, fachada, vista aérea; luz e conservação diferentes). A meta final
+   (`referencias/12-...`) é imagem gerada por IA: serve para **composição e clima**, não para inventar arquitetura — conferir
+   em foto real. Anotar tudo em **`referencias/CATALOGO.md`** (link, lugar, o que se observou, data).
+2. **Observar antes de modelar:** listar o que a foto mostra (forma, inclinação, largura, materiais, desgaste, corrimão,
+   pilar, fios, plantas) e seguir a foto, não o "parece plausível".
+3. **Procurar antes de reinventar:** modelos glTF/GLB, texturas PBR (ex.: Poly Haven, CC0), ferramentas compatíveis com
+   three.js. Conferir **licença** (uso comercial, redistribuição) e custo. Regra do projeto continua: tudo **dentro da pasta**
+   (nada carregado da internet) e sem build; asset de fora só com licença conferida e anotada no catálogo, e só se ganhar da
+   solução atual em resultado/peso.
+4. **Evitar:** casa-caixa repetida; escadaria maciça; vegetação uniforme; mancha aleatória que não é desgaste real; repetição
+   de modelo/cor/fachada; enfeite genérico que não é do Rio. **Buscar:** silhuetas e alturas variadas, casas coladas umas nas
+   outras e no morro, fachadas com anexos/varandas/grades/telhados variados, becos e escadarias que seguem o terreno,
+   vegetação irregular, identidade coerente entre favela, subúrbio, centro, mar e praia.
+5. **Desempenho:** olhar draw calls, memória e custo antes de pôr coisa nova; reaproveitar geometria/material; instancing no
+   que repete; nada pesado no celular; não quebrar saves.
+6. **Ciclo:** analisar → achar a maior diferença com as fotos → implementar → **fotos antes/depois nos mesmos ângulos**
+   (scripts em `testes/`) → comparar com a referência → corrigir erros/regressões → repetir. Sintaxe ok NÃO é "pronto":
+   olhar a foto. Se a abordagem não melhora, trocar de estratégia.
+7. **No fim de cada ciclo, dizer:** o que melhorou, que referências usou, que técnicas/assets, que testes e resultados,
+   e os maiores problemas visuais que ainda faltam. Princípio: **não é mais polígono, é ficar reconhecível como o Rio.**
+
 ## Regras de arquitetura (OBRIGATÓRIAS — decisão do dono, sessão 16)
 
 1. **Continua web: JavaScript + three.js** durante todo o desenvolvimento. **Não migrar** para Unity, Godot ou engine nativa.
@@ -254,6 +280,15 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   nítida. Grama do morro mais natural com manchas de capim seco. `montarMato3d`: touceiras de capim (3 folhas), pedras de granito
   nas encostas íngremes e nas pedras da serra, bananeira com 6 folhas largas (`juntarGeo3d`). Prédio com portaria em `CORES_PREDIO`.
   Mata de longe com normal suave (copa redonda, sem facetas).
+- **Sessão 23 (v0.8.7):** **ponte do subúrbio** (desenho3d.js, `montarTerreno3d`): `chao3d(q)` = chão do 3D, igual a `cantos3d`
+  menos na ponte (`t.ponte`), que desce até o fundo do canal (−ALT) com a cor do canal → a água (plano do mar a −0,15) passa por
+  baixo; os vizinhos de rua ganham o muro da margem. `lajeDaPonte3d` põe a laje (topo 0, espessura `LAJE_PONTE` 0,06, lados só
+  onde o vizinho é canal, face de baixo) na MESMA malha do chão (o clique acha a rua em cima da laje); a pele da rua/trilho fica
+  em 0,012. `corrimaoDasPontes3d`: 2 canos azuis + 5 montantes, ~0,12, na beira que dá para o canal (`canalAoLado3d`).
+  `cantos3d` NÃO mudou (carros, postes e obras continuam em 0). **Passarela da estação** (modelos3d.js, case `estacao`): tabuleiro
+  de z = 0,25 (torre na plataforma) a 2,56 (calçada do outro lado dos 2 trilhos), pilar entre as linhas (1,5), patamar com
+  2 pilares e escada de 11 degraus descendo ao longo da calçada (para −x) em cima de uma laje inclinada com pilar, corrimão
+  azul do lado da rua. Fotos: `testes/ponte.js` (canal x = 30 e estações).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -821,6 +856,12 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
   **Regra do dono para pontes e passarelas:** nada elaborado — é o subúrbio do Rio: laje simples com **corrimão azul** de cano,
   como a ponte da Rua Oliveira Belo (Vila da Penha). Plano detalhado em `PROXIMA_SESSAO.md` (seção 4, item 0).
 
+### v0.8.7 (sessão 23) — canal sob a rua e passarela ligada
+- Feito: a água do canal passa por baixo das ruas e do trem (laje fina + corrimão azul, nada de ponte elaborada); a passarela da
+  estação atravessa os 2 trilhos e desce de escada (vazada, com pilar e corrimão azul) na calçada do outro lado.
+- O dono mandou uma **direção de arte** (texto feito pelo GPT) → virou a seção "Direção de arte" no topo deste arquivo, com o
+  catálogo `referencias/CATALOGO.md`. Mandou de novo a meta final (é a mesma `referencias/12`).
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -888,7 +929,7 @@ Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até 
 
 ### ✅ 0.8.6 — Lapidar gráficos + modo "Testar tudo" (sessão 22)
 
-### 0.8.7 — Próxima: corrigir canal sob a rua (laje + corrimão azul) e passarela da estação ligada à calçada
+### ✅ 0.8.7 — Canal sob a rua (laje + corrimão azul) e passarela da estação ligada à calçada (sessão 23)
 
 ### Rumo à meta final (ordem do dono, sessão 22: 1º gráficos, 2º mar e praia)
 - **Monumentos construíveis (como os "landmarks" do Cities: Skylines):** **Maracanã** e **Cristo Redentor** (decisão do dono, sessão 22)

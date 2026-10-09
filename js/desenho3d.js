@@ -515,11 +515,16 @@ function montarTerreno3d() {
     corCanto.set(chave, m);
     return m;
   };
+  // (v0.8.7) rua ou trilho por cima do canal: o chão desce até o fundo do canal (a água passa por baixo)
+  // e a rua vai numa laje fina de concreto por cima (ver lajeDaPonte3d). Só o desenho: t.h não muda.
+  const chao3d = q => q && q.ponte ? [-ALT, -ALT, -ALT, -ALT] : cantos3d(q).map(h => h * ALT);
+  const corPonte = new THREE.Color(corDoChao3d({ tipo: 'canal', x: 0, y: 0 }));
   for (const t of todos) {
     const { x, y } = t;
-    const k = cantos3d(t).map(h => h * ALT);
+    const k = chao3d(t);
     const p = [[x, k[0], y], [x + 1, k[1], y], [x + 1, k[2], y + 1], [x, k[3], y + 1]];
     c.set(corDoChao3d(t));
+    if (t.ponte) c.copy(corPonte);
     const plano = achatado3d(t);
     const normais = plano ? [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] : [normalCanto(x, y), normalCanto(x + 1, y), normalCanto(x + 1, y + 1), normalCanto(x, y + 1)];
     if (plano) quad(p[0], p[1], p[2], p[3], c, normais);
@@ -533,7 +538,7 @@ function montarTerreno3d() {
     ];
     for (const [dx, dy, i1, i2, j1, j2, n] of lados) {
       const v = quadradoEm(x + dx, y + dy);
-      const kv = v ? cantos3d(v).map(h => h * ALT) : [-0.6, -0.6, -0.6, -0.6];
+      const kv = v ? chao3d(v) : [-0.6, -0.6, -0.6, -0.6];
       // canto i1 deste encosta no canto j2 do vizinho; i2 no j1
       const a1 = k[i1], a2 = k[i2], b1 = kv[j2], b2 = kv[j1];
       if (a1 <= b1 + 0.01 && a2 <= b2 + 0.01) continue;
@@ -542,10 +547,10 @@ function montarTerreno3d() {
       const P1 = p[i1], P2 = p[i2];
       quad([P1[0], a1, P1[2]], [P2[0], a2, P2[2]], [P2[0], l2, P2[2]], [P1[0], l1, P1[2]], c, [n, n, n, n], true);
     }
-    // ruas, trilhos: uma "pele" com textura por cima do chão
+    if (t.ponte) lajeDaPonte3d(t, quad);
+    // ruas, trilhos: uma "pele" com textura por cima do chão (na ponte, por cima da laje)
     if (t.tipo === 'rua' || t.trilho) {
-      const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
-      const y0 = k[0] + 0.012;
+      const y0 = (t.ponte ? 0 : k[0]) + 0.012;
       const cantos = [[x, y0, y], [x + 1, y0, y], [x + 1, y0, y + 1], [x, y0, y + 1]];
       const f = t.tipo === 'rua' ? formaDaRua(t) : null;
       if (f && f.forma === 'diagonal') {
@@ -596,6 +601,8 @@ function montarTerreno3d() {
     m.receiveShadow = true;
     grupo.add(m);
   }
+  const corrimao = corrimaoDasPontes3d();
+  if (corrimao) grupo.add(corrimao);
   const muro = muroDoTrem3d();
   if (muro) grupo.add(muro);
   const fiacao = postesEFios3d();
@@ -605,6 +612,60 @@ function montarTerreno3d() {
   g3.terreno = grupo;
   g3.malhaTerreno = malha;
   g3.cena.add(grupo);
+}
+
+// (v0.8.7) Ponte do subúrbio carioca: só uma laje fina de concreto por cima do canal (nada de ponte elaborada).
+// Entra na mesma malha do chão (o clique acha a rua em cima da laje). Topo na altura da rua (0), 0,06 de espessura;
+// a face de lado aparece onde o vizinho é o canal (e por baixo, para quem olha de perto e baixo).
+const LAJE_PONTE = 0.06;
+function canalAoLado3d(t, dx, dy) {
+  const v = quadradoEm(t.x + dx, t.y + dy);
+  return !!v && v.tipo === 'canal';
+}
+function lajeDaPonte3d(t, quad) {
+  const { x, y } = t, e = LAJE_PONTE;
+  const cTopo = new THREE.Color('#a39e94'), cLado = new THREE.Color('#8f8a80'), cBaixo = new THREE.Color('#5d5a54');
+  const up = [0, 1, 0], dn = [0, -1, 0];
+  quad([x, 0, y], [x + 1, 0, y], [x + 1, 0, y + 1], [x, 0, y + 1], cTopo, [up, up, up, up]);
+  quad([x, -e, y], [x, -e, y + 1], [x + 1, -e, y + 1], [x + 1, -e, y], cBaixo, [dn, dn, dn, dn], true);
+  // lados: [dx, dy, ponto 1, ponto 2, normal]
+  for (const [dx, dy, a, b, n] of [[0, -1, [x, y], [x + 1, y], [0, 0, -1]], [1, 0, [x + 1, y], [x + 1, y + 1], [1, 0, 0]],
+    [0, 1, [x + 1, y + 1], [x, y + 1], [0, 0, 1]], [-1, 0, [x, y + 1], [x, y], [-1, 0, 0]]]) {
+    if (!canalAoLado3d(t, dx, dy)) continue;
+    quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -e, b[1]], [a[0], -e, a[1]], cLado, [n, n, n, n], true);
+  }
+}
+// Corrimão azul de cano dos dois lados da ponte (como o da ponte sobre o Rio Quitungo, na Rua Oliveira Belo,
+// Vila da Penha): 2 canos deitados + montantes finos, ~0,12 de altura, na beira da laje que dá para o canal.
+function corrimaoDasPontes3d() {
+  const geos = [];
+  const cano = (x0, z0, x1, z1, yy) => {
+    const comp = Math.hypot(x1 - x0, z1 - z0);
+    const g = new THREE.CylinderGeometry(0.008, 0.008, comp, 5).rotateZ(Math.PI / 2);
+    if (z1 !== z0) g.rotateY(-Math.PI / 2);
+    geos.push([g, (x0 + x1) / 2, yy, (z0 + z1) / 2]);
+  };
+  const montante = (px, pz) => geos.push([new THREE.CylinderGeometry(0.007, 0.007, 0.12, 4), px, 0.06, pz]);
+  for (const t of [...estado.tiles, ...arredores]) {
+    if (!t.ponte) continue;
+    const { x, y } = t, d = 0.035;   // um pouco para dentro da beira da laje
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      if (!canalAoLado3d(t, dx, dy)) continue;
+      // o corrimão corre ao longo da beira (perpendicular ao canal)
+      let x0, z0, x1, z1;
+      if (dy) { const zz = dy < 0 ? y + d : y + 1 - d; x0 = x; x1 = x + 1; z0 = z1 = zz; }
+      else { const xx = dx < 0 ? x + d : x + 1 - d; z0 = y; z1 = y + 1; x0 = x1 = xx; }
+      cano(x0, z0, x1, z1, 0.12);
+      cano(x0, z0, x1, z1, 0.065);
+      for (let i = 0; i <= 4; i++) montante(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * i / 4);
+    }
+  }
+  if (!geos.length) return null;
+  const geo = juntarGeo3d(geos);
+  if (!g3.mat.corrimao) g3.mat.corrimao = new THREE.MeshStandardMaterial({ color: '#2b63b0', roughness: 0.55 });
+  const m = new THREE.Mesh(geo, g3.mat.corrimao);
+  m.castShadow = true;
+  return m;
 }
 
 function empurrarTri(lista, listaUv, c, uvs) {

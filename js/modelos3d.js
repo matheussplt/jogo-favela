@@ -979,17 +979,54 @@ function especial3d(t, o) {
       g.add(pos(bloco(0.98, 0.03, 0.5, matCor('#1e5bb8')), 0, 0.45, zp));
       for (const x of [-0.35, 0, 0.35]) g.add(pos(cilindro3d(0.015, 0.45, matCor('#7d8287'), 6), x, 0, zp));
       g.add(pos(caixa3d(0.32, 0.26, 0.26, matFachada('reboco', '#f1ede4', true), matCor('#1e5bb8')), 0, 0, -zp));
-      // passarela por cima das duas linhas do trem (como em Madureira), com a torre da escada nas pontas
+      // passarela por cima das duas linhas do trem (como em Madureira). A estação encosta nos 2 trilhos:
+      // a torre de cá sobe da plataforma; a de lá fica DEPOIS dos dois trilhos, na calçada do outro lado
+      // (a 2,5–2,62 do centro), e uma escada de concreto desce ao longo da calçada, sem fechar a rua.
       const dirZ = ladoMais ? 1 : -1;
-      const comp = 2.4, hP = 0.95;
-      const ponte = bloco(0.22, 0.07, comp, matCor('#c9c4b9'));
-      ponte.position.set(0.32, hP, dirZ * (0.4 + comp / 2 - 0.2));
+      const hP = 0.95, xP = 0.32, zCa = 0.25, zLa = 2.56;
+      const concreto = matCor('#c9c4b9'), azul = matCor('#2b63b0', { roughness: 0.55 });
+      const ponte = bloco(0.22, 0.07, zLa - zCa, concreto);
+      ponte.position.set(xP, hP, dirZ * (zCa + zLa) / 2);
       g.add(ponte);
-      const cob = bloco(0.26, 0.03, comp, matCor('#5d7a92', { roughness: 0.5 }));
-      cob.position.set(0.32, hP + 0.22, dirZ * (0.4 + comp / 2 - 0.2));
+      const cob = bloco(0.26, 0.03, zLa - zCa + 0.12, matCor('#1e5bb8', { roughness: 0.5 }));
+      cob.position.set(xP, hP + 0.22, dirZ * (zCa + zLa) / 2);
       g.add(cob);
-      for (const zz of [0.25, 0.4 + comp - 0.45]) g.add(pos(caixa3d(0.24, hP + 0.07, 0.22, matFachada('reboco', '#d9d4c8'), matTex('laje')), 0.32, 0, dirZ * zz));
-      for (const zz of [0.9, 1.6]) g.add(pos(cilindro3d(0.025, hP, matCor('#8a8f94'), 6), 0.32, 0, dirZ * zz));
+      // laterais da passarela: mureta baixa + tela até a cobertura (o vão para ver o trem)
+      for (const lx of [-0.105, 0.105]) {
+        g.add(pos(bloco(0.015, 0.06, zLa - zCa, concreto), xP + lx, hP + 0.07, dirZ * (zCa + zLa) / 2));
+        g.add(pos(bloco(0.008, 0.012, zLa - zCa, azul), xP + lx, hP + 0.2, dirZ * (zCa + zLa) / 2));
+      }
+      // torre da escada do lado da estação (liga na plataforma, embaixo da cobertura azul)
+      g.add(pos(caixa3d(0.24, hP + 0.07, 0.22, matFachada('reboco', '#d9d4c8'), matTex('laje')), xP, 0, dirZ * zCa));
+      // pilar no meio das duas linhas (entre os trilhos, onde não passa trem)
+      g.add(pos(bloco(0.06, hP, 0.06, concreto), xP, 0, dirZ * 1.5));
+      // do outro lado: patamar em cima da calçada, apoiado em 2 pilares, e a escada descendo ao longo dela
+      const larg = 0.115, zEsc = dirZ * zLa;
+      g.add(pos(bloco(0.24, 0.05, larg, concreto), xP, hP + 0.02, zEsc));
+      for (const px of [xP - 0.1, xP + 0.1]) g.add(pos(bloco(0.04, hP + 0.02, 0.04, concreto), px, 0, zEsc));
+      const nDeg = 11, pisada = 0.075, espelho = (hP + 0.07) / (nDeg + 1);
+      const x0 = xP - 0.12;   // a escada desce para o lado de −x, pela calçada
+      // degraus soltos em cima de uma laje inclinada (não um bloco maciço), com um pilar no meio
+      for (let i = 0; i < nDeg; i++) {
+        const alto = espelho * (nDeg - i);
+        g.add(pos(bloco(pisada, Math.min(alto, espelho + 0.04), larg, concreto), x0 - pisada * (i + 0.5), Math.max(0, alto - espelho - 0.04), zEsc));
+      }
+      const compEsc = pisada * nDeg, xMeio = x0 - compEsc / 2, ang = Math.atan2(hP + 0.07, compEsc);
+      const laje = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(compEsc, hP + 0.07), 0.04, larg), concreto);
+      laje.position.set(xMeio, (hP + 0.07) / 2 - 0.06, zEsc);
+      laje.rotation.z = ang;
+      laje.castShadow = laje.receiveShadow = true;
+      g.add(laje);
+      g.add(pos(bloco(0.04, (hP + 0.07) / 2 - 0.08, 0.04, concreto), xMeio, 0, zEsc));
+      // corrimão azul do lado da rua, acompanhando a escada
+      const cor = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(compEsc, hP + 0.07), 0.012, 0.012), azul);
+      cor.position.set(xMeio, (hP + 0.07) / 2 + 0.12, zEsc + dirZ * larg / 2);
+      cor.rotation.z = ang;
+      g.add(cor);
+      for (const f of [0.15, 0.5, 0.85]) {
+        const alto = (hP + 0.07) * (1 - f) + 0.12;
+        g.add(pos(bloco(0.01, alto, 0.01, azul), x0 - compEsc * f, 0, zEsc + dirZ * larg / 2));
+      }
       break;
     }
     default: return null;

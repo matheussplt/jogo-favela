@@ -1,4 +1,4 @@
-# Morro Acima (v0.8.6)
+# Morro Acima (v0.8.7)
 
 Um jogo de construir cidade, no estilo SimCity 3000 / Cities: Skylines, passado numa favela do Rio de Janeiro.
 Aqui a cidade cresce **para cima**: barraco → casa de alvenaria → laje → puxadinho de vários andares.
