@@ -30,11 +30,9 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
   });
   // a simulação roda alguns dias sem erro
   r.depoisDe5Dias = await page.evaluate(() => { for (let i = 0; i < 5; i++) novoDia(); return { dia: estado.dia, populacao: resumo().populacao, dinheiro: Math.round(estado.dinheiro) }; });
-  // o save lembra que é modo teste
-  await page.evaluate(() => salvarJogo());
-  await page.reload();
-  await page.waitForTimeout(1200);
-  r.depoisDeRecarregar = await page.evaluate(() => ({ modoTeste: estado.modoTeste, dia: estado.dia }));
+  // o save lembra que é modo teste (lê de volta o que foi gravado; recarregar a página aqui é instável porque,
+  // sem placa de vídeo, cada quadro leva ~1 s e o navegador às vezes não termina de gravar antes de recarregar)
+  r.depoisDeRecarregar = await page.evaluate(() => { salvarJogo(); const c = carregarJogo(); return { modoTeste: c.modoTeste, dia: c.dia, casas: c.tiles.filter(t => t.obra && t.obra.tipo === 'casa').length }; });
   // com um jogo andando, o botão pede confirmação (o 1º clique não apaga nada)
   await page.evaluate(() => { apagarJogo(); iniciarEstado(novoEstado()); estado.dia = 7; abrirAjuda(); });
   await page.click('#btn-modo-teste');

@@ -501,38 +501,66 @@ function prepararModoTeste() {
     t.obra = { tipo, nivel: nivel || 0, moradores: 0, var: Math.floor(sorte(t, 9) * 1e6) };
     if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
   };
-  // põe cada tipo da lista no primeiro lugar livre (em ordem sorteada) onde a regra do jogo deixa
-  const colocar = (lista, tipos, k) => {
-    const ordem = lista.slice().sort((a, b) => sorte(a, k) - sorte(b, k));
+  const morro = estado.tiles.filter(t => t.tipo === 'morro');
+  const sub = estado.tiles.filter(t => t.tipo === 'suburbio' && !ehAreaNova(t.x, t.y));
+  // 1) FAVELA: escadarias subindo o morro desde a avenida (a cada 3 colunas) e travessas; caixas d'água espalhadas
+  for (const t of morro) if (t.x % 3 === 1 || (t.y % 4 === 1 && t.x < 14)) por(t, 'escadaria');
+  for (const t of morro) if (!t.obra && t.x % 4 === 2 && t.y % 4 === 2) por(t, 'caixa');
+  // onde dá para ter acesso: no morro, encostado numa escadaria; no subúrbio, encostado numa rua
+  const temAcesso = t => t.tipo === 'morro' ? vizinhos4(t).some(v => v.obra && v.obra.tipo === 'escadaria') : naBeiraDaRua(t);
+  // miolo do quarteirão (sem rua do lado): praça ou árvore (no jogo normal ali precisa de um beco)
+  for (const t of sub) if (!temAcesso(t)) por(t, sorte(t, 4) < 0.3 ? 'praca' : 'arvore');
+  // põe um de cada tipo da lista onde a regra do jogo deixar (lugar sorteado, sempre com acesso)
+  const colocar = (lotes, tipos, k) => {
+    const ordem = lotes.slice().sort((a, b) => sorte(a, k) - sorte(b, k));
     for (const tipo of tipos) {
-      const t = ordem.find(t => !t.obra && !motivoLugar(tipo, t));
+      const t = ordem.find(t => !t.obra && temAcesso(t) && !motivoLugar(tipo, t));
       if (t) por(t, tipo);
     }
   };
-  // 1) FAVELA: escadarias subindo o morro desde a avenida (a cada 3 colunas) e travessas; caixas d'água espalhadas
-  const morro = estado.tiles.filter(t => t.tipo === 'morro');
-  for (const t of morro) if (t.x % 3 === 1 || (t.y % 4 === 1 && t.x < 14)) por(t, 'escadaria');
-  for (const t of morro) if (!t.obra && t.x % 4 === 2 && t.y % 4 === 2) por(t, 'caixa');
-  colocar(morro, ['mototaxi', 'mototaxi', 'praca', 'escola', 'cabine', 'birosca', 'mercadinho', 'hortifruti', 'roupa',
-    'celular', 'padaria', 'salao', 'acougue', 'gas', 'bebidas', 'oficina', 'largo', 'birosca'], 1);
-  for (const t of morro) if (!t.obra) por(t, 'casa', 1 + Math.floor(sorte(t, 2) * 5));      // alvenaria até puxadinho de 4
-  // 2) SUBÚRBIO ANTIGO (com ruas): serviços, transporte, lojas e indústria; o resto, casas e prédios
-  const sub = estado.tiles.filter(t => t.tipo === 'suburbio' && !ehAreaNova(t.x, t.y));
-  colocar(sub, ['ete', 'ete', 'escola', 'escola', 'ciep', 'delegacia', 'bombeiros', 'bombeiros', 'estacao', 'onibus', 'onibus',
-    'onibus', 'van', 'van', 'supermercado', 'shopping', 'lanchonete', 'farmacia', 'posto', 'birosca', 'mercadinho', 'roupa',
-    'elevatoria', 'galpao', 'fabrica'], 3);
-  for (const t of sub) {
-    if (t.obra) continue;
-    if (t.x % 4 === 1 && t.y % 4 === 1) { por(t, sorte(t, 4) < 0.25 ? 'praca' : 'arvore'); continue; }   // miolo do quarteirão
-    const r = sorte(t, 5);
-    por(t, 'casa', r < 0.3 ? 1 : r < 0.65 ? 2 : r < 0.9 ? 3 : 4);
+  // 2) COBRIR: põe um tipo até que toda casa (lote livre) fique no raio de um — escolhendo o lugar que cobre mais
+  const cobrir = (lotes, tipo, maximo) => {
+    const raio = OBRAS[tipo].raio;
+    const coberto = new Set(), noGrupo = new Set(lotes);
+    let feitos = 0;
+    for (const a of lotes) {
+      if (a.obra || coberto.has(a) || feitos >= (maximo || Infinity)) continue;
+      let melhor = null, mais = 0;
+      for (let dy = -raio; dy <= raio; dy++) for (let dx = -raio; dx <= raio; dx++) {
+        const t = tileEm(a.x + dx, a.y + dy);
+        if (!t || t.obra || !noGrupo.has(t) || !temAcesso(t) || motivoLugar(tipo, t)) continue;
+        let n = 0;
+        for (const b of lotes) if (!b.obra && !coberto.has(b) && distancia(b, t) <= raio) n++;
+        if (n > mais) { mais = n; melhor = t; }
+      }
+      if (!melhor) { coberto.add(a); continue; }
+      por(melhor, tipo);
+      feitos++;
+      for (const b of lotes) if (distancia(b, melhor) <= raio) coberto.add(b);
+    }
+  };
+  // favela: transporte, escola, polícia e 2 tipos de comércio perto de todo mundo
+  for (const tipo of ['mototaxi', 'escola', 'cabine', 'mercadinho', 'birosca', 'padaria']) cobrir(morro, tipo);
+  // subúrbio: uma estação de esgoto e elevatórias; as versões de raio maior de cada serviço (CIEP, van, shopping,
+  // supermercado), para sobrar lote para casa: prédio com portaria pede 3 tipos de comércio, transporte, escola e polícia
+  colocar(sub, ['ete'], 5);
+  for (const tipo of ['elevatoria', 'ciep', 'bombeiros', 'delegacia', 'van']) cobrir(sub, tipo);
+  cobrir(sub, 'shopping', 3);                  // (shopping demais fica esquisito: no máximo 3)
+  for (const tipo of ['supermercado', 'mercadinho', 'farmacia']) cobrir(sub, tipo);
+  // 3) EMPREGOS e variedade: um de cada tipo que ainda não apareceu, estações na linha do trem e indústria
+  colocar(morro, ['praca', 'hortifruti', 'roupa', 'celular', 'salao', 'acougue', 'gas', 'bebidas', 'oficina', 'largo', 'mototaxi'], 1);
+  colocar(sub, ['estacao', 'estacao', 'estacao', 'posto', 'posto', 'onibus', 'onibus', 'escola', 'birosca', 'lanchonete', 'farmacia',
+    'hortifruti', 'roupa', 'celular', 'praca', 'praca', 'galpao', 'galpao', 'galpao', 'fabrica', 'fabrica', 'fabrica'], 3);
+  // 4) CASAS em todo lote que sobrou: começam no nível mais alto e descem até o que a família sustenta
+  for (const t of [...morro, ...sub]) if (!t.obra) por(t, 'casa', nivelMaximo(t));
+  const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa');
+  const encher = () => { for (const t of casas) t.obra.moradores = Math.round(capacidadeDe(t) * 0.85); };
+  for (let i = 0; i < 4; i++) {
+    encher();
+    recalcular();
+    for (const t of casas) t.obra.nivel = Math.max(nivelMinimo(t), Math.min(t.obra.nivel, nivelSustentavel(t)));
   }
-  // 3) gente morando (quase cheio)
-  for (const t of estado.tiles) {
-    if (!t.obra || t.obra.tipo !== 'casa') continue;
-    const nivel = niveisDe(t)[t.obra.nivel] || niveisDe(t)[1];
-    t.obra.moradores = Math.round(nivel.capacidade * 0.85);
-  }
+  encher();
   recalcular();
   estado.popMaxima = Math.max(estado.popMaxima, resumo().populacao);
   noticiar('Prefeitura inaugura cidade inteira de uma vez para "teste de qualidade"; oposição pede CPI do canteiro de obras');

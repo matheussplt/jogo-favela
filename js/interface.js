@@ -375,6 +375,7 @@ function ligarControles() {
     salvarJogo();
   });
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
+  $('btn-comecar').addEventListener('click', fecharAjuda);
   // 🧪 Testar tudo: jogo novo com a cidade pronta (se já tem um jogo andando, confirma no próprio botão)
   $('btn-modo-teste').addEventListener('click', () => {
     const botao = $('btn-modo-teste');
@@ -395,6 +396,7 @@ function ligarControles() {
     centralizarCamera();
     fecharAjuda();
     avisar('🧪 Modo teste: cidade pronta, todas as áreas compradas, tudo liberado e R$ 1 milhão. Bom teste!', 'bom');
+    procuraQuadro = 0; ui.procuraAssinatura = null;   // o painel de procura mostra os números novos na hora
     salvarJogo();
   });
   $('btn-modo-teste').dataset.texto = $('btn-modo-teste').textContent;
@@ -631,6 +633,9 @@ function mudarVelocidade(v) {
 
 function abrirAjuda() {
   $('modal-ajuda').classList.remove('escondido');
+  // no começo é "Jogar"; aberta no meio do jogo (botão ❓), é só "Continuar"
+  const andando = estado.dia > 1 || estado.objetivo > 0 || estado.modoTeste;
+  $('btn-comecar').textContent = andando ? '▶️ Continuar o jogo' : '▶️ Jogar (começa pela favela)';
   ui.velocidadeAntesAjuda = estado.velocidade;
   estado.velocidade = 0;
 }
