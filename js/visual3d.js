@@ -55,7 +55,8 @@ function aplicarQualidade3d(primeiraVez) {
   if (q.pos) criarPos3d();
   ajustarTamanho3d();
   g3.cidadeLongeChave = null;   // refaz a cidade ao longe e a floresta com a nova densidade
-  g3.florestaChave = null;
+  g3.mataLongeChave = null;
+  g3.mataPertoChave = null;
   if (!primeiraVez) {
     try { localStorage.setItem('morro-acima-qualidade', g3.qualidade); } catch (e) { /* tudo bem */ }
   }
@@ -193,9 +194,14 @@ function atualizarAmbiente3d(topo, horizonte, chao, corSol, dirSol) {
 }
 
 // ---------- Chamado no fim de atualizarLuz3d: névoa, céu, montanhas e luz ambiente da hora ----------
+const NEVOA_FRIA = 0.35, COR_NEVOA_FRIA = new THREE.Color('#aebdc6');
 function atualizarAtmosfera3d(hora, dirSol, corSol, luz, crep) {
   const nevoa = g3.cena.fog;
   const dist = g3.dist || 30;
+  // ar de longe azulado (como a serra na foto de referência): de dia a névoa puxa para um cinza-azulado;
+  // o dourado fica na luz do sol e no céu perto do horizonte
+  const frio = g3.nevoaFria != null ? g3.nevoaFria : NEVOA_FRIA;
+  if (frio > 0) nevoa.color.lerp(COR_NEVOA_FRIA, frio * luz);
   // a névoa começa perto do que se olha e vai até bem longe (dá para ver a cidade até as montanhas)
   nevoa.near = dist * 0.45;
   nevoa.far = dist * 4.2 + 120;
@@ -205,6 +211,10 @@ function atualizarAtmosfera3d(hora, dirSol, corSol, luz, crep) {
   u.corNuvem.value.set(misturar(misturar('#33405e', '#fff8ee', luz), '#ffd2a6', crep * 0.6));
   u.sombraNuvem.value.set(misturar(misturar('#1b2238', '#b9b6c0', luz), '#c58f82', crep * 0.5));
   for (const m of g3.montanhas || []) m.material.color.copy(m.userData.cor).multiplyScalar(0.35 + 0.65 * luz).lerp(nevoa.color, m.userData.mistura);
+  // cidade até o horizonte e floresta (só refazem quando a qualidade ou as áreas compradas mudam)
+  montarCidadeLonge3d();
+  montarMataLonge3d();
+  montarMataPerto3d();
   // luz ambiente do céu (Média para cima): refaz a cada hora do jogo (ou quando muda muito a luz)
   if (!qualidade3d().ambiente) {
     if (g3.cena.environment) { g3.cena.environment = null; g3.ambienteChave = null; }
@@ -398,4 +408,275 @@ function renderizarCena3d() {
   }
   r.setRenderTarget(null);
   r.render(g3.pos.cena, g3.pos.cam);
+}
+
+// ---------- 4. CIDADE AO LONGE (sessão 20) ----------
+// Fora do mapa e dos arredores, o subúrbio e as favelas continuam até as montanhas, como no print de referência.
+// É só desenho: uma grade de "células" (1,6 de lado) sobre o terreno de longe (alturaLonge, em desenho3d.js).
+//   plano → subúrbio: quarteirões com ruas a cada 5 células, casas de 1-2 andares, alguns prédios e torres;
+//   encosta com a mancha de favela (a mesma da "pele" da paisagem) → favela colada, 4 casinhas por célula;
+//   resto da encosta → mata (ver FLORESTA).
+// Tudo "instanciado": uma forma só, desenhada milhares de vezes de uma vez (leve). O alcance depende da qualidade.
+const CELULA_LONGE = 1.6;
+const VAZIO_FAVELA_LONGE = 0.16;   // parte das casinhas da favela de longe que fica vazia (com árvore)
+function manchaFavelaLonge(x, z) {
+  return Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
+}
+function pesoFavelaLonge(x, z, h) {
+  if (h <= 0.4 || h >= 10) return 0;
+  return Math.max(0, Math.min(1, (manchaFavelaLonge(x, z) - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3);
+}
+// quanto o ponto está fora do mapa + arredores (0 = dentro; cresce para fora)
+function foraDoMapa3d(x, z) {
+  return Math.max(-R3 - x, x - N, -R3 - z, z - N, 0);
+}
+function alcanceLonge3d() {
+  return 30 + 120 * qualidade3d().cidade;
+}
+// sorteio fixo por célula (a cidade é sempre a mesma)
+function sorteLonge(i, j, k) {
+  const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+// O que tem em cada célula da grade de longe. Usado pela cidade e pela floresta (as duas veem a mesma coisa).
+function celulasLonge3d(cada) {
+  const P = CELULA_LONGE, alcance = alcanceLonge3d();
+  for (let i = 0; i < 186; i++) for (let j = 0; j < 186; j++) {
+    const x = -118 + (i + 0.5) * P, z = -118 + (j + 0.5) * P;
+    const fora = foraDoMapa3d(x, z);
+    if (fora < 2.5 || fora > alcance) continue;
+    const h = alturaLonge(x, z);
+    if (h < -0.4) continue;                                       // mar
+    let tipo;
+    if (h > 0.7) tipo = pesoFavelaLonge(x, z, h) > 0.3 ? 'favela' : h > 17 ? 'pedra' : 'mata';
+    else tipo = i % 5 === 0 || j % 5 === 0 ? 'rua' : 'suburbio';
+    cada({ i, j, x, z, h, fora, tipo });
+  }
+}
+
+// Caixa de lado 1 com a base no chão, sem o fundo, em 2 grupos: [0] paredes, [1] teto
+function caixaLongeGeo() {
+  const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const idx = g.index.array, lados = [], topo = [];
+  for (let f = 0; f < 6; f++) {          // ordem da BoxGeometry: +x, -x, +y (teto), -y (fundo), +z, -z
+    const tri = Array.from(idx.slice(f * 6, f * 6 + 6));
+    if (f === 2) topo.push(...tri); else if (f !== 3) lados.push(...tri);
+  }
+  g.setIndex([...lados, ...topo]);
+  g.clearGroups();
+  g.addGroup(0, lados.length, 0);
+  g.addGroup(lados.length, topo.length, 1);
+  return g;
+}
+// Parede com janelas do tamanho certo em qualquer altura: a textura é posta pela posição no mundo
+// (cada cópia tem um tamanho, então a textura "esticaria" se usasse a de cada caixa). De noite as janelas acendem.
+function matParedeLonge3d(tex) {
+  return material3d('longe_' + tex, () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex[tex], roughness: 0.9,
+      emissiveMap: g3.tex.noite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `
+        #ifdef USE_UV
+          vec4 pMundo = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vUv = vec2((pMundo.x + pMundo.z) / ${(JANELA3D * 2).toFixed(3)}, pMundo.y / ${ANDAR3D.toFixed(3)});
+        #endif`);
+    };
+    m.customProgramCacheKey = () => 'paredeLonge';
+    (g3.matNoite = g3.matNoite || []).push(m);
+    return m;
+  });
+}
+// Teto (laje): quase sem a cor da parede (cada cópia tem a cor da sua parede)
+function matTetoLonge3d() {
+  return material3d('longe_teto', () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex.laje, roughness: 1 });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `
+        #ifdef USE_INSTANCING_COLOR
+          vColor = mix(vec3(1.0), instanceColor.xyz, 0.15);
+        #endif`);
+    };
+    m.customProgramCacheKey = () => 'tetoLonge';
+    return m;
+  });
+}
+
+function montarCidadeLonge3d() {
+  const chave = g3.qualidade;
+  if (g3.cidadeLongeChave === chave) return;
+  g3.cidadeLongeChave = chave;
+  if (!g3.tex.reboco) texturasFachada();   // (as fachadas são criadas na primeira obra; aqui pode ser antes)
+  if (g3.cidadeLonge) {
+    g3.cena.remove(g3.cidadeLonge);
+    g3.cidadeLonge.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } });
+  }
+  const listas = { reboco: [], tijolo: [], predio: [], telhado: [], caixa: [] };
+  const alcanceCaixa = qualidade3d().pos ? 70 : 20;   // caixa d'água: detalhe pequeno, só perto na Baixa
+  const torreAqui = (x, z) => Math.sin(x * 0.045 + 1.1) + Math.cos(z * 0.05 + 0.3) > 0.9;   // "centros" com prédios
+  celulasLonge3d(c => {
+    const s = (k) => sorteLonge(c.i, c.j, k);
+    if (c.tipo === 'suburbio') {
+      if (s(1) > 0.9) return;                                          // terreno vazio / árvore
+      const w = 0.95 + s(2) * 0.45, d = 0.95 + s(3) * 0.45;
+      const x = c.x + (s(4) - 0.5) * (CELULA_LONGE - w) * 0.7, z = c.z + (s(5) - 0.5) * (CELULA_LONGE - d) * 0.7;
+      const r = s(6);
+      const torre = torreAqui(c.x, c.z) ? 0.25 : 0.05;
+      let andares, lista, cor;
+      if (r < torre) { andares = 6 + Math.floor(s(7) * 9); lista = listas.predio; cor = CORES_PINTURA[Math.floor(s(8) * CORES_PINTURA.length)]; }
+      else if (r < torre + 0.2) { andares = 3 + Math.floor(s(7) * 3); lista = s(9) < 0.5 ? listas.predio : listas.reboco; cor = CORES_SOBRADO[Math.floor(s(8) * CORES_SOBRADO.length)]; }
+      else { andares = 1 + Math.floor(s(7) * 2); lista = listas.reboco; cor = (s(9) < 0.5 ? CORES_SOBRADO : CORES_PINTURA)[Math.floor(s(8) * 8)]; }
+      const y = c.h - 0.05, alt = andares * ANDAR3D + 0.05;
+      lista.push({ x, y, z, w, h: alt, d, cor });
+      if (andares <= 2 && s(10) < 0.35) listas.telhado.push({ x, y: y + alt, z, w: w + 0.06, h: 0.28, d: d + 0.06 });
+      else if (c.fora < alcanceCaixa && s(11) < 0.55) listas.caixa.push({ x: x + (s(12) - 0.5) * w * 0.5, y: y + alt, z: z + (s(13) - 0.5) * d * 0.5 });
+    } else if (c.tipo === 'favela') {
+      // 4 casinhas coladas por célula, cada uma seguindo a encosta (com o "embasamento" descendo até o chão)
+      for (let k = 0; k < 4; k++) {
+        if (s(20 + k) < VAZIO_FAVELA_LONGE) continue;   // pedacinho vazio (vira árvore na mata de longe)
+        const sx = c.x + ((k % 2) - 0.5) * CELULA_LONGE * 0.5, sz = c.z + (Math.floor(k / 2) - 0.5) * CELULA_LONGE * 0.5;
+        const w = 0.55 + s(30 + k) * 0.22, d = 0.55 + s(40 + k) * 0.22;
+        const h0 = Math.min(alturaLonge(sx - w / 2, sz - d / 2), alturaLonge(sx + w / 2, sz + d / 2), alturaLonge(sx - w / 2, sz + d / 2), alturaLonge(sx + w / 2, sz - d / 2));
+        const h1 = alturaLonge(sx, sz);
+        const andares = 1 + Math.floor(Math.pow(s(50 + k), 1.4) * 4);   // muita casa de 1-2 andares, algumas de 4
+        const cor = CORES_FAVELA[Math.floor(s(60 + k) * CORES_FAVELA.length)];
+        const tijolo = cor === '#b4643c' || cor === '#a9583a' || s(70 + k) < 0.55;   // tijolo à mostra é o mais comum
+        const topo = h1 + andares * ANDAR3D;
+        (tijolo ? listas.tijolo : listas.reboco).push({ x: sx, y: h0 - 0.1, z: sz, w, h: topo - h0 + 0.1, d, cor: tijolo ? TONS_TIJOLO[Math.floor(s(80 + k) * TONS_TIJOLO.length)] : cor });
+        if (c.fora < alcanceCaixa && s(90 + k) < 0.6) listas.caixa.push({ x: sx + (s(95 + k) - 0.5) * w * 0.5, y: topo, z: sz + (s(99 + k) - 0.5) * d * 0.5 });
+      }
+    }
+  });
+  // os prédios do outro lado da baía (desenho3d.js) ganham janelas e luz de noite, como o resto da cidade
+  if (g3.prediosBaia) {
+    g3.prediosBaia.malha.visible = false;
+    g3.prediosBaia.lista.forEach(([x, z, h], k) => listas.predio.push({ x, y: 0, z, w: 1.4, h, d: 1.4, cor: CORES_PINTURA[k % CORES_PINTURA.length] }));
+  }
+  const grupo = new THREE.Group();
+  const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), cor = new THREE.Color();
+  const instanciar = (lista, geo, mat) => {
+    if (!lista.length) return;
+    const inst = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((it, i) => {
+      inst.setMatrixAt(i, m4.compose(v.set(it.x, it.y, it.z), qt, e.set(it.w, it.h, it.d)));
+      if (it.cor) inst.setColorAt(i, cor.set(it.cor));
+    });
+    inst.frustumCulled = false;   // a "bola" que o three usa para saber se está na tela é a de UMA caixa
+    grupo.add(inst);
+  };
+  const geo = caixaLongeGeo();
+  instanciar(listas.reboco, geo, [matParedeLonge3d('reboco'), matTetoLonge3d()]);
+  instanciar(listas.tijolo, geo, [matParedeLonge3d('tijolo'), matTetoLonge3d()]);
+  instanciar(listas.predio, geo, [matParedeLonge3d('predio'), matTetoLonge3d()]);
+  const geoTelhado = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4).translate(0, 0.5, 0);
+  instanciar(listas.telhado, geoTelhado, matTex('telha'));
+  instanciar(listas.caixa.map(c => ({ ...c, w: 1, h: 1, d: 1 })), new THREE.CylinderGeometry(0.08, 0.08, 0.1, 6).translate(0, 0.05, 0), matCor('#1f6fc5', { roughness: 0.5 }));
+  g3.cidadeLonge = grupo;
+  g3.cena.add(grupo);
+  g3.infoLonge = { casas: listas.reboco.length + listas.tijolo.length + listas.predio.length, telhados: listas.telhado.length, caixas: listas.caixa.length };
+}
+
+// ---------- 5. FLORESTA (sessão 20) ----------
+// Mata atlântica: (a) nos morros de longe; (b) no mapa, onde ainda não tem nada — denso nas áreas que a prefeitura
+// ainda não comprou e mais ralo nas áreas novas já compradas mas vazias (como no Cities: Skylines: comprar não derruba
+// a mata; ela some só onde o jogador constrói ou abre rua).
+const TONS_MATA = ['#2b4a24', '#33572a', '#3c6530', '#2f5127', '#466f35', '#28441f'];
+function matCopa3d() {
+  return material3d('copaMata', () => new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }));
+}
+function apagarGrupo3d(g) {
+  if (!g) return;
+  g3.cena.remove(g);
+  g.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } });
+}
+// copas instanciadas (cor de cada árvore puxada da lista de tons)
+function copasInstanciadas3d(lista, geo, sombra) {
+  const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), cor = new THREE.Color();
+  const eixoY = new THREE.Vector3(0, 1, 0);
+  const inst = new THREE.InstancedMesh(geo, matCopa3d(), lista.length);
+  lista.forEach((a, i) => {
+    qt.setFromAxisAngle(eixoY, a.sem * 1.7);
+    inst.setMatrixAt(i, m4.compose(v.set(a.x, a.y + 0.3 * a.s, a.z), qt, e.set(a.s, a.s * (a.achatada || 0.8), a.s)));
+    inst.setColorAt(i, cor.set(TONS_MATA[((a.sem % TONS_MATA.length) + TONS_MATA.length) % TONS_MATA.length]).multiplyScalar(0.9 + ((a.sem * 13) % 7) * 0.03));
+  });
+  inst.frustumCulled = false;
+  inst.castShadow = sombra; inst.receiveShadow = sombra;
+  return inst;
+}
+
+// (a) Mata dos morros de longe: copas grandes que se encostam (de longe a mata é uma "massa", não bolinhas soltas).
+// Menos árvores na qualidade baixa, mas maiores, para cobrir o morro do mesmo jeito.
+function montarMataLonge3d() {
+  const q = qualidade3d();
+  if (g3.mataLongeChave === g3.qualidade) return;
+  g3.mataLongeChave = g3.qualidade;
+  apagarGrupo3d(g3.mataLonge);
+  const porCelula = Math.max(1, Math.round(3 * q.floresta));
+  const tamanho = 0.5 * 1.9 / Math.sqrt(porCelula);
+  const lista = [];
+  celulasLonge3d(c => {
+    const s = (k) => sorteLonge(c.i, c.j, k);
+    if (c.tipo === 'mata') {
+      for (let k = 0; k < porCelula; k++) {
+        const x = c.x + (s(210 + k) - 0.5) * CELULA_LONGE, z = c.z + (s(220 + k) - 0.5) * CELULA_LONGE;
+        const esc = tamanho * (0.8 + s(230 + k) * 0.45) * (1 + c.fora / 150);
+        lista.push({ x, y: alturaLonge(x, z) - 0.15 * esc, z, s: esc / 0.42, sem: c.i * 7 + c.j + k, achatada: 0.65 });
+      }
+    } else if (c.tipo === 'favela') {
+      // árvores no meio da favela, nos pedacinhos vazios (mangueira, jaqueira...)
+      for (let k = 0; k < 4; k++) {
+        if (s(20 + k) >= VAZIO_FAVELA_LONGE) continue;
+        const x = c.x + ((k % 2) - 0.5) * CELULA_LONGE * 0.5, z = c.z + (Math.floor(k / 2) - 0.5) * CELULA_LONGE * 0.5;
+        lista.push({ x, y: alturaLonge(x, z), z, s: 1.2 + s(240 + k) * 0.5, sem: c.i + c.j + k });
+      }
+    } else if (c.tipo === 'suburbio' && s(1) > 0.9) {
+      lista.push({ x: c.x, y: c.h, z: c.z, s: 1.4 + s(241) * 0.6, sem: c.i + c.j });   // árvore da rua / quintal
+    }
+  });
+  const g = new THREE.Group();
+  if (lista.length) g.add(copasInstanciadas3d(lista, new THREE.IcosahedronGeometry(0.42, 0), false));
+  g3.mataLonge = g;
+  g3.cena.add(g);
+  g3.infoFloresta = Object.assign(g3.infoFloresta || {}, { longe: lista.length });
+}
+
+// (b) Mata no mapa jogável, onde não tem obra nem rua. Refeita quando muda a qualidade, a área comprada ou o mapa.
+function montarMataPerto3d() {
+  const q = qualidade3d();
+  const chave = g3.qualidade + '|' + JSON.stringify(estado.areas || {}) + '|' + g3.versaoMapa;
+  if (g3.mataPertoChave === chave) return;
+  g3.mataPertoChave = chave;
+  apagarGrupo3d(g3.mataPerto);
+  const lista = [];
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'suburbio' || t.obra) continue;
+    const fechada = !areaLiberada(t);
+    if (!fechada && !ehAreaNova(t.x, t.y)) continue;      // subúrbio antigo já comprado: gramado com as árvores de sempre
+    const sem = t.x * 41 + t.y * 23;
+    // manchas de mata e clareiras (comprada = mais rala)
+    const mancha = Math.sin(t.x * 0.37 + 0.5) + Math.cos(t.y * 0.31 + 1.2) + Math.sin((t.x + t.y) * 0.21);
+    const limite = fechada ? -0.9 : 0.2;
+    let n = 0;
+    if (mancha > limite) n = 1 + Math.floor(rnd(sem, 2) * (1 + 2 * q.floresta));
+    else if (rnd(sem, 1) < 0.15) n = 1;
+    for (let k = 0; k < n; k++) {
+      const fx = 0.15 + rnd(sem, k + 3) * 0.7, fz = 0.15 + rnd(sem, k + 9) * 0.7;
+      lista.push({ x: t.x + fx, y: 0, z: t.y + fz, s: 0.8 + rnd(sem, k + 15) * 0.6, sem: sem + k });
+    }
+  }
+  const g = new THREE.Group();
+  const leve = !q.pos;   // Baixa (celular): sem tronco e sem sombra (a copa redondinha fica: é o que mais aparece)
+  if (lista.length) {
+    g.add(copasInstanciadas3d(lista, new THREE.IcosahedronGeometry(0.26, 1), !leve));
+    if (!leve) {
+      const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3();
+      const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.045, 0.3, 5).translate(0, 0.15, 0), matCor('#5b3b22'), lista.length);
+      lista.forEach((a, i) => tronco.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), qt, e.set(a.s, a.s, a.s))));
+      tronco.frustumCulled = false;
+      tronco.castShadow = true;
+      g.add(tronco);
+    }
+  }
+  g3.mataPerto = g;
+  g3.cena.add(g);
+  g3.infoFloresta = Object.assign(g3.infoFloresta || {}, { perto: lista.length });
 }

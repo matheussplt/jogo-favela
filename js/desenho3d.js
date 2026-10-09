@@ -348,6 +348,7 @@ function criarPaisagemLonge3d() {
     instP.setMatrixAt(i, m);
   });
   g3.cena.add(instP);
+  g3.prediosBaia = { malha: instP, lista: predios };   // (visual3d.js troca por prédios com janelas)
 
   // o Cristo Redentor no alto do Corcovado
   const topo = alturaLonge(35, -45);
@@ -743,6 +744,30 @@ function luzDeCinema3d(hora) {
 
 // ---------- Destaques por cima do 3D (quadrado sob o mouse, alcance, território, avisos, fogo, pipas) ----------
 
+// Borda tracejada entre a cidade (áreas compradas) e o terreno à venda, como no Cities: Skylines
+function bordaDasAreas3d(naTela) {
+  pincel.save();
+  pincel.setLineDash([7, 5]);
+  pincel.strokeStyle = 'rgba(255,255,255,0.75)';
+  pincel.lineWidth = 1.6;
+  pincel.beginPath();
+  for (const t of estado.tiles) {
+    if (areaLiberada(t)) continue;
+    // lados do quadrado: [vizinho, canto a, canto b] (cantos: 0 = x,y  1 = x+1,y  2 = x+1,y+1  3 = x,y+1)
+    let c = null;
+    for (const [dx, dy, a, b] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!v || !areaLiberada(v)) continue;
+      c = c || cantosNaTela3d(t, 0.05);
+      if (!naTela(c[a]) && !naTela(c[b])) continue;
+      pincel.moveTo(c[a][0], c[a][1]);
+      pincel.lineTo(c[b][0], c[b][1]);
+    }
+  }
+  pincel.stroke();
+  pincel.restore();
+}
+
 // os 4 cantos do quadrado na tela
 function cantosNaTela3d(t, extra) {
   const k = cantos3d(t);
@@ -771,12 +796,14 @@ function desenharDestaques3d(tempo, hora) {
       if (zonaEmTiroteio(t.zona)) cor = `rgba(255,40,20,${0.14 + 0.12 * Math.sin(tempo / 140)})`;
       else if (zonaEmOperacao(t.zona)) cor = Math.floor(tempo / 350) % 2 ? 'rgba(40,90,255,0.2)' : 'rgba(255,40,40,0.16)';
     }
-    if (!areaLiberada(t)) cor = 'rgba(15,20,30,0.35)';
+    // área ainda não comprada: só um véu leve (a mata já mostra que ali ainda é natureza) e a borda tracejada abaixo
+    if (!areaLiberada(t)) cor = 'rgba(15,20,30,0.14)';
     const perto = grade && Math.max(Math.abs(t.x - ui.hover.x), Math.abs(t.y - ui.hover.y)) <= 5;
     if (!cor && !perto) continue;
     const c = cantosNaTela3d(t);
     poligono(c, cor, perto ? 'rgba(255,255,255,0.18)' : null, 1);
   }
+  bordaDasAreas3d(naTela);
   // quadrado sob o mouse e o selecionado
   if (ui.hover) {
     const valido = validadeHover();
