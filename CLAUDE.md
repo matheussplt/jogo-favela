@@ -323,6 +323,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   **Ciclo 7 (árvores):** `geoCopaPalmeira3d()` (desenho3d.js, guardada em `g3.geoPalmeira`, cor por vértice) usada nas palmeiras
   de rua e em `arvore3d`; amendoeira em andares (3 peças por árvore de calçada em `postesEFios3d`). `mesclarGrupo3d` agora guarda
   o atributo `color` quando o material usa `vertexColors` (antes a palmeira dos lotes saía preta).
+  **Ciclo 8 (noite):** texturas `favelaNoite`, `favelaNoite1`, `favelaNoite2` (sorteio por cor em `matFachadaFavela`) com janelas
+  apagadas/frias/quentes, lâmpada da porta com halo. `matFachada(tex, cor, noite, variante)` + `janelasVariadas3d(m, semente)`:
+  `onBeforeCompile` troca `emissivemap_fragment` e sorteia cada janela por `floor(vUv × (2, 1))` (three r149: a luz usa o mesmo UV
+  da cor). Prédios/sobrados do subúrbio passam `o.var` como variante.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

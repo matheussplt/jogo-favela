@@ -230,11 +230,30 @@ function texturasFavela() {
     }
     desenharLinhas(g, true);
   });
-  texturaCanvas('favelaNoite', W, H, (g) => {
+  // (sessão 23) 3 versões da noite, sorteadas por casa: na favela de verdade mistura a luz FRIA da lâmpada fluorescente/LED
+  // (a mais comum dentro de casa), a luz quente e a azulada da TV, e muita janela fica apagada
+  for (let vNoite = 0; vNoite < 3; vNoite++) texturaCanvas('favelaNoite' + (vNoite || ''), W, H, (g) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    ATLAS_FAVELA.forEach((js, k) => js.forEach((j, n) => {
-      if (j.tipo === 'porta') return;
-      g.fillStyle = j.tipo === 'veneziana' ? '#7a5424' : (k + n) % 2 ? '#ffcc70' : '#c99a50';
+    const r = sorte3(90 + vNoite);
+    const halo = (cx, cy, raio, cor, forca) => {
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, raio);
+      gr.addColorStop(0, `rgba(${cor},${forca})`); gr.addColorStop(1, `rgba(${cor},0)`);
+      g.fillStyle = gr; g.fillRect(cx - raio, cy - raio, raio * 2, raio * 2);
+    };
+    ATLAS_FAVELA.forEach((js, k) => js.forEach((j) => {
+      if (j.tipo === 'porta') {
+        // lâmpada pelada em cima da porta (toda casa de favela tem): ilumina a parede em volta
+        if (r() < 0.75) {
+          const fria = r() < 0.5, bx = j.x + j.w / 2, by = k * L + j.y - 8;
+          halo(bx, by + 14, 46, fria ? '220,230,245' : '255,190,110', 0.42);
+          g.fillStyle = fria ? '#ffffff' : '#ffe2a8'; g.fillRect(bx - 3, by - 3, 6, 6);
+        }
+        return;
+      }
+      const x = r();
+      if (x < 0.16) return;                                                                    // apagada
+      if (j.tipo !== 'veneziana') halo(j.x + j.w / 2, k * L + j.y + j.h / 2, Math.max(j.w, j.h) * 0.9, x < 0.55 ? '220,230,245' : '255,200,120', 0.22);
+      g.fillStyle = j.tipo === 'veneziana' ? '#a8763a' : x < 0.55 ? '#f2f7ff' : x < 0.93 ? '#ffd27e' : '#9db8ff';
       if (j.tipo === 'veneziana') g.fillRect(j.x + j.w / 2 - 4, k * L + j.y, 8, j.h);         // luz pela fresta
       else g.fillRect(j.x, k * L + j.y, j.w, j.h);
     }));
@@ -263,8 +282,9 @@ function texturasFavela() {
 }
 function matFachadaFavela(tijolo, cor) {
   return material3d('ff_' + (tijolo ? 't' : 'r') + cor, () => {
+    let h = tijolo ? 7 : 0; for (const ch of cor) h = (h * 31 + ch.charCodeAt(0)) % 997;
     const m = new THREE.MeshStandardMaterial({ map: g3.tex[tijolo ? 'favelaTijolo' : 'favelaReboco'], color: cor, roughness: 0.9,
-      emissiveMap: g3.tex.favelaNoite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+      emissiveMap: g3.tex['favelaNoite' + (h % 3 || '')], emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
     (g3.matNoite = g3.matNoite || []).push(m);
     return m;
   });
@@ -292,12 +312,31 @@ function material3d(chave, criar) {
   if (!g3.mat[chave]) g3.mat[chave] = criar();
   return g3.mat[chave];
 }
-function matFachada(tex, cor, noite) {
-  return material3d('f_' + tex + cor + (noite ? 'n' : ''), () => {
+// variante (0–3, só com noite): semente do sorteio de janelas acesas (ver janelasVariadas3d)
+function matFachada(tex, cor, noite, variante) {
+  const v = noite ? (variante || 0) % 4 : 0;
+  return material3d('f_' + tex + cor + (noite ? 'n' + v : ''), () => {
     const m = new THREE.MeshStandardMaterial({ map: g3.tex[tex], color: cor || '#ffffff', roughness: 0.85 });
-    if (noite) { m.emissiveMap = g3.tex.noite; m.emissive = new THREE.Color('#ffffff'); m.emissiveIntensity = 0; (g3.matNoite = g3.matNoite || []).push(m); }
+    if (noite) { m.emissiveMap = g3.tex.noite; m.emissive = new THREE.Color('#ffffff'); m.emissiveIntensity = 0; (g3.matNoite = g3.matNoite || []).push(m); janelasVariadas3d(m, v); }
     return m;
   });
+}
+// (sessão 23) De noite, cada janela do prédio sorteia: apagada (~30%), luz fria de LED/fluorescente ou luz quente.
+// O three.js desta versão usa a mesma posição de textura para a cor e para a luz, então o sorteio é feito no shader
+// pela célula da janela (floor do UV: 2 janelas por pedaço da textura, 1 andar por linha) + a semente do material.
+function janelasVariadas3d(m, semente) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.sementeJanela = { value: semente * 17.31 + 3.7 };
+    sh.fragmentShader = 'uniform float sementeJanela;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #ifdef USE_EMISSIVEMAP
+        vec4 emissiveColor = texture2D( emissiveMap, vUv );
+        vec2 celJanela = floor( vUv * vec2( 2.0, 1.0 ) );
+        float hJanela = fract( sin( dot( celJanela + sementeJanela, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+        emissiveColor.rgb *= hJanela < 0.3 ? vec3( 0.0 ) : hJanela < 0.62 ? vec3( 0.95, 1.05, 1.35 ) : hJanela < 0.95 ? vec3( 1.0 ) : vec3( 0.6, 0.75, 1.4 );
+        totalEmissiveRadiance *= emissiveColor.rgb;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => 'janelasVariadas';
 }
 function matCor(cor, extra) {
   return material3d('c_' + cor + (extra ? JSON.stringify(extra) : ''), () => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.8 }, extra || {})));
@@ -692,7 +731,7 @@ function casaSuburbio3d(t, o) {
   g.add(pos(bloco(0.26, Math.max(altMuro, 0.12), 0.02, matTex('metal', '#6d7378')), 0.12, 0, 0.47));
   if (nivel === 1) {
     // casa térrea que ocupa quase o lote todo (quintal cimentado): metade com telhado de telha, metade com laje e caixa d'água
-    g.add(pos(caixa3d(0.74, ANDAR3D * 1.05, 0.64, matFachada('reboco', cor, true), matTex('laje', '#b7b1a6')), 0, 0, -0.08));
+    g.add(pos(caixa3d(0.74, ANDAR3D * 1.05, 0.64, matFachada('reboco', cor, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, -0.08));
     if (rnd(o.var, 52) < 0.5) g.add(pos(telhado3d(0.74, 0.64, 0.18), 0, ANDAR3D * 1.05, -0.08));
     else {
       g.add(pos(bloco(0.76, 0.035, 0.66, matTex('laje', '#a8a39a')), 0, ANDAR3D * 1.05, -0.08));
@@ -702,16 +741,16 @@ function casaSuburbio3d(t, o) {
   } else if (nivel === 2 && rnd(o.var, 60) < 0.3) {
     // sobrado com varanda de grade no 2º andar e telhado de telha por cima da laje (muito comum em Irajá e Vila da Penha)
     const corVar = ['#d9b65e', '#c98f6e', '#9fb3c2', '#a9b9a6', '#e2b98f'][o.var % 5];
-    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true)), 0, 0, -0.08));
-    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true), matTex('laje')), 0, ANDAR3D, -0.08));
+    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true, o.var)), 0, 0, -0.08));
+    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true, o.var + 1), matTex('laje')), 0, ANDAR3D, -0.08));
     g.add(pos(bloco(0.78, 0.035, 0.14, matTex('laje')), 0, ANDAR3D, 0.32));
     g.add(pos(bloco(0.78, 0.1, 0.012, matCor('#2b2b2b', { transparent: true, opacity: 0.85 })), 0, ANDAR3D + 0.035, 0.39));
     g.add(pos(telhado3d(0.78, 0.66, 0.16), 0, ANDAR3D * 2, -0.08));
   } else if (nivel === 2) {
     // sobrado de laje com caixa d'água (e às vezes loja embaixo)
     const loja = rnd(o.var, 2) < 0.35;
-    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, loja ? matFachada('loja', cor) : matFachada('reboco', cor, true)), 0, 0, -0.05));
-    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, matFachada('reboco', cor, true), matTex('laje')), 0, ANDAR3D, -0.05));
+    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, loja ? matFachada('loja', cor) : matFachada('reboco', cor, true, o.var)), 0, 0, -0.05));
+    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, matFachada('reboco', cor, true, o.var + 1), matTex('laje')), 0, ANDAR3D, -0.05));
     g.add(pos(bloco(0.82, 0.05, 0.72, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), 0, ANDAR3D * 2, -0.05));
     g.add(pos(caixaDagua3d(1.3), -0.22, ANDAR3D * 2 + 0.05, -0.2));
     arCondicionado3d(g, o.var, 0.8, 0.7, 1, 2, -0.05);
@@ -720,7 +759,7 @@ function casaSuburbio3d(t, o) {
   } else if (nivel === 3 && rnd(o.var, 61) < 0.45) {
     // prédio de conjunto habitacional: 3 andares, ocre/amarelo, telhado de 4 águas (como os de Acari na foto)
     const corC = ['#d9b65e', '#cfa955', '#e0c27a', '#c9a57a', '#d6c08a'][o.var % 5];
-    g.add(caixa3d(0.82, ANDAR3D * 3, 0.74, matFachada('reboco', corC, true), matTex('laje')));
+    g.add(caixa3d(0.82, ANDAR3D * 3, 0.74, matFachada('reboco', corC, true, o.var), matTex('laje')));
     g.add(pos(bloco(0.84, 0.04, 0.76, matCor('#d8d1c2')), 0, ANDAR3D * 3, 0));
     g.add(pos(telhado4Aguas3d(0.82, 0.74, 0.22), 0, ANDAR3D * 3 + 0.04, 0));
     // escada coletiva na lateral e varal na janela
@@ -735,7 +774,7 @@ function casaSuburbio3d(t, o) {
     // (sessão 22) prédio com portaria: tons reais da Tijuca e da Vila da Penha (bege, salmão, amarelo-claro, cinza-azulado,
     // pastilha terracota) e alguns brancos — antes eram 3 quase-brancos e o subúrbio virava um "mar de caixas brancas"
     const pc = nivel === 4 ? CORES_PREDIO[o.var % CORES_PREDIO.length] : cor;
-    g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada('predio', pc, true), matTex('laje')), 0, ANDAR3D, 0));
+    g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada('predio', pc, true, o.var), matTex('laje')), 0, ANDAR3D, 0));
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
     // casa de máquinas com a caixa d'água de concreto

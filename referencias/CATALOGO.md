@@ -101,6 +101,14 @@
   palmeira = `geoCopaPalmeira3d` (9 folhas em arco dobradas em "V" e recortadas + 2 secas + 3 cocos); amendoeira = 3 discos
   achatados em andares (65% das árvores de calçada; 18% delas avermelhadas).
 
+### Noite na favela e no subúrbio (ciclo 8 da sessão 23)
+- **Observado (foto 11):** lâmpada simples na porta/fachada e poste no beco.
+- **Inferido:** dentro de casa a lâmpada fria (fluorescente/LED) é a mais comum nas casas populares; de noite parte das janelas
+  fica apagada; TV acesa dá luz azulada — conhecimento geral, sem foto noturna no catálogo ainda (**falta**: foto da favela à noite).
+- **Defeito encontrado:** todas as janelas do subúrbio acendiam iguais (um pedaço de textura repetido); na favela, só janelinhas.
+- **Decisão artística:** favela com 3 versões do mapa de noite (16% apagadas, 39% fria, 38% quente, 7% TV) + lâmpada na porta
+  com halo na parede (75%) + halo leve nas janelas; prédios do subúrbio com sorteio por janela no shader (`janelasVariadas3d`).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
