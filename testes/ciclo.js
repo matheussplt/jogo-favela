@@ -1,7 +1,7 @@
 // Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
-// Vistas: entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+// Vistas: palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
 //         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -12,6 +12,7 @@ const VISTAS = {
   entrada: [7.5, 14.6, 6, Math.PI / 2 + 0.35, 2, 10],
   patamar: [7.5, 12.5, 7, Math.PI / 2 + 0.6, 6, 10],
   pe: [7.4, 14.9, 14, Math.PI / 2 + 0.5, 6, 10],
+  calcada: [19.5, 15.2, 14, Math.PI / 2 + 0.3, 2, 10],
   favela: [9, 10, 3.2, Math.PI / 4 + 0.2, 4, 15],
   cima: [8, 8, 2.2, Math.PI / 4, 40, 12],
   morro: [10, 12, 1.3, Math.PI / 4 + 0.3, 0, 16.5],
@@ -41,6 +42,31 @@ const VISTAS = {
     await page.evaluate(([x, z, zoom, giro, incl, hora]) => { g3.alvo = { x, z }; camera.zoom = zoom; g3.giro = g3.giroAlvo = giro; g3.inclinacaoExtra = incl; estado.hora = hora; }, [x, z, zoom, giro, incl, hora]);
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-${nome}.png` });
+  }
+  // vista "gente": a câmera mira numa pessoa de verdade do trânsito (a 1ª na calçada do subúrbio)
+  if (!so || so.includes('gente')) {
+    await page.evaluate(() => { g3.alvo = { x: 20, z: 20 }; camera.zoom = 4; estado.hora = 10; });
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => {
+      const p = g3.frota.pessoa, m = new THREE.Matrix4(), v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { p.getMatrixAt(i, m); v.setFromMatrixPosition(m); if (v.x > 17 && v.z > 17 && v.x < 34 && v.z < 34) break; }
+      g3.alvo = { x: v.x, z: v.z }; camera.zoom = 14; g3.giro = g3.giroAlvo = Math.PI / 4 + 0.3; g3.inclinacaoExtra = 30;
+      estado.velocidade = 0;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-gente.png` });
+  }
+  // vista "palmeira": mira numa palmeira de rua de verdade (a 1ª instância da copa)
+  if (!so || so.includes('palmeira')) {
+    await page.evaluate(() => {
+      let alvo = null;
+      g3.terreno.traverse(o => { if (!alvo && o.isInstancedMesh && o.material === g3.mat.palmaRua) alvo = o; });
+      const m = new THREE.Matrix4(), v = new THREE.Vector3();
+      for (let i = 0; alvo && i < alvo.count; i++) { alvo.getMatrixAt(i, m); v.setFromMatrixPosition(m); if (v.x > 16 && v.z > 16) break; }
+      g3.alvo = { x: v.x, z: v.z }; camera.zoom = 7; g3.giro = g3.giroAlvo = Math.PI / 4 + 0.2; g3.inclinacaoExtra = 8; estado.hora = 10;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-palmeira.png` });
   }
   const info = await page.evaluate(() => ({ chamadas: g3.renderer.info.render.calls, triangulos: g3.renderer.info.render.triangles }));
   console.log('ultimo quadro:', JSON.stringify(info));

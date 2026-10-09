@@ -414,14 +414,13 @@ function arvore3d(sem, esc) {
     const tronco = cilindro3d(0.025 * e, 0.55 * e, matCor('#8b6b45'), 6);
     tronco.rotation.z = (rnd(sem, 2) - 0.5) * 0.2;
     g.add(tronco);
-    for (let i = 0; i < 7; i++) {
-      const folha = new THREE.Mesh(new THREE.ConeGeometry(0.03 * e, 0.32 * e, 4).translate(0, 0.16 * e, 0), matCor('#4f8a3a'));
-      folha.position.y = 0.55 * e;
-      folha.rotation.z = 1.1 + rnd(sem, i + 5) * 0.4;
-      folha.rotation.y = i / 7 * Math.PI * 2;
-      folha.castShadow = true;
-      const pivo = new THREE.Group(); pivo.add(folha); pivo.rotation.y = i / 7 * Math.PI * 2; g.add(pivo);
-    }
+    // (sessão 23) mesma copa em arco das palmeiras de rua (desenho3d.js), girada para cada palmeira não ficar igual
+    const copa = new THREE.Mesh(geoCopaPalmeira3d(), material3d('palmaCopa', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })));
+    copa.position.set(Math.sin(tronco.rotation.z) * -0.55 * e, 0.55 * e, 0);
+    copa.rotation.y = rnd(sem, 3) * Math.PI * 2;
+    copa.scale.setScalar(e * 1.15);
+    copa.castShadow = true;
+    g.add(copa);
     return g;
   }
   g.add(cilindro3d(0.035 * e, 0.22 * e, matCor('#5b3b22'), 6));
@@ -1182,14 +1181,15 @@ function mesclarGrupo3d(grupo) {
     const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     const mats = Array.isArray(m.material) ? m.material : [m.material];
-    const P = geo.attributes.position, Nn = geo.attributes.normal, U = geo.attributes.uv;
+    const P = geo.attributes.position, Nn = geo.attributes.normal, U = geo.attributes.uv, C = geo.attributes.color;
     const grupos = geo.groups.length ? geo.groups : [{ start: 0, count: P.count, materialIndex: 0 }];
     for (const gr of grupos) {
       const mat = mats[gr.materialIndex] || mats[0];
       let b = baldes.get(mat);
-      if (!b) { b = { p: [], n: [], u: [] }; baldes.set(mat, b); }
+      if (!b) { b = { p: [], n: [], u: [], c: [] }; baldes.set(mat, b); }
       for (let i = gr.start; i < gr.start + gr.count; i++) {
         b.p.push(P.getX(i), P.getY(i), P.getZ(i));
+        if (mat.vertexColors) { if (C) b.c.push(C.getX(i), C.getY(i), C.getZ(i)); else b.c.push(1, 1, 1); }   // (sessão 23) guarda a cor por vértice (copa da palmeira)
         if (Nn) b.n.push(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); else b.n.push(0, 1, 0);
         if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
       }
@@ -1202,6 +1202,7 @@ function mesclarGrupo3d(grupo) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    if (b.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
     const m = new THREE.Mesh(g, mat);
     m.castShadow = true; m.receiveShadow = true;
     novo.add(m);

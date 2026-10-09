@@ -318,6 +318,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   cores (`TONS_MATA` + 1% quaresmeira + 0,8% ipê). Pele de favela de longe só com peso > 0,3 (antes vazava na mata).
   **Ciclo 5 (valão):** `aguaDoCanal3d()` (desenho3d.js, montado com o terreno): plano de água turva a −0,13 nos quadrados de
   canal e ponte (material `g3.mat.valao`), bancos de lama (meia-esfera achatada) com capim e lixo boiando, instanciados.
+  **Ciclo 6 (gente):** `g3.frota.pessoa` = tronco+braços (cor da roupa) e `g3.frota.pessoaPele` = cabeça+pernas
+  (`geoPeleDaGente3d`, cor por vértice × tom de pele por vaga); a pele copia as matrizes da pessoa no fim de `atualizarTransito3d`.
+  **Ciclo 7 (árvores):** `geoCopaPalmeira3d()` (desenho3d.js, guardada em `g3.geoPalmeira`, cor por vértice) usada nas palmeiras
+  de rua e em `arvore3d`; amendoeira em andares (3 peças por árvore de calçada em `postesEFios3d`). `mesclarGrupo3d` agora guarda
+  o atributo `color` quando o material usa `vertexColors` (antes a palmeira dos lotes saía preta).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".

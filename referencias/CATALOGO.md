@@ -91,6 +91,16 @@
 - **Decisão artística:** água do canal separada do mar (`aguaDoCanal3d`, plano a −0,13 com cor `#5a604c`, reflexo do céu na
   Média+), 35% dos quadrados com banco de lama + 3 touceiras de capim, até 4 lixos boiando por quadrado (instanciados).
 
+### Gente, palmeira e amendoeira (ciclos 6 e 7 da sessão 23)
+- **Observado (texto, CEFET-RJ e Bahiana):** amendoeira (*Terminalia catappa*, "sete-copas") muito comum no litoral do Rio; copa
+  **estratificada** (andares que se sobrepõem); folhas amarelam em agosto e ficam **vermelhas** antes de cair; raiz quebra calçada.
+- **Observado (fotos do dono, 07 e 11):** gente de todos os tons de pele na rua; roupa colorida, bermuda/calça escura.
+- **Inferido:** palmeira de rua com folhas em arco caídas, folha seca marrom pendurada e cacho de coco (conhecimento geral).
+- **Defeito encontrado:** a palmeira dos lotes saía **preta** — `mesclarGrupo3d` jogava fora a cor por vértice.
+- **Decisão artística:** gente = tronco e braços na cor da roupa + cabeça e pernas em 8 tons de pele (2 malhas instanciadas);
+  palmeira = `geoCopaPalmeira3d` (9 folhas em arco dobradas em "V" e recortadas + 2 secas + 3 cocos); amendoeira = 3 discos
+  achatados em andares (65% das árvores de calçada; 18% delas avermelhadas).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -106,6 +116,8 @@
 | 2026-10-09 | https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140068/1/Especies-Arboreas-Brasileiras-vol-4-Quaresmeira.pdf | mata atlântica (RJ, SP, MG, BA) | quaresmeira nativa, copa redonda verde-escura, flor roxa/rosa |
 | 2026-10-09 | https://en.wikipedia.org/wiki/Acari_River_(Rio_de_Janeiro) | Rio Acari (Zona Norte) | "valão": esgoto e lixo a céu aberto |
 | 2026-10-09 | https://www.tupi.fm/?p=1552287 | Rio Acari | desassoreamento e muro de contenção → bancos de lama no canal |
+| 2026-10-09 | https://cefet-rj.br/attachments/article/8821/36-Amendoeira_novo.pdf | Rio de Janeiro | amendoeira comum no litoral; plantio novo proibido em calçada (raiz quebra calçada) |
+| 2026-10-09 | https://en.bahiana.edu.br/noticia/38322/amendoeira | Brasil (litoral) | "sete-copas": copa estratificada; folhas amarelas e vermelhas antes de cair |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para

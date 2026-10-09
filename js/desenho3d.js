@@ -1076,6 +1076,63 @@ function fogoNaTela3d(x, y, tempo) {
   }
 }
 
+// (sessão 23, ciclo 7) Copa de PALMEIRA de verdade: folhas compridas em ARCO (sobem e caem com o peso), com a nervura no
+// meio e os dois lados dobrados em "V" e recortados (folíolos), 2 folhas secas marrons penduradas e cachos de coco.
+// Antes eram 7 tábuas retas (de perto pareciam uma estrela). Uma geometria só, com cor por vértice (instanciável).
+function geoCopaPalmeira3d() {
+  if (g3.geoPalmeira) return g3.geoPalmeira;
+  const pos = [], cor = [];
+  const verde = [0.26, 0.42, 0.16], verdeEsc = [0.19, 0.33, 0.12], seca = [0.48, 0.36, 0.2];
+  const tri = (a, b, c, k) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) cor.push(...k); };
+  const folha = (giro, sobe, cai, comp, k) => {
+    const N = 7, ca = Math.cos(giro), sa = Math.sin(giro);
+    const P = (t, lado, w) => {
+      // ao longo da folha: x anda para fora, y sobe e cai (parábola); lado: −1/0/+1 (borda esquerda, nervura, borda direita)
+      const x = comp * t, y = comp * (sobe * t - cai * t * t) + Math.abs(lado) * w * 0.45, z = lado * w;
+      return [x * ca - z * sa, y, x * sa + z * ca];
+    };
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N;
+      // largura cresce e afina na ponta; um segmento sim, um não, mais estreito (recorte dos folíolos)
+      const w0 = 0.05 * Math.sin(Math.PI * Math.min(1, t0 * 1.1 + 0.05)) * (i % 2 ? 0.7 : 1), w1 = 0.05 * Math.sin(Math.PI * Math.min(0.98, t1 * 1.1 + 0.05)) * (i % 2 ? 1 : 0.7);
+      for (const lado of [-1, 1]) {
+        const kk = lado < 0 ? k : k.map(c => c * 0.85);
+        tri(P(t0, 0, 0), P(t1, 0, 0), P(t1, lado, w1), kk);
+        tri(P(t0, 0, 0), P(t1, lado, w1), P(t0, lado, w0), kk);
+      }
+    }
+  };
+  for (let i = 0; i < 9; i++) folha(i / 9 * Math.PI * 2 + (i % 2) * 0.2, 0.55 + (i % 3) * 0.18, 1.25 + (i % 2) * 0.35, 0.26 + (i % 3) * 0.03, i % 2 ? verde : verdeEsc);
+  for (let i = 0; i < 2; i++) folha(i * 2.6 + 0.9, -0.6, 1.4, 0.2, seca);    // folha seca pendurada (toda palmeira de rua tem)
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  geo.computeVertexNormals();
+  // cachos de coco embaixo das folhas
+  const cocos = juntarGeo3d([0, 1, 2].map(i => [new THREE.IcosahedronGeometry(0.016, 0), Math.cos(i * 2.1) * 0.018, -0.02, Math.sin(i * 2.1) * 0.018]));
+  const nc = cocos.attributes.position.count, cc = [];
+  for (let i = 0; i < nc; i++) cc.push(0.42, 0.3, 0.14);
+  cocos.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+  const g = new THREE.BufferGeometry();
+  for (const nome of ['position', 'normal', 'color']) {
+    const a = geo.attributes[nome].array, b = cocos.attributes[nome].array, j = new Float32Array(a.length + b.length);
+    j.set(a); j.set(b, a.length);
+    g.setAttribute(nome, new THREE.BufferAttribute(j, 3));
+  }
+  g3.geoPalmeira = g;
+  return g;
+}
+
+// Cabeça (cor de pele cheia) e pernas (pele escurecida = bermuda/calça escura) da gente do trânsito
+function geoPeleDaGente3d() {
+  const partes = [[new THREE.BoxGeometry(0.016, 0.017, 0.016), 0, 0.071, 0, 1], [new THREE.BoxGeometry(0.009, 0.032, 0.01), 0.006, 0.016, 0, 0.45], [new THREE.BoxGeometry(0.009, 0.032, 0.01), -0.006, 0.016, 0, 0.45]];
+  const geo = juntarGeo3d(partes.map(([g, x, y, z]) => [g, x, y, z]));
+  const cores = [];
+  for (const [g, , , , k] of partes) { const n = (g.index ? g.index.count : g.attributes.position.count); for (let i = 0; i < n; i++) cores.push(k, k, k); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  return geo;
+}
+
 // ---------- Trânsito em 3D: usa as mesmas posições do trânsito clássico ----------
 function atualizarTransito3d(tempo) {
   prepararTransito(tempo);
@@ -1089,7 +1146,10 @@ function atualizarTransito3d(tempo) {
       onibus: instanciasDoVeiculo3d(mv.onibus, 80, g3.cena, true),
       caminhao: instanciasDoVeiculo3d(mv.caminhao, 80, g3.cena, true),
       vagao: novo(new THREE.BoxGeometry(0.94, 0.16, 0.2).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.4, metalness: 0.2 }), 24),
-      pessoa: novo(new THREE.BoxGeometry(0.03, 0.075, 0.03).translate(0, 0.0375, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
+      // (sessão 23, ciclo 6) gente com corpo: tronco e braços na cor da roupa (esta malha) + cabeça e pernas em
+      // tons de pele variados (pessoaPele, mesma posição) — antes era uma caixinha de uma cor só
+      pessoa: novo(juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
+      pessoaPele: novo(geoPeleDaGente3d(), new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true }), 800),
       moto: novo(new THREE.BoxGeometry(0.11, 0.035, 0.03).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#1d1d1d', roughness: 0.5 }), 200),
       piloto: novo(new THREE.BoxGeometry(0.03, 0.06, 0.035).translate(-0.01, 0.075, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 200),
       bola: novo(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.6 }), 60),
@@ -1198,6 +1258,16 @@ function atualizarTransito3d(tempo) {
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
   f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
+  // cabeça e pernas acompanham o corpo (mesmas matrizes); o tom de pele de cada vaga é sorteado uma vez
+  const pele = f.pessoaPele;
+  if (!pele.userData.cores) {
+    const tons = ['#4a2e1f', '#5e3a26', '#7a4e32', '#8f5f3e', '#a8754f', '#c08f6c', '#d9a98a', '#e8c2a4'];
+    for (let i = 0; i < pele.instanceMatrix.count; i++) pele.setColorAt(i, cor.set(tons[Math.floor(rnd(i, 77) * tons.length)]));
+    pele.instanceColor.needsUpdate = true;
+    pele.userData.cores = true;
+  }
+  pele.instanceMatrix.array.set(f.pessoa.instanceMatrix.array.subarray(0, n.pessoa * 16));
+  pele.count = n.pessoa; pele.instanceMatrix.needsUpdate = true;
   atualizarFumaca3d(tempo);
 }
 
@@ -1479,31 +1549,39 @@ function postesEFios3d() {
   if (!g3.mat.copaRua) {
     g3.mat.troncoRua = new THREE.MeshStandardMaterial({ color: '#5b3b22', roughness: 0.9 });
     g3.mat.copaRua = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
-    g3.mat.palmaRua = new THREE.MeshStandardMaterial({ color: '#5d8a3a', roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
+    g3.mat.palmaRua = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   }
   inst(new THREE.CylinderGeometry(0.022, 0.032, 0.26, 5).translate(0, 0.13, 0), g3.mat.troncoRua, comuns.map(a => [a.x, a.y, a.z, 0, a.s, a.s, a.s]), true);
   if (comuns.length) {
-    const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), g3.mat.copaRua, comuns.length * 2);
+    // (sessão 23, ciclo 7) AMENDOEIRA ("sete-copas", a árvore de calçada mais carioca): copa em andares achatados que se
+    // sobrepõem, folhas que amarelam e ficam vermelhas antes de cair (catálogo: CEFET-RJ, Bahiana). 65% amendoeira, o resto
+    // copa redonda (mangueira, figueira). 3 peças por árvore, instanciadas.
+    const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), g3.mat.copaRua, comuns.length * 3);
     const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d', '#2c5427'], cor = new THREE.Color();
+    const tonsAmendoeira = ['#3f7a30', '#4a8535', '#5a8a35', '#3a6e2c'], outono = ['#b0602c', '#c2763a', '#9c4a2a', '#c9a23e'];
     comuns.forEach((a, i) => {
-      for (let j = 0; j < 2; j++) {
-        const esc = a.s * (j ? 0.75 : 1);
-        m4.compose(v.set(a.x + (j ? 0.06 : -0.03) * a.s, a.y + (0.3 + j * 0.08) * a.s, a.z + (j ? -0.05 : 0.03) * a.s), q.identity(), s.set(esc, esc * 0.8, esc));
-        copa.setMatrixAt(i * 2 + j, m4);
-        copa.setColorAt(i * 2 + j, cor.set(tons[(a.sem + j) % tons.length]));
+      const amendoeira = rnd(a.sem, 61) < 0.65;
+      const vermelha = amendoeira && rnd(a.sem, 62) < 0.18;
+      for (let j = 0; j < 3; j++) {
+        if (amendoeira) {
+          // andares: largo e achatado embaixo, menor em cima, cada um um pouco deslocado
+          const esc = a.s * (1.35 - j * 0.32);
+          m4.compose(v.set(a.x + (rnd(a.sem, 63 + j) - 0.5) * 0.06 * a.s, a.y + (0.24 + j * 0.085) * a.s, a.z + (rnd(a.sem, 66 + j) - 0.5) * 0.06 * a.s), q.identity(), s.set(esc, esc * 0.32, esc));
+          copa.setColorAt(i * 3 + j, cor.set(vermelha && j < 2 ? outono[(a.sem + j) % outono.length] : tonsAmendoeira[(a.sem + j) % tonsAmendoeira.length]));
+        } else {
+          const esc = a.s * [1, 0.75, 0.6][j];
+          m4.compose(v.set(a.x + [-0.03, 0.06, -0.05][j] * a.s, a.y + [0.3, 0.38, 0.36][j] * a.s, a.z + [0.03, -0.05, -0.06][j] * a.s), q.identity(), s.set(esc, esc * 0.8, esc));
+          copa.setColorAt(i * 3 + j, cor.set(tons[(a.sem + j) % tons.length]));
+        }
+        copa.setMatrixAt(i * 3 + j, m4);
       }
     });
     copa.castShadow = true; copa.receiveShadow = true; copa.frustumCulled = false;
     grupo.add(copa);
   }
   inst(new THREE.CylinderGeometry(0.012, 0.02, 0.5, 5).translate(0, 0.25, 0), g3.mat.troncoRua, palmeiras.map(a => [a.x, a.y, a.z, 0, a.s, a.s, a.s]), true);
-  // copa da palmeira: 7 folhas compridas caindo para os lados (antes era um cone, parecia guarda-sol)
-  const folhas = [];
-  for (let i = 0; i < 7; i++) {
-    const ang = i / 7 * Math.PI * 2;
-    folhas.push([new THREE.BoxGeometry(0.2, 0.006, 0.035).translate(0.1, 0, 0), 0, 0.5, 0, 0, ang, -0.45 - (i % 2) * 0.2]);
-  }
-  inst(juntarGeo3d(folhas), g3.mat.palmaRua, palmeiras.map(a => [a.x, a.y, a.z, a.sem, a.s, a.s, a.s]), true);
+  // copa da palmeira em arco (geoCopaPalmeira3d), no topo do tronco
+  inst(geoCopaPalmeira3d().clone().translate(0, 0.5, 0), g3.mat.palmaRua, palmeiras.map(a => [a.x, a.y, a.z, a.sem, a.s, a.s, a.s]), true);
   return grupo;
 }
 
