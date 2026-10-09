@@ -1,5 +1,8 @@
 # CLAUDE.md — Morro Acima
 
+> **▶️ SESSÃO NOVA? Leia primeiro o [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md)**: onde a última sessão parou, o trabalho em
+> andamento e o plano exato. Testes automáticos em [`testes/`](testes/LEIA-ME.md); fotos de referência do dono em `referencias/`.
+
 Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Decisões" e "Roadmap").
 
 ## Sobre o dono do projeto
@@ -110,7 +113,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 
 - Roda abrindo `index.html` com duplo clique: **sem servidor, sem instalar nada, sem build**.
   - Por isso: scripts normais `<script src>` (NÃO usar `type="module"`, que não funciona em `file://`).
-  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → lib/three.min.js → desenho3d → modelos3d → interface → main.
+  - Ordem dos scripts importa: config → mapa → satira → faccoes → simulacao → economia → prefeitura → save → desenho → desenho-cidade → desenho-servicos → lib/three.min.js → desenho3d → modelos3d → visual3d → interface → main.
 - **Nada da internet:** bibliotecas e texturas ficam dentro da pasta (texturas são geradas pelo próprio jogo em canvas).
   **Emoji só na interface HTML.**
 - **Motor 3D (sessão 11):** `js/desenho3d.js` (cena, câmera, sol/lua com sombras, céu, névoa, mar, paisagem ao longe com
@@ -178,6 +181,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   terreno): carros/Kombis estacionados no meio-fio (42%), cadeira de praia com vizinho sentado na calçada, mesa de plástico com
   fregueses na porta de bar/lanchonete/padaria (`g3.grupoGente` some de 23h às 8h), peladas na rua (`g3.peladas`: 4 crianças e a
   bola, de 8h às 18h, em `atualizarTransito3d`). Trânsito 1 veículo a cada 6 quadrados (era 9). Palmeira com folhas (não cone).
+- **Sessão 19 (em andamento, ver PROXIMA_SESSAO.md):** `js/visual3d.js` = direção de arte do 3D: presets de qualidade
+  (`QUALIDADES`, botão ⚙️, `localStorage['morro-acima-qualidade']`), névoa exponencial (troca `THREE.ShaderChunk.fog_fragment`),
+  céu com nuvens, montanhas ao longe, environment map do céu (PMREM), pós-processamento (render target + SSAO + ACES + cor de
+  cinema + vinheta; `renderizarCena3d`). Ganchos em desenho3d.js: fim de `iniciar3d`, `ajustarTamanho3d`, `desenharCena3d`,
+  fim de `atualizarLuz3d`. Testes agora ficam no repositório: `testes/` (`rodar-todos.sh`, `publicar.py` → `dist/`).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
@@ -241,6 +249,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
 | `js/desenho-servicos.js` | Desenhos da 0.5: Largo, shopping, escola, CIEP, cabine, delegacia, bombeiros, ETE, elevatória, galpão, fábrica, caminhão, ônibus, viatura e o **fogo** |
 | `js/desenho3d.js` | Motor 3D (three.js): cena, câmera, luz, céu, terreno, paisagem, clique, destaques, trânsito 3D |
 | `js/modelos3d.js` | Modelos 3D das construções, fachadas geradas, cidade de enfeite e mata |
+| `js/visual3d.js` | Direção de arte do 3D: qualidade, atmosfera, céu, luz ambiente, pós-processamento (e, a fazer: cidade ao longe, floresta) |
+| `testes/` | Testes automáticos (Playwright) e `publicar.py` (arquivo único para o link do celular) — ver `testes/LEIA-ME.md` |
 | `js/interface.js` | `ui`, barra de ferramentas com segunda barra (grupos), mouse/teclado, câmera, painéis, modais, jornal, legenda |
 | `js/main.js` | Inicia e roda o loop (`requestAnimationFrame`) |
 
@@ -765,6 +775,10 @@ mapa 60x60 com 7 áreas novas sem ruas, ruas diagonais, estradas antigas tortas,
 Casas coladas, becos estreitos, sem grama no meio da favela, tijolo e telha realistas, subúrbio mais denso e arborizado.
 
 ### ✅ 0.8.2 — Clubes, vida no subúrbio e carros (feito na sessão 18)
+
+### ⏳ Evolução visual do 3D (sessão 19, EM ANDAMENTO — plano em PROXIMA_SESSAO.md)
+Atmosfera/luz/pós (começado) → cidade até o horizonte, favela nos morros, floresta, áreas não compradas com mata →
+câmera, testes, publicar.
 
 ### 0.8.3 — Próxima (escolher com o dono)
 - Continuar o polish rumo ao print: pedra de granito à mostra no morro (como o Juramento), mais vegetação, gente e Kombi no beco.
