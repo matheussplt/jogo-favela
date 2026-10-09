@@ -109,6 +109,13 @@
 - **Decisão artística:** favela com 3 versões do mapa de noite (16% apagadas, 39% fria, 38% quente, 7% TV) + lâmpada na porta
   com halo na parede (75%) + halo leve nas janelas; prédios do subúrbio com sorteio por janela no shader (`janelasVariadas3d`).
 
+### Mata de longe, revisão (ciclo 9 da sessão 23)
+- **Defeitos encontrados (fotos `longe`):** quaresmeiras roxas em excesso (o sorteio dava a mesma cor para sementes vizinhas) e
+  manchas roxas grandes no meio da favela de longe; copas de longe com a mesma silhueta sextavada ("campo de pedras").
+- **Decisão artística:** sorteio de cor com hash bem misturado (0,6% roxo, 0,5% amarelo), sem flor nas árvores da favela/subúrbio
+  de longe; copas giradas em todos os eixos e esticadas diferente; na Média+, as copas a menos de 30 do mapa usam 80 faces (LOD).
+- **Custo medido (copas de longe):** Alta 6.769 redondas + 29.307 simples ≈ 1,13 milhão de triângulos (antes 0,72); Baixa igual.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

@@ -599,11 +599,13 @@ function montarCidadeLonge3d() {
 // a mata; ela some só onde o jogador constrói ou abre rua).
 // (sessão 23) mais variação de verde (a mata atlântica é um mosaico) — quaresmeira roxa e ipê amarelo aparecem à parte
 const TONS_MATA = ['#2b4a24', '#33572a', '#3c6530', '#2f5127', '#466f35', '#28441f', '#4d6b2e', '#38502e', '#56733a'];
-// cor da copa: 1% quaresmeira (roxa, nativa da mata atlântica do RJ), 0,8% ipê amarelo, o resto verde
+// cor da copa: 0,6% quaresmeira (roxa, nativa da mata atlântica do RJ), 0,5% ipê amarelo, o resto verde
 function corDaCopa3d(sem, cor) {
-  const h = ((sem * 2654435761) >>> 0) % 1000;
-  if (h < 10) return cor.set(h < 5 ? '#6e4a8c' : '#7d5596');   // 1% quaresmeira (roxo escuro: com a luz dourada não vira rosa)
-  if (h < 18) return cor.set('#caa232');                        // 0,8% ipê amarelo
+  // hash bem misturado (o multiplicativo simples dava roxo demais em sementes vizinhas)
+  let h = Math.imul(sem ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  h = (h >>> 0) % 1000;
+  if (h < 6) return cor.set(h < 3 ? '#6a4f82' : '#765a8c');     // 0,6% quaresmeira (roxo apagado: com a luz dourada não vira rosa)
+  if (h < 11) return cor.set('#c4a03e');                        // 0,5% ipê amarelo
   return cor.set(TONS_MATA[((sem % TONS_MATA.length) + TONS_MATA.length) % TONS_MATA.length]).multiplyScalar(0.9 + ((sem * 13) % 7) * 0.03);
 }
 function matCopa3d() {
@@ -619,10 +621,15 @@ function copasInstanciadas3d(lista, geo, sombra) {
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), cor = new THREE.Color();
   const eixoY = new THREE.Vector3(0, 1, 0);
   const inst = new THREE.InstancedMesh(geo, matCopa3d(), lista.length);
+  const eu = new THREE.Euler();
   lista.forEach((a, i) => {
-    qt.setFromAxisAngle(eixoY, a.sem * 1.7);
-    inst.setMatrixAt(i, m4.compose(v.set(a.x, a.y + 0.3 * a.s, a.z), qt, e.set(a.s, a.s * (a.achatada || 0.8), a.s)));
-    inst.setColorAt(i, corDaCopa3d(a.sem, cor));
+    // (sessão 23) gira em todos os eixos e estica diferente em x e z: a copa de 20 faces deixa de ter a mesma
+    // silhueta sextavada repetida (parecia um campo de pedras de longe)
+    const r1 = Math.sin(a.sem * 12.9898) * 43758.5453, r2 = Math.sin(a.sem * 78.233) * 43758.5453;
+    const f1 = r1 - Math.floor(r1), f2 = r2 - Math.floor(r2);
+    qt.setFromEuler(eu.set((f1 - 0.5) * 0.9, a.sem * 1.7, (f2 - 0.5) * 0.9));
+    inst.setMatrixAt(i, m4.compose(v.set(a.x, a.y + 0.3 * a.s, a.z), qt, e.set(a.s * (0.85 + f1 * 0.3), a.s * (a.achatada || 0.8), a.s * (0.85 + f2 * 0.3))));
+    inst.setColorAt(i, a.semFlor ? cor.set(TONS_MATA[((a.sem % TONS_MATA.length) + TONS_MATA.length) % TONS_MATA.length]) : corDaCopa3d(a.sem, cor));
   });
   inst.frustumCulled = false;
   inst.castShadow = sombra; inst.receiveShadow = sombra;
@@ -648,29 +655,42 @@ function montarMataLonge3d() {
       for (let k = 0; k < n; k++) {
         const x = c.x + (s(210 + k) - 0.5) * CELULA_LONGE, z = c.z + (s(220 + k) - 0.5) * CELULA_LONGE;
         const esc = tamanho * (mm > MATA_LIMITE ? 0.85 + s(230 + k) * 0.7 : 0.55 + s(230 + k) * 0.3) * (1 + c.fora / 150);
-        lista.push({ x, y: alturaLonge(x, z) - 0.15 * esc, z, s: esc / 0.42, sem: c.i * 7 + c.j + k, achatada: 0.78 + s(235 + k) * 0.15 });
+        lista.push({ x, y: alturaLonge(x, z) - 0.15 * esc, z, s: esc / 0.42, sem: c.i * 7 + c.j + k, achatada: 0.78 + s(235 + k) * 0.15, fora: c.fora });
       }
     } else if (c.tipo === 'favela') {
       // árvores no meio da favela, nos pedacinhos vazios (mangueira, jaqueira...)
       for (const p of casinhasFavelaLonge(c)) {
         if (!p.vazia) continue;
-        lista.push({ x: p.x, y: alturaLonge(p.x, p.z), z: p.z, s: 1.1 + s(240 + p.k) * 0.5, sem: c.i + c.j + p.k });
+        lista.push({ x: p.x, y: alturaLonge(p.x, p.z), z: p.z, s: 1.1 + s(240 + p.k) * 0.5, sem: c.i + c.j + p.k, semFlor: true });
       }
     } else if (c.tipo === 'suburbio' && s(1) > 0.9) {
-      lista.push({ x: c.x, y: c.h, z: c.z, s: 1.4 + s(241) * 0.6, sem: c.i + c.j });   // árvore da rua / quintal
+      lista.push({ x: c.x, y: c.h, z: c.z, s: 1.4 + s(241) * 0.6, sem: c.i + c.j, semFlor: true });   // árvore da rua / quintal
     }
   });
   const g = new THREE.Group();
   if (lista.length) {
     // (sessão 22) de longe a copa é "redonda": a luz usa a direção do centro para fora (normal suave), em vez das
     // facetas duras do icosaedro (que pareciam pedras). Mesmo número de triângulos.
-    const geo = new THREE.IcosahedronGeometry(0.42, 0);
-    const P = geo.attributes.position, nrm = [];
-    for (let i = 0; i < P.count; i++) { const l = Math.hypot(P.getX(i), P.getY(i), P.getZ(i)); nrm.push(P.getX(i) / l, P.getY(i) / l, P.getZ(i) / l); }
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-    const copas = copasInstanciadas3d(lista, geo, false);
-    copas.material = material3d('copaMataLonge', () => new THREE.MeshStandardMaterial({ roughness: 0.95 }));
-    g.add(copas);
+    // (sessão 23) nível de detalhe por distância: na Média para cima, as copas até 30 de distância do mapa (as que aparecem
+    // grandes na tela) usam o icosaedro subdividido (80 faces, silhueta redonda); as de mais longe e as da Baixa ficam com
+    // 20 faces (giradas em todos os eixos). Assim a silhueta sextavada some sem multiplicar os triângulos da mata inteira.
+    const redonda = (det) => {
+      const geo = new THREE.IcosahedronGeometry(0.42, det);
+      const P = geo.attributes.position, nrm = [];
+      for (let i = 0; i < P.count; i++) { const l = Math.hypot(P.getX(i), P.getY(i), P.getZ(i)); nrm.push(P.getX(i) / l, P.getY(i) / l, P.getZ(i) / l); }
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      return geo;
+    };
+    const comLod = q.floresta >= 0.65;
+    const perto = comLod ? lista.filter(a => (a.fora || 0) < 30) : [], longe = comLod ? lista.filter(a => !((a.fora || 0) < 30)) : lista;
+    const mat = material3d('copaMataLonge', () => new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    for (const [sub, det] of [[perto, 1], [longe, 0]]) {
+      if (!sub.length) continue;
+      const copas = copasInstanciadas3d(sub, redonda(det), false);
+      copas.material = mat;
+      g.add(copas);
+    }
+    g3.infoFloresta = Object.assign(g3.infoFloresta || {}, { longeRedondas: perto.length });
   }
   g3.mataLonge = g;
   g3.cena.add(g);
