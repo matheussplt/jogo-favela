@@ -7,7 +7,7 @@ RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 SAIDA="${1:-$RAIZ/testes/saida}"
 mkdir -p "$SAIDA" && cd "$SAIDA"
 python3 "$RAIZ/testes/publicar.py" > /dev/null
-for t in c3d cel3d servicos2 mapa6 migra cl-clique cl-t21 cl-t22 teste teste3 teste4 teste6 teste8 teste10 emb3d; do
+for t in c3d cel3d servicos2 mapa6 migra modoteste cl-clique cl-t21 cl-t22 teste teste3 teste4 teste6 teste8 teste10 emb3d; do
   echo "== $t"
   timeout 240 node "$RAIZ/testes/$t.js" 2>&1 | grep -v "GL Driver\|GPU stall\|GroupMarker" | tail -4 | cut -c1-220
 done

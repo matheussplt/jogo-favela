@@ -31,6 +31,7 @@ function salvarJogo() {
       mudancasSuburbio: estado.mudancasSuburbio,
       areas: estado.areas,
       viuCalor: estado.viuCalor,
+      modoTeste: estado.modoTeste,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -61,7 +62,7 @@ function carregarJogo() {
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
         'licitacoes', 'diaLicitacoes', 'obrasFantasma', 'licitacoesAssinadas', 'noticias', 'preso', 'mandato',
-        'popMaxima', 'mudancasSuburbio', 'areas', 'viuCalor']) {
+        'popMaxima', 'mudancasSuburbio', 'areas', 'viuCalor', 'modoTeste']) {
         if (dados[campo] !== undefined) novo[campo] = dados[campo];
       }
     }

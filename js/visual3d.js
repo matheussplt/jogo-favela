@@ -458,7 +458,7 @@ function celulasLonge3d(cada) {
     const fora = foraDoMapa3d(x, z);
     if (fora < 2.5 || fora > alcance) continue;
     const h = alturaLonge(x, z);
-    if (h < -0.4) continue;                                       // mar
+    if (h < 0.05) continue;                                       // mar (e a beirinha: nada de casa meio afundada)
     let tipo;
     // no Rio não tem subúrbio no morro: subúrbio só no plano de verdade; encosta é favela ou mata
     const inclinado = h > 0.25 && Math.abs(alturaLonge(x + 0.8, z) - alturaLonge(x - 0.8, z)) + Math.abs(alturaLonge(x, z + 0.8) - alturaLonge(x, z - 0.8)) > 0.45;
@@ -564,11 +564,9 @@ function montarCidadeLonge3d() {
       }
     }
   });
-  // os prédios do outro lado da baía (desenho3d.js) ganham janelas e luz de noite, como o resto da cidade
-  if (g3.prediosBaia) {
-    g3.prediosBaia.malha.visible = false;
-    g3.prediosBaia.lista.forEach(([x, z, h], k) => listas.predio.push({ x, y: 0, z, w: 1.4, h, d: 1.4, cor: CORES_PINTURA[k % CORES_PINTURA.length] }));
-  }
+  // os prédios antigos "da baía" (desenho3d.js) ficavam em pé dentro do mar e na encosta do Pão de Açúcar: saíram.
+  // A outra margem da baía (OUTRA_MARGEM, em alturaLonge) é preenchida pela cidade ao longe, como o resto.
+  if (g3.prediosBaia) g3.prediosBaia.malha.visible = false;
   const grupo = new THREE.Group();
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), cor = new THREE.Color();
   const eixoY = new THREE.Vector3(0, 1, 0);

@@ -375,6 +375,29 @@ function ligarControles() {
     salvarJogo();
   });
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
+  // 🧪 Testar tudo: jogo novo com a cidade pronta (se já tem um jogo andando, confirma no próprio botão)
+  $('btn-modo-teste').addEventListener('click', () => {
+    const botao = $('btn-modo-teste');
+    const temJogo = estado.dia > 1 || estado.objetivo > 0;
+    if (temJogo && !botao.dataset.confirmar) {
+      botao.dataset.confirmar = '1';
+      botao.textContent = '⚠️ Isso apaga o jogo atual. Clique de novo para testar';
+      clearTimeout(botao.timerConfirmar);
+      botao.timerConfirmar = setTimeout(() => { delete botao.dataset.confirmar; botao.textContent = botao.dataset.texto; }, 3500);
+      return;
+    }
+    clearTimeout(botao.timerConfirmar);
+    delete botao.dataset.confirmar;
+    botao.textContent = botao.dataset.texto;
+    apagarJogo();
+    iniciarEstado(novoEstado());
+    prepararModoTeste();
+    centralizarCamera();
+    fecharAjuda();
+    avisar('🧪 Modo teste: cidade pronta, todas as áreas compradas, tudo liberado e R$ 1 milhão. Bom teste!', 'bom');
+    salvarJogo();
+  });
+  $('btn-modo-teste').dataset.texto = $('btn-modo-teste').textContent;
   // Novo jogo: o primeiro clique pede confirmação no próprio botão, o segundo apaga
   $('btn-novo').addEventListener('click', () => {
     const botao = $('btn-novo');
@@ -677,10 +700,16 @@ function atualizarInterface() {
     escrever('obj-dica', obj.dica);
     escrever('obj-premio', obj.premio ? `Prêmio: ${formatarDinheiro(obj.premio)}` : '');
     $('obj-barra').style.width = (feito / obj.alvo * 100) + '%';
+  } else if (estado.modoTeste) {
+    escrever('obj-texto', '🧪 Modo teste: tudo liberado');
+    escrever('obj-progresso', '');
+    escrever('obj-dica', 'Teste à vontade. Para jogar com a progressão normal (começando pela favela), clique em 🔄 Novo.');
+    escrever('obj-premio', '');
+    $('obj-barra').style.width = '100%';
   } else {
     escrever('obj-texto', 'Todos os objetivos cumpridos! 🎉');
     escrever('obj-progresso', '');
-    escrever('obj-dica', 'Continue fazendo o morro crescer. Novidades na versão 0.2.');
+    escrever('obj-dica', 'Continue fazendo o morro crescer.');
     escrever('obj-premio', '');
     $('obj-barra').style.width = '100%';
   }

@@ -19,6 +19,7 @@ python3 testes/publicar.py          # gera dist/morro-acima.html (arquivo único
 | `servicos.js`, `servicos2.js` | serviços públicos, fogo, bombeiro, escola, esgoto | `erros []` |
 | `mapa6.js` | mapa grande, áreas, rua nova, estação | `erros []` |
 | `migra.js` | save antigo abre na versão nova; arquivo único no celular | `[]` e `celular ok []` |
+| `modoteste.js` | botão 🧪 Testar tudo: cidade pronta, tudo liberado, simulação rodando, save, confirmação | `"faltando": []`, `"modoTeste": true` e `erros []` |
 | `cl-clique.js` | clique no modo clássico (2D) em todo o mapa | `{ ok: 3599, erro: 1 }` (esse 1 erro é antigo e conhecido) |
 | `cl-t21.js`, `cl-t22.js` | celular no modo clássico | `erros: []` |
 | `teste*.js` | economia, facções, licitações, prisão/vice, saves antigos | `ERROS: []` |

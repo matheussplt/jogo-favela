@@ -484,6 +484,60 @@ function comprarArea(id) {
   return true;
 }
 
+// ---------- Modo "Testar tudo" (sessão 22, pedido do dono) ----------
+// Um jogo novo com a cidade já pronta, para testar todas as construções sem passar pela progressão
+// (que continua sendo o jogo normal): todas as áreas compradas, tudo liberado, R$ 1 milhão, sem tutorial,
+// favela e subúrbio antigo já construídos com serviços. As áreas novas (x ou y >= 36) ficam vazias para testar ruas.
+// Usa as mesmas regras de lugar do jogo (motivoLugar), então cada coisa fica num lugar válido.
+const TESTE_DINHEIRO = 1000000, TESTE_POPULACAO = 1000;
+function prepararModoTeste() {
+  estado.modoTeste = true;
+  estado.dinheiro = TESTE_DINHEIRO;
+  estado.popMaxima = TESTE_POPULACAO;          // libera todo o comércio, serviço, transporte e indústria
+  for (const a of AREAS) estado.areas[a.id] = true;
+  estado.objetivo = OBJETIVOS.length;          // sem tutorial
+  const sorte = (t, k) => { const v = Math.sin(t.x * 12.9898 + t.y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  const por = (t, tipo, nivel) => {
+    t.obra = { tipo, nivel: nivel || 0, moradores: 0, var: Math.floor(sorte(t, 9) * 1e6) };
+    if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
+  };
+  // põe cada tipo da lista no primeiro lugar livre (em ordem sorteada) onde a regra do jogo deixa
+  const colocar = (lista, tipos, k) => {
+    const ordem = lista.slice().sort((a, b) => sorte(a, k) - sorte(b, k));
+    for (const tipo of tipos) {
+      const t = ordem.find(t => !t.obra && !motivoLugar(tipo, t));
+      if (t) por(t, tipo);
+    }
+  };
+  // 1) FAVELA: escadarias subindo o morro desde a avenida (a cada 3 colunas) e travessas; caixas d'água espalhadas
+  const morro = estado.tiles.filter(t => t.tipo === 'morro');
+  for (const t of morro) if (t.x % 3 === 1 || (t.y % 4 === 1 && t.x < 14)) por(t, 'escadaria');
+  for (const t of morro) if (!t.obra && t.x % 4 === 2 && t.y % 4 === 2) por(t, 'caixa');
+  colocar(morro, ['mototaxi', 'mototaxi', 'praca', 'escola', 'cabine', 'birosca', 'mercadinho', 'hortifruti', 'roupa',
+    'celular', 'padaria', 'salao', 'acougue', 'gas', 'bebidas', 'oficina', 'largo', 'birosca'], 1);
+  for (const t of morro) if (!t.obra) por(t, 'casa', 1 + Math.floor(sorte(t, 2) * 5));      // alvenaria até puxadinho de 4
+  // 2) SUBÚRBIO ANTIGO (com ruas): serviços, transporte, lojas e indústria; o resto, casas e prédios
+  const sub = estado.tiles.filter(t => t.tipo === 'suburbio' && !ehAreaNova(t.x, t.y));
+  colocar(sub, ['ete', 'ete', 'escola', 'escola', 'ciep', 'delegacia', 'bombeiros', 'bombeiros', 'estacao', 'onibus', 'onibus',
+    'onibus', 'van', 'van', 'supermercado', 'shopping', 'lanchonete', 'farmacia', 'posto', 'birosca', 'mercadinho', 'roupa',
+    'elevatoria', 'galpao', 'fabrica'], 3);
+  for (const t of sub) {
+    if (t.obra) continue;
+    if (t.x % 4 === 1 && t.y % 4 === 1) { por(t, sorte(t, 4) < 0.25 ? 'praca' : 'arvore'); continue; }   // miolo do quarteirão
+    const r = sorte(t, 5);
+    por(t, 'casa', r < 0.3 ? 1 : r < 0.65 ? 2 : r < 0.9 ? 3 : 4);
+  }
+  // 3) gente morando (quase cheio)
+  for (const t of estado.tiles) {
+    if (!t.obra || t.obra.tipo !== 'casa') continue;
+    const nivel = niveisDe(t)[t.obra.nivel] || niveisDe(t)[1];
+    t.obra.moradores = Math.round(nivel.capacidade * 0.85);
+  }
+  recalcular();
+  estado.popMaxima = Math.max(estado.popMaxima, resumo().populacao);
+  noticiar('Prefeitura inaugura cidade inteira de uma vez para "teste de qualidade"; oposição pede CPI do canteiro de obras');
+}
+
 // ---------- Passagem do tempo ----------
 
 function horaAtual() {

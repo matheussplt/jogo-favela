@@ -221,6 +221,7 @@ function criarMar3d() {
 // ---------- A paisagem ao longe: serra da Tijuca, Corcovado com o Cristo, Pão de Açúcar, prédios na baía ----------
 
 // Altura dos morros de fora do mapa (soma de "montanhas"); 0 perto do mapa e no mar da frente
+const OUTRA_MARGEM = 112;   // a partir daqui (x ou z), do outro lado da baía, é terra de novo
 function alturaLonge(x, z) {
   const picos = [
     [-30, -30, 26, 28], [-10, -45, 22, 30], [10, -40, 20, 24], [-45, 0, 22, 24], [-40, 25, 16, 20],
@@ -240,8 +241,22 @@ function alturaLonge(x, z) {
   const borda = Math.min(1, dentro / 10);
   // na frente (x e z grandes) é o mar
   const mar = (x > N + 4 && z > -R3) || (z > N + 4 && x > -R3) ? 1 : 0;
-  if (mar) return (h > 4.5 ? h * 0.9 : -2); // só os morros altos (Pão de Açúcar) saem da água
-  return h * borda - (1 - borda) * 0.6;
+  if (mar) {
+    // (sessão 22) lá do outro lado da baía, a outra margem (como Niterói vista do Rio): praia, cidade e morros
+    const margem = Math.max(x, z) - OUTRA_MARGEM;
+    if (margem > 0) {
+      const t = Math.min(1, margem / 8);
+      const morros = Math.max(0, Math.sin(x * 0.05 + 1) + Math.cos(z * 0.06) - 0.2) * 9 * Math.min(1, margem / 20);
+      return -2 + t * 2.4 + morros;
+    }
+    return (h > 4.5 ? h * 0.9 : -2); // só os morros altos (Pão de Açúcar) saem da água
+  }
+  // (sessão 22) do lado de terra, o rebaixo fica logo abaixo dos arredores (−0,08), mas ACIMA do mar (−0,15):
+  // antes ia a −0,6 e o mar aparecia como uma "faixa de canal" entre os arredores e a cidade de longe.
+  // Do lado do mar (frente e a enseada da costa), continua fundo: ali é água mesmo.
+  const ladoDoMar = (x > N && z > -R3) || (z > N && x > -R3) ||
+    (x < 0 && z >= M - 1 && N - 1 - z < -x - 5) || (z < 0 && x >= M - 1 && N - 1 - x < -z - 5);
+  return h * borda - (1 - borda) * (ladoDoMar ? 0.6 : 0.08);
 }
 
 // Texturas de "cidade vista de longe" (de cima): favela = mosaico apertado de laje, tijolo e caixa d'água;
