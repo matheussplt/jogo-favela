@@ -146,6 +146,11 @@
 - **Decisão artística:** 30% das casas principais (nível ≥ 2, laje grande) e 8% das casinhas dos becos têm churrasqueira de
   tijolo + 2–4 pessoas em pé + cadeira branca (`gentNaLaje3d`); pessoas paradas (não andam).
 
+### Asfalto e calçada do subúrbio (ciclo 14 da sessão 23)
+- **Observado (foto 07):** calçada estreita de cimento com placas irregulares, mato nas juntas, meio-fio sujo; asfalto gasto.
+- **Inferido:** remendos de asfalto mais escuros (operação tapa-buraco), mancha de óleo no meio da faixa, faixa amarela apagada.
+- **Decisão artística:** textura `rua2` (256×256, mesmas proporções da antiga: calçada = 30/256) substitui `rua`.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

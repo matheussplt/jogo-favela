@@ -65,17 +65,35 @@ function texturasBase() {
     }
   });
   // asfalto com faixa tracejada no meio e calçadas dos dois lados (rua ao longo de x)
-  texturaCanvas('rua', 128, 128, (g, w, h) => {
+  // (sessão 23, ciclo 14, foto 07: R. Dona Maria Enfermeira) asfalto remendado e gasto, faixa apagada, calçada de cimento
+  // irregular (placas de tamanhos e tons diferentes, rachadas, mato na junta) e meio-fio sujo
+  texturaCanvas('rua2', 256, 256, (g, w, h) => {
     const r = sorte3(5);
     g.fillStyle = '#4c4b48'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2500; i++) { const v = 55 + r() * 40; g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(r() * w, r() * h, 1, 1); }
-    g.fillStyle = '#b9b4a8'; g.fillRect(0, 0, w, 15); g.fillRect(0, h - 15, w, 15);   // calçadas
-    g.fillStyle = '#d8d3c6'; g.fillRect(0, 15, w, 2); g.fillRect(0, h - 17, w, 2);    // meio-fio
-    g.fillStyle = '#9d988c';
-    for (let x = 0; x < w; x += 16) { g.fillRect(x, 0, 1, 15); g.fillRect(x, h - 15, 1, 15); }
-    g.fillStyle = '#e8e2c8';
-    for (let x = 4; x < w; x += 32) g.fillRect(x, h / 2 - 1.5, 16, 3);              // faixa tracejada
+    for (let i = 0; i < 10000; i++) { const v = 55 + r() * 40; g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(r() * w, r() * h, 1, 1); }
+    // remendos de asfalto (mais escuros e mais novos, retangulares) e a trilha clara dos pneus
+    for (let i = 0; i < 5; i++) { g.fillStyle = r() < 0.6 ? 'rgba(25,25,25,0.35)' : 'rgba(120,118,112,0.25)'; g.fillRect(r() * w, 40 + r() * (h - 110), 18 + r() * 40, 10 + r() * 22); }
+    for (const yy of [h * 0.3, h * 0.7]) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, yy - 10, w, 20); }
+    // óleo pingado no meio de cada faixa
+    for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(15,15,15,0.18)'; g.beginPath(); g.ellipse(r() * w, (r() < 0.5 ? 0.3 : 0.7) * h, 4 + r() * 6, 2 + r() * 3, 0, 0, Math.PI * 2); g.fill(); }
+    // calçadas: placas de cimento irregulares
+    for (const [y0, y1] of [[0, 30], [h - 30, h]]) {
+      let x = 0;
+      while (x < w) {
+        const lw = 14 + r() * 26, v = 160 + r() * 30;
+        g.fillStyle = `rgb(${v},${v - 4},${v - 14})`; g.fillRect(x, y0, lw, y1 - y0);
+        g.fillStyle = 'rgba(70,64,52,0.55)'; g.fillRect(x, y0, 1.5, y1 - y0);                    // junta
+        if (r() < 0.35) { g.fillStyle = 'rgba(80,110,50,0.6)'; g.fillRect(x - 1, y0 + r() * 20, 3, 4 + r() * 6); }   // mato na junta
+        if (r() < 0.3) { g.strokeStyle = 'rgba(60,55,45,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + r() * lw, y0); g.lineTo(x + r() * lw, y1); g.stroke(); }  // rachadura
+        x += lw;
+      }
+    }
+    g.fillStyle = '#c9c3b3'; g.fillRect(0, 30, w, 4); g.fillRect(0, h - 34, w, 4);       // meio-fio
+    g.fillStyle = 'rgba(40,36,30,0.35)'; g.fillRect(0, 34, w, 3); g.fillRect(0, h - 37, w, 3);  // sujeira na sarjeta
+    // faixa tracejada amarela gasta (com falhas)
+    for (let x = 8; x < w; x += 64) { g.fillStyle = `rgba(232,214,140,${0.45 + r() * 0.35})`; g.fillRect(x, h / 2 - 3, 32, 6); g.fillStyle = 'rgba(76,75,72,0.6)'; g.fillRect(x + r() * 26, h / 2 - 3, 4 + r() * 6, 6); }
   });
+  g3.tex.rua = g3.tex.rua2;
   // cruzamento: asfalto com faixa de pedestre
   texturaCanvas('cruzamento', 128, 128, (g, w, h) => {
     const r = sorte3(6);
