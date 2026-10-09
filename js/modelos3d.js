@@ -680,6 +680,12 @@ function casaFavela3d(t, o) {
       // os andares de cima às vezes avançam um pouquinho (o puxadinho sobre o beco)
       const avanca = i > 0 && sorte(420 + i) < 0.3 ? 0.03 : 0;
       g.add(pos(caixaFavela3d(w + avanca, d + avanca * 0.5, fachada, matTex('laje', corLaje), linhas), cx + (sorte(430 + i) - 0.5) * avanca, base, cz));
+      // (sessão 23, ciclo 12) estrutura de concreto aparente: pilar cinza nas 4 quinas do andar de tijolo (o tijolo é só o
+      // fechamento entre pilares e vigas — a casa autoconstruída carioca). Mesmo material da laje: não pesa.
+      if (cru) {
+        const pw2 = (w + avanca) / 2, pd2 = (d + avanca * 0.5) / 2, ox = cx + (sorte(430 + i) - 0.5) * avanca;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.add(pos(bloco(0.032, ANDAR3D, 0.032, matTex('laje', corLaje)), ox + sx * (pw2 - 0.012), base, cz + sz * (pd2 - 0.012)));
+      }
       // (sessão 23) borda da laje: a faixa de concreto cinza que passa um pouco da parede em cada andar (vista em toda foto
       // de favela, até nas casas pintadas). Na casa toda de tijolo, metade das lajes fica rente (sem borda)
       if (i > 0 && (acab !== 'tijolo' || sorte(520 + i) < 0.5)) g.add(pos(bloco(w + avanca + 0.026, 0.022, d + avanca * 0.5 + 0.026, matTex('laje', corLaje)), cx + (sorte(430 + i) - 0.5) * avanca, base - 0.011, cz));

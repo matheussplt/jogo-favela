@@ -133,6 +133,13 @@
   serve para as três); sorteio de acabamento por prédio; torre de escada de cobogó em 60% dos prédios de 5 andares; árvores dos
   lotes: metade amendoeira em andares tortos.
 
+### Estrutura de concreto aparente (ciclo 12 da sessão 23)
+- **Observado (fotos 10 e 11; meta 12):** casas de tijolo com faixas cinza de concreto entre os andares e nas quinas.
+- **Inferido:** a casa autoconstruída é de concreto armado (pilar + viga + laje) com tijolo furado de fechamento; o pilar fica
+  aparente enquanto a casa não é rebocada.
+- **Decisão artística:** pilar de 0,032 nas 4 quinas de todo andar de tijolo cru (inclusive o último andar "ainda no tijolo"),
+  com o material da laje (sem desenho a mais).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

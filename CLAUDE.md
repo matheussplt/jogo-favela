@@ -334,6 +334,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   matrizes do vagão no fim de `atualizarTransito3d`), `catenaria3d()` montada com o terreno (pórticos + fios em `g3.mat.fio`).
   **Ciclo 11 (prédios):** texturas `predioReboco`, `predioTijolinho`, `cobogo`; `casaSuburbio3d` sorteia o acabamento
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
+  **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
   Saves com versão < 6: objetivo ≥ 11 anda +2 (entraram os objetivos de esgoto e escola) e sai a notícia da "nova lei".
