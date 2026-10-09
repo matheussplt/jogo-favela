@@ -46,6 +46,17 @@
   sem bolinhas); 0–4 caixas por laje; giro de até ±2° por casinha; área coberta de amianto em pilaretes (28%); escada externa
   de concreto até o 1º andar (22%); casinhas dos becos com a mesma fachada do atlas e a porta virada para o beco.
 
+### Vida nos becos (ciclo 2 da sessão 23)
+- **Observado (foto 11):** cadeira de plástico na porta com morador sentado; criança com bola; chão molhado.
+- **Observado (texto, Favelagrafia / Meio & Mensagem):** crianças soltando pipa e jogando bola na viela, varal, gato na porta.
+- **Observado (texto, Censo 2022 do IBGE via Brasil de Fato):** 19,1% dos moradores de favela vivem em vias onde só passa moto,
+  bicicleta e gente a pé (becos, vielas, escadarias).
+- **Inferido:** sem coleta dentro do beco, o lixo desce em sacos até a rua (visto em reportagem de Recife; não confirmado no Rio).
+  O vira-lata caramelo no beco é conhecimento geral, sem foto de referência ainda.
+- **Decisão artística:** em cada patamar de beco, 30% morador na cadeira de plástico (some de noite) e 12% cachorro deitado;
+  na entrada do beco encostada na rua, 45% moto parada na calçada e 55% monte de 3–6 sacos de lixo (preto, azul, ráfia).
+  Tudo instanciado (1 desenho por tipo).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -55,6 +66,9 @@
 
 | 2026-10-09 | https://www.brasilparalelo.com.br/noticias/youtuber-gringo-viraliza-ao-gravar-dentro-da-favela-da-rocinha-e-entrevistar-traficante | Rocinha (becos) | texto: becos estreitos, escadarias quase verticais, degraus de até 35 cm, fios como teia |
 | 2026-10-09 | https://clickpetroleoegas.com.br/rocinha-comunidade-mais-densa-brasil-rio-de-janeiro-dsca00/ | Rocinha (construções) | texto: ruas com menos de 2 m, prédios "um sobre o outro, sem alinhamento" → giro e desalinhamento das casinhas |
+| 2026-10-09 | https://www.brasildefato.com.br/2025/12/05/quase-20-da-populacao-de-favelas-vivem-em-vias-onde-nao-passam-carros/ | favelas (Censo 2022) | 19,1% em vias só de moto/bicicleta/pedestre → moto parada na entrada do beco |
+| 2026-10-09 | https://www.meioemensagem.com.br/opiniao/favelagrafia-um-novo-olhar-para-as-favelas-cariocas | favelas do Rio (Favelagrafia) | texto: pipa, bola na viela, varal, gato na porta |
+| 2026-10-09 | https://publico.recife.pe.leg.br/sapl_documentos/proposicao/16393_signed.pdf | Recife (comparação) | lixo em sacos levado até um ponto de coleta porque o caminhão não entra nas vielas |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para

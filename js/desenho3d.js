@@ -1654,6 +1654,43 @@ function montarVidaDoSuburbio3d() {
       }
     }
   }
+  // (sessão 23, ciclo 2) VIDA NOS BECOS DA FAVELA — referências no catálogo (foto 11, Favelagrafia, Censo 2022 do IBGE):
+  // morador na cadeira de plástico na porta, vira-lata caramelo deitado no patamar, moto parada (no beco só passa moto e
+  // gente a pé) e saco de lixo na entrada do beco (a coleta não sobe: o lixo desce até a rua)
+  const caes = [], motos = [], lixo = [];
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!o || o.tipo !== 'escadaria' || t.area !== 'favela' || !areaLiberada(t)) continue;
+    const sem = t.x * 977 + t.y * 131 + 17;
+    const hM = chao(t, 0.5, 0.5) + 0.01;                       // em cima do patamar do meio
+    const lados = ladosDaEscada(t);
+    // um canto do patamar onde não passa o caminho (para ninguém ficar no meio da escada)
+    const livre = [[1, 1], [1, -1], [-1, 1], [-1, -1]].sort((a, b) => rnd(sem, a[0] * 3 + b[1]) - 0.5)[0];
+    const [cx, cz] = [t.x + 0.5 + livre[0] * 0.1, t.y + 0.5 + livre[1] * 0.1];
+    const r = rnd(sem, 1);
+    if (r < 0.3) {
+      const giro = Math.atan2(-livre[0], -livre[1]);           // olhando o movimento do beco
+      cadeiras.push({ x: cx, y: hM, z: cz, giro, cor: ['#e53935', '#f5f5f5', '#1e88e5', '#fdd835'][Math.floor(rnd(sem, 2) * 4)] });
+      sentados.push({ x: cx - Math.sin(giro) * 0.008, y: hM, z: cz - Math.cos(giro) * 0.008, giro, cor: cores[Math.floor(rnd(sem, 3) * cores.length)] });
+    } else if (r < 0.42) caes.push({ x: cx, y: hM, z: cz, giro: rnd(sem, 4) * 6.28, cor: rnd(sem, 5) < 0.7 ? '#c08a4a' : rnd(sem, 6) < 0.5 ? '#3b3330' : '#e8dcc8' });
+    // na entrada do beco (escadaria encostada na rua): moto parada e o monte de saco de lixo na calçada
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!ehRua(v)) continue;
+      if (rnd(sem, 7) < 0.45) {
+        const mx = v.x + 0.5 - dx * 0.39 + (dy ? 0.28 : 0), mz = v.y + 0.5 - dy * 0.39 + (dx ? 0.28 : 0);
+        motos.push({ x: mx, y: chao(v, mx - v.x, mz - v.y), z: mz, giro: dx ? Math.PI / 2 : 0,
+          cor: ['#c62828', '#1d1d1d', '#1e5bb8', '#e0e0e0', '#2e7d32'][Math.floor(rnd(sem, 8) * 5)] });
+      }
+      if (rnd(sem, 9) < 0.55) {
+        const bx = v.x + 0.5 - dx * 0.4 + (dy ? -0.3 : 0), bz = v.y + 0.5 - dy * 0.4 + (dx ? -0.3 : 0), by = chao(v, bx - v.x, bz - v.y);
+        for (let k = 0; k < 3 + Math.floor(rnd(sem, 10) * 4); k++) lixo.push({ x: bx + (rnd(sem, 11 + k) - 0.5) * 0.12, y: by, z: bz + (rnd(sem, 21 + k) - 0.5) * 0.12, giro: rnd(sem, 31 + k) * 6,
+          cor: rnd(sem, 41 + k) < 0.65 ? '#1f1f1f' : rnd(sem, 51 + k) < 0.5 ? '#2b4a7a' : '#d9d4c8' });
+      }
+      break;
+    }
+  }
+
   // monta tudo instanciado (leve)
   const mv = modelosVeiculos3d();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -1685,6 +1722,15 @@ function montarVidaDoSuburbio3d() {
   // mesa de bar de plástico (vermelha ou amarela)
   const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
   inst(mesa, matCorInst, mesas, true);
+  // vira-lata caramelo deitado: corpo, cabeça, rabo
+  const cao = juntarGeo3d([[new THREE.BoxGeometry(0.06, 0.022, 0.026), 0, 0.011, 0], [new THREE.BoxGeometry(0.024, 0.022, 0.022), 0.038, 0.02, 0.004], [new THREE.BoxGeometry(0.03, 0.006, 0.006), -0.044, 0.008, 0.01, 0, 0.5]]);
+  inst(cao, matCorInst, caes, true);
+  // moto parada: tanque/banco colorido + 2 rodas + guidão
+  const motoP = juntarGeo3d([[new THREE.BoxGeometry(0.08, 0.025, 0.022), 0, 0.04, 0], [new THREE.CylinderGeometry(0.02, 0.02, 0.008, 8), 0.04, 0.02, 0, Math.PI / 2], [new THREE.CylinderGeometry(0.02, 0.02, 0.008, 8), -0.04, 0.02, 0, Math.PI / 2], [new THREE.BoxGeometry(0.006, 0.006, 0.05), 0.035, 0.065, 0]]);
+  inst(motoP, matCorInst, motos, true);
+  // saco de lixo amarrado (preto, azul ou de ráfia)
+  const saco = juntarGeo3d([[new THREE.IcosahedronGeometry(0.022, 0), 0, 0.02, 0], [new THREE.BoxGeometry(0.008, 0.012, 0.008), 0, 0.044, 0]]);
+  inst(saco, new THREE.MeshStandardMaterial({ roughness: 0.45 }), lixo, true);
   g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa);
   return grupo;
 }

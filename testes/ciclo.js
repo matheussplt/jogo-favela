@@ -1,7 +1,7 @@
 // Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
-// Vistas: beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+// Vistas: entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
 //         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -9,6 +9,9 @@ const pre = process.argv[2] || 'ciclo';
 const so = process.argv[3] ? process.argv[3].split(',') : null;
 const VISTAS = {
   beco: [7.5, 8.5, 7, Math.PI / 4 + 0.4, -2, 10],
+  entrada: [7.5, 14.6, 6, Math.PI / 2 + 0.35, 2, 10],
+  patamar: [7.5, 12.5, 7, Math.PI / 2 + 0.6, 6, 10],
+  pe: [7.4, 14.9, 14, Math.PI / 2 + 0.5, 6, 10],
   favela: [9, 10, 3.2, Math.PI / 4 + 0.2, 4, 15],
   cima: [8, 8, 2.2, Math.PI / 4, 40, 12],
   morro: [10, 12, 1.3, Math.PI / 4 + 0.3, 0, 16.5],
