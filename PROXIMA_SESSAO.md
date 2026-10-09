@@ -12,7 +12,8 @@
   arredondada. Antes, na sessão 21: v0.8.4 (morro = favela, não subúrbio) e v0.8.5 (favela estilo Santa Marta).
 - **Ordem do dono (sessão 22):** 1º continuar lapidando os gráficos; 2º **mar e praia**. **Maracanã e Cristo** vão virar
   **monumentos construíveis** (como os "landmarks" do Cities: Skylines). Meta final: `referencias/12-META-FINAL-...jpg`.
-- **Próximo passo:** o dono testar a v0.8.6 (de preferência pelo 🧪 Testar tudo) e escolher: mais lapidação, mar e praia, ou monumentos.
+- **v0.8.6 APROVADA pelo dono (fim da sessão 22)**, com **2 erros óbvios para corrigir PRIMEIRO** (seção 4, item 0).
+- **Próximo passo:** corrigir os 2 erros (v0.8.7), depois seguir a ordem do dono: lapidar gráficos → mar e praia → monumentos.
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
@@ -62,7 +63,24 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 
 ## 4. Próximos passos (ordem do dono, sessão 22)
 
-1. **Ouvir o dono** depois de ele testar a v0.8.6 (o botão 🧪 Testar tudo mostra tudo de uma vez).
+0. **⚠️ CORRIGIR PRIMEIRO (pedido do dono ao aprovar a v0.8.6, prints `referencias/13-...png` e `14-...png`):**
+   - **(a) A água do canal não passa por baixo da rua.** Hoje o quadrado da rua sobre o canal (`t.ponte`, tipo 'rua' — e também o
+     trilho sobre o canal, tipo 'trilho' com `ponte`) é chão maciço na altura 0 com muro de arrimo dos lados que dão para o canal
+     (h = −1): a água "bate" na rua. Fazer em `montarTerreno3d` (desenho3d.js): para `t.ponte`, o chão vai na altura do fundo do
+     canal (−1 × ALT, a água é o plano do mar a −0,15 por cima) e **sem paredes nos lados do canal**; por cima, uma **laje fina de
+     concreto** na altura da rua (≈ 0,06 de espessura, com a face de lado visível) onde a "pele" da rua/trilho é desenhada
+     (hoje `y0 = k[0] + 0,012` — usar a altura da laje). **NADA de ponte elaborada** (dono: "é o subúrbio do RJ"): no máximo
+     **corrimão azul** de cano dos dois lados da laje, ao longo da rua (como a ponte da **Rua Oliveira Belo, na Vila da Penha**):
+     2 canos horizontais azuis + montantes finos, ~0,12 de altura. Conferir trânsito, clique (`tileNaTela3d`) e o desenho 2D (não mexer).
+   - **(b) A passarela da estação não se liga a nada.** Em `modelos3d.js` (~linha 982, case da `estacao`): a torre da escada do
+     outro lado fica em `zz = 0,4 + comp − 0,45` = 2,35 → em cima do 2º trilho, e o tabuleiro termina no ar sobre a avenida.
+     A estação fica encostada nos 2 trilhos (y = 25 e 26): a torre de lá tem de ficar **depois dos dois trilhos** (≈ 2,75 do
+     centro da estação, na calçada do outro lado), com o tabuleiro indo de uma torre à outra (comprimento ≈ 2,5) e **uma escada
+     descendo até a calçada** (degraus, como em Madureira). A torre de cá liga na plataforma/cobertura da estação. Se do outro lado
+     for rua (a Avenida Beira-Trem é y = 27), a escada desce na calçada, sem bloquear a rua. Simples, concreto + cobertura azul.
+   - Depois: testes (`bash testes/rodar-todos.sh`), fotos de perto das duas coisas (canal x = 30 cruzando ruas; estação), v0.8.7,
+     commit, publicar no MESMO link.
+1. **Ouvir o dono** depois de ele testar a v0.8.7 (o botão 🧪 Testar tudo mostra tudo de uma vez).
 2. **Continuar lapidando os gráficos** (prioridade do dono): casas de longe com 3–4 formas em vez de só caixas; mata de longe mais
    densa e contínua; gente e Kombi no beco; escadarias tortas com corrimão; varandinhas com grade.
 3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios

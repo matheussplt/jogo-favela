@@ -816,6 +816,11 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - Feito: modo "Testar tudo" (cidade pronta e equilibrada, tudo liberado), prédios fora do mar com a outra margem da baía, chão sem
   xadrez, capim, granito, bananeiras de verdade, prédios coloridos no subúrbio, mata de longe arredondada.
 
+- **Fim da sessão 22: o dono APROVOU a v0.8.6** e apontou 2 erros (prints `referencias/13` e `14`): (a) a água do canal não passa
+  por baixo da rua (ponte = bloco maciço); (b) a passarela da estação não se liga a nada (torre em cima do trilho, termina no ar).
+  **Regra do dono para pontes e passarelas:** nada elaborado — é o subúrbio do Rio: laje simples com **corrimão azul** de cano,
+  como a ponte da Rua Oliveira Belo (Vila da Penha). Plano detalhado em `PROXIMA_SESSAO.md` (seção 4, item 0).
+
 ## Roadmap
 
 ### ✅ 0.1 — Base jogável
@@ -882,6 +887,8 @@ Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até 
 ### ✅ 0.8.5 — Favela de perto estilo Santa Marta (sessão 21)
 
 ### ✅ 0.8.6 — Lapidar gráficos + modo "Testar tudo" (sessão 22)
+
+### 0.8.7 — Próxima: corrigir canal sob a rua (laje + corrimão azul) e passarela da estação ligada à calçada
 
 ### Rumo à meta final (ordem do dono, sessão 22: 1º gráficos, 2º mar e praia)
 - **Monumentos construíveis (como os "landmarks" do Cities: Skylines):** **Maracanã** e **Cristo Redentor** (decisão do dono, sessão 22)
