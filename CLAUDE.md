@@ -351,7 +351,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   concregrama com carros, MURO de bloco + gradil só na divisa com o que não é condomínio (no grupo externo, em coordenadas do mundo) e
   a portaria com nome inventado no 1º lote do quarteirão que dá para a rua (`portariaDoCondo3d`); a assinatura inclui
   `vizinhosCondo3d`. Prédio da Tijuca (nível 4 fora de condomínio, `rnd(var, 75)` < 0,45): 8 andares na calçada, lojas, varandas
-  corridas com grade e toldos de lona. Maquete: `node testes/casas.js PREFIXO [vistas]` (vistas condo1..4, condoNoite, tijuca).
+  corridas com grade e toldos de lona. **Área de lazer** (pedido do dono: "torre no meio do quarteirão não existe"): o lote do
+  condomínio sem rua do lado (`lazerDoCondo3d`) não tem prédio — `areaDeLazer3d` (piscina com textura `piscina`, deck, espreguiçadeiras,
+  guarda-sol, parquinho, quiosque com churrasqueira, salão de festas, palmeiras); só visual, os moradores do lote continuam contando.
+  Maquete: `node testes/casas.js PREFIXO [vistas]` (vistas condo1..4, lazer, lazer2, condoNoite, tijuca).
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.

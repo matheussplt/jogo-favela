@@ -250,6 +250,16 @@ function texturasFachada() {
       g.fillStyle = '#e9e9e7'; g.fillRect(cx - 21, 80, 42, 3);                               // peitoril
     }
   });
+  // piscina: azulejo azul-claro em grade, com o reflexo ondulado da luz na água
+  texturaCanvas('piscina', 128, 128, (g, w, h) => {
+    g.fillStyle = '#4fb8de'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.18)'; for (let i = 0; i < w; i += 8) { g.fillRect(i, 0, 1, h); g.fillRect(0, i, w, 1); }
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5;
+    const r = sorte3(141);
+    for (let i = 0; i < 18; i++) { const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 5 + r() * 10, x + 16 + r() * 8, y + r() * 4); g.stroke(); }
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(10,60,110,0.25)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }, false);
   texturaCanvas('condoNoite', 256, 128, (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#ffd890'; g.fillRect(45, 43, 32, 34);
@@ -996,7 +1006,50 @@ function portariaDoCondo3d(t) {
   return false;
 }
 function vizinhosCondo3d(t) {
-  return [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dy]) => ehCondominio3d(tileEm(t.x + dx, t.y + dy)) ? 1 : 0).join('') + (portariaDoCondo3d(t) ? 'P' : '');
+  return [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dy]) => ehCondominio3d(tileEm(t.x + dx, t.y + dy)) ? 1 : 0).join('') + (portariaDoCondo3d(t) ? 'P' : '') + (lazerDoCondo3d(t) ? 'L' : '');
+}
+// lote do condomínio que não encosta em rua nenhuma (o meio do quarteirão) = área de lazer, sem prédio (só visual: os
+// moradores desse lote continuam contando para o jogo)
+function lazerDoCondo3d(t) {
+  return ![[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => { const v = quadradoEm(t.x + dx, t.y + dy); return v && v.tipo === 'rua'; });
+}
+// ÁREA DE LAZER: piscina de azulejo azul com borda de pedra, deck com espreguiçadeiras e guarda-sol, parquinho, quiosque com
+// churrasqueira (telhado de telha), grama e palmeiras. Tudo dentro do lote (x e z de −0,45 a 0,45).
+function areaDeLazer3d(g, sem, corM) {
+  const r = k => rnd(sem, k);
+  g.add(pos(bloco(0.94, 0.006, 0.94, matCor('#7fa65a', { roughness: 1 })), 0, 0, 0));                 // grama
+  g.add(pos(bloco(0.56, 0.012, 0.42, matTex('laje', '#d8d2c2')), -0.12, 0, 0.12));                    // deck de pedra
+  g.add(pos(bloco(0.4, 0.016, 0.24, matCor('#e9e5da')), -0.12, 0, 0.12));                              // borda da piscina
+  const agua = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.2), material3d('piscina', () => new THREE.MeshStandardMaterial({ map: g3.tex.piscina, roughness: 0.12, metalness: 0.15 })));
+  agua.rotation.x = -Math.PI / 2; agua.position.set(-0.12, 0.017, 0.12); agua.receiveShadow = true; g.add(agua);
+  // espreguiçadeiras brancas e guarda-sol na beira
+  for (let k = 0; k < 4; k++) {
+    const x = -0.28 + k * 0.1, ch = bloco(0.035, 0.012, 0.08, matCor('#f4f2ec'));
+    ch.position.set(x, 0.02, 0.3); ch.rotation.x = -0.12; g.add(ch);
+  }
+  for (const x of [-0.33, 0.07]) {
+    g.add(pos(cilindro3d(0.004, 0.12, matCor('#8a8a8a'), 4), x, 0.012, 0.36));
+    const gs = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.03, 8), matCor(['#f2c94c', '#e53935', '#1e88e5'][(sem + (x > 0 ? 1 : 0)) % 3]));
+    gs.position.set(x, 0.145, 0.36); gs.castShadow = true; g.add(gs);
+  }
+  // parquinho: piso emborrachado, escorrega e balanço coloridos
+  g.add(pos(bloco(0.28, 0.008, 0.26, matCor('#c0533a', { roughness: 1 })), 0.27, 0, 0.24));
+  g.add(pos(bloco(0.05, 0.1, 0.05, matCor('#1e88e5')), 0.22, 0.008, 0.2));
+  const esc = bloco(0.035, 0.008, 0.14, matCor('#f2c94c')); esc.position.set(0.22, 0.04, 0.28); esc.rotation.x = 0.6; g.add(esc);
+  for (const x of [0.3, 0.38]) g.add(pos(bloco(0.008, 0.1, 0.008, matCor('#e53935')), x, 0.008, 0.3));
+  g.add(pos(bloco(0.09, 0.008, 0.008, matCor('#e53935')), 0.34, 0.105, 0.3));
+  // quiosque com churrasqueira: piso, 4 colunas, telhado de telha e a churrasqueira de tijolo
+  const xq = 0.24, zq = -0.24;
+  g.add(pos(bloco(0.3, 0.015, 0.26, matTex('laje', '#cfc8b8')), xq, 0, zq));
+  for (const [dx, dz] of [[-0.13, -0.11], [0.13, -0.11], [-0.13, 0.11], [0.13, 0.11]]) g.add(pos(bloco(0.018, 0.17, 0.018, matCor('#efe9dc')), xq + dx, 0.015, zq + dz));
+  g.add(pos(telhado3d(0.3, 0.26, 0.07), xq, 0.185, zq));
+  g.add(pos(bloco(0.08, 0.1, 0.05, matTex('tijoloCego')), xq + 0.08, 0.015, zq - 0.08));
+  g.add(pos(bloco(0.14, 0.04, 0.08, matCor('#f4f2ec')), xq - 0.04, 0.015, zq + 0.02));               // mesa
+  // salão de festas pequeno no fundo, na cor da moldura do condomínio
+  g.add(pos(caixa3d(0.3, 0.2, 0.18, matFachada('reboco', corM), matTex('laje')), -0.24, 0, -0.32));
+  // palmeiras e árvores em volta
+  g.add(pos(arvore3d(sem * 5 + 2, 0.75), -0.4, 0, -0.05));
+  if (r(95) < 0.7) g.add(pos(arvore3d(sem * 5 + 7, 0.65), 0.05, 0, -0.38));
 }
 function casaSuburbio3d(t, o) {
   const externo = new THREE.Group();
@@ -1073,32 +1126,40 @@ function casaSuburbio3d(t, o) {
     // (decisão artística: na cidade do teste, torre em todo nível 4 virava uma "floresta de torres" tapando o morro)
     const torre = nivel === 4 && rnd(quarteiraoCondo3d(t.x, t.y), 5) < 0.4, and = torre ? 8 : 5;
     const w = torre ? 0.6 : 0.82, d = torre ? 0.6 : 0.44, zc = torre ? -0.08 : -0.14, h = ANDAR3D * and;
-    const mP = matCondo3d(corP, o.var), mM = matCondo3d(corM, o.var + 1);
-    g.add(pos(caixa3d(w, h, d, mP, matTex('laje')), 0, 0, zc));
-    // faixas verticais (molduras) mais escuras: uma coluna de janelas pintada da cor escura, saindo 1 cm da parede,
-    // na frente e atrás; e as quinas do bloco também escuras (como nas fotos)
-    for (const zf of [zc + d / 2 + 0.008, zc - d / 2 - 0.008]) {
-      for (const cx of torre ? [-0.006] : [-0.256, 0.244]) g.add(pos(caixa3d(0.25, h + 0.03, 0.016, mM, matTex('laje')), cx, 0, zf));
+    // (pedido do dono) o lote do MEIO do quarteirão (sem rua do lado) não tem prédio: na vida real ali fica a ÁREA DE LAZER
+    // do condomínio — piscina, deck com espreguiçadeiras, parquinho, churrasqueira coberta, grama e palmeiras
+    // (fotos de divulgação: piscinas do Encantos da Zona Norte e do Reserva Redentor, catálogo)
+    const lazer = lazerDoCondo3d(t);
+    if (lazer) {
+      areaDeLazer3d(g, o.var, corM);
+    } else {
+      const mP = matCondo3d(corP, o.var), mM = matCondo3d(corM, o.var + 1);
+      g.add(pos(caixa3d(w, h, d, mP, matTex('laje')), 0, 0, zc));
+      // faixas verticais (molduras) mais escuras: uma coluna de janelas pintada da cor escura, saindo 1 cm da parede,
+      // na frente e atrás; e as quinas do bloco também escuras (como nas fotos)
+      for (const zf of [zc + d / 2 + 0.008, zc - d / 2 - 0.008]) {
+        for (const cx of torre ? [-0.006] : [-0.256, 0.244]) g.add(pos(caixa3d(0.25, h + 0.03, 0.016, mM, matTex('laje')), cx, 0, zf));
+      }
+      for (const lx of [-1, 1]) g.add(pos(caixa3d(0.016, h + 0.03, d * 0.5, mM, matTex('laje')), lx * (w / 2 + 0.008), 0, zc));
+      // platibanda reta + casa de máquinas / reservatório no meio do telhado
+      g.add(pos(bloco(w + 0.02, 0.05, d + 0.02, matCor(corP)), 0, h, zc));
+      g.add(pos(bloco(w - 0.04, 0.012, d - 0.04, matTex('laje')), 0, h + 0.03, zc));
+      g.add(pos(caixa3d(torre ? 0.26 : 0.2, 0.14, 0.18, matCor(corM), matTex('laje')), 0, h + 0.04, zc));
+      // térreo: portinha de vidro do hall de cada bloco e a marquise
+      g.add(pos(bloco(0.12, 0.17, 0.012, matTex('vidro')), 0, 0, zc + d / 2 + 0.018));
+      g.add(pos(bloco(0.2, 0.012, 0.08, matCor(corM)), 0, 0.2, zc + d / 2 + 0.04));
+      // estacionamento na frente: concregrama, vagas e 1–2 carros
+      const zE0 = zc + d / 2 + 0.02, zE1 = 0.46, zEc = (zE0 + zE1) / 2;
+      g.add(pos(bloco(0.92, 0.008, zE1 - zE0, matTex('laje', '#a7a99a')), 0, 0, zEc));
+      for (let k = -2; k <= 2; k++) g.add(pos(bloco(0.008, 0.01, zE1 - zE0 - 0.04, matCor('#f2f2ee')), k * 0.18, 0, zEc));
+      const coresC = ['#c62828', '#f1efe9', '#2b2b2b', '#9e9e9e', '#1e5bb8', '#e0e0e0'];
+      for (let k = 0; k < 2; k++) if (sorte(90 + k) < 0.7) {
+        const c = carro3d(coresC[Math.floor(sorte(92 + k) * coresC.length)]); c.rotation.y = Math.PI / 2;
+        c.position.set(-0.27 + k * 0.36, 0.008, zEc); g.add(c);
+      }
+      // palmeirinha e grama no canto (o paisagismo das fotos)
+      if (sorte(94) < 0.5) g.add(pos(arvore3d(o.var * 3 + 1, 0.6), 0.4, 0, zE1 - 0.05));
     }
-    for (const lx of [-1, 1]) g.add(pos(caixa3d(0.016, h + 0.03, d * 0.5, mM, matTex('laje')), lx * (w / 2 + 0.008), 0, zc));
-    // platibanda reta + casa de máquinas / reservatório no meio do telhado
-    g.add(pos(bloco(w + 0.02, 0.05, d + 0.02, matCor(corP)), 0, h, zc));
-    g.add(pos(bloco(w - 0.04, 0.012, d - 0.04, matTex('laje')), 0, h + 0.03, zc));
-    g.add(pos(caixa3d(torre ? 0.26 : 0.2, 0.14, 0.18, matCor(corM), matTex('laje')), 0, h + 0.04, zc));
-    // térreo: portinha de vidro do hall de cada bloco e a marquise
-    g.add(pos(bloco(0.12, 0.17, 0.012, matTex('vidro')), 0, 0, zc + d / 2 + 0.018));
-    g.add(pos(bloco(0.2, 0.012, 0.08, matCor(corM)), 0, 0.2, zc + d / 2 + 0.04));
-    // estacionamento na frente: concregrama, vagas e 1–2 carros
-    const zE0 = zc + d / 2 + 0.02, zE1 = 0.46, zEc = (zE0 + zE1) / 2;
-    g.add(pos(bloco(0.92, 0.008, zE1 - zE0, matTex('laje', '#a7a99a')), 0, 0, zEc));
-    for (let k = -2; k <= 2; k++) g.add(pos(bloco(0.008, 0.01, zE1 - zE0 - 0.04, matCor('#f2f2ee')), k * 0.18, 0, zEc));
-    const coresC = ['#c62828', '#f1efe9', '#2b2b2b', '#9e9e9e', '#1e5bb8', '#e0e0e0'];
-    for (let k = 0; k < 2; k++) if (sorte(90 + k) < 0.7) {
-      const c = carro3d(coresC[Math.floor(sorte(92 + k) * coresC.length)]); c.rotation.y = Math.PI / 2;
-      c.position.set(-0.27 + k * 0.36, 0.008, zEc); g.add(c);
-    }
-    // palmeirinha e grama no canto (o paisagismo das fotos)
-    if (sorte(94) < 0.5) g.add(pos(arvore3d(o.var * 3 + 1, 0.6), 0.4, 0, zE1 - 0.05));
     // MURO na divisa com o que não é condomínio (em coordenadas do mundo: o grupo externo não gira)
     const mBloco = matTex('laje', '#c9c6bd'), mGr = matGrade3d('#3a3a3a');
     [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([dx, dy]) => {

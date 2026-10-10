@@ -327,6 +327,9 @@ reservados, NÃO foram guardadas no repositório nem entram no jogo. No jogo o n
 - **Observado:** condomínio = vários blocos iguais, parede lisa clara com faixas verticais mais escuras, janelas pequenas em grade,
   platibanda reta, estacionamento de concregrama, muro de bloco de concreto com pilares e gradil, portaria com o nome; 5 andares
   sem elevador ou torres altas. Tijuca = 8–12 andares na calçada, ar-condicionado em todo canto, varandas com toldos de lona.
+- **Área de lazer** (fotos de divulgação das piscinas do Encantos da Zona Norte e do Reserva Redentor): piscina retangular de
+  azulejo azul com borda clara, deck de pedra, espreguiçadeiras, guarda-sol, palmeiras, quiosque/salão de festas. **Decisão do dono:**
+  torre no meio do quarteirão não existe — o lote do meio do condomínio vira a área de lazer.
 - **Inferido:** "Baixo Tijuca" segue o mesmo padrão da Tijuca (não achei foto livre só dele).
 - **Decisão artística:** 1 em cada 4 quarteirões vira condomínio (`ehCondominio3d`): blocos de 5 andares; em 40% desses, o nível 4
   vira torre de 8 andares (as torres reais têm 15–20, mas na escala do jogo tapavam o morro). Prédio da Tijuca = 45% dos níveis 4
