@@ -515,6 +515,29 @@ function toldo3d(largura, cor) {
   return m;
 }
 
+// (sessão 23, revisão) TOLDO DE LOJA como os do Méier e de Bangu: lona listrada em rampa suave saindo da parede LOGO ABAIXO
+// do letreiro (antes ficava por cima do letreiro e quase em pé, como uma cortina), com a sanefa (a barrinha que cai na
+// ponta) e dois braços de ferro. yTopo = altura onde encosta na parede; zParede = onde fica a parede.
+function toldoLoja3d(largura, cor, yTopo, zParede) {
+  const g = new THREE.Group();
+  const fundo = 0.15, queda = 0.065, ang = Math.atan2(queda, fundo), L = Math.hypot(fundo, queda);
+  const lona = toldo3d(largura, cor);
+  lona.scale.y = L / 0.16;
+  lona.rotation.x = -(Math.PI / 2 - ang);
+  lona.position.set(0, yTopo - queda / 2, zParede + fundo / 2);
+  g.add(lona);
+  const sanefa = toldo3d(largura, cor);
+  sanefa.scale.y = 0.03 / 0.16;
+  sanefa.position.set(0, yTopo - queda - 0.015, zParede + fundo);
+  g.add(sanefa);
+  for (const x of [-largura / 2 + 0.01, largura / 2 - 0.01]) {
+    const braco = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, L), matCor('#3a3a3a'));
+    braco.position.set(x, yTopo - queda / 2 - 0.004, zParede + fundo / 2); braco.rotation.x = ang;
+    g.add(braco);
+  }
+  return g;
+}
+
 // Árvore (amendoeira com copa cheia ou palmeira)
 const geoArvore = {};
 function arvore3d(sem, esc) {
@@ -589,12 +612,28 @@ function pintarListrasClube(g, clube, x, y, w, h) {
 
 // Letra de pichação carioca ("pixo reto"): comprida, apertada, com contorno
 function pixoNoCanvas(g, texto, x, y, tam, cor, contorno, giro) {
+  // (sessão 23, revisão) antes era fonte Impact inteira (de longe parecia letreiro de loja). O pixo carioca é feito à mão
+  // com spray: letra FINA, alta e apertada, cada letra um pouco torta e de um tamanho, borrada nas bordas, escorrendo.
+  let s = (Math.abs(Math.floor(x * 31 + y * 17 + tam * 7)) + texto.length * 101) % 2147483646 + 1;
+  const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   g.save();
-  g.translate(x, y); g.rotate(giro || 0); g.scale(0.62, 1.35);
-  g.font = `bold ${tam}px Impact, "Arial Black", "Arial Narrow", sans-serif`;
+  g.translate(x, y); g.rotate(giro || 0);
+  g.font = `${tam}px "Arial Narrow", Arial, sans-serif`;
   g.textAlign = 'left'; g.textBaseline = 'middle';
-  if (contorno) { g.lineWidth = tam * 0.14; g.strokeStyle = contorno; g.strokeText(texto, 0, 0); }
-  g.fillStyle = cor; g.fillText(texto, 0, 0);
+  g.shadowColor = cor; g.shadowBlur = Math.max(1, tam * 0.06);       // spray: borda borrada
+  let px = 0;
+  for (const ch of texto) {
+    const sx = 0.48 + r() * 0.1, sy = 1.35 + r() * 0.35, larg = g.measureText(ch).width * sx;
+    g.save();
+    g.translate(px, (r() - 0.5) * tam * 0.14);
+    g.rotate((r() - 0.5) * 0.22);
+    g.scale(sx, sy);
+    if (contorno) { g.lineWidth = tam * 0.09; g.strokeStyle = contorno; g.strokeText(ch, 0, 0); }
+    g.fillStyle = cor; g.fillText(ch, 0, 0);
+    g.restore();
+    if (ch !== ' ' && r() < 0.28) { g.fillStyle = cor; g.fillRect(px + larg * (0.2 + r() * 0.6), tam * 0.55, Math.max(1, tam * 0.045), tam * (0.15 + r() * 0.55)); } // escorrido
+    px += larg + tam * (0.03 + r() * 0.07);
+  }
   g.restore();
 }
 
@@ -619,9 +658,9 @@ function texturaPixoClube(clube, k) {
     const r = sorte3(600 + k * 17 + id.length);
     const cor = k % 2 ? '#141414' : (clube.cores[0] === '#111111' ? '#141414' : clube.cores[0]);
     pixoNoCanvas(g, clube.pixos[k % clube.pixos.length], 10, h * 0.48, 42, cor, k % 3 === 0 ? '#f2f2f2' : null, (r() - 0.5) * 0.12);
-    g.strokeStyle = cor; g.lineWidth = 2.5; g.beginPath();                          // rabisco (assinatura do pichador)
-    let x = 20 + r() * 40, y = h * 0.82; g.moveTo(x, y);
-    for (let i = 0; i < 7; i++) { x += 10 + r() * 14; y = h * 0.74 + r() * h * 0.2; g.lineTo(x, y); }
+    g.strokeStyle = cor; g.lineWidth = 1.8; g.beginPath();                          // rabisco (assinatura do pichador): laço solto
+    let x = 20 + r() * 40, y = h * 0.84; g.moveTo(x, y);
+    for (let i = 0; i < 4; i++) { const cx = x + 8 + r() * 12, cy = h * (0.62 + r() * 0.35); x += 16 + r() * 16; g.quadraticCurveTo(cx, cy, x, h * (0.76 + r() * 0.14)); }
     g.stroke();
   }, false);
 }
@@ -922,7 +961,7 @@ function casaSuburbio3d(t, o) {
     g.add(pos(bloco(0.82, 0.05, 0.72, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), 0, ANDAR3D * 2, -0.05));
     g.add(pos(caixaDagua3d(1.3), -0.22, ANDAR3D * 2 + 0.05, -0.2));
     arCondicionado3d(g, o.var, 0.8, 0.7, 1, 2, -0.05);
-    if (loja) { const td = toldo3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]); td.position.set(0, ANDAR3D * 0.85, 0.33); td.rotation.x = -0.9; g.add(td); }
+    if (loja) g.add(toldoLoja3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.8, 0.3));
     if (rnd(o.var, 51) < 0.3) g.add(pos(arvore3d(o.var + 3, 0.8), 0.38, 0, 0.38));
   } else if (nivel === 3 && rnd(o.var, 61) < 0.45) {
     // prédio de conjunto habitacional: 3 andares, ocre/amarelo, telhado de 4 águas (como os de Acari na foto)
@@ -1007,9 +1046,14 @@ function loja3d(t, o) {
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), matPedra3d('pedraCalcada'));
     piso.rotation.x = -Math.PI / 2; piso.position.y = 0.006; piso.receiveShadow = true; g.add(piso);
   }
-  g.add(caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor)));
-  if (rnd(o.var, 3) < 0.6) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true, o.var), matTex('laje')), 0, ANDAR3D * 1.1, 0));
-  const alto = g.children.length > 1 ? ANDAR3D * 2.1 : ANDAR3D * 1.1;
+  // vitrine/porta só na FRENTE (+z, virada para a rua); lados e fundo de reboco (antes a loja tinha vitrine nos 4 lados e no teto)
+  const terreo = caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor), matTex('laje'));
+  const ladoL = matFachada('reboco', cor, true, o.var);
+  terreo.material = [ladoL, ladoL, terreo.material[2], terreo.material[3], terreo.material[4], ladoL];
+  g.add(terreo);
+  const sobrado = rnd(o.var, 3) < 0.6;   // moradia em cima da loja
+  if (sobrado) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true, o.var), matTex('laje')), 0, ANDAR3D * 1.1, 0));
+  const alto = sobrado ? ANDAR3D * 2.1 : ANDAR3D * 1.1;
   g.add(pos(bloco(0.74, 0.04, 0.68, matTex('laje')), 0, alto, 0));
   g.add(pos(caixaDagua3d(1.1), -0.2, alto + 0.04, -0.18));
   // letreiro grande colado na fachada, de ponta a ponta, logo acima da porta
@@ -1020,16 +1064,14 @@ function loja3d(t, o) {
   g.add(p);
   // toldo (metade das lojas) logo abaixo do letreiro
   if (rnd(o.var, 5) < 0.5) {
-    const td = toldo3d(0.66, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]);
-    td.position.set(0, ANDAR3D * 0.78, 0.4); td.rotation.x = -0.95;
-    g.add(td);
+    g.add(toldoLoja3d(0.66, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], 0.212, 0.333));
   }
   // mercadoria pendurada na porta (roupa, capinha, chinelo, bolsa) ou caixotes no chão (fruta, bebida, gás)
   if (!fechada) {
     const cores = ['#e53935', '#fdd835', '#1e88e5', '#43a047', '#f5f5f5', '#8e24aa', '#ff7043'];
     if (['roupa', 'celular', 'salao', 'farmacia', 'pipoca'].includes(o.tipo)) {
-      g.add(pos(bloco(0.6, 0.006, 0.006, matCor('#555555')), 0, ANDAR3D * 0.82, 0.37));
-      for (let k = 0; k < 7; k++) g.add(pos(bloco(0.05, 0.08, 0.008, matCor(cores[(o.var + k * 3) % cores.length])), -0.27 + k * 0.09, ANDAR3D * 0.82 - 0.085, 0.372));
+      g.add(pos(bloco(0.6, 0.006, 0.006, matCor('#555555')), 0, 0.185, 0.37));   // varão embaixo do toldo
+      for (let k = 0; k < 7; k++) g.add(pos(bloco(0.05, 0.07, 0.008, matCor(cores[(o.var + k * 3) % cores.length])), -0.27 + k * 0.09, 0.11, 0.372));
     } else {
       for (let k = 0; k < 4; k++) g.add(pos(bloco(0.08, 0.035, 0.06, matCor(o.tipo === 'gas' ? '#e65100' : o.tipo === 'hortifruti' ? ['#e53935', '#fdd835', '#43a047', '#ff7043'][k] : '#8d6e63')), -0.24 + k * 0.16, 0, 0.38));
     }
@@ -1391,43 +1433,55 @@ function especial3d(t, o) {
         g.add(pos(bloco(0.008, 0.008, comp + 0.12, azul), xl, topo + 0.075, zMeio));
         grade(xl, dirZ * (zCa - 0.06), xl, dirZ * (zLa + 0.06), topo + 0.035, topo + 0.035, Math.round(comp / 0.09));
       }
-      // torre da escada do lado da estação (liga na plataforma)
-      g.add(pos(caixa3d(0.24, hP + 0.05, 0.22, matFachada('reboco', '#cfc9bd'), matTex('laje')), xP, 0, dirZ * zCa));
       // pilar quadrado entre as duas linhas (onde não passa trem)
       g.add(pos(bloco(0.07, hP, 0.07, concreto), xP, 0, dirZ * 1.5));
-      // do outro lado: patamar em cima da calçada, em 2 pilares quadrados, e a escada descendo ao longo dela
-      const larg = 0.12, zEsc = dirZ * zLa;
-      for (const px of [xP - 0.09, xP + 0.09]) g.add(pos(bloco(0.05, hP, 0.05, concreto), px, 0, zEsc));
-      const nDeg = 12, pisada = 0.07, espelho = topo / (nDeg + 1);
-      const x0 = xP - wP / 2;   // a escada desce para o lado de −x, pela calçada
-      for (let i = 0; i < nDeg; i++) {
-        const alto = espelho * (nDeg - i);
-        g.add(pos(bloco(pisada, Math.min(alto, espelho + 0.04), larg - 0.02, concreto), x0 - pisada * (i + 0.5), Math.max(0, alto - espelho - 0.04), zEsc));
-      }
-      const compEsc = pisada * nDeg, xMeio = x0 - compEsc / 2, ang = Math.atan2(topo, compEsc), L = Math.hypot(compEsc, topo);
-      const inclinado = (h, w, mat, y, z) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(L, h, w), mat);
-        m.position.set(xMeio, y, z); m.rotation.z = ang; m.castShadow = m.receiveShadow = true;
-        g.add(m);
-      };
-      inclinado(0.04, larg, concreto, topo / 2 - 0.06, zEsc);                   // laje inclinada por baixo dos degraus
-      for (const lado of [-1, 1]) {
-        const zl = zEsc + lado * (larg / 2 - 0.005);
-        inclinado(0.07, 0.012, concreto, topo / 2 + 0.005, zl);                 // parede lateral de concreto da escada
-        inclinado(0.008, 0.008, azul, topo / 2 + 0.075, zl);                    // corrimão azul em cima
-        grade(x0, zl, x0 - compEsc, zl, topo + 0.035, 0.035, 9);
-      }
-      g.add(pos(bloco(0.05, topo / 2 - 0.06, 0.05, concreto), xMeio, 0, zEsc)); // pilar no meio da escada
-      // gente: a passarela de Madureira está sempre cheia (bonequinhos do tamanho da gente da rua)
+      // ESCADA em lance reto com parede lateral de concreto, corrimão e grade azul, laje inclinada por baixo e pilar no meio.
+      // Montada descendo para −x a partir do alto (x = 0); depois é girada e posta em cada ponta da passarela.
       const roupas = ['#c62828', '#1e5bb8', '#f2c94c', '#f1efe9', '#2e7d32', '#222222', '#e57399'];
       const v = o.var || 0;
+      const escada = (nDeg, pisada, larg, gente) => {
+        const e = new THREE.Group();
+        for (let i = 0; i < nDeg; i++) {
+          const alto = (topo / (nDeg + 1)) * (nDeg - i), esp = topo / (nDeg + 1);
+          e.add(pos(bloco(pisada, Math.min(alto, esp + 0.04), larg - 0.02, concreto), -pisada * (i + 0.5), Math.max(0, alto - esp - 0.04), 0));
+        }
+        const compEsc = pisada * nDeg, xMeio = -compEsc / 2, ang = Math.atan2(topo, compEsc), L = Math.hypot(compEsc, topo);
+        const inclinado = (h, w, mat, y, z) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(L, h, w), mat);
+          m.position.set(xMeio, y, z); m.rotation.z = ang; m.castShadow = m.receiveShadow = true;
+          e.add(m);
+        };
+        inclinado(0.04, larg, concreto, topo / 2 - 0.06, 0);                       // laje inclinada por baixo dos degraus
+        for (const lado of [-1, 1]) {
+          const zl = lado * (larg / 2 - 0.005);
+          inclinado(0.07, 0.012, concreto, topo / 2 + 0.005, zl);                   // parede lateral de concreto
+          inclinado(0.008, 0.008, azul, topo / 2 + 0.075, zl);                      // corrimão azul em cima
+          for (let i = 0; i <= 9; i++) { const f = i / 9; e.add(pos(bloco(0.006, 0.04, 0.006, azul), -compEsc * f, topo * (1 - f) + 0.035, zl)); }
+        }
+        e.add(pos(bloco(0.05, topo / 2 - 0.06, 0.05, concreto), xMeio, 0, 0));    // pilar no meio da escada
+        for (let i = 0; i < gente; i++) {                                            // gente subindo e descendo
+          const f = 0.15 + i * (0.7 / Math.max(1, gente - 1)), zz = (i % 2 ? 0.025 : -0.025) * larg / 0.12;
+          e.add(pos(bloco(0.03, 0.075, 0.03, matCor(roupas[(v + i * 5 + 1) % roupas.length])), -compEsc * f, topo * (1 - f), zz));
+        }
+        return e;
+      };
+      // ponta de LÁ: patamar em cima da calçada, em 2 pilares, e a escada descendo ao longo dela (para −x)
+      const zEsc = dirZ * zLa;
+      for (const px of [xP - 0.09, xP + 0.09]) g.add(pos(bloco(0.05, hP, 0.05, concreto), px, 0, zEsc));
+      const escLa = escada(12, 0.07, 0.12, 4);
+      escLa.position.set(xP - wP / 2, 0, zEsc); g.add(escLa);
+      // ponta de CÁ (sessão 23, revisão): antes era uma torre fechada e parecia que faltava a escada. Agora a passarela
+      // termina em 2 pilares e a escada desce do lado da estação, passando por cima da plataforma até a calçada
+      // (ao lado da bilheteria, sem bater nela), como as duas escadas da passarela de Madureira.
+      const zFim = dirZ * (zCa - 0.06);
+      for (const px of [xP - 0.09, xP + 0.09]) g.add(pos(bloco(0.05, hP, 0.05, concreto), px, 0, zFim + dirZ * 0.03));
+      const escCa = escada(12, 0.055, 0.16, 3);
+      escCa.rotation.y = -dirZ * Math.PI / 2;      // o "−x" da escada vira "longe do trilho"
+      escCa.position.set(xP, 0, zFim); g.add(escCa);
+      // gente em cima da passarela: a de Madureira está sempre cheia
       for (let i = 0; i < 9; i++) {
         const r1 = ((v * 37 + i * 101) % 97) / 97, r2 = ((v * 53 + i * 59) % 89) / 89;
         g.add(pos(bloco(0.03, 0.075, 0.03, matCor(roupas[(v + i * 3) % roupas.length])), xP + (r1 - 0.5) * (wP - 0.08), topo, dirZ * (zCa + 0.15 + r2 * (comp - 0.25))));
-      }
-      for (let i = 0; i < 4; i++) {
-        const f = 0.15 + i * 0.22, zz = zEsc + (i % 2 ? 0.025 : -0.025);
-        g.add(pos(bloco(0.03, 0.075, 0.03, matCor(roupas[(v + i * 5 + 1) % roupas.length])), x0 - compEsc * f, topo * (1 - f), zz));
       }
       break;
     }

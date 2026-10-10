@@ -183,25 +183,50 @@ function texturasBase() {
     for (let x = 8; x < w; x += 64) { g.fillStyle = `rgba(232,214,140,${0.45 + r() * 0.35})`; g.fillRect(x, h / 2 - 3, 32, 6); g.fillStyle = 'rgba(76,75,72,0.6)'; g.fillRect(x + r() * 26, h / 2 - 3, 4 + r() * 6, 6); }
   });
   g3.tex.rua = g3.tex.rua2;
-  // cruzamento: asfalto com faixa de pedestre
-  texturaCanvas('cruzamento', 128, 128, (g, w, h) => {
-    const r = sorte3(6);
+  // cruzamento: asfalto com faixa de pedestre. (revisão) As 4 faixas não se encostam mais nos cantos (antes formavam
+  // um "+" branco) e a tinta é gasta, faixa por faixa. 'cruzamento2' = esquina SEM faixa (a maioria das ruas do
+  // subúrbio), só com a linha de retenção apagada.
+  for (const [nome, comFaixa] of [['cruzamento', true], ['cruzamento2', false]]) texturaCanvas(nome, 128, 128, (g, w, h) => {
+    const r = sorte3(comFaixa ? 6 : 7);
     g.fillStyle = '#4c4b48'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2500; i++) { const v = 55 + r() * 40; g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(r() * w, r() * h, 1, 1); }
+    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(25,25,25,0.3)'; g.fillRect(20 + r() * 70, 20 + r() * 70, 10 + r() * 20, 8 + r() * 14); }  // remendo
     g.fillStyle = '#b9b4a8';
     for (const [x, y] of [[0, 0], [w - 15, 0], [0, h - 15], [w - 15, h - 15]]) g.fillRect(x, y, 15, 15);
-    g.fillStyle = 'rgba(235,230,215,0.85)';
-    for (let i = 22; i < w - 22; i += 9) { g.fillRect(i, 18, 5, 12); g.fillRect(i, h - 30, 5, 12); g.fillRect(18, i, 12, 5); g.fillRect(w - 30, i, 12, 5); }
+    if (comFaixa) {
+      for (let i = 36; i < w - 36; i += 9) for (const [x, y, fw, fh] of [[i, 18, 5, 12], [i, h - 30, 5, 12], [18, i, 12, 5], [w - 30, i, 12, 5]]) {
+        g.fillStyle = `rgba(235,230,215,${0.45 + r() * 0.4})`; g.fillRect(x, y, fw, fh);
+        g.fillStyle = 'rgba(76,75,72,0.55)'; g.fillRect(x + r() * fw * 0.6, y + r() * fh * 0.6, 2 + r() * 2, 2 + r() * 3);   // tinta descascada
+      }
+    } else {
+      g.fillStyle = 'rgba(235,230,215,0.22)';
+      g.fillRect(34, 20, w / 2 - 34, 2); g.fillRect(w / 2, h - 22, w / 2 - 34, 2); g.fillRect(20, h / 2, 2, h / 2 - 34); g.fillRect(w - 22, 34, 2, h / 2 - 34);
+    }
   });
   // trilho: brita, dormentes e os dois trilhos (ao longo de x)
-  texturaCanvas('trilho', 128, 128, (g, w, h) => {
+  // (revisão) antes: trilho branco e grosso e dormente marrom de brinquedo. Na SuperVia (fotos do catálogo, ciclo 18):
+  // brita cinza, dormente de CONCRETO cinza-claro, trilho de aço fino com o topo brilhante e o lado enferrujado,
+  // e a brita mais escura (óleo e ferrugem) no meio da via.
+  texturaCanvas('trilho', 256, 256, (g, w, h) => {
     const r = sorte3(9);
-    g.fillStyle = '#7d756c'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4000; i++) { const v = 90 + r() * 70; g.fillStyle = `rgb(${v},${v - 6},${v - 12})`; g.fillRect(r() * w, r() * h, 2, 2); }
-    g.fillStyle = '#4e3b2a';
-    for (let x = 2; x < w; x += 13) g.fillRect(x, 26, 7, 76);
-    g.fillStyle = '#c9ccce'; g.fillRect(0, 40, w, 4); g.fillRect(0, 84, w, 4);
-    g.fillStyle = '#6d6f71'; g.fillRect(0, 44, w, 2); g.fillRect(0, 88, w, 2);
+    g.fillStyle = '#7a7670'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16000; i++) { const v = 85 + r() * 80; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.fillRect(r() * w, r() * h, 1 + r() * 2.5, 1 + r() * 2); }
+    // bitola do tamanho do trem (o vagão tem 0,2 de largura e passa POR CIMA dos trilhos, mais largo que eles)
+    const gr = g.createLinearGradient(0, 96, 0, 160); gr.addColorStop(0, 'rgba(60,45,30,0)'); gr.addColorStop(0.5, 'rgba(60,45,30,0.4)'); gr.addColorStop(1, 'rgba(60,45,30,0)');
+    g.fillStyle = gr; g.fillRect(0, 96, w, 64);                                          // óleo/ferrugem no meio
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${70 + r() * 30},${95 + r() * 30},${45 + r() * 20},0.6)`; g.fillRect(r() * w, r() < 0.5 ? r() * 70 : 186 + r() * 70, 2 + r() * 4, 2 + r() * 3); } // mato na brita
+    for (let x = 4; x < w; x += 16) {                                                     // dormentes de concreto
+      const v = 150 + r() * 25;
+      g.fillStyle = `rgb(${v},${v - 2},${v - 8})`; g.fillRect(x, 100, 7, 56);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 7, 100, 1.5, 56);                  // sombrinha do dormente
+      for (let k = 0; k < 3; k++) { g.fillStyle = `rgb(${95 + r() * 60},${92 + r() * 55},${86 + r() * 50})`; g.fillRect(x + r() * 7, 100 + r() * 56, 1.5, 1.5); } // brita por cima
+      g.fillStyle = '#3b3632'; g.fillRect(x, 112, 7, 3); g.fillRect(x, 141, 7, 3);       // placa de apoio do trilho
+    }
+    for (const y of [114, 143]) {                                                         // trilhos de aço
+      g.fillStyle = '#5a4535'; g.fillRect(0, y - 2, w, 6);                                // alma enferrujada
+      g.fillStyle = '#b8bcbf'; g.fillRect(0, y - 1, w, 2);                                // boleto brilhante (topo gasto pelas rodas)
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y + 4, w, 2);
+    }
   });
 }
 
@@ -603,7 +628,7 @@ function corDaParede3d(t, v, altura) {
 // Monta (ou remonta) a malha do terreno inteiro. É rápido: ~2 mil quadrados.
 function montarTerreno3d() {
   const pos = [], nor = [], cor = [], uv = [];
-  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], trilho: [], trilhoUv: [] };
+  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], cruz2: [], cruz2Uv: [], trilho: [], trilhoUv: [] };
   const c = new THREE.Color();
   // normal suave de um canto (a partir das alturas dos cantos vizinhos), para o morro não ficar "facetado"
   const hCanto = (cx, cy) => alturaDoCanto(cx, cy) * ALT;
@@ -693,7 +718,9 @@ function montarTerreno3d() {
         empurrarTri(ruaPos.reta, ruaPos.retaUv, [P(d.a), P(d.c), P(d.b)], [[ao(d.a), 0], [ao(d.c), 1], [ao(d.b), 0]]);
       } else if (f) {
         const cruz = f.forma === 'cruz';
-        const lista = cruz ? 'cruz' : 'reta';
+        // faixa de pedestre só nas avenidas e em ~40% das esquinas (como no subúrbio de verdade)
+        const comFaixa = x === 15 || y === 15 || y === 27 || rnd(Math.abs(x * 7919 + y * 104729) + 3, 1) < 0.4;
+        const lista = cruz ? (comFaixa ? 'cruz' : 'cruz2') : 'reta';
         // a textura da rua reta vai ao longo de x; se a rua vai ao longo de y, gira os UVs
         const uvs = cruz || f.eixo === 'x' ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
         empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], cantos, uvs);
@@ -717,7 +744,7 @@ function montarTerreno3d() {
 
   const grupo = new THREE.Group();
   grupo.add(malha);
-  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['trilho', 'trilho']]) {
+  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['cruz2', 'cruzamento2'], ['trilho', 'trilho']]) {
     if (!ruaPos[lista].length) continue;
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(ruaPos[lista], 3));
@@ -1357,6 +1384,51 @@ function geoPeleDaGente3d() {
   return geo;
 }
 
+// ---------- CAMISAS (sessão 23, revisão — pedido do dono: "as pessoas podem usar camisas de time") ----------
+// No Rio todo mundo anda de camisa de time na rua, no bar e na pelada. Só as cores e as listras (nunca escudo nem marca):
+// atlas de 8 camisas lado a lado; a casa 0 é branca e pega a cor da cópia (roupa comum). Cada pessoa escolhe a casa
+// pelo atributo aCamisa (o shader desloca o u da textura).
+const CAMISAS = ['comum', 'flamengo', 'fluminense', 'vasco', 'botafogo', 'flamengo2', 'vasco2', 'amarelinha'];
+function texturaCamisas3d() {
+  return texturaCanvas('camisas', 256, 32, (g, w, h) => {
+    const c = 32;
+    const listraH = (x0, cores, n) => { for (let i = 0; i < n; i++) { g.fillStyle = cores[i % cores.length]; g.fillRect(x0, (i * h) / n, c, h / n + 1); } };
+    const listraV = (x0, cores, n) => { for (let i = 0; i < n; i++) { g.fillStyle = cores[i % cores.length]; g.fillRect(x0 + (i * c) / n, 0, c / n + 1, h); } };
+    const faixa = (x0, fundo, cor) => {
+      g.fillStyle = fundo; g.fillRect(x0, 0, c, h);
+      g.save(); g.beginPath(); g.rect(x0, 0, c, h); g.clip();
+      g.strokeStyle = cor; g.lineWidth = 7; g.beginPath(); g.moveTo(x0 - 2, -2); g.lineTo(x0 + c + 2, h + 2); g.stroke();
+      g.restore();
+    };
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, c, h);                                       // 0 roupa comum (cor da cópia)
+    listraH(c * 1, ['#c8102e', '#111111'], 8);                                             // 1 Flamengo: rubro-negra listrada
+    listraV(c * 2, ['#7b1e3a', '#ffffff', '#00613c', '#ffffff'], 8);                       // 2 Fluminense: tricolor
+    faixa(c * 3, '#f4f4f2', '#111111');                                                    // 3 Vasco: branca com a faixa preta
+    listraV(c * 4, ['#111111', '#f4f4f2'], 8);                                             // 4 Botafogo: alvinegra
+    g.fillStyle = '#f4f4f2'; g.fillRect(c * 5, 0, c, h); g.fillStyle = '#c8102e'; g.fillRect(c * 5, 12, c, 4); g.fillStyle = '#111111'; g.fillRect(c * 5, 16, c, 4); // 5 Flamengo branca
+    faixa(c * 6, '#151515', '#f4f4f2');                                                    // 6 Vasco preta
+    g.fillStyle = '#f5d000'; g.fillRect(c * 7, 0, c, h); g.fillStyle = '#0a8f3a'; g.fillRect(c * 7, 0, c, 3); g.fillRect(c * 7, h - 3, c, 3); // 7 amarelinha
+  }, false);
+}
+function matCamisas3d() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: texturaCamisas3d() });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aCamisa;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vUv.x = ( clamp( vUv.x, 0.04, 0.96 ) + aCamisa ) / 8.0;');
+  };
+  m.customProgramCacheKey = () => 'camisas';
+  return m;
+}
+// veste a pessoa i: ~35% com camisa de time (cor da cópia branca), o resto roupa comum da lista de cores
+function vestir3d(malha, i, sem, cores, cor) {
+  const r = rnd(sem, 31);
+  let k = 0;
+  if (r < 0.35) k = 1 + Math.floor(rnd(sem, 32) * 7);
+  malha.geometry.attributes.aCamisa.setX(i, k);
+  malha.setColorAt(i, cor.set(k ? '#ffffff' : cores[Math.floor(rnd(sem, 5) * cores.length)]));
+}
+
 // ---------- Trânsito em 3D: usa as mesmas posições do trânsito clássico ----------
 function atualizarTransito3d(tempo) {
   prepararTransito(tempo);
@@ -1391,12 +1463,13 @@ function atualizarTransito3d(tempo) {
       parabrisa: novo(new THREE.BoxGeometry(0.012, 0.05, 0.16).translate(0.047, 0.15, 0), new THREE.MeshStandardMaterial({ color: '#1b2630', roughness: 0.15, metalness: 0.5 }), 8),
       // (sessão 23, ciclo 6) gente com corpo: tronco e braços na cor da roupa (esta malha) + cabeça e pernas em
       // tons de pele variados (pessoaPele, mesma posição) — antes era uma caixinha de uma cor só
-      pessoa: novo(juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
+      pessoa: novo(juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]), matCamisas3d(), 800),
       pessoaPele: novo(geoPeleDaGente3d(), new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true }), 800),
       moto: novo(new THREE.BoxGeometry(0.11, 0.035, 0.03).translate(0, 0.03, 0), new THREE.MeshStandardMaterial({ color: '#1d1d1d', roughness: 0.5 }), 200),
       piloto: novo(new THREE.BoxGeometry(0.03, 0.06, 0.035).translate(-0.01, 0.075, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 200),
       bola: novo(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.6 }), 60),
     };
+    g3.frota.pessoa.geometry.setAttribute('aCamisa', new THREE.InstancedBufferAttribute(new Float32Array(800), 1));
   }
   const f = g3.frota;
   const n = { carro: 0, kombi: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0, bola: 0, cabine: 0 };
@@ -1434,7 +1507,7 @@ function atualizarTransito3d(tempo) {
         f.cabine.setColorAt(n.cabine, cor.set(it.linha ? '#2f5fc4' : '#2fb3c4'));
         n.cabine++;
       }
-      if (tipo === 'pessoa') f.pessoa.setColorAt(n[tipo], cor.set(cores[Math.floor(rnd(it.semente, 5) * cores.length)]));
+      if (tipo === 'pessoa') vestir3d(f.pessoa, n[tipo], it.semente, cores, cor);
       if (tipo === 'moto') {
         f.piloto.setMatrixAt(n[tipo], m4);
         f.piloto.setColorAt(n[tipo], cor.set(rnd(it.semente, 9) < 0.5 ? '#ff6d00' : cores[Math.floor(rnd(it.semente, 6) * cores.length)]));
@@ -1465,7 +1538,10 @@ function atualizarTransito3d(tempo) {
         q.identity(); v.set(bx + (p.eixo === 'x' ? ox : oz), p.y + 0.012, bz + (p.eixo === 'x' ? oz : ox)); s.set(0.8, 0.8, 0.8);
         m4.compose(v, q, s);
         f.pessoa.setMatrixAt(n.pessoa, m4);
-        f.pessoa.setColorAt(n.pessoa, cor.set(time < 0 ? '#c8102e' : '#f1efe9'));
+        // pelada de rua: cada time com a camisa de um clube (sorteados por pelada, nunca o mesmo dos dois lados)
+        const ka = 1 + Math.floor(rnd(p.sem, 40) * 4), kb = 1 + ((ka + Math.floor(rnd(p.sem, 41) * 3)) % 4);
+        f.pessoa.geometry.attributes.aCamisa.setX(n.pessoa, time < 0 ? ka : kb);
+        f.pessoa.setColorAt(n.pessoa, cor.set('#ffffff'));
         n.pessoa++;
       }
     }
@@ -1496,7 +1572,7 @@ function atualizarTransito3d(tempo) {
         s.set(1, 1, 1);
         m4.compose(v, q, s);
         f.pessoa.setMatrixAt(n.pessoa, m4);
-        f.pessoa.setColorAt(n.pessoa, cor.set(cores[Math.floor(rnd(sem, 70 + k) * cores.length)]));
+        vestir3d(f.pessoa, n.pessoa, sem * 7 + k, cores, cor);
         n.pessoa++;
       }
     }
@@ -1508,6 +1584,7 @@ function atualizarTransito3d(tempo) {
     f[k].instanceMatrix.needsUpdate = true;
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
+  f.pessoa.geometry.attributes.aCamisa.needsUpdate = true;
   f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
   f.parabrisa.instanceMatrix.array.set(f.cabine.instanceMatrix.array.subarray(0, n.cabine * 16));
   f.parabrisa.count = n.cabine; f.parabrisa.instanceMatrix.needsUpdate = true;
@@ -1598,12 +1675,16 @@ function texturaMuroTrem() {
       px += texto.length * 9 + 20 + r() * 40;
     }
     const cores = ['#1e5bb8', '#c62828', '#111111', '#2e7d32', '#7b1fa2'];
-    for (let i = 0; i < 10; i++) {                                     // rabiscos
-      g.strokeStyle = cores[Math.floor(r() * cores.length)]; g.lineWidth = 2;
+    // (revisão) os "rabiscos" eram zigue-zagues coloridos (pareciam gráfico de bolsa). Agora: assinaturas pequenas de
+    // pichador (tags de "crew" inventadas, finas) e um ou outro laço de spray
+    const tags = ['ZN', 'CRIA', 'BONDE', 'LKS', 'OS+', 'JVR', 'KBÇ', 'TDS', 'RJ'];
+    for (let i = 0; i < 7; i++) pixoNoCanvas(g, tags[Math.floor(r() * tags.length)], r() * (w - 30), 14 + r() * 36, 9 + r() * 5, cores[Math.floor(r() * cores.length)], null, (r() - 0.5) * 0.3);
+    for (let i = 0; i < 3; i++) {
+      g.strokeStyle = cores[Math.floor(r() * cores.length)]; g.lineWidth = 1.5;
       g.beginPath();
-      let x = r() * w, y = 18 + r() * 25;
+      let x = r() * w, y = 30 + r() * 20;
       g.moveTo(x, y);
-      for (let k = 0; k < 6; k++) { x += 4 + r() * 8; y = 18 + r() * 28; g.lineTo(x, y); }
+      for (let k = 0; k < 3; k++) { const cx = x + 4 + r() * 8, cy = 14 + r() * 40; x += 8 + r() * 10; g.quadraticCurveTo(cx, cy, x, 26 + r() * 22); }
       g.stroke();
     }
   });
@@ -1915,17 +1996,20 @@ const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#3d8a4f', '#8fb7c9', '#ef
 // Cada veículo é uma lista de peças (corpo, vidro, pneus, faróis...). Cada peça vira uma malha instanciada,
 // e todas as peças de um veículo recebem a mesma posição. "cor: true" = a peça pega a cor do veículo.
 function juntarGeo3d(partes) {
-  const pos = [], nor = [];
+  const pos = [], nor = [], uv = [];
+  let comUv = true;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
   for (const [geo, x, y, z, rx = 0, ry = 0, rz = 0] of partes) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s));
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    if (g.attributes.uv) uv.push(...g.attributes.uv.array); else comUv = false;
     g.dispose();
   }
   const r = new THREE.BufferGeometry();
   r.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   r.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  if (comUv) r.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));   // (revisão) para textura nas peças juntas
   return r;
 }
 
