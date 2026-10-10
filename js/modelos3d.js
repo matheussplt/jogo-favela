@@ -159,6 +159,24 @@ function texturasFachada() {
       g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 15, 16, 1); g.fillRect(x + 15, y, 1, 16);
     }
   });
+  // (sessão 23, casas do subúrbio — fotos de Valqueire, Irajá e Vicente de Carvalho) GRADE de varanda: barras em pé com
+  // o corrimão em cima e embaixo, fundo TRANSPARENTE (a cor vem do material: branca no sobrado, preta no prédio)
+  texturaCanvas('gradeVaranda', 64, 32, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3);
+    for (let x = 1; x < w; x += 6) g.fillRect(x, 0, 2, h);
+  });
+  // CERÂMICA decorativa no parapeito da varanda (os predinhos de Vicente de Carvalho, foto h9): ladrilho de losango
+  // terracota e creme, rejunte claro
+  texturaCanvas('ceramicaVaranda', 64, 32, (g, w, h) => {
+    g.fillStyle = '#e8dccb'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
+      g.fillStyle = (x + y) % 32 ? '#b3654a' : '#c98c62';
+      g.beginPath(); g.moveTo(x + 8, y + 1); g.lineTo(x + 15, y + 8); g.lineTo(x + 8, y + 15); g.lineTo(x + 1, y + 8); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x, y, 16, 1); g.fillRect(x, y, 1, 16);
+    }
+  });
   // loja no térreo: porta de aço levantada, vitrine e balcão
   texturaCanvas('loja', 256, 128, (g, w, h) => {
     g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 51);
@@ -912,6 +930,25 @@ function giroParaRua3d(t) {
   }
   return 0;
 }
+// caixa/plano com a textura REPETIDA a cada 'passo' de largura (grade, cerâmica): sem esticar o desenho
+function caixaRep3d(w, h, d, mat, passo) {
+  const geo = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
+  const uv = geo.attributes.uv;
+  for (let f = 0; f < 6; f++) { const lu = f < 2 ? d : w; for (let i = 0; i < 4; i++) uv.setX(f * 4 + i, uv.getX(f * 4 + i) * lu / passo); }
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function planoRep3d(w, h, mat, passo) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / passo);
+  return new THREE.Mesh(geo, mat);
+}
+// grade de varanda (textura de barras com fundo transparente) na cor pedida, vista dos dois lados
+function matGrade3d(cor) {
+  return material3d('grade_' + cor, () => new THREE.MeshStandardMaterial({ map: g3.tex.gradeVaranda, color: cor, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }));
+}
 function casaSuburbio3d(t, o) {
   const externo = new THREE.Group();
   const g = new THREE.Group();
@@ -919,57 +956,147 @@ function casaSuburbio3d(t, o) {
   g.rotation.y = giroParaRua3d(t);
   const nivel = Math.min(4, Math.max(1, o.nivel));
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
-  // casa antiga de PLATIBANDA colada na calçada (Inhaúma, Valqueire): só na casa simples, metade delas
-  const platibanda = nivel === 1 && rnd(o.var, 80) < 0.5;
-  // muro do lote (baixo na casa simples, alto no sobrado), pintado e pichado
-  const altMuro = nivel === 1 ? 0.12 : nivel === 2 ? 0.2 : 0.12;
-  const texMuro = 'muroSub' + (Math.floor(rnd(o.var, 84) * 4) || '');
-  const corMuro = matTex(texMuro, CORES_MURO_SUB[Math.floor(rnd(o.var, 81) * CORES_MURO_SUB.length)]);
-  for (const [w, d, x, z] of [[0.96, 0.03, 0, -0.47], [0.03, 0.96, -0.47, 0], [0.03, 0.96, 0.47, 0], [0.34, 0.03, -0.31, 0.47], [0.34, 0.03, 0.31, 0.47]]) {
-    if (platibanda && z > 0.4) continue;   // a casa de platibanda É a frente do lote (sem muro na frente)
-    g.add(pos(bloco(w, altMuro, d, corMuro), x, 0, z));
-  }
-  // portão de ferro na frente (todo lote do subúrbio tem)
-  if (!platibanda) g.add(pos(bloco(0.26, Math.max(altMuro, 0.12), 0.02, matTex('metal', '#6d7378')), 0.12, 0, 0.47));
+  const sorte = k => rnd(o.var, k);
+  // (sessão 23, ciclo das casas — fotos de Vila da Penha, Irajá, Valqueire e Vicente de Carvalho, catálogo)
+  // O que mudou: antes cada casa era uma caixa SOLTA no meio do lote com muro em volta (cara de subúrbio americano).
+  // Nas fotos as casas são COLADAS nas divisas, a fachada fica perto da calçada (recuo curto com muro baixo e portão),
+  // e a rua vira uma fachada contínua de alturas e cores diferentes.
+  const W = 0.96;          // largura da casa: de divisa a divisa
+  const zF = 0.3;          // onde fica a frente da casa (o recuo vai até a calçada, em 0,5)
+  // metade dos muros recém-pintados (sem pichação): antes quase todo muro tinha os mesmos pixos e repetia demais
+  const texMuro = 'muroSub' + (sorte(85) < 0.5 ? 3 : (Math.floor(sorte(84) * 3) || ''));
+  const corMuro = matTex(texMuro, CORES_MURO_SUB[Math.floor(sorte(81) * CORES_MURO_SUB.length)]);
+  const metal = matTex('metal', '#6d7378');
+  // frente do lote: muro baixo pintado e pichado, portão de garagem de ferro e os murinhos laterais do recuo
+  const frenteDoLote = alt => {
+    g.add(pos(bloco(0.36, alt, 0.03, corMuro), -0.3, 0, 0.475));
+    g.add(pos(bloco(0.3, Math.max(alt, 0.13), 0.02, metal), 0.15, 0, 0.475));
+    g.add(pos(bloco(0.12, alt, 0.03, corMuro), 0.42, 0, 0.475));
+    for (const x of [-0.475, 0.475]) g.add(pos(bloco(0.025, alt, 0.5 - zF, corMuro), x, 0, (zF + 0.49) / 2));
+  };
+  // um bloco de andar(es) com fachada; x deslocado quando o andar de cima é menor
+  const corpo = (w, d, x, y, zc, mat, topo, andares) => g.add(pos(caixa3d(w, ANDAR3D * (andares || 1), d, mat, topo || matTex('laje')), x, y, zc));
+  // toldinho de metal sobre parte das janelas da frente (foto i2, Irajá). As janelas da textura ficam nestas posições
+  // (2 por repetição de 0,5): as frações abaixo são medidas a partir da quina esquerda da fachada
+  const JANELAS = [0.119, 0.365, 0.619, 0.865];
+  const matToldinho = matCor('#4f5a5e', { roughness: 0.5 });
+  const toldinhos = (w, x0, y, zFace, sem) => {
+    for (const p of JANELAS) {
+      if (p > w - 0.06 || rnd(sem, 300 + Math.round(p * 100)) > 0.45) continue;
+      const td = bloco(0.12, 0.006, 0.05, matToldinho);
+      td.position.set(x0 - w / 2 + p, y + 0.225, zFace + 0.02); td.rotation.x = 0.35;
+      g.add(td);
+    }
+  };
+  // varanda na frente: laje fina em balanço + parapeito de GRADE (barras, fundo transparente) ou de CERÂMICA
+  const varanda = (w, x0, y, zFace, prof, tipo, corGrade) => {
+    g.add(pos(bloco(w, 0.025, prof, matTex('laje')), x0, y, zFace + prof / 2));
+    const alt = 0.075, y0 = y + 0.025;
+    if (tipo === 'ceramica') {
+      g.add(pos(caixaRep3d(w, alt, 0.02, matTex('ceramicaVaranda'), 0.12), x0, y0, zFace + prof - 0.01));
+      return;
+    }
+    const m = matGrade3d(corGrade || '#f4f4f0');
+    const frente = planoRep3d(w, alt, m, 0.12); frente.position.set(x0, y0 + alt / 2, zFace + prof); g.add(frente);
+    for (const lx of [-1, 1]) { const lado = planoRep3d(prof, alt, m, 0.12); lado.rotation.y = Math.PI / 2; lado.position.set(x0 + lx * (w / 2 - 0.004), y0 + alt / 2, zFace + prof / 2); g.add(lado); }
+  };
+  // muro em volta do lote inteiro com portão (prédio e conjunto: estes têm recuo e garagem)
+  const muroEmVolta = alt => {
+    for (const [w, d, x, z] of [[0.96, 0.03, 0, -0.47], [0.03, 0.96, -0.47, 0], [0.03, 0.96, 0.47, 0], [0.34, 0.03, -0.31, 0.47], [0.34, 0.03, 0.31, 0.47]]) g.add(pos(bloco(w, alt, d, corMuro), x, 0, z));
+    g.add(pos(bloco(0.26, Math.max(alt, 0.12), 0.02, metal), 0.12, 0, 0.47));
+  };
+  // caixa d'água em cima da laje (quase toda casa do subúrbio tem)
+  const laje = (w, d, x, y, zc, caixa) => {
+    g.add(pos(bloco(w + 0.02, 0.035, d + 0.02, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), x, y, zc));
+    if (caixa) g.add(pos(caixaDagua3d(1.2), x + w * 0.28, y + 0.035, zc - d * 0.28));
+  };
+
+  // casa antiga de PLATIBANDA colada na calçada (Inhaúma, Valqueire): só na casa simples
+  const platibanda = nivel === 1 && sorte(80) < 0.4;
   if (platibanda) {
     // corpo da casa colado na frente, telhado de telha escondido atrás da platibanda (fachada reta mais alta que o telhado)
-    const corP = CORES_MURO_SUB[Math.floor(rnd(o.var, 82) * CORES_MURO_SUB.length)];
+    const corP = CORES_MURO_SUB[Math.floor(sorte(82) * CORES_MURO_SUB.length)];
     const hC = ANDAR3D * 1.1;
-    g.add(pos(caixa3d(0.94, hC, 0.6, matFachada('reboco', corP, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, 0.17));
+    g.add(pos(caixa3d(W, hC, 0.6, matFachada('reboco', corP, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, 0.17));
     g.add(pos(telhado3d(0.9, 0.56, 0.12), 0, hC, 0.15));
-    g.add(pos(bloco(0.95, 0.11, 0.03, matTex(texMuro, corP)), 0, hC, 0.455));                     // a platibanda
-    g.add(pos(bloco(0.97, 0.018, 0.045, matCor('#efe9dc')), 0, hC + 0.11, 0.455));                   // cimalha (friso de cima)
-    if (rnd(o.var, 83) < 0.5) g.add(pos(bloco(0.3, 0.02, 0.14, matCor('#5b6366', { roughness: 0.6 })), -0.2, ANDAR3D * 0.85, 0.53)); // marquise sobre a porta
+    g.add(pos(bloco(W + 0.01, 0.11, 0.03, matTex(texMuro, corP)), 0, hC, 0.455));                    // a platibanda
+    g.add(pos(bloco(W + 0.02, 0.018, 0.045, matCor('#efe9dc')), 0, hC + 0.11, 0.455));                // cimalha (friso de cima)
+    if (sorte(83) < 0.5) g.add(pos(bloco(0.3, 0.02, 0.14, matCor('#5b6366', { roughness: 0.6 })), -0.2, ANDAR3D * 0.85, 0.53)); // marquise sobre a porta
+    toldinhos(W, 0, 0, 0.47, o.var);
   } else if (nivel === 1) {
-    // casa térrea que ocupa quase o lote todo (quintal cimentado): metade com telhado de telha, metade com laje e caixa d'água
-    g.add(pos(caixa3d(0.74, ANDAR3D * 1.05, 0.64, matFachada('reboco', cor, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, -0.08));
-    if (rnd(o.var, 52) < 0.5) g.add(pos(telhado3d(0.74, 0.64, 0.18), 0, ANDAR3D * 1.05, -0.08));
-    else {
-      g.add(pos(bloco(0.76, 0.035, 0.66, matTex('laje', '#a8a39a')), 0, ANDAR3D * 1.05, -0.08));
-      g.add(pos(caixaDagua3d(1.2), -0.2, ANDAR3D * 1.05 + 0.035, -0.22));
+    frenteDoLote(0.1);
+    const d = 0.62, zc = zF - d / 2, tipo = sorte(52);
+    corpo(W, d, 0, 0, zc, matFachada('reboco', cor, true, o.var), matTex('laje', '#b7b1a6'));
+    toldinhos(W, 0, 0, zF, o.var);
+    if (tipo < 0.35) {
+      // CASA DE VILA com ALPENDRE: telhado de 4 águas e a varandinha coberta na frente, em 2 colunas brancas
+      g.add(pos(telhado4Aguas3d(W, d, 0.16), 0, ANDAR3D, zc));
+      const xa = -W * 0.18, la = W * 0.58;
+      const alp = bloco(la, 0.02, 0.15, matTex('telha')); alp.position.set(xa, ANDAR3D * 0.8, zF + 0.07); alp.rotation.x = 0.28; g.add(alp);
+      for (const x of [xa - la / 2 + 0.02, xa + la / 2 - 0.02]) g.add(pos(bloco(0.025, ANDAR3D * 0.78, 0.025, matCor('#efe9dc')), x, 0, zF + 0.13));
+      g.add(pos(bloco(la, 0.015, 0.15, matTex('laje', '#b7b1a6')), xa, 0, zF + 0.075));
+    } else if (tipo < 0.7) {
+      // CASA DE LAJE com o PUXADINHO começando: caixa d'água, meia parede de tijolo e ferro de espera nas quinas
+      laje(W, d, 0, ANDAR3D, zc, true);
+      const h2 = 0.07 + sorte(53) * 0.13, y2 = ANDAR3D + 0.035;
+      g.add(pos(bloco(W * 0.55, h2, 0.03, matTex('tijoloCego')), -0.2, y2, zc - d / 2 + 0.03));
+      g.add(pos(bloco(0.03, h2, d * 0.6, matTex('tijoloCego')), -0.2 - W * 0.26, y2, zc - d * 0.2));
+      for (const [x, z] of [[-W / 2 + 0.03, zF - 0.03], [0.05, zF - 0.03], [0.05, zc]]) g.add(pos(bloco(0.008, 0.12, 0.008, matCor('#6b4a32')), x, y2, z));
+    } else {
+      g.add(pos(telhado3d(W, d, 0.18), 0, ANDAR3D, zc));    // telhado de duas águas
     }
-    if (rnd(o.var, 51) < 0.35) g.add(pos(arvore3d(o.var, 0.8), 0.36, 0, 0.34));
-  } else if (nivel === 2 && rnd(o.var, 60) < 0.3) {
-    // sobrado com varanda de grade no 2º andar e telhado de telha por cima da laje (muito comum em Irajá e Vila da Penha)
-    const corVar = ['#d9b65e', '#c98f6e', '#9fb3c2', '#a9b9a6', '#e2b98f'][o.var % 5];
-    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true, o.var)), 0, 0, -0.08));
-    g.add(pos(caixa3d(0.78, ANDAR3D, 0.66, matFachada('reboco', corVar, true, o.var + 1), matTex('laje')), 0, ANDAR3D, -0.08));
-    g.add(pos(bloco(0.78, 0.035, 0.14, matTex('laje')), 0, ANDAR3D, 0.32));
-    g.add(pos(bloco(0.78, 0.1, 0.012, matCor('#2b2b2b', { transparent: true, opacity: 0.85 })), 0, ANDAR3D + 0.035, 0.39));
-    g.add(pos(telhado3d(0.78, 0.66, 0.16), 0, ANDAR3D * 2, -0.08));
+    if (sorte(51) < 0.3) g.add(pos(arvore3d(o.var, 0.7), 0.3, 0, 0.4));   // pé de fruta no recuo
   } else if (nivel === 2) {
-    // sobrado de laje com caixa d'água (e às vezes loja embaixo)
-    const loja = rnd(o.var, 2) < 0.35;
-    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, loja ? matFachada('loja', cor) : matFachada('reboco', cor, true, o.var)), 0, 0, -0.05));
-    g.add(pos(caixa3d(0.8, ANDAR3D, 0.7, matFachada('reboco', cor, true, o.var + 1), matTex('laje')), 0, ANDAR3D, -0.05));
-    g.add(pos(bloco(0.82, 0.05, 0.72, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), 0, ANDAR3D * 2, -0.05));
-    g.add(pos(caixaDagua3d(1.3), -0.22, ANDAR3D * 2 + 0.05, -0.2));
-    arCondicionado3d(g, o.var, 0.8, 0.7, 1, 2, -0.05);
-    if (loja) g.add(toldoLoja3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.8, 0.3));
-    if (rnd(o.var, 51) < 0.3) g.add(pos(arvore3d(o.var + 3, 0.8), 0.38, 0, 0.38));
-  } else if (nivel === 3 && rnd(o.var, 61) < 0.45) {
+    const d = 0.62, zc = zF - d / 2, tipo = sorte(60);
+    if (!(tipo >= 0.65 && sorte(2) < 0.4)) frenteDoLote(0.14);   // casa com loja embaixo não tem muro na frente
+    if (tipo < 0.35) {
+      // SOBRADO DE VALQUEIRE (foto h4): garagem embaixo, varanda de GRADE BRANCA em cima, telhado de 4 águas
+      const corV = ['#e3b3a8', '#d9b65e', '#9fb3c2', '#e6dccb', '#c98f6e', '#a9b9a6'][o.var % 6];
+      corpo(W, d, 0, 0, zc, matFachada('reboco', corV, true, o.var));
+      corpo(W, d - 0.12, 0, ANDAR3D, zc - 0.06, matFachada('reboco', corV, true, o.var + 1));
+      g.add(pos(bloco(0.4, ANDAR3D * 0.72, 0.012, metal), 0.22, 0, zF + 0.004));                   // portão da garagem
+      varanda(W, 0, ANDAR3D, zF - 0.12, 0.14, 'grade', '#f4f4f0');
+      g.add(pos(telhado4Aguas3d(W, d, 0.17), 0, ANDAR3D * 2, zc));
+      toldinhos(W, 0, 0, zF, o.var + 3);
+    } else if (tipo < 0.65) {
+      // SOBRADO COM O 2º ANDAR AINDA NO TIJOLO (a casa que vai crescendo) e a ESCADA EXTERNA de concreto na frente
+      corpo(W, d, 0, 0, zc, matFachada('reboco', cor, true, o.var));
+      corpo(W * 0.78, d, -W * 0.11, ANDAR3D, zc, matFachada('tijolo', '#ffffff'));
+      laje(W * 0.78, d, -W * 0.11, ANDAR3D * 2, zc, true);
+      g.add(pos(bloco(W * 0.22, 0.03, d, matTex('laje')), W * 0.39, ANDAR3D, zc));                  // pedaço de laje descoberta
+      // escada de alvenaria encostada na fachada: 8 degraus maciços subindo da direita para a esquerda até o
+      // pedaço de laje descoberta, com a mureta do lado de fora (antes era uma laje inclinada que parecia tábua caída)
+      const nD = 8, pis = 0.045, esp = ANDAR3D / nD, x0 = W / 2 - 0.03, matEsc = matTex('laje', '#9e9a92');
+      for (let i = 0; i < nD; i++) g.add(pos(bloco(pis, esp * (i + 1), 0.08, matEsc), x0 - pis * (i + 0.5), 0, zF + 0.045));
+      const run = pis * nD, L = Math.hypot(run, ANDAR3D), ang = Math.atan2(ANDAR3D, run);
+      const mur = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.012), matFachada('reboco', cor));
+      mur.position.set(x0 - run / 2, ANDAR3D / 2 + 0.035, zF + 0.085); mur.rotation.z = -ang; mur.castShadow = true; g.add(mur);
+      g.add(pos(bloco(0.012, 0.05, 0.09, matFachada('reboco', cor)), x0 - run + 0.006, ANDAR3D, zF + 0.045));
+      toldinhos(W, 0, 0, zF, o.var + 7);
+    } else {
+      // SOBRADO DE LAJE (às vezes com LOJA embaixo, a casa-comércio de Irajá) e, em parte, o 3º andar começando
+      // a LOJA abre direto na calçada (sem muro na frente): a casa vem até a beira do lote
+      const loja = sorte(2) < 0.4;
+      const zL = loja ? 0.47 : zF, dL = loja ? 0.82 : d, zcL = zL - dL / 2;
+      const terreo = caixa3d(W, ANDAR3D, dL, loja ? matFachada('loja', cor) : matFachada('reboco', cor, true, o.var), matTex('laje'));
+      if (loja) { const lado = matFachada('reboco', cor, true, o.var); terreo.material = [lado, lado, terreo.material[2], terreo.material[3], terreo.material[4], lado]; }
+      g.add(pos(terreo, 0, 0, zcL));
+      corpo(W, dL, 0, ANDAR3D, zcL, matFachada('reboco', cor, true, o.var + 1));
+      laje(W, dL, 0, ANDAR3D * 2, zcL, true);
+      arCondicionado3d(g, o.var, W, dL, 1, 2, zcL);
+      if (loja) g.add(toldoLoja3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.72, zL));
+      else toldinhos(W, 0, 0, zL, o.var + 9);
+      toldinhos(W, 0, ANDAR3D, zL, o.var + 11);
+      if (sorte(63) < 0.35) {
+        const y2 = ANDAR3D * 2 + 0.035;
+        g.add(pos(bloco(W * 0.5, 0.09 + sorte(64) * 0.1, 0.03, matTex('tijoloCego')), -0.2, y2, zc - d / 2 + 0.03));
+        for (const x of [-W / 2 + 0.03, 0.05]) g.add(pos(bloco(0.008, 0.12, 0.008, matCor('#6b4a32')), x, y2, zF - 0.03));
+      }
+    }
+  } else if (nivel === 3 && sorte(61) < 0.4) {
     // prédio de conjunto habitacional: 3 andares, ocre/amarelo, telhado de 4 águas (como os de Acari na foto)
     const corC = ['#d9b65e', '#cfa955', '#e0c27a', '#c9a57a', '#d6c08a'][o.var % 5];
+    muroEmVolta(0.12);
     g.add(caixa3d(0.82, ANDAR3D * 3, 0.74, matFachada('reboco', corC, true, o.var), matTex('laje')));
     g.add(pos(bloco(0.84, 0.04, 0.76, matCor('#d8d1c2')), 0, ANDAR3D * 3, 0));
     g.add(pos(telhado4Aguas3d(0.82, 0.74, 0.22), 0, ANDAR3D * 3 + 0.04, 0));
@@ -977,10 +1104,30 @@ function casaSuburbio3d(t, o) {
     g.add(pos(caixa3d(0.14, ANDAR3D * 3, 0.14, matFachada('reboco', '#e8e2d4')), 0.36, 0, 0.1));
     arCondicionado3d(g, o.var, 0.82, 0.74, 0, 3);
     g.add(pos(arvore3d(o.var + 7, 0.9), -0.36, 0, 0.36));
+  } else if (nivel === 3 && sorte(62) < 0.6) {
+    // PREDINHO DE VICENTE DE CARVALHO (foto h9): 3 andares colado na calçada, LOJAS com porta de aço no térreo,
+    // e nos andares de cima VARANDAS com parapeito de CERÂMICA e pilarzinhos entre elas
+    const corP = CORES_PREDIO[o.var % CORES_PREDIO.length], d = 0.86, zc = 0.47 - d / 2;
+    const terreo = caixa3d(W, ANDAR3D, d, matFachada('loja', corP), matTex('laje'));
+    const lado = matFachada('reboco', corP, true, o.var);
+    terreo.material = [lado, lado, terreo.material[2], terreo.material[3], terreo.material[4], lado];
+    g.add(pos(terreo, 0, 0, zc));
+    corpo(W, d - 0.12, 0, ANDAR3D, zc - 0.06, matFachada('reboco', corP, true, o.var), matTex('laje'), 2);
+    for (const k of [1, 2]) {
+      varanda(W, 0, ANDAR3D * k, 0.35, 0.12, 'ceramica');
+      for (const x of [-W / 2 + 0.02, 0, W / 2 - 0.02]) g.add(pos(bloco(0.03, ANDAR3D - 0.025, 0.03, matCor('#efe9dc')), x, ANDAR3D * k + 0.025, 0.455));
+    }
+    g.add(pos(bloco(W + 0.02, 0.05, d + 0.02, matTex('laje')), 0, ANDAR3D * 3, zc));                 // laje com platibanda
+    g.add(pos(bloco(W + 0.02, 0.06, 0.025, matCor('#efe9dc')), 0, ANDAR3D * 3 + 0.05, 0.47));
+    g.add(pos(caixaDagua3d(1.3), -0.25, ANDAR3D * 3 + 0.05, -0.2));
+    g.add(pos(caixaDagua3d(1.3), 0.05, ANDAR3D * 3 + 0.05, -0.25));
+    g.add(toldoLoja3d(0.4, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.72, 0.47));
+    arCondicionado3d(g, o.var, W, d - 0.12, 1, 3, zc - 0.06);
   } else {
     // prédio: 3 andares (pilotis + 2) ou 5 andares com portaria de vidro
     const andares = nivel === 4 ? 5 : 3;
     const s = nivel === 4 ? 0.88 : 0.82;
+    muroEmVolta(0.12);
     g.add(caixa3d(s, ANDAR3D, s, nivel === 4 ? matTex('vidro') : matCor('#4a4a48')));
     // (sessão 22) prédio com portaria: tons reais da Tijuca e da Vila da Penha (bege, salmão, amarelo-claro, cinza-azulado,
     // pastilha terracota) e alguns brancos — antes eram 3 quase-brancos e o subúrbio virava um "mar de caixas brancas"
@@ -993,6 +1140,12 @@ function casaSuburbio3d(t, o) {
     // (revisão) antes ficava FORA do prédio e mais alta que ele: virava uma "torre branca de bolinhas" solta. Agora
     // embutida na lateral (sai só 2 cm), da altura do prédio e pintada da cor dele, como nas fotos da Tijuca e do Méier
     if (nivel === 4 && rnd(o.var, 72) < 0.6) g.add(pos(caixa3d(0.16, ANDAR3D * (andares - 1), 0.16, matTex('cobogo', acab === 2 ? '#e6e1d6' : pc), matTex('laje')), s / 2 - 0.06, ANDAR3D, -s / 4));
+    // (ciclo das casas, foto h2 da Vila da Penha) metade dos prédios de 5 andares tem VARANDAS na frente, uma por andar,
+    // laje em balanço com grade preta (ou guarda-corpo de vidro verde, o "da Tijuca")
+    if (nivel === 4 && rnd(o.var, 73) < 0.5) {
+      const vidro = rnd(o.var, 74) < 0.4;
+      for (let k = 1; k < andares; k++) varanda(s * 0.7, -s * 0.12, ANDAR3D * k, s / 2, 0.06, 'grade', vidro ? '#6f9f8f' : '#2b2b2b');
+    }
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
     // casa de máquinas com a caixa d'água de concreto

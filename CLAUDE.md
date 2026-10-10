@@ -337,6 +337,14 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo das casas do subúrbio (fotos de Vila da Penha, Irajá, Valqueire, Vicente de Carvalho):** `casaSuburbio3d` reescrita:
+  casa COLADA nas divisas (`W` 0,96), frente em `zF` 0,3 com `frenteDoLote` (muro baixo + portão de garagem + murinhos do recuo);
+  peças `corpo`, `toldinhos` (toldinho de metal nas janelas, posições `JANELAS` da textura), `varanda` (laje + parapeito de grade
+  `matGrade3d(cor)` com textura `gradeVaranda` transparente, ou de cerâmica `ceramicaVaranda`), `laje` (+ caixa d'água),
+  `muroEmVolta` (prédio e conjunto). Variantes por `rnd(o.var, k)`: nível 1 = platibanda (80) / alpendre / laje + puxadinho /
+  telhado (52); nível 2 = sobrado de Valqueire / 2º andar no tijolo + escada de 8 degraus / sobrado de laje com ou sem loja (60, 2);
+  nível 3 = conjunto (61) / predinho de Vicente de Carvalho (62) / pilotis; nível 4 = metade com varandas (73). Helpers globais
+  `caixaRep3d`, `planoRep3d` (textura repetida sem esticar). Maquete com uma casa de cada variante: `testes/casas.js`.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.

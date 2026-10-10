@@ -16,6 +16,8 @@
   camelôs, **pedra portuguesa** (praça, calçada das lojas e calçadão de ondas de Copacabana na Av. Beira-Mar — pronto para a orla).
   **Revisão do subúrbio** (pedido do dono): passarela com 2 escadas, toldos, camisas de time, faixas, trilho, passagem de nível,
   pixo, amendoeira, cobogó, abrigo de ônibus/mototáxi, placas sem texto espelhado (detalhes no CLAUDE.md).
+  **Casas do subúrbio** (fotos de Vila da Penha, Irajá, Valqueire, Vicente de Carvalho): casas coladas, alpendre, sobrado com
+  varanda de grade, puxadinho no tijolo, loja embaixo, predinho com varanda de cerâmica. Maquete: `node testes/casas.js PREFIXO`.
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo

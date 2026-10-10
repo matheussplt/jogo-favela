@@ -278,6 +278,34 @@ Pedido do dono: "calçadão de pedra, até porque ele será reutilizado na orla 
   (`pedraCalcada`, losangos + remendo de cimento) e **calçadão da Av. Beira-Mar** (`pedraOrla`, ondas de Copacabana com 3 ondas por
   quadrado e 4 faixas, numa faixa de 0,5 entre a avenida e o mar, com mureta e paredão). `pedraIpanema` já existe para a orla futura.
 
+### Casas e prédios do subúrbio: Vila da Penha, Irajá, Valqueire, Vicente de Carvalho — 11 fotos úteis (ciclo das casas, sessão 23, 2026-10-10)
+Pedido do dono: "invista nas casas e prédios do subúrbio, referências em Vila da Penha, Irajá, Valqueire, Vicente de Carvalho e
+Brás de Pina". Baixadas 18; descartadas 7 (Brás de Pina no Commons só tem fotos de carnaval/desfile, sem casas; placa do Polo
+Valqueire; reunião numa praça; uma foto repetida em preto e branco). **Falta:** foto real de rua de Brás de Pina.
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Av. Oliveira Belo, Vila da Penha](https://commons.wikimedia.org/wiki/File:Av_Oliveira_Belo,_Vila_da_Penha.jpg) | CC BY-SA 4.0 | canal com mureta de cobogó rosa, prédios baixos, fiação, amendoeiras |
+| 2 | [Prédio novo na Vila da Penha](https://commons.wikimedia.org/wiki/File:New_buildin_in_Vila_da_Penha_Rio_de_Janeiro_-_panoramio.jpg) | CC BY-SA 3.0 | prédio de 6–7 andares em obra, **varandas** em todos os andares, térreo de lojas |
+| 3 | [Vila Valqueire](https://commons.wikimedia.org/wiki/File:Vila_Valqueire.JPG) | CC0 | rua de casas baixas de 1–2 andares, telhado de telha, muro pintado e pichado, casa verde |
+| 4 | [Vila Valqueire 2](https://commons.wikimedia.org/wiki/File:Vila_Valqueire_(2683976584).jpg) | CC BY 2.0 | **sobrado rosa com varanda de grade branca** e telhado de telha |
+| 5 | [Vicente de Carvalho, RJ](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho,_RJ.jpg) | CC BY-SA 4.0 | vista de cima: casas COLADAS de 1–3 andares, lajes, telhas de amianto e de barro, o Juramento atrás |
+| 6 | [Vicente de Carvalho (bairro)](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_(bairro).JPG) | domínio público | casas subindo o morro, Kombi, muro |
+| 7 | [Vicente de Carvalho 2](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_2.JPG) | domínio público | torres de 12+ andares perto da avenida, palmeiras, Kombis |
+| 8 | [Vicente de Carvalho 3](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_3.JPG) | domínio público | **predinho de 3 andares com lojas no térreo e varandas com parapeito de cerâmica** (losangos), prédio cinza de 5 andares |
+| 9 | [Centro de Irajá](https://commons.wikimedia.org/wiki/File:Centro_iraja.jpg) | CC BY-SA 2.5 | esquina com sobrado verde de bar embaixo, prédio de 7 andares com varandas |
+| 10 | [Irajá](https://commons.wikimedia.org/wiki/File:Iraj%C3%A1.jpg) | CC BY-SA 3.0 | **fileira de sobrados colados** de cores diferentes, porta de aço no térreo, último andar ainda no tijolo |
+| 11 | [Apartamento em Irajá](https://commons.wikimedia.org/wiki/File:Apartment_in_Iraj%C3%A1_Rio_de_Janeiro_-_panoramio.jpg) | CC BY-SA 3.0 | **toldinho de metal sobre a janela**, grade, roupa no varal da janela |
+- **Observado:** as casas são coladas nas divisas e a fachada fica perto da calçada (recuo curto com muro baixo e portão de
+  garagem); fileira de alturas e cores diferentes; muita casa com loja embaixo (porta de aço direto na calçada); sobrado com
+  varanda de grade branca e telhado de 4 águas; último andar no tijolo cru (a casa crescendo); toldinho de metal em cima da janela;
+  predinho de 3 andares com varanda de cerâmica; prédios novos com varanda em todo andar.
+- **Inferido:** a escada externa de alvenaria na frente do sobrado (comum, mas nenhuma das 11 fotos mostra de frente).
+- **Decisão artística:** `casaSuburbio3d` com a casa de divisa a divisa (`W` 0,96) e a frente em `zF` 0,3; variantes sorteadas:
+  nível 1 = platibanda / casa de vila com alpendre / laje com o puxadinho começando / telhado de 2 águas; nível 2 = sobrado de
+  Valqueire / 2º andar no tijolo com escada externa / sobrado de laje com ou sem loja (a loja vai até a calçada, sem muro); nível 3 =
+  conjunto / predinho de Vicente de Carvalho / prédio com pilotis; nível 4 = metade com varandas. Texturas novas: `gradeVaranda`
+  (transparente) e `ceramicaVaranda`. Metade dos muros sem pichação. Maquete para conferir: `testes/casas.js`.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
