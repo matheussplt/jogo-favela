@@ -361,8 +361,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   sobrado no nível 2); mesas na calçada das DUAS ruas em `montarVidaDoSuburbio3d`; a assinatura ganha 'B'. **Praia** (`praia3d`, chamada
   por `calcadaoDaOrla3d`, que perdeu o paredão e ganhou meio-fio): areia de `LARGURA_PRAIA` 2,4 com perfil `alturaDaAreia3d(f)` e
   cor `corDaAreia3d(f)` (seca → molhada), quina arredondada, 2 faixas de espuma (`texturaEspuma3d`, quarto de anel na quina), e
-  instanciados: guarda-sóis, cadeiras, cangas, deitados, gente em pé, postos de salva-vidas (a cada 8), quiosques redondos (a cada 6),
-  rede de vôlei; `g3.grupoPraia` some das 19h às 7h. Fotos: `ciclo.js` vistas praia, praia2, praiaQuina; `casas.js` boteco, boteco2.
+  instanciados: guarda-sóis, cadeiras e deitados virados para o MAR (`lugar`: giro π/2 no lado x, 0 no lado z), cangas, gente em pé, quiosques redondos (a cada 6),
+  rede de vôlei; `g3.grupoPraia` some das 19h às 7h. **Correção do dono:** não existe posto de salva-vidas no meio da areia (saiu). Fotos: `ciclo.js` vistas praia, praia2, praiaQuina; `casas.js` boteco, boteco2.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.

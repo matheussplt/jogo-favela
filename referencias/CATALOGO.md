@@ -349,7 +349,7 @@ Pedido do dono: "boteco de esquina e praia; para a praia pesquisa Copacabana e I
 - **Observado:** boteco = esquina aberta nas duas ruas, porta de aço, balcão, prateleira de garrafas, azulejo, toldo, mesas na calçada;
   praia = areia clara seca e areia escura molhada na beira, espuma branca, guarda-sóis coloridos em grupinhos, cadeiras, cangas,
   gente deitada e andando na beira, quiosques redondos, postos de salva-vidas.
-- **Inferido:** posto de salva-vidas como cabine em pernas com teto vermelho (não achei foto livre de perto).
+- **Correção do dono:** NÃO existe posto de salva-vidas no meio da areia nas praias do Rio (a cabine em pernas que eu tinha inferido saiu) e as cadeiras ficam viradas para o MAR.
 - **Decisão artística:** boteco = metade das casas de nível 1–2 em lote de esquina do subúrbio (`ehBotecoDeEsquina3d`), nomes
   inventados (Bar do Zé, Bar Lusitano...). Praia de 2,4 de largura (`LARGURA_PRAIA`) entre o calçadão e o mar, com a quina arredondada;
   a gente da praia some de noite. O mar continua o de antes (próxima etapa).

@@ -870,7 +870,7 @@ function calcadaoDaOrla3d() {
 // ---------- PRAIA (sessão 23 — fotos de Copacabana e Ipanema, catálogo) ----------
 // Observado: faixa larga de areia clara e fina entre o calçadão e o mar; perto da água a areia é mais escura e molhada,
 // com a espuma branca das ondas; guarda-sóis coloridos (azul com estrelas, listrado de vermelho e branco, amarelo) em
-// grupinhos com cadeiras de praia e cangas, gente deitada; postos de salva-vidas numerados de tempos em tempos; quiosques
+// grupinhos com cadeiras de praia e cangas, gente deitada; quiosques
 // redondos de vidro na beira do calçadão; rede de vôlei; de noite a praia esvazia. O mar em si fica para a próxima etapa.
 const LARGURA_PRAIA = 2.4;
 function alturaDaAreia3d(f) {           // f = 0 (calçadão) a 1 (dentro d'água)
@@ -941,12 +941,12 @@ function praia3d(g, lados) {
 
   // ---- gente e coisas na areia (instanciadas) ----
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0), cc = new THREE.Color();
-  const listas = { haste: [], sol: [], cadeira: [], canga: [], deitado: [], posto: [], postoTeto: [], quiosque: [], quiosqueFaixa: [], rede: [], empe: [] };
+  const listas = { haste: [], sol: [], cadeira: [], canga: [], deitado: [], quiosque: [], quiosqueFaixa: [], rede: [], empe: [] };
   const CORES_SOL = ['#1e5bb8', '#e53935', '#f2c94c', '#f4f4f0', '#2e9e5b', '#ff7f2a', '#e57399'];
   const CORES_CANGA = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#ff7043', '#00acc1'];
   const ROUPA = ['#c62828', '#1e5bb8', '#222222', '#f2c94c', '#e57399', '#2e7d32'];
   const PELE = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#f1c27d'];
-  const lugar = (lado, a, f, h) => { const [x, y, z] = ponto(lado, a, f); return { x, y: y + (h || 0), z, giro: lado === 'x' ? -Math.PI / 2 : Math.PI }; };   // giro: olhando para o mar
+  const lugar = (lado, a, f, h) => { const [x, y, z] = ponto(lado, a, f); return { x, y: y + (h || 0), z, giro: lado === 'x' ? Math.PI / 2 : 0 }; };   // giro: a frente do modelo (+z) virada para o MAR (correção do dono: estavam de costas)
   for (const [lado, k] of lados) {
     if (lado === 'q') continue;
     const sem = (lado === 'x' ? 7001 : 9001) + k * 131;
@@ -967,8 +967,7 @@ function praia3d(g, lados) {
     }
     // gente em pé e andando na beira d'água (onde a areia é molhada e dura)
     for (let i = 0; i < 4; i++) if (rnd(sem, 70 + i) < 0.7) listas.empe.push({ ...lugar(lado, k + rnd(sem, 71 + i), 0.6 + rnd(sem, 72 + i) * 0.17), cor: rnd(sem, 73 + i) < 0.5 ? PELE[Math.floor(rnd(sem, 74 + i) * PELE.length)] : ROUPA[Math.floor(rnd(sem, 75 + i) * ROUPA.length)] });
-    // posto de salva-vidas a cada 8 quadrados (cabine em pernas, de frente para o mar)
-    if (k % 8 === 4) { const p = lugar(lado, k + 0.5, 0.62); listas.posto.push(p); listas.postoTeto.push({ ...p, cor: '#d32f2f' }); }
+    // (o "posto de salva-vidas" no meio da areia saiu: no Rio não existe — correção do dono)
     // quiosque redondo de vidro na beira do calçadão a cada 6 quadrados
     if (k % 6 === 2) { const p = lugar(lado, k + 0.5, 0.06); listas.quiosque.push(p); listas.quiosqueFaixa.push({ ...p, cor: ['#c62828', '#1f7a3a', '#1e5bb8', '#e0a020'][(k / 6 | 0) % 4] }); }
     // rede de vôlei de vez em quando
@@ -991,9 +990,6 @@ function praia3d(g, lados) {
   inst(new THREE.BoxGeometry(0.06, 0.002, 0.1).translate(0, 0.001, 0), matInst, listas.canga, true, true);
   inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.012, 0.075), 0, 0.006, 0], [new THREE.BoxGeometry(0.016, 0.014, 0.016), 0, 0.007, -0.046]]), matInst, listas.deitado, true, true);
   inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.05, 0.014), 0, 0.045, 0], [new THREE.BoxGeometry(0.016, 0.022, 0.012), 0, 0.011, 0], [new THREE.BoxGeometry(0.015, 0.015, 0.015), 0, 0.078, 0]]), matInst, listas.empe, true, true);
-  // posto de salva-vidas: 4 pernas + cabine branca + teto vermelho
-  inst(juntarGeo3d([[new THREE.BoxGeometry(0.12, 0.09, 0.1), 0, 0.13, 0], ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [new THREE.BoxGeometry(0.01, 0.09, 0.01), a * 0.05, 0.045, b * 0.04]), [new THREE.BoxGeometry(0.03, 0.006, 0.12), 0.07, 0.085, 0]]), branco, listas.posto, false, false);
-  inst(new THREE.BoxGeometry(0.14, 0.012, 0.12).translate(0, 0.18, 0), matInst, listas.postoTeto, true, false);
   // quiosque: balcão redondo listrado de branco, anel de vidro, teto em disco e a faixa colorida da marca
   inst(juntarGeo3d([[new THREE.CylinderGeometry(0.1, 0.1, 0.07, 14), 0, 0.035, 0], [new THREE.CylinderGeometry(0.13, 0.13, 0.012, 14), 0, 0.165, 0], [new THREE.CylinderGeometry(0.008, 0.008, 0.1, 4), 0, 0.12, 0]]), branco, listas.quiosque, false, false);
   inst(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 14, 1, true).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ color: '#9fc3d3', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.55 }), listas.quiosque, false, false);
