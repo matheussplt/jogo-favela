@@ -479,3 +479,45 @@ function desenharEstacao(t, cx, cy, o, noite, fechada) {
   janela('esq', b[0], b[1], 0.34, 0.2, 5, 0.8, 10, noite ? '#ffe9a8' : C('#6c8fae'));
   placaLoja(cx, cy - 46, 'SUPERVAGA', '#1e5bb8', '#f2c94c');
 }
+
+// ---------- MONUMENTOS no desenho clássico (sessão 23) ----------
+// Maracanã: elipse de 3 × 3 quadrados — parede de faixas, cobertura branca e, no meio, a arquibancada e o gramado
+function desenharMaracana(t, cx, cy, noite) {
+  const A = 1.3, B = 1.1, H = 30;
+  const ponto = (r, th, h) => { const dx = A * r * Math.cos(th), dy = B * r * Math.sin(th); return [cx + (dx - dy) * TW / 2, cy + (dx + dy) * TH / 2 - h]; };
+  const elipse = (r, h, n = 48) => Array.from({ length: n }, (_, i) => ponto(r, (i / n) * Math.PI * 2, h));
+  poligono(elipse(1.1, 0), C('#cfcac0'));                                    // esplanada
+  // a parede: metade da frente da elipse (a que aparece na tela), de baixo até a cobertura
+  const meio = Math.atan2(B, A) - Math.PI / 4, frente = [], fundo = [];
+  for (let i = 0; i <= 24; i++) { const th = meio - Math.PI / 2 + (i / 24) * Math.PI; frente.push(ponto(1, th, 0)); fundo.unshift(ponto(1, th, H)); }
+  poligono(elipse(1, 0), C('#3d4247'));
+  poligono([...frente, ...fundo], C('#5b6166'));
+  for (const h of [8, 18, 27]) for (let i = 0; i < 24; i++) {                   // faixas brancas das vigas
+    const th0 = meio - Math.PI / 2 + (i / 24) * Math.PI, th1 = th0 + Math.PI / 24;
+    const [x0, y0] = ponto(1, th0, h), [x1, y1] = ponto(1, th1, h);
+    linha(x0, y0, x1, y1, C('#efeee8'), 2.2);
+  }
+  poligono(elipse(1.04, H + 4), C('#f7f6f1'), C('#c9c8c2'), 1);              // cobertura de membrana branca
+  poligono(elipse(0.64, H - 4), C('#e9b923'));                               // arquibancada amarela
+  poligono(elipse(0.5, H - 14), C('#2456b0'));                               // arquibancada azul
+  poligono(elipse(0.4, H - 22), C('#4c9e44'));                               // gramado
+  if (noite) for (let i = 0; i < 12; i++) { const [x, y] = ponto(0.64, (i / 12) * Math.PI * 2, H - 2); poligono([[x - 2, y - 1], [x + 2, y - 1], [x + 2, y + 1], [x - 2, y + 1]], '#fff2c0'); }
+  placaLoja(cx, cy - H - 22, 'MARACANÃ', '#1f4fa8', '#ffffff');
+}
+// Cristo Redentor: mirante, pedestal escuro e a estátua de braços abertos
+function desenharCristo(t, cx, cy, noite) {
+  caixaIso(cx, cy, 0.8, 0, 4, C('#b9b3a8'), C('#a39d92'), C('#d1ccc2'));
+  caixaIso(cx, cy - 4, 0.2, 0, 14, C('#5d5953'), C('#4b4843'), C('#6a665f'));
+  const branco = noite ? '#c9cff0' : C('#e6e2d8'), sombra = noite ? '#9aa2c8' : C('#c9c4b8');
+  const base = cy - 18;
+  poligono([[cx - 5, base], [cx + 5, base], [cx + 4, base - 34], [cx - 4, base - 34]], branco);   // túnica
+  poligono([[cx, base], [cx + 5, base], [cx + 4, base - 34], [cx, base - 34]], sombra);
+  linha(cx - 24, base - 33, cx + 24, base - 33, branco, 4);                                       // braços abertos
+  poligono([[cx - 12, base - 33], [cx + 12, base - 33], [cx + 5, base - 26], [cx - 5, base - 26]], sombra); // mangas
+  pincel.beginPath(); pincel.arc(cx, base - 39, 3.5, 0, Math.PI * 2); pincel.fillStyle = branco; pincel.fill();
+  if (noite) {
+    const g = pincel.createRadialGradient(cx, base - 20, 0, cx, base - 20, 40);
+    g.addColorStop(0, 'rgba(170,180,255,0.35)'); g.addColorStop(1, 'rgba(170,180,255,0)');
+    pincel.fillStyle = g; pincel.fillRect(cx - 40, base - 60, 80, 80);
+  }
+}

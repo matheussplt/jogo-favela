@@ -32,6 +32,9 @@
 - **Rede liberada pelo dono (2026-10-10):** agora dá para baixar e ver fotos reais (Wikimedia Commons via API — ver catálogo).
   Refazer com foto real o que está como "Inferido" no catálogo.
 - **Ordem do dono:** 1º gráficos (seguindo o ciclo); 2º **mar e praia**; **Maracanã e Cristo** = monumentos construíveis.
+- **Monumentos (landmarks, pedido do dono):** 🏟️ Monumentos (tecla K): **Maracanã** (3 × 3 quadrados no plano, encostado na rua,
+  R$ 25 mil, libera com 500 moradores, turismo R$ 220/dia e o dobro no clássico semanal) e **Cristo Redentor** (só no alto do
+  morro, R$ 18 mil, libera com 350, turismo R$ 260/dia). Únicos; valorizam e alegram tudo no raio. Teste `testes/monumentos.js`.
 - **Dia mais longo (pedido do dono):** 1 dia = **2,4 minutos** em 1x (`segundosPorHora` = 6; era 36 s). Dinheiro e crescimento por minuto real ficaram 4x mais lentos; ▶▶▶ = 48 s por dia.
 - **Próximo passo:** ouvir o dono sobre os ciclos; seguir com o que falta (seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).

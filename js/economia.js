@@ -83,6 +83,11 @@ function motivoLugar(tipo, t) {
   if (def.onde === 'suburbio' && t.area !== 'suburbio') return 'Só cabe no subúrbio (terreno plano).';
   if ((def.onde === 'asfalto' || def.naRua) && !naBeiraDaRua(t)) return 'Precisa ficar encostado numa rua do asfalto.';
   if (def.onde === 'trilho' && !vizinhos4(t).some(v => v.tipo === 'trilho')) return 'A estação precisa ficar encostada na linha do trem.';
+  if (def.unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return `Só existe um ${def.nome} — e ele já está no mapa.`;
+  if (def.onde === 'alto') {
+    if (noSuburbio(t) || t.tipo === 'rua') return `O ${def.nome} fica no ALTO do morro, de braços abertos sobre a cidade.`;
+    if (t.h < alturaDoTopo() - 3) return `Mais para cima! O ${def.nome} só cabe no alto do morro (altura ${alturaDoTopo() - 3} ou mais; aqui é ${t.h}).`;
+  }
   if (def.monopolioMilicia) {
     const f = faccaoDoTile(t);
     if (f && f.tipo === 'milicia') return `Aqui quem vende gás é a ${f.nome}. Ninguém abre concorrente.`;
@@ -314,12 +319,13 @@ function noRaio(c, raio, fn) {
 function calcularValorDoTerreno() {
   if (!distanciaDaFavela) calcularDistanciaDaFavela();
   const tiles = estado.tiles;
-  for (const t of tiles) t.vz = { beleza: 0, escola: 0, policia: 0, bombeiro: false, esgoto: false, transporte: 0, lojas: {}, shopping: false, largo: false, poluicao: 0, tiroteio: false, trem: false };
+  for (const t of tiles) t.vz = { beleza: 0, escola: 0, policia: 0, bombeiro: false, esgoto: false, transporte: 0, lojas: {}, shopping: false, largo: false, poluicao: 0, tiroteio: false, trem: false, monumentos: {} };
   for (const c of tiles) {
     const o = c.obra;
     if (!o || !OBRAS[o.tipo]) continue;
     const def = OBRAS[o.tipo];
     if (ehDecoracao(o.tipo)) noRaio(c, def.raio, q => { q.vz.beleza += def.beleza; });
+    else if (ehMonumento(o.tipo)) { if (monumentoAtivo(c)) noRaio(c, def.raio, q => { q.vz.monumentos[o.tipo] = true; }); }
     else if (ehServico(o.tipo) && c.servicoAtivo) {
       noRaio(c, def.raio, q => {
         if (def.educacao) q.vz.escola = Math.max(q.vz.escola, VT.escola);
@@ -373,6 +379,7 @@ function fatoresValor(t) {
   const tipos = Object.keys(v.lojas).length;
   if (tipos) f.push({ texto: `Comércio perto (${tipos} tipo${tipos > 1 ? 's' : ''})`, valor: Math.min(VT.comercioMax, Math.round(tipos * 1.5)) });
   if (v.shopping) f.push({ texto: 'Shopping perto', valor: VT.shopping });
+  for (const m of Object.keys(v.monumentos || {})) f.push({ texto: `Perto do ${OBRAS[m].nome}`, valor: OBRAS[m].valor });
   if (v.largo) f.push({ texto: 'Largo comercial perto', valor: VT.largo });
   if (v.poluicao) f.push({ texto: 'Fumaça da indústria', valor: Math.max(-20, v.poluicao * 2) });
   if (v.trem) f.push({ texto: 'Barulho do trem', valor: -VT.barulhoTrem });

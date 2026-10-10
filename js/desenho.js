@@ -854,6 +854,9 @@ function desenharObraEm(t, cx, cy, noite) {
     case 'arvore': desenharArvore(cx, cy, o); break;
     case 'banco': desenharBanco(cx, cy, false); break;
     case 'poste': desenharPoste(cx, cy, noite); break;
+    // o Maracanã é desenhado junto com o pedaço da FRENTE (o último da fila), senão o chão dos pedaços da frente cobria o estádio
+    case 'parte': if (o.de[0] === t.x - 1 && o.de[1] === t.y - 1) desenharMaracana(tileEm(o.de[0], o.de[1]), cx, cy - TH, noite); break;
+    case 'cristo': desenharCristo(t, cx, cy, noite); break;
   }
 }
 
@@ -862,6 +865,9 @@ function alturaObra(t) {
   if (t.tipo === 'mata') return 22;
   if (!t.obra) return 0;
   const o = t.obra;
+  if (o.tipo === 'maracana') return 40;
+  if (o.tipo === 'cristo') return 75;
+  if (o.tipo === 'parte') return 30;
   if (o.tipo === 'casa') {
     if (noSuburbio(t)) return [30, 30, 30, 58, 90][Math.min(4, o.nivel)];
     if (o.nivel === 0) return 20;

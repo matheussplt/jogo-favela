@@ -2110,7 +2110,7 @@ function muroDoTrem3d() {
 // Na rua: um poste de concreto a cada 2 quadrados na calçada, 4 fios caídos até o próximo poste,
 // fios descendo para as casas dos dois lados da rua e, em vários postes, o bolo de fios do "gato".
 // No morro: postes ao lado das escadarias, ligados uns aos outros e às casas em volta (bem mais bagunçado).
-const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa']);
+const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo']);
 const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
 
 function postesEFios3d() {

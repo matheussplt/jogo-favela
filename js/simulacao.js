@@ -50,7 +50,7 @@ function recalcular() {
     t.comercioPerto = {}; // tipo de loja → quantas lojas desse tipo atendem esta casa
     t.beleza = 0; t.iluminado = false;
     t.esgoto = false; t.escola = 0; t.policia = 0; t.cabine = false; t.bombeiro = false; t.poluicao = 0;
-    t.polo = false; t.shoppingPerto = false;
+    t.polo = false; t.shoppingPerto = false; t.monumentos = [];
   }
 
   // 1. Quais escadarias chegam até a rua? (busca em largura a partir da rua)
@@ -73,6 +73,11 @@ function recalcular() {
     }
   }
 
+  // 2b. Monumento grande: tem acesso se QUALQUER pedaço encosta na rua (o centro do Maracanã fica cercado pelos pedaços)
+  for (const t of tiles) {
+    if (t.obra && OBRAS[t.obra.tipo] && OBRAS[t.obra.tipo].tamanho) t.acesso = pecasDoMonumento(t, OBRAS[t.obra.tipo].tamanho).some(p => vizinhos4(p).some(v => v.conectado));
+  }
+
   // 3. Serviços públicos: quem está no raio de cada um (escola, polícia, bombeiros, esgoto, poluição)
   calcularServicos();
 
@@ -80,6 +85,7 @@ function recalcular() {
   const caixas = tiles.filter(t => t.obra && t.obra.tipo === 'caixa');
   const lojas = tiles.filter(t => t.obra && ehComercio(t.obra.tipo) && lojaAberta(t));
   const enfeites = tiles.filter(t => t.obra && ehDecoracao(t.obra.tipo));
+  const monumentos = tiles.filter(t => t.obra && ehMonumento(t.obra.tipo) && monumentoAtivo(t));
   // Polos: o Largo comercial dá clientes às lojas em volta; o shopping tira das lojinhas perto
   for (const l of lojas) {
     const def = OBRAS[l.obra.tipo];
@@ -106,6 +112,7 @@ function recalcular() {
       }
     }
     t.beleza = Math.min(BELEZA_MAX, t.beleza);
+    for (const m of monumentos) if (distancia(m, t) <= OBRAS[m.obra.tipo].raio) t.monumentos.push(m.obra.tipo);
   }
 
   // 5. Empregos, transporte e renda (o motor — ver economia.js)
@@ -126,6 +133,32 @@ function ehComercio(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'com
 function ehDecoracao(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'decoracao'; }
 function ehServico(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'servico'; }
 function ehIndustria(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'industria'; }
+function ehMonumento(tipo) { return OBRAS[tipo] && OBRAS[tipo].categoria === 'monumento'; }
+
+// ---------- MONUMENTOS (sessão 23): Maracanã e Cristo Redentor, como os "landmarks" do Cities: Skylines ----------
+// Os quadrados de um monumento grande: o do centro guarda a obra; os outros guardam uma "parte" que aponta para ele.
+function pecasDoMonumento(t, tamanho) {
+  const r = (tamanho - 1) / 2, pecas = [];
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const q = tileEm(t.x + dx, t.y + dy); if (q) pecas.push(q); }
+  return pecas;
+}
+// o quadrado principal (para quem clica num pedaço do Maracanã)
+function principalDe(t) {
+  return t && t.obra && t.obra.tipo === 'parte' ? tileEm(t.obra.de[0], t.obra.de[1]) || t : t;
+}
+// funcionando: o Maracanã precisa de rua; o Cristo tem o trem do Corcovado. Tiroteio/operação fecha os dois.
+function monumentoAtivo(t) {
+  if (!t.obra || !ehMonumento(t.obra.tipo) || zonaFechada(t.zona) || t.obra.fogo) return false;
+  return t.obra.tipo === 'cristo' ? true : t.acesso;
+}
+// a altura do topo do morro (o terreno não muda: calcula uma vez)
+let topoDoMorro = null;
+function alturaDoTopo() {
+  if (topoDoMorro === null) topoDoMorro = Math.max(...estado.tiles.filter(t => t.area !== 'suburbio' && t.tipo !== 'rua').map(t => t.h));
+  return topoDoMorro;
+}
+// dia de clássico no Maracanã (uma vez por semana): o dobro de turistas e manchete no jornal
+function diaDeClassico() { return estado.dia % 7 === 0; }
 
 // Loja (ou serviço) funcionando: tem acesso, não está pegando fogo
 // e a zona não está em tiroteio nem em operação
@@ -135,6 +168,7 @@ function lojaAberta(t) {
 
 // Local de trabalho funcionando: aberto e, se for indústria, com esgoto
 function localFuncionando(t) {
+  if (ehMonumento(t.obra.tipo)) return monumentoAtivo(t);
   return lojaAberta(t) && !(OBRAS[t.obra.tipo].precisaEsgoto && !t.esgoto);
 }
 
@@ -201,6 +235,7 @@ function fatoresSatisfacao(t) {
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
+  for (const m of t.monumentos || []) f.push({ texto: m === 'cristo' ? 'O Cristo de braços abertos' : 'Orgulho: o Maracanã do bairro', valor: OBRAS[m].satisfacao });
   // facções, tiroteios e operações
   const faccao = faccaoDoTile(t);
   if (faccao) {
@@ -226,7 +261,7 @@ function resumo() {
 }
 function calcularResumo() {
   let populacao = 0, casas = 0, casasComAgua = 0, somaSat = 0, pesoSat = 0;
-  let renda = 0, rendaComercio = 0, rendaIndustria = 0, despesa = 0, somaSeg = 0, iptu = 0;
+  let renda = 0, rendaComercio = 0, rendaIndustria = 0, rendaTurismo = 0, despesa = 0, somaSeg = 0, iptu = 0;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     const o = t.obra;
@@ -243,6 +278,8 @@ function calcularResumo() {
       rendaComercio += rendaDaLoja(t);
     } else if (ehIndustria(o.tipo) && localFuncionando(t)) {
       rendaIndustria += OBRAS[o.tipo].rendaBase;
+    } else if (ehMonumento(o.tipo) && monumentoAtivo(t)) {
+      rendaTurismo += OBRAS[o.tipo].turismo * (o.tipo === 'maracana' && diaDeClassico() ? 2 : 1);   // turistas (e a torcida no clássico)
     }
     if (OBRAS[o.tipo] && OBRAS[o.tipo].manutencao) despesa += OBRAS[o.tipo].manutencao; // caixa d'água, escola, ETE...
   }
@@ -251,7 +288,7 @@ function calcularResumo() {
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
   iptu = Math.round(iptu);
   const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda) + iptu;
-  renda += impostos + rendaComercio + rendaIndustria;
+  renda += impostos + rendaComercio + rendaIndustria + rendaTurismo;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);
   return {
@@ -264,6 +301,7 @@ function calcularResumo() {
     renda,
     rendaComercio,
     rendaIndustria,
+    rendaTurismo,
     impostos,
     iptu,
     despesa,
@@ -323,7 +361,18 @@ function podeConstruir(tipo, t) {
   if (t.tipo === 'rua') return { ok: false, motivo: 'Aqui é a rua do asfalto. Construa num terreno.' };
   if (t.tipo === 'trilho') return { ok: false, motivo: 'Linha do trem: aqui só passa a composição da SuperVaga.' };
   if (t.tipo === 'canal') return { ok: false, motivo: 'É o canal. Nem o prefeito constrói em cima da água (ainda).' };
-  if (t.tipo === 'mata') return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
+  if (t.tipo === 'mata' && !OBRAS[tipo].naMata) return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
+  if (OBRAS[tipo].unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return { ok: false, motivo: `Só existe um ${OBRAS[tipo].nome} — e ele já está no mapa.` };
+  // monumento grande (Maracanã): todos os quadrados livres, planos e com rua do lado
+  const tam = OBRAS[tipo].tamanho;
+  if (tam) {
+    const pecas = pecasDoMonumento(t, tam), nome = OBRAS[tipo].nome;
+    if (pecas.length < tam * tam) return { ok: false, motivo: `Não cabe: o ${nome} precisa de ${tam} × ${tam} quadrados.` };
+    if (pecas.some(p => !areaLiberada(p))) return { ok: false, motivo: `Parte dos ${tam} × ${tam} quadrados é de uma área que a prefeitura ainda não comprou.` };
+    if (pecas.some(p => p.tipo !== 'suburbio' || p.area !== 'suburbio')) return { ok: false, motivo: `O ${nome} precisa de um quarteirão inteiro de terreno plano (${tam} × ${tam}, sem rua, trilho ou canal no meio).` };
+    if (pecas.some(p => p.obra && !chaoDeGrama(p.obra.tipo))) return { ok: false, motivo: `Tem construção no caminho: o ${nome} precisa de ${tam} × ${tam} quadrados livres.` };
+    if (!pecas.some(p => vizinhos4(p).some(v => v.tipo === 'rua'))) return { ok: false, motivo: `O ${nome} precisa encostar numa rua (é por ela que a torcida chega).` };
+  }
   // árvore, banco e poste saem do caminho sozinhos (como no Cities: Skylines); o resto precisa demolir antes
   const tiraEnfeite = t.obra && chaoDeGrama(t.obra.tipo) && !chaoDeGrama(tipo);
   if (t.obra && !tiraEnfeite) return { ok: false, motivo: 'Já tem uma construção aqui.' };
@@ -333,10 +382,12 @@ function podeConstruir(tipo, t) {
   if (OBRAS[tipo].precisaPraca && !vizinhos4(t).some(v => v.obra && v.obra.tipo === 'praca')) {
     return { ok: false, motivo: 'A pipoca precisa ficar do lado de uma praça.' };
   }
-  const custo = custoNoTile(custoBase(tipo, t), t);
-  if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo}).`, custo };
+  // monumento: preço fixo (sem o acréscimo da encosta), mas a "taxa de obra" da Patrulha vale até para o Cristo
+  const efZ = t.zona ? efeitosDaZona(t.zona) : null;
+  const custo = ehMonumento(tipo) ? Math.round(custoBase(tipo, t) * (1 + (efZ ? efZ.taxaObra : 0))) : custoNoTile(custoBase(tipo, t), t);
+  if (estado.dinheiro < custo) return { ok: false, motivo: `Falta dinheiro (custa R$ ${custo.toLocaleString('pt-BR')}).`, custo };
   const extras = [];
-  if (ehIngreme(t)) extras.push('encosta íngreme');
+  if (ehIngreme(t) && !ehMonumento(tipo)) extras.push('encosta íngreme');
   const ef = t.zona ? efeitosDaZona(t.zona) : null;
   if (ef && ef.taxaObra) extras.push('taxa de obra da Patrulha');
   let motivo = extras.length ? 'Mais caro: ' + extras.join(' + ') : '';
@@ -356,6 +407,11 @@ function construir(tipo, t) {
     avisar('A elevatória só funciona quando existir uma Estação de esgoto (ETE) no subúrbio.', 'dica');
   }
   if (OBRAS[tipo].nomes) t.obra.nome = OBRAS[tipo].nomes[t.obra.var % OBRAS[tipo].nomes.length];
+  if (OBRAS[tipo].tamanho) {
+    for (const p of pecasDoMonumento(t, OBRAS[tipo].tamanho)) if (p !== t) p.obra = { tipo: 'parte', de: [t.x, t.y], nivel: 0, moradores: 0, var: t.obra.var };
+  }
+  if (tipo === 'maracana') { noticiar('Prefeito inaugura o Maracanã do bairro: "é o maior do mundo", garante a placa'); avisar('🏟️ O Maracanã abriu os portões! Turistas, empregos e o bairro todo valorizado.', 'bom'); }
+  if (tipo === 'cristo') { noticiar('Cristo Redentor chega ao alto do morro: moradores ganham vizinho de braços abertos'); avisar('✝️ O Cristo Redentor está no alto do morro, de braços abertos sobre a cidade!', 'bom'); }
   recalcular();
   if ((tipo === 'casa' || ehComercio(tipo) || ehServico(tipo) || ehIndustria(tipo) || OBRAS[tipo].categoria === 'transporte') && !t.acesso) {
     avisar('Essa construção ainda não tem acesso. Ligue-a a uma escadaria que chegue na rua.', 'dica');
@@ -404,6 +460,7 @@ function subirAndar(t) {
 }
 
 function podeDemolir(t) {
+  t = principalDe(t);
   if (t && !areaLiberada(t)) return { ok: false, motivo: 'Essa área ainda não é da prefeitura.' };
   if (t && !t.obra && ehRuaNova(t)) return { ok: true, rua: true };
   if (!t || !t.obra) return { ok: false, motivo: 'Não tem nada para demolir aqui.' };
@@ -414,6 +471,7 @@ function podeDemolir(t) {
 }
 
 function demolir(t) {
+  t = principalDe(t);   // clicou num pedaço do Maracanã: derruba o estádio inteiro
   const r = podeDemolir(t);
   if (!r.ok) { if (t && t.obra) avisar(r.motivo, 'erro'); return false; }
   if (r.rua) {
@@ -423,6 +481,9 @@ function demolir(t) {
     transito = null;
     recalcular();
     return true;
+  }
+  if (OBRAS[t.obra.tipo] && OBRAS[t.obra.tipo].tamanho) {
+    for (const p of pecasDoMonumento(t, OBRAS[t.obra.tipo].tamanho)) if (p.obra && p.obra.tipo === 'parte') p.obra = null;
   }
   t.obra = null;
   recalcular();
@@ -624,6 +685,11 @@ function novoDia() {
   estado.dia++;
   atualizarFaccoes();
   atualizarPrefeitura();
+  const maraca = estado.tiles.find(t => t.obra && t.obra.tipo === 'maracana');
+  if (maraca && diaDeClassico() && monumentoAtivo(maraca)) {
+    const [a, b] = [['Flamengo', 'Fluminense'], ['Vasco', 'Botafogo'], ['Flamengo', 'Vasco'], ['Fluminense', 'Botafogo']][(estado.dia / 7) % 4];
+    noticiar(`Clássico no Maracanã: ${a} x ${b} lota o estádio e o ambulante de mate fatura o mês inteiro`);
+  }
   recalcular();
   verificarDesbloqueios();
   verificarObjetivos();

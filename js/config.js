@@ -296,6 +296,22 @@ const OBRAS = {
     nome: 'Poste de luz', categoria: 'decoracao', custo: 30, raio: 2, beleza: 1, luz: true,
     descricao: 'Ilumina o beco à noite: +3 de satisfação nas casas perto.',
   },
+
+  // ---------- MONUMENTOS (sessão 23, pedido do dono: os "landmarks" do Cities: Skylines) ----------
+  // Únicos (só um de cada no mapa), caros, liberados pela população. Dão turismo (dinheiro por dia), empregos e, num raio
+  // grande, valor do terreno e satisfação ("orgulho carioca"). Fotos no catálogo (referencias/CATALOGO.md).
+  maracana: {
+    nome: 'Maracanã', categoria: 'monumento', grupo: 'monumentos', custo: 25000, manutencao: 60, empregos: 60, raio: 10,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 500, unico: true, turismo: 220, valor: 12, satisfacao: 6,
+    descricao: 'O Maior do Mundo. Ocupa um quarteirão inteiro (3 × 3) no plano, encostado na rua. 60 empregos, turistas (R$ 220/dia, o dobro em dia de clássico) e valoriza o bairro em volta.',
+  },
+  cristo: {
+    nome: 'Cristo Redentor', categoria: 'monumento', grupo: 'monumentos', custo: 18000, manutencao: 40, empregos: 20, raio: 14,
+    onde: 'alto', desbloqueio: 350, unico: true, turismo: 260, valor: 10, satisfacao: 5, naMata: true,
+    descricao: 'De braços abertos sobre a cidade. Só no alto do morro (pode ser na mata). Turistas do mundo todo (R$ 260/dia); valoriza e alegra tudo num raio enorme. Tiroteio na zona fecha a visitação.',
+  },
+  // pedaço de um monumento grande (os quadrados em volta do centro do Maracanã): não aparece na barra
+  parte: { nome: 'Monumento', categoria: 'parte', custo: 0, descricao: '' },
 };
 
 // Listas úteis
@@ -304,6 +320,7 @@ const TIPOS_DECORACAO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'd
 const TIPOS_TRANSPORTE = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'transporte');
 const TIPOS_SERVICO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'servico');
 const TIPOS_INDUSTRIA = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'industria');
+const TIPOS_MONUMENTO = Object.keys(OBRAS).filter(k => OBRAS[k].categoria === 'monumento');
 // Quem dá emprego: comércio, transporte, serviços e indústria
 const TIPOS_EMPREGO = Object.keys(OBRAS).filter(k => OBRAS[k].empregos);
 // Grupos da barra: lojinhas + serviços do morro / asfalto
@@ -363,6 +380,7 @@ const FERRAMENTAS = [
   { id: 'decoracao',  nome: 'Praças',      tecla: '8', grupo: TIPOS_DECORACAO, icone: '🌳' },
   { id: 'servicos',   nome: 'Serviços',    tecla: 'p', grupo: TIPOS_SERVICO, icone: '🏛️' },
   { id: 'industria',  nome: 'Indústria',   tecla: 'i', grupo: TIPOS_INDUSTRIA, icone: '🏭' },
+  { id: 'monumentos', nome: 'Monumentos',  tecla: 'k', grupo: TIPOS_MONUMENTO, icone: '🏟️' },
   { id: 'subir',      nome: 'Subir nível', tecla: '9', icone: '⬆️' },
   { id: 'demolir',    nome: 'Demolir',     tecla: '0', icone: '🔨' },
 ];

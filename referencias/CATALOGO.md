@@ -394,6 +394,28 @@ já não é subúrbio, talvez novo nome e requisitos melhores". Fotos do Wikimed
   vale +20 no terreno e tem prédios próprios (casarão → art déco de 4 → prédio de 8 → paredão de 12 andares). Nomes inventados,
   nenhuma marca real (mate e biscoito sem marca).
 
+### Monumentos: Maracanã e Cristo Redentor — 12 fotos, sessão 23, 2026-10-10
+Pedido do dono: "vamos para as primeiras landmarks" (Maracanã e Cristo construíveis, como os landmarks do Cities: Skylines).
+Fotos do Wikimedia Commons, só observadas (não guardadas no repositório).
+
+| # | Foto | Licença | O que se vê |
+|---|---|---|---|
+| 1 | [Estádio do Maracanã from mountain](https://commons.wikimedia.org/wiki/File:Est%C3%A1dio_do_Maracan%C3%A3_from_mountain.jpg) | CC BY 2.0 | o anel branco no meio dos prédios da Zona Norte, o Maracanãzinho (cúpula) ao lado |
+| 2–5 | [Maracanã 2014 (série)](https://commons.wikimedia.org/wiki/File:Maracan%C3%A3_2014.jpg) | CC BY 3.0 BR | vista aérea: **cobertura de membrana branca em anel** (larga, caindo para dentro), abertura oval no meio; fachada com **faixas horizontais claras** (vigas das arquibancadas) e pilares escuros entre elas; **rampas** retas compridas chegando ao estádio; esplanada de concreto, estacionamento, Maracanãzinho, parque aquático com piscinas azuis, a **linha do trem** passando do lado |
+| 6 | [Estádio do Maracanã visto do alto](https://commons.wikimedia.org/wiki/File:Est%C3%A1dio_do_Maracan%C3%A3_visto_do_alto.jpg) | CC BY 2.0 | por dentro: **cadeiras azuis embaixo e amarelas em cima**, faixas brancas, gramado verde listrado |
+| 7 | [Aerial view of Cristo Redentor](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Cristo_Redentor,_Rio_de_Janeiro.jpg) | CC BY-SA 4.0 | estátua no pico de pedra coberto de mata, pedestal escuro, **mirante em terraços** com escadas e gente |
+| 8 | [Christ the Redeemer - Cristo Redentor](https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg) | CC BY-SA 3.0 DE | estátua cinza-clara (pedra-sabão), túnica com **dobras verticais**, braços retos abertos, mãos um pouco caídas; pedestal quadrado escuro (~1/4 da estátua); terraço com grade e turistas |
+| 9–10 | [Cristo e turistas](https://commons.wikimedia.org/wiki/File:Cristo_Redentor_und_Touristen_2_(21928089300).jpg), [Cristo 2016](https://commons.wikimedia.org/wiki/File:Cristo_Redentor_Rio_de_Janeiro_2016.jpg) | CC BY-SA 2.0 / 4.0 | multidão no terraço; a estátua vista de baixo |
+| 11 | [Cristo à noite](https://commons.wikimedia.org/wiki/File:Cristo_Redentor_a_Noite.jpg) | CC BY-SA 4.0 | iluminado de baixo por holofotes (às vezes colorido) |
+
+- **Observado:** ver a tabela. O Maracanã é uma elipse (mais comprido que largo), cobertura branca contínua, arquibancada em
+  anel; o Cristo é branco-acinzentado, de braços abertos, num pedestal escuro sobre o pico com mirante.
+- **Inferido:** nada de arquitetura inventada; as cores das cadeiras seguem a foto 6.
+- **Decisão artística:** o Maracanã de verdade tem ~300 × 250 m (vários quarteirões); no jogo ocupa **um quarteirão (3 × 3
+  quadrados)**, como os landmarks do Cities, que também são encolhidos. O Cristo fica **no alto do morro do mapa** (só no topo);
+  quando o jogador constrói, o Cristo do Corcovado ao longe some (só existe um). Nomes reais permitidos aqui (são monumentos
+  públicos, não marcas); clubes só por nome e cor, sem escudo.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

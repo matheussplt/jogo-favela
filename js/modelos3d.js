@@ -2028,8 +2028,134 @@ function poste3d() {
 }
 
 // Escolhe o modelo certo para a construção
+// ---------- MONUMENTOS (sessão 23, landmarks do Cities: Skylines; fotos no catálogo) ----------
+// Anel de elipse (semi-eixos a, b) entre as frações r0 e r1, subindo de y0 a y1, numa cor: arquibancada e cobertura.
+function anelElipse3d(a, b, r0, r1, y0, y1, seg, cor) {
+  const pos = [], cores = [], c = new THREE.Color(cor);
+  for (let i = 0; i < seg; i++) {
+    const t0 = (i / seg) * Math.PI * 2, t1 = ((i + 1) / seg) * Math.PI * 2;
+    const P = (r, y, t) => [a * r * Math.cos(t), y, b * r * Math.sin(t)];
+    const ii = P(r0, y0, t0), oi = P(r1, y1, t0), oj = P(r1, y1, t1), ij = P(r0, y0, t1);
+    for (const p of [ii, oj, oi, ii, ij, oj]) { pos.push(...p); cores.push(c.r, c.g, c.b); }   // virado para cima/dentro
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+function texturasMonumentos3d() {
+  if (g3.tex.maracanaFachada) return;
+  // fachada do Maracanã (fotos 2–5): faixas brancas das vigas das arquibancadas e, entre elas, o vão escuro com os pilares
+  texturaCanvas('maracanaFachada', 128, 128, (g, w, h) => {
+    g.fillStyle = '#3d4247'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9aa0a4'; for (let x = 0; x < w; x += 16) { g.fillRect(x + 2, 0, 5, h); }   // pilares
+    g.fillStyle = '#f1f0ea'; for (const [y, a] of [[0, 18], [52, 14], [94, 10], [118, 10]]) g.fillRect(0, y, w, a);   // faixas brancas
+    g.fillStyle = 'rgba(0,0,0,0.18)'; for (const y of [18, 66, 104]) g.fillRect(0, y, w, 3);
+  });
+  // gramado do estádio: listras de corte, linhas brancas, grande área, círculo central
+  texturaCanvas('gramado', 256, 160, (g, w, h) => {
+    for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#3f8f3a' : '#4c9e44'; g.fillRect((i * w) / 12, 0, w / 12 + 1, h); }
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2;
+    g.strokeRect(10, 8, w - 20, h - 16); g.beginPath(); g.moveTo(w / 2, 8); g.lineTo(w / 2, h - 8); g.stroke();
+    g.beginPath(); g.arc(w / 2, h / 2, 20, 0, Math.PI * 2); g.stroke();
+    for (const x of [10, w - 10 - 36]) g.strokeRect(x, h / 2 - 36, 36, 72);
+    for (const x of [10, w - 10 - 14]) g.strokeRect(x, h / 2 - 16, 14, 32);
+  }, false);
+}
+// MARACANÃ (fotos 1–6 do catálogo): elipse com a cobertura de membrana BRANCA em anel caindo para dentro, fachada de faixas
+// brancas e pilares, arquibancada azul embaixo e amarela em cima, gramado listrado, rampas compridas e a esplanada de concreto.
+// No jogo ocupa 3 × 3 quadrados (o de verdade tem uns 300 m: os landmarks do Cities também são encolhidos).
+function maracana3d(t, o) {
+  texturasMonumentos3d();
+  const g = new THREE.Group();
+  const a = 1.3, b = 1.1, H = 0.56;
+  const matCores = material3d('monumentoCores', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+  // esplanada de concreto claro
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 2.96), matTex('laje', '#cfcac0'));
+  piso.rotation.x = -Math.PI / 2; piso.position.y = 0.012; piso.receiveShadow = true; g.add(piso);
+  // fachada: cilindro aberto achatado em elipse, com a textura repetida em volta
+  const fach = new THREE.CylinderGeometry(1, 1, H, 64, 1, true);
+  const uv = fach.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 30);
+  fach.scale(a, 1, b).translate(0, H / 2, 0);
+  const fachada = new THREE.Mesh(fach, material3d('maracanaFachada', () => new THREE.MeshStandardMaterial({ map: g3.tex.maracanaFachada, roughness: 0.85, side: THREE.DoubleSide })));
+  fachada.castShadow = true; fachada.receiveShadow = true; g.add(fachada);
+  // dentro: chão verde, gramado, arquibancada de baixo (azul), faixa branca, arquibancada de cima (amarela)
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(1, 48).scale(a * 0.58, b * 0.58, 1), matCor('#3f8a3a'));
+  chao.rotation.x = -Math.PI / 2; chao.position.y = 0.03; g.add(chao);
+  const campo = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.7), material3d('gramado', () => new THREE.MeshStandardMaterial({ map: g3.tex.gramado, roughness: 0.9 })));
+  campo.rotation.x = -Math.PI / 2; campo.position.y = 0.036; campo.receiveShadow = true; g.add(campo);
+  for (const [r0, r1, y0, y1, cor] of [[0.57, 0.79, 0.05, 0.24, '#2456b0'], [0.79, 0.81, 0.24, 0.27, '#f4f3ee'], [0.81, 0.99, 0.27, 0.48, '#e9b923'], [0.99, 1.0, 0.48, H, '#f4f3ee']]) {
+    const m = new THREE.Mesh(anelElipse3d(a, b, r0, r1, y0, y1, 64, cor), matCores); m.receiveShadow = true; g.add(m);
+  }
+  // a cobertura de membrana branca: anel largo que cai para dentro, com o anel de tração escuro na beira e os refletores
+  const tetoMat = material3d('membrana', () => new THREE.MeshStandardMaterial({ color: '#f7f6f1', roughness: 0.55, side: THREE.DoubleSide }));
+  const teto = new THREE.Mesh(anelElipse3d(a, b, 0.7, 1.04, H - 0.04, H + 0.07, 64, '#ffffff'), tetoMat); teto.castShadow = true; g.add(teto);
+  g.add(new THREE.Mesh(anelElipse3d(a, b, 0.68, 0.7, H - 0.03, H - 0.04, 64, '#4a4f55'), matCores));
+  const luz = matCor('#fff6d8', { emissive: '#ffe9b0', emissiveIntensity: 0 });
+  (g3.lampadas = g3.lampadas || new Set()).add(luz);
+  for (let i = 0; i < 16; i++) { const th = (i / 16) * Math.PI * 2; g.add(pos(bloco(0.04, 0.02, 0.04, luz), a * 0.69 * Math.cos(th), H - 0.06, b * 0.69 * Math.sin(th))); }
+  // rampas compridas (foto 2: a rampa chegando na fachada), uma de cada lado, sobre pilares
+  const concreto = matTex('laje', '#d8d4cc');
+  for (const [lado, gx] of [[1, 0], [-1, Math.PI / 2]]) {
+    const r = new THREE.Group();
+    const comp = 0.5, alt = 0.3, ang = Math.atan2(alt, comp);
+    const laje = bloco(0.26, 0.03, Math.hypot(comp, alt), concreto);
+    laje.rotation.x = ang; laje.position.set(0, alt / 2 - 0.01, 0); r.add(laje);
+    for (const x of [-0.13, 0.13]) { const m = bloco(0.014, 0.05, Math.hypot(comp, alt), matCor('#f1f0ea')); m.rotation.x = ang; m.position.set(x, alt / 2 + 0.01, 0); r.add(m); }
+    for (const z of [-0.12, 0.08]) r.add(pos(bloco(0.04, alt / 2 + z * 0.6, 0.04, concreto), 0, 0, z));
+    r.position.set(0, 0, lado * (b + comp / 2 - 0.02)); if (lado < 0) r.rotation.y = Math.PI;
+    const giro = new THREE.Group(); giro.rotation.y = gx; giro.add(r); g.add(giro);
+  }
+  // placa com o nome na entrada e palmeiras nos cantos da esplanada
+  const placa = placa3d('MARACANÃ', '#1f4fa8', '#ffffff', 0.6); placa.position.set(0.55, 0.12, b + 0.32); g.add(placa);
+  [[-1.3, 1.3], [1.3, 1.3], [1.3, -1.3], [-1.3, -1.3]].forEach(([x, z], i) => g.add(pos(arvore3d(Math.abs(Math.round(o.var)) + i * 17, 1.2), x, 0, z)));
+  return g;
+}
+// CRISTO REDENTOR (fotos 7–11): estátua cinza-clara de pedra-sabão, túnica com dobras, braços abertos, pedestal escuro e o
+// mirante em terraços com grade e turistas, no pico de pedra no meio da mata. Iluminado de noite.
+function cristo3d(t, o) {
+  const g = new THREE.Group();
+  const piso = matTex('laje', '#c9c4ba'), grade = matCor('#f2f1ec');
+  g.add(pos(bloco(0.9, 0.05, 0.9, piso), 0, 0, 0));
+  g.add(pos(bloco(0.46, 0.08, 0.46, piso), 0, 0.05, 0));
+  for (const [w, y, k] of [[0.9, 0.05, 0.445], [0.46, 0.13, 0.225]]) for (const [x, z, rx] of [[0, k, 0], [0, -k, 0], [k, 0, 1], [-k, 0, 1]]) g.add(pos(bloco(rx ? 0.008 : w, 0.035, rx ? w : 0.008, grade), x, y, z));
+  for (let i = 0; i < 4; i++) g.add(pos(bloco(0.14, 0.02 * (i + 1), 0.04, piso), 0, 0, 0.25 + i * 0.04 * 0 + (3 - i) * 0.035));   // escadinha
+  g.add(pos(bloco(0.26, 0.42, 0.26, matCor('#57534d', { roughness: 0.9 })), 0, 0.13, 0));
+  // a estátua (material próprio que acende de noite, como nos holofotes)
+  const pedra = material3d('pedraSabao', () => {
+    const m = new THREE.MeshStandardMaterial({ color: '#d9d5ca', roughness: 0.85, emissive: new THREE.Color('#6a7090'), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m); return m;
+  });
+  const s = new THREE.Group();
+  const perfil = [[0.06, 0], [0.056, 0.2], [0.046, 0.4], [0.05, 0.52], [0.062, 0.6], [0.058, 0.635], [0.03, 0.65], [0, 0.655]].map(([r, y]) => new THREE.Vector2(r, y));
+  const corpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 16), pedra); corpo.castShadow = true; s.add(corpo);
+  for (let i = 0; i < 6; i++) { const d = bloco(0.008, 0.42, 0.01, pedra); const th = (i / 6) * Math.PI * 2; d.position.set(Math.cos(th) * 0.05, 0.02, Math.sin(th) * 0.05); s.add(d); }   // dobras da túnica
+  for (const l of [-1, 1]) {
+    const braco = bloco(0.36, 0.04, 0.045, pedra); braco.position.set(l * 0.2, 0.59, 0); braco.rotation.z = -l * 0.04; s.add(braco);
+    const manga = bloco(0.14, 0.08, 0.02, pedra); manga.position.set(l * 0.1, 0.52, 0); s.add(manga);
+    const mao = bloco(0.03, 0.035, 0.03, pedra); mao.position.set(l * 0.39, 0.565, 0); mao.rotation.z = l * 0.4; s.add(mao);
+  }
+  s.add(pos(cilindro3d(0.018, 0.03, pedra, 8), 0, 0.65, 0));
+  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), pedra); cabeca.scale.set(1, 1.2, 1); cabeca.position.y = 0.715; s.add(cabeca);
+  s.scale.setScalar(3.4); s.position.y = 0.55; g.add(s);   // grande: um landmark tem que aparecer da cidade toda
+  // turistas no mirante (tirando a foto de braços abertos) e os holofotes
+  const roupas = ['#c62828', '#1e5bb8', '#f2c94c', '#2e7d32', '#ffffff'].map(c => matCor(c));
+  for (let i = 0; i < 18; i++) {
+    const th = rnd(o.var, 200 + i) * Math.PI * 2, r = 0.27 + rnd(o.var, 230 + i) * 0.15;
+    const p = bloco(0.018, 0.05, 0.014, roupas[i % roupas.length]); p.position.set(Math.cos(th) * r, 0.05, Math.sin(th) * r); g.add(p);
+  }
+  for (const [x, z] of [[0.2, 0.2], [-0.2, 0.2], [0.2, -0.2], [-0.2, -0.2]]) g.add(pos(bloco(0.03, 0.025, 0.03, matCor('#2b2b2b')), x, 0.13, z));
+  // de frente para a cidade e o mar
+  g.rotation.y = Math.atan2(N / 2 - t.x, N / 2 - t.y);
+  return g;
+}
+
 function modelo3d(t) {
   const o = t.obra;
+  if (o.tipo === 'parte') return null;               // pedaço do Maracanã: o modelo é do quadrado do centro
+  if (o.tipo === 'maracana') return maracana3d(t, o);
+  if (o.tipo === 'cristo') return cristo3d(t, o);
   if (o.tipo === 'casa') return noSuburbio(t) ? casaSuburbio3d(t, o) : casaFavela3d(t, o);
   if (o.tipo === 'escadaria') return escadaria3d(t);
   const esp = especial3d(t, o);
@@ -2094,8 +2220,10 @@ function assinaturaObra3d(t) {
 function sincronizarObras3d() {
   if (!g3.tex.reboco) texturasFachada();
   const vistos = new Set();
+  let temCristo = false;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
+    if (t.obra.tipo === 'cristo') temCristo = t;
     const chave = t.x + ',' + t.y;
     vistos.add(chave);
     const ass = assinaturaObra3d(t);
@@ -2112,7 +2240,7 @@ function sincronizarObras3d() {
       base = baixo + (alto - baixo) * 0.6;
       const emb = base - baixo + 0.05;
       if (emb > 0.06) {
-        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
+        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, t.obra.tipo === 'cristo' ? matCor('#6e6962', { roughness: 1 }) : rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
         pe.position.y = -emb;
         bruto.add(pe);
       }
@@ -2130,11 +2258,16 @@ function sincronizarObras3d() {
   for (const [chave, item] of g3.obras) {
     if (!vistos.has(chave)) { g3.grupoObras.remove(item.grupo); g3.obras.delete(chave); }
   }
+  // só existe um Cristo: quando o jogador ergue o dele no morro, o do Corcovado ao longe some
+  if (g3.cristo) g3.cristo.visible = !temCristo;
   // janelas acesas e postes de noite
   const noite = 1 - (g3.luz != null ? g3.luz : 1);   // (luz 0 = noite fechada: "g3.luz || 1" apagava as janelas)
   for (const m of g3.matNoite || []) m.emissiveIntensity = noite * 1.6;
   if (g3.lampadas) for (const m of g3.lampadas) m.emissiveIntensity = noite * 2;
-  if (!g3.enfeiteMontado) { montarEnfeite3d(); g3.enfeiteMontado = true; }
+  // a clareira do Cristo: a mata do topo é montada uma vez; quando o Cristo aparece/some, remonta sem as árvores em volta dele
+  const chaveCristo = temCristo ? temCristo.x + ',' + temCristo.y : '';
+  if (g3.enfeiteMontado && g3.cristoDoEnfeite !== chaveCristo) { g3.grupoEnfeite.clear(); g3.enfeiteMontado = false; }
+  if (!g3.enfeiteMontado) { g3.cristoDoEnfeite = chaveCristo; montarEnfeite3d(); g3.enfeiteMontado = true; }
 }
 
 // ---------- A cidade de enfeite em volta (arredores): muitas casas, por isso "instanciadas" (leve) ----------
@@ -2199,8 +2332,9 @@ function montarEnfeite3d() {
       listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: (mm > MATA_LIMITE ? 1.3 : 0.9) + r() * 0.7, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
     }
   }
+  const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo');
   for (const t of estado.tiles) {
-    if (t.tipo !== 'mata') continue;
+    if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1)) continue;   // clareira do mirante do Cristo
     for (let i = 0; i < 3; i++) {
       const fx = 0.15 + r() * 0.7, fy = 0.15 + r() * 0.7;
       listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: 1.2 + r() * 0.5, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });

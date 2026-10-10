@@ -386,6 +386,22 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (nível 2 e 35% do 3), varanda corrida com peitoril de alvenaria ou vidro, hotel de vidro (12% do nível 4), ar-condicionado,
   casa de máquinas. `ehCondominio3d` e o boteco não valem na orla. `postesEFios3d`: na Avenida Beira-Mar só poste de luz, sem
   fio nem "gato" (a fiação da Atlântica é enterrada), e palmeira/amendoeira. Teste: `node testes/orla.js PREFIXO`.
+  **MONUMENTOS / landmarks (pedido do dono: "vamos para as primeiras landmarks"; fotos no catálogo):** `OBRAS.maracana` e
+  `OBRAS.cristo` (categoria `'monumento'`, grupo 🏟️ Monumentos, tecla **K**, `TIPOS_MONUMENTO`), `unico`, `turismo` (R$/dia),
+  `valor` e `satisfacao` no `raio`. Núcleo (simulacao.js): `ehMonumento`, `monumentoAtivo` (Maracanã precisa de rua; Cristo
+  não, "trem do Corcovado"; tiroteio/operação fecha), `pecasDoMonumento(t, tamanho)` e `principalDe(t)`. **Maracanã = 3 × 3**
+  (`tamanho: 3`): o centro guarda a obra e os 8 vizinhos guardam `{ tipo: 'parte', de: [x, y] }` (`OBRAS.parte`, fora da barra);
+  `podeConstruir` exige os 9 quadrados livres de subúrbio plano e rua do lado; o acesso do centro vem de qualquer pedaço (passo
+  2b do `recalcular`); demolir um pedaço derruba o estádio inteiro. **Cristo** só no alto do morro (`onde: 'alto'`: altura ≥
+  `alturaDoTopo()` − 3, pode ser na mata: `naMata`). Efeitos: `t.monumentos` (satisfação "Orgulho: o Maracanã do bairro" /
+  "O Cristo de braços abertos"), `vz.monumentos` → "Perto do …" no valor do terreno, `rendaTurismo` no `resumo()` (Maracanã ×2 em
+  `diaDeClassico()`, 1 vez por semana, com manchete de clássico em `novoDia`). Monumento não paga acréscimo de encosta, mas paga a
+  taxa de obra da Patrulha. 3D (modelos3d.js): `maracana3d` (elipse 1,3 × 1,1, fachada `maracanaFachada`, arquibancada azul/amarela
+  `anelElipse3d`, gramado `gramado`, cobertura de membrana branca, refletores em `g3.lampadas`, 2 rampas, placa, palmeiras),
+  `cristo3d` (mirante em 2 terraços com grade, turistas, pedestal escuro, estátua em `LatheGeometry` com dobras, escala 3,4, material
+  `pedraSabao` que acende de noite, virado para a cidade); embasamento de pedra; o Cristo do Corcovado (`g3.cristo`) some quando o
+  jogador ergue o dele; `montarEnfeite3d` é remontado sem as árvores da mata a 1 quadrado do Cristo (clareira). 2D: `desenharMaracana`
+  (desenhado junto com o pedaço da FRENTE, senão o chão cobria) e `desenharCristo` em desenho-servicos.js. Teste: `testes/monumentos.js`.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.
@@ -1074,9 +1090,8 @@ Qualidade dos gráficos, atmosfera e luz de cinema, SSAO, cidade e favelas até 
 ### ✅ 0.8.7 — Canal sob a rua (laje + corrimão azul) e passarela da estação ligada à calçada (sessão 23)
 
 ### Rumo à meta final (ordem do dono, sessão 22: 1º gráficos, 2º mar e praia)
-- **Monumentos construíveis (como os "landmarks" do Cities: Skylines):** **Maracanã** e **Cristo Redentor** (decisão do dono, sessão 22)
-  — prédios únicos, caros, liberados por população, que dão beleza/valor do terreno/turismo num raio grande; o Cristo hoje é só
-  enfeite fixo no Corcovado ao longe.
+- ~~**Monumentos construíveis:** Maracanã e Cristo Redentor~~ (feitos na sessão 23: tecla K). Próximos landmarks possíveis:
+  Pão de Açúcar com bondinho, Maracanãzinho, Theatro Municipal, Arcos da Lapa, Igreja da Penha (Zona Norte!), Madureira (Parque).
 - **Mar e praia de verdade** (2ª escolha do dono): água com ondas e cor de praia, areia com gente e barracas, lanchas e navios.
 - ~~Favela de perto estilo Santa Marta~~ (feito na 0.8.5). Ainda dá para ir além: escadarias tortas com corrimão e mais gente,
   fios mais emaranhados, varandinhas com grade, casas mais estreitas e altas no topo do morro.

@@ -73,7 +73,7 @@ function criarBotao(id, nome, preco, titulo, icone) {
 
 function textoPreco(id) {
   if (id === 'casa') return `R$ ${OBRAS.casa.custo} / ${OBRAS.casa.custoSuburbio}`;
-  return `R$ ${OBRAS[id].custo}`;
+  return `R$ ${OBRAS[id].custo.toLocaleString('pt-BR')}`;
 }
 
 // O grupo (Comércio ou Praças) a que uma construção pertence
@@ -738,7 +738,7 @@ function atualizarInterface() {
 let painelAssinatura = '';
 function atualizarPainel() {
   const painel = $('painel-info');
-  const t = ui.selecionado;
+  const t = principalDe(ui.selecionado);   // um pedaço do Maracanã mostra o estádio inteiro
   if (!t) {
     if (painelAssinatura !== 'vazio') { painel.classList.add('escondido'); painelAssinatura = 'vazio'; }
     return;
@@ -775,7 +775,7 @@ function atualizarPainel() {
     if (!r.ok) linhas.push(`<div class="falta">${r.motivo}</div>`);
   } else if (!o) {
     titulo = terreno;
-    if (t.tipo === 'mata') linhas.push('Área de floresta preservada. Aqui não se constrói.');
+    if (t.tipo === 'mata') linhas.push(t.h >= alturaDoTopo() - 3 ? 'Mata atlântica no alto do morro. Só um monumento sobe aqui: o ✝️ Cristo Redentor (🏟️ Monumentos, tecla K).' : 'Área de floresta preservada. Aqui não se constrói.');
     else if (t.tipo === 'rua') {
       linhas.push(ehRuaNova(t) ? 'Rua feita pela prefeitura. Dá para desfazer com 🔨 Demolir.' : 'Rua do asfalto. As escadarias do morro começam encostadas nela.');
       if (t.trilho) linhas.push('Passagem de nível: a cancela desce quando o trem vem. Pare, olhe e escute!');
@@ -896,6 +896,20 @@ function atualizarPainel() {
     if (def.rendaBase && ehIndustria(o.tipo)) linhas.push(`💰 Imposto: <b>${formatarDinheiro(funcionando ? def.rendaBase : 0)}/dia</b>`);
     if (def.empregos) linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas ocupadas`);
     if (def.manutencao) linhas.push(`Manutenção: ${formatarDinheiro(def.manutencao)}/dia`);
+  } else if (ehMonumento(o.tipo)) {
+    // MONUMENTO (landmark do Cities: Skylines)
+    const def = OBRAS[o.tipo];
+    titulo = (o.tipo === 'cristo' ? '✝️ ' : '🏟️ ') + def.nome;
+    linhas.push(def.descricao);
+    const ativo = monumentoAtivo(t);
+    linhas.push(`⚙️ Aberto à visitação: ${sim(ativo)}` + (o.tipo === 'maracana' ? ` · 🪜 Rua do lado: ${sim(t.acesso)}` : ' · <small>sobe-se pelo trem do Corcovado</small>'));
+    if (zonaFechada(t.zona)) linhas.push('<div class="alerta">💥 Tiroteio/operação na zona: visitação suspensa, turista voltou para o hotel.</div>');
+    const turismo = ativo ? def.turismo * (o.tipo === 'maracana' && diaDeClassico() ? 2 : 1) : 0;
+    linhas.push(`📸 Turismo: <b>${formatarDinheiro(turismo)}/dia</b>` + (o.tipo === 'maracana' ? ' <small>(o dobro em dia de clássico, 1 vez por semana)</small>' : ''));
+    linhas.push(`💼 Empregos: <b>${t.ocupadas || 0} de ${def.empregos}</b> vagas ocupadas`);
+    const casas = contar(c => c.obra && c.obra.tipo === 'casa' && distancia(c, t) <= def.raio);
+    linhas.push(`🌟 Até ${def.raio} quadrados: terreno <b>+${def.valor}</b> e satisfação <b>+${def.satisfacao}</b> em <b>${casas}</b> casas`);
+    linhas.push(`Manutenção: ${formatarDinheiro(def.manutencao)}/dia`);
   } else if (ehDecoracao(o.tipo)) {
     const def = OBRAS[o.tipo];
     titulo = def.nome;
