@@ -1051,11 +1051,20 @@ function praia3d(g, lados) {
 
   // ---- gente e coisas na areia (instanciadas) ----
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0), cc = new THREE.Color();
-  const listas = { haste: [], sol: [], cadeira: [], canga: [], deitado: [], quiosque: [], quiosqueFaixa: [], rede: [], empe: [] };
+  const listas = { haste: [], sol: [], listra: [], cadeira: [], canga: [], quiosque: [], quiosqueFaixa: [], rede: [], gente: [], sentados: [],
+    raquete: [], ambulantes: [], isopor: [], galao: [], barraca: [], balcao: [], mastro: [], bandeira: [] };
   const CORES_SOL = ['#1e5bb8', '#e53935', '#f2c94c', '#f4f4f0', '#2e9e5b', '#ff7f2a', '#e57399'];
   const CORES_CANGA = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#ff7043', '#00acc1'];
   const ROUPA = ['#c62828', '#1e5bb8', '#222222', '#f2c94c', '#e57399', '#2e7d32'];
-  const PELE = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#f1c27d'];
+  const PELE = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#f1c27d', '#a86b3c', '#7a4a25', '#d9a066'];
+  // (sessão 23, fotos de frescobol no Leblon, futevôlei no Leme, barraca de Copacabana): sunga e biquíni de cor forte,
+  // cabelo escuro na maioria; ambulante de camisa, bermuda e chapéu com o isopor ou os galões de mate
+  const BANHO = ['#e53935', '#1e5bb8', '#f2c94c', '#111111', '#e57399', '#2e9e5b', '#ff7f2a', '#f4f4f0', '#7b1fa2', '#00acc1'];
+  const CABELO = ['#1b1410', '#2b1d14', '#3d2a1c', '#1b1410', '#5a3b22', '#b08a4e'];
+  const sorteia = (lista, x) => lista[Math.floor(x * lista.length) % lista.length];
+  // banhista: rx = deitado (−π/2 de barriga para cima, π/2 de bruços), y já no chão
+  const banhista = (p, sem, extra) => listas.gente.push({ ...p, pele: sorteia(PELE, rnd(sem, 1)), banho: sorteia(BANHO, rnd(sem, 2)),
+    biquini: rnd(sem, 3) < 0.5, cabelo: sorteia(CABELO, rnd(sem, 4)), ...extra });
   const lugar = (lado, a, f, h) => { const [x, y, z] = ponto(lado, a, f); return { x, y: y + (h || 0), z, giro: lado === 'x' ? Math.PI / 2 : 0 }; };   // giro: a frente do modelo (+z) virada para o MAR (correção do dono: estavam de costas)
   for (const [lado, k] of lados) {
     if (lado === 'q') continue;
@@ -1068,15 +1077,55 @@ function praia3d(g, lados) {
       listas.haste.push({ ...base });
       listas.sol.push({ ...base, y: base.y + 0.11, cor: CORES_SOL[Math.floor(rnd(sem, 30 + i) * CORES_SOL.length)], giro: rnd(sem, 35 + i) * 3 });
       const nc = 1 + Math.floor(rnd(sem, 40 + i) * 3);
-      for (let j = 0; j < nc; j++) listas.cadeira.push({ ...lugar(lado, a + (j - 1) * 0.06, f + 0.05), cor: CORES_SOL[Math.floor(rnd(sem, 50 + i * 3 + j) * CORES_SOL.length)] });
+      if (rnd(sem, 36 + i) < 0.5) listas.listra.push(listas.sol[listas.sol.length - 1]);   // metade listrada de branco (foto da multidão em Copacabana)
+      for (let j = 0; j < nc; j++) {
+        const pc = lugar(lado, a + (j - 1) * 0.06, f + 0.05);
+        listas.cadeira.push({ ...pc, cor: CORES_SOL[Math.floor(rnd(sem, 50 + i * 3 + j) * CORES_SOL.length)] });
+        if (rnd(sem, 55 + i * 3 + j) < 0.6) listas.sentados.push({ ...pc, pele: sorteia(PELE, rnd(sem, 56 + i * 3 + j)), banho: sorteia(BANHO, rnd(sem, 57 + i * 3 + j)),
+          biquini: rnd(sem, 58 + i * 3 + j) < 0.5, cabelo: sorteia(CABELO, rnd(sem, 59 + i * 3 + j)) });
+      }
       if (rnd(sem, 60 + i) < 0.85) {
         const p = lugar(lado, a + 0.08, f + 0.1, 0.003);
         listas.canga.push({ ...p, cor: CORES_CANGA[Math.floor(rnd(sem, 61 + i) * CORES_CANGA.length)] });
-        listas.deitado.push({ ...p, y: p.y + 0.004, cor: rnd(sem, 62 + i) < 0.5 ? PELE[Math.floor(rnd(sem, 63 + i) * PELE.length)] : ROUPA[Math.floor(rnd(sem, 64 + i) * ROUPA.length)] });
+        banhista({ ...p, y: p.y + 0.008 }, sem * 7 + i, { rx: rnd(sem, 62 + i) < 0.6 ? -Math.PI / 2 : Math.PI / 2 });
+      }
+      if (rnd(sem, 64 + i) < 0.3) banhista(lugar(lado, a - 0.07, f + 0.02), sem * 11 + i, { giro: base.giro + (rnd(sem, 65 + i) - 0.5) * 2 });   // em pé conversando
+    }
+    // gente andando na beira d'água (onde a areia é molhada e dura), de lado para o mar (anda ao longo da praia)
+    const aoLongo = lado === 'x' ? 0 : Math.PI / 2;
+    for (let i = 0; i < 5; i++) if (rnd(sem, 70 + i) < 0.7) banhista(lugar(lado, k + rnd(sem, 71 + i), 0.6 + rnd(sem, 72 + i) * 0.17), sem * 13 + i, { giro: aoLongo + (rnd(sem, 73 + i) < 0.5 ? 0 : Math.PI) });
+    // gente DENTRO d'água: só o peito e a cabeça para fora (a água é o plano do mar, a −0,15)
+    for (let i = 0; i < 6; i++) if (rnd(sem, 80 + i) < 0.75) {
+      const p = lugar(lado, k + rnd(sem, 81 + i), 0.86 + rnd(sem, 82 + i) * 0.4);
+      banhista({ ...p, y: -0.19 - rnd(sem, 83 + i) * 0.025, giro: p.giro + Math.PI + (rnd(sem, 84 + i) - 0.5) * 1.2 }, sem * 17 + i);   // olhando para a areia
+    }
+    // frescobol na areia molhada: dupla de frente uma para a outra, raquete na mão (foto do Leblon)
+    if (rnd(sem, 90) < 0.45) {
+      const a0 = k + 0.2 + rnd(sem, 91) * 0.5, f0 = 0.58 + rnd(sem, 92) * 0.14;
+      for (const [da, gi] of [[0, 0], [0.26, Math.PI]]) {
+        const p = lugar(lado, a0 + da, f0), giro = (lado === 'x' ? 0 : Math.PI / 2) + gi;
+        banhista({ ...p, giro }, sem * 19 + da * 100, { biquini: false });
+        listas.raquete.push({ ...p, giro });
       }
     }
-    // gente em pé e andando na beira d'água (onde a areia é molhada e dura)
-    for (let i = 0; i < 4; i++) if (rnd(sem, 70 + i) < 0.7) listas.empe.push({ ...lugar(lado, k + rnd(sem, 71 + i), 0.6 + rnd(sem, 72 + i) * 0.17), cor: rnd(sem, 73 + i) < 0.5 ? PELE[Math.floor(rnd(sem, 74 + i) * PELE.length)] : ROUPA[Math.floor(rnd(sem, 75 + i) * ROUPA.length)] });
+    // ambulante (mate, picolé, biscoito): camisa, bermuda e chapéu, com o isopor ou os galões
+    if (rnd(sem, 95) < 0.55) {
+      const p = lugar(lado, k + rnd(sem, 96), 0.15 + rnd(sem, 97) * 0.4);
+      const amb = { ...p, giro: (lado === 'x' ? 0 : Math.PI / 2) + (rnd(sem, 98) < 0.5 ? 0 : Math.PI), pele: sorteia(PELE, rnd(sem, 99)), roupa: sorteia(['#ff7f2a', '#f4f4f0', '#f2c94c', '#1e5bb8', '#2e9e5b'], rnd(sem, 100)) };
+      listas.ambulantes.push(amb);
+      (rnd(sem, 101) < 0.5 ? listas.isopor : listas.galao).push(amb);
+    }
+    // barraca de aluguel (cadeira, guarda-sol, bebida): balcão com faixa colorida e 2 mastros altos com bandeira (a barraca se acha pela bandeira)
+    if (k % 4 === 1) {
+      const p = lugar(lado, k + 0.5, 0.3 + rnd(sem, 105) * 0.1);
+      listas.barraca.push(p);
+      listas.balcao.push({ ...p, cor: sorteia(['#e53935', '#1e5bb8', '#f2c94c', '#2e9e5b', '#8e24aa', '#ff7f2a'], rnd(sem, 106)) });
+      for (const [dx, cor] of [[-0.11, sorteia(CORES_CANGA, rnd(sem, 107))], [0.12, sorteia(CORES_CANGA, rnd(sem, 108))]]) {
+        const pm = lugar(lado, k + 0.5 + dx, 0.33);
+        listas.mastro.push(pm);
+        listas.bandeira.push({ ...pm, y: pm.y + 0.27, cor, giro: rnd(sem, 109 + dx * 10) * 6 });
+      }
+    }
     // (o "posto de salva-vidas" no meio da areia saiu: no Rio não existe — correção do dono)
     // quiosque redondo de vidro na beira do calçadão a cada 6 quadrados
     if (k % 6 === 2) { const p = lugar(lado, k + 0.5, 0.06); listas.quiosque.push(p); listas.quiosqueFaixa.push({ ...p, cor: ['#c62828', '#1f7a3a', '#1e5bb8', '#e0a020'][(k / 6 | 0) % 4] }); }
@@ -1096,10 +1145,61 @@ function praia3d(g, lados) {
   const branco = matCor('#f4f2ec');
   inst(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4).translate(0, 0.06, 0), matCor('#d9d9d9'), listas.haste, false, true);
   inst(new THREE.ConeGeometry(0.085, 0.035, 10).translate(0, 0.0175, 0), matInst, listas.sol, true, true);
+  // gomos brancos do guarda-sol listrado (4 fatias de cone um pouco por cima do colorido)
+  inst(juntarGeo3d([0, 1, 2, 3].map(i => [new THREE.ConeGeometry(0.0865, 0.0356, 10, 1, true, i * Math.PI / 2, Math.PI / 4).translate(0, 0.0178, 0), 0, 0.0004, 0])), matCor('#f7f5ee', { side: THREE.DoubleSide }), listas.listra, false, true);
   inst(juntarGeo3d([[new THREE.BoxGeometry(0.03, 0.004, 0.06), 0, 0.016, 0, 0.15], [new THREE.BoxGeometry(0.03, 0.045, 0.004), 0, 0.035, -0.032, -0.4]]), matInst, listas.cadeira, true, true);
   inst(new THREE.BoxGeometry(0.06, 0.002, 0.1).translate(0, 0.001, 0), matInst, listas.canga, true, true);
-  inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.012, 0.075), 0, 0.006, 0], [new THREE.BoxGeometry(0.016, 0.014, 0.016), 0, 0.007, -0.046]]), matInst, listas.deitado, true, true);
-  inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.05, 0.014), 0, 0.045, 0], [new THREE.BoxGeometry(0.016, 0.022, 0.012), 0, 0.011, 0], [new THREE.BoxGeometry(0.015, 0.015, 0.015), 0, 0.078, 0]]), matInst, listas.empe, true, true);
+  // ---- AS PESSOAS DA PRAIA (corpo de pele + sunga/biquíni + cabelo, cada peça uma malha instanciada) ----
+  // O mesmo boneco serve em pé, andando, dentro d'água (só a parte de cima aparece) e deitado na canga (rx).
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const corpo = juntarGeo3d([[B(0.016, 0.017, 0.016), 0, 0.0715, 0], [B(0.007, 0.006, 0.007), 0, 0.061, 0], [B(0.022, 0.029, 0.013), 0, 0.046, 0],
+    [B(0.006, 0.028, 0.007), 0.0145, 0.045, 0, 0, 0, 0.1], [B(0.006, 0.028, 0.007), -0.0145, 0.045, 0, 0, 0, -0.1],
+    [B(0.009, 0.033, 0.01), 0.0055, 0.0165, 0], [B(0.009, 0.033, 0.01), -0.0055, 0.0165, 0]]);
+  const sunga = B(0.0235, 0.008, 0.0145).translate(0, 0.034, 0);
+  const sutia = B(0.0232, 0.006, 0.0142).translate(0, 0.053, 0);
+  const cabelo = juntarGeo3d([[B(0.0172, 0.006, 0.0172), 0, 0.0815, 0], [B(0.0172, 0.012, 0.004), 0, 0.075, -0.0072]]);
+  // sentado na cadeira de praia: costas um pouco para trás, coxas para a frente, canelas para baixo
+  const sentadoCorpo = juntarGeo3d([[B(0.016, 0.017, 0.016), 0, 0.063, -0.022], [B(0.022, 0.029, 0.013), 0, 0.04, -0.016, -0.35],
+    [B(0.006, 0.026, 0.007), 0.0145, 0.04, -0.012, -0.5], [B(0.006, 0.026, 0.007), -0.0145, 0.04, -0.012, -0.5],
+    [B(0.009, 0.009, 0.03), 0.0055, 0.024, 0.008], [B(0.009, 0.009, 0.03), -0.0055, 0.024, 0.008],
+    [B(0.008, 0.024, 0.008), 0.0055, 0.012, 0.022], [B(0.008, 0.024, 0.008), -0.0055, 0.012, 0.022]]);
+  const sentadoSunga = B(0.0235, 0.009, 0.02).translate(0, 0.025, -0.006);
+  const sentadoSutia = B(0.0232, 0.006, 0.0142).rotateX(-0.35).translate(0, 0.047, -0.019);
+  const sentadoCabelo = cabelo.clone().translate(0, -0.0085, -0.022);
+  const e3 = new THREE.Euler();
+  const instP = (geo, mat, lista, cor) => {
+    if (!lista.length) return;
+    const m = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((a, i) => {
+      m.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), q.setFromEuler(e3.set(a.rx || 0, a.giro || 0, 0, 'YXZ')), s));
+      m.setColorAt(i, cc.set(cor(a)));
+    });
+    m.castShadow = true; m.frustumCulled = false;
+    g.add(m); grupoPraia.push(m);
+  };
+  const matPele = new THREE.MeshStandardMaterial({ roughness: 0.65 });
+  instP(corpo, matPele, listas.gente, a => a.pele);
+  instP(sunga, matInst, listas.gente, a => a.banho);
+  instP(sutia, matInst, listas.gente.filter(a => a.biquini), a => a.banho);
+  instP(cabelo, matInst, listas.gente, a => a.cabelo);
+  instP(sentadoCorpo, matPele, listas.sentados, a => a.pele);
+  instP(sentadoSunga, matInst, listas.sentados, a => a.banho);
+  instP(sentadoSutia, matInst, listas.sentados.filter(a => a.biquini), a => a.banho);
+  instP(sentadoCabelo, matInst, listas.sentados, a => a.cabelo);
+  // raquete de frescobol (madeira) na mão direita, na frente do corpo
+  instP(B(0.013, 0.017, 0.0025).translate(0.02, 0.05, 0.012), matInst, listas.raquete, () => '#8a5a2b');
+  // ambulante: o corpo de pele + camisa e bermuda da mesma cor + chapéu de palha + a carga
+  instP(corpo, matPele, listas.ambulantes, a => a.pele);
+  instP(juntarGeo3d([[B(0.0235, 0.03, 0.0145), 0, 0.0465, 0], [B(0.023, 0.014, 0.0142), 0, 0.028, 0]]), matInst, listas.ambulantes, a => a.roupa);
+  instP(juntarGeo3d([[new THREE.CylinderGeometry(0.016, 0.016, 0.002, 10), 0, 0.08, 0], [new THREE.CylinderGeometry(0.009, 0.009, 0.008, 8), 0, 0.084, 0]]), matInst, listas.ambulantes, () => '#d8c38a');
+  instP(B(0.02, 0.016, 0.013).translate(0.021, 0.034, 0), matInst, listas.isopor, () => '#f4f4f0');
+  instP(juntarGeo3d([[new THREE.CylinderGeometry(0.0065, 0.0065, 0.024, 8), 0.007, 0.05, -0.013], [new THREE.CylinderGeometry(0.0065, 0.0065, 0.024, 8), -0.007, 0.05, -0.013]]), new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 0.6, roughness: 0.35 }), listas.galao, () => '#ffffff');
+  // barraca: 4 pés e o toldo de lona clara, o balcão colorido na frente e as bandeiras nos mastros
+  inst(juntarGeo3d([[B(0.004, 0.11, 0.004), 0.09, 0.055, 0.045], [B(0.004, 0.11, 0.004), -0.09, 0.055, 0.045], [B(0.004, 0.11, 0.004), 0.09, 0.055, -0.045], [B(0.004, 0.11, 0.004), -0.09, 0.055, -0.045],
+    [B(0.2, 0.006, 0.1), 0, 0.112, 0], [B(0.05, 0.05, 0.04), -0.05, 0.025, -0.02], [B(0.04, 0.035, 0.03), 0.06, 0.0175, -0.025]]), matCor('#e9e4d6'), listas.barraca, false, true);
+  inst(B(0.18, 0.05, 0.004).translate(0, 0.045, 0.046), matInst, listas.balcao, true, true);
+  inst(new THREE.CylinderGeometry(0.0025, 0.0025, 0.3, 4).translate(0, 0.15, 0), matCor('#d9d9d9'), listas.mastro, false, true);
+  inst(B(0.002, 0.07, 0.035).translate(0, -0.035, 0.018), new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), listas.bandeira, true, true);
   // quiosque: balcão redondo listrado de branco, anel de vidro, teto em disco e a faixa colorida da marca
   inst(juntarGeo3d([[new THREE.CylinderGeometry(0.1, 0.1, 0.07, 14), 0, 0.035, 0], [new THREE.CylinderGeometry(0.13, 0.13, 0.012, 14), 0, 0.165, 0], [new THREE.CylinderGeometry(0.008, 0.008, 0.1, 4), 0, 0.12, 0]]), branco, listas.quiosque, false, false);
   inst(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 14, 1, true).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ color: '#9fc3d3', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.55 }), listas.quiosque, false, false);
@@ -2046,9 +2146,15 @@ function postesEFios3d() {
     const b = chao(t, px - t.x, pz - t.y);
     const sem = semente(t.x, t.y);
     postes.push([px, b, pz, 0]);
-    travessas.push([px, b + H - 0.03, pz, d === 'x' ? 0 : Math.PI / 2]);
+    if (t.x !== N - 1 && t.y !== N - 1) travessas.push([px, b + H - 0.03, pz, d === 'x' ? 0 : Math.PI / 2]);
     // (sessão 23, fotos de Inhaúma e Valqueire) luminária de braço curvo saindo do poste para o meio da rua
     lampadas.push([px, b + H - 0.26, pz, Math.atan2(ny, -nx)]);
+    // (sessão 23, orla) na Avenida Beira-Mar, como na Atlântica: fiação enterrada — só o poste de luz, sem fio nem "gato",
+    // e palmeira ou amendoeira no canteiro do outro lado
+    if (t.x === N - 1 || t.y === N - 1) {
+      if (rnd(sem, 15) < 0.7) { const ax = t.x + 0.5 - nx * 0.42 + dx * 0.25, az = t.y + 0.5 - ny * 0.42 + dy * 0.25; arvoresRua.push({ x: ax, y: chao(t, ax - t.x, az - t.y), z: az, s: 1.1 + rnd(sem, 16) * 0.5, palmeira: rnd(sem, 17) < 0.6, sem }); }
+      continue;
+    }
     if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + ny * 0.05, 0]);
     // 4 fios até o próximo poste (3 na travessa + o da TV/internet mais baixo)
     const prox = quadradoEm(t.x + dx * 2, t.y + dy * 2);

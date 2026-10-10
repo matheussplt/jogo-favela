@@ -366,6 +366,34 @@ das ondas e capricha na cor perto da praia". Fotos usadas: as mesmas da praia (3
   igual à da praia) e as ondas desenhadas na própria cor da água (shader), andando para a areia — custo: o mesmo desenho de antes.
   2 cargueiros com rotas longe da costa, cada um passa de ~12 em ~12 min (tempo de verdade), "subindo do horizonte" nas pontas.
 
+### A gente da praia e a orla (Copacabana, Leme, Leblon, Ipanema) — 10 fotos, sessão 23, 2026-10-10
+Pedido do dono: "dá para melhorar a praia, busca mais fotos, melhora as pessoas… e a quadra da orla é sempre mais valorizada,
+já não é subúrbio, talvez novo nome e requisitos melhores". Fotos do Wikimedia Commons (só observadas, não guardadas no repositório).
+
+| # | Foto | Licença | O que se vê |
+|---|---|---|---|
+| 1 | [Barraca da Praia de Copacabana](https://commons.wikimedia.org/wiki/File:Barraca_da_Praia_de_Copacabana.jpg) | CC BY-SA 4.0 | barraca de aluguel: balcão com faixa colorida e número grande, toldo, **mastros altos com bandeiras** (é pela bandeira que se acha a barraca), cadeiras e guarda-sóis em volta |
+| 2 | [Barraca da Praia do Leme](https://commons.wikimedia.org/wiki/File:Barraca_da_Praia_do_Leme.jpg) | CC BY-SA 4.0 | (mesma foto em outro recorte) |
+| 3 | [Frescobol no Leblon](https://commons.wikimedia.org/wiki/File:Frescobol_no_Leblon.JPG) | domínio público | dupla de sunga, de frente uma para a outra, raquetes de madeira, na areia dura |
+| 4 | [Futevôlei](https://commons.wikimedia.org/wiki/File:Futev%C3%B4lei_(5748540512).jpg) | CC BY 2.0 | redes, gente jogando, guarda-sóis em grupos atrás, o paredão de prédios brancos de 12–15 andares ao fundo |
+| 5 | [Prédios em Copacabana](https://commons.wikimedia.org/wiki/File:Pr%C3%A9dios_em_Copacabana.jpg) | CC BY-SA 2.5 | art déco verde-água com **varandas curvas na quina**, faixas horizontais de janela |
+| 6 | [Hotéis na Av. Atlântica](https://commons.wikimedia.org/wiki/File:Hoteis_na_Av_atl%C3%A2ntida_-_panoramio.jpg) | CC BY-SA 3.0 | prédios brancos/creme colados, janelas largas de alumínio com **ar-condicionado de caixa**, hotel de vidro azulado, calçadão de ondas, árvores |
+| 7 | [Edifício Ypiranga](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Ypiranga.jpg) | CC BY-SA 3.0 | varandas curvas empilhadas, fitas de janela |
+| 8 | [Público na praia de Copacabana](https://commons.wikimedia.org/wiki/File:P%C3%BAblico_congreg%C3%A1ndose_en_la_playa_de_Copacabana_antes_del_concierto_de_Lady_Gaga.jpg) | CC BY-SA 4.0 | multidão, **cadeiras dobráveis vermelhas e azuis, guarda-sol listrado de azul e branco** |
+| 9 | [Arpoador](https://commons.wikimedia.org/wiki/File:Arpoador_-_RJ.JPG) | CC BY-SA 3.0 | gente dentro d'água: só cabeça e ombros para fora |
+| 10 | [Frescobol](https://commons.wikimedia.org/wiki/File:Frescobol_(626989268).jpg) | CC BY 2.0 | raquete de madeira na mão, sunga/bermuda |
+
+- **Observado:** banhista de sunga ou biquíni de cor forte, pele à mostra, cabelo escuro na maioria; gente sentada em cadeira de praia
+  baixa, deitada em canga (de barriga para cima e de bruços), em pé conversando, andando na areia molhada, dentro d'água; frescobol
+  em dupla; barraca com bandeira em mastro alto; guarda-sol listrado. Na Av. Atlântica: prédios colados formando um paredão, fachada
+  clara, fita de janelas, ar-condicionado, varandas corridas, art déco de quina arredondada, térreo recuado com pilotis e portaria
+  de vidro, restaurante de toldo; a avenida da praia **não tem fiação aérea**.
+- **Inferido:** ambulante de mate/picolé/biscoito com isopor ou galões nas costas (não está nestas fotos; é conhecido de todo carioca).
+- **Decisão artística:** pessoas da praia = boneco de pele + sunga/biquíni + cabelo (peças instanciadas; em pé, sentado e deitado);
+  a gente dentro d'água é o mesmo boneco afundado no plano do mar. Orla = os 3 quadrados de terra antes da Avenida Beira-Mar:
+  vale +20 no terreno e tem prédios próprios (casarão → art déco de 4 → prédio de 8 → paredão de 12 andares). Nomes inventados,
+  nenhuma marca real (mate e biscoito sem marca).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

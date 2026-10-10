@@ -371,6 +371,21 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   `atualizarTransito3d`, tempo de verdade: mexe com o jogo pausado; também mexe a textura `espuma` da praia). `criarCargueiros3d`:
   2 navios (1 malha com cor por vértice + luz do mastro), `g3.cargueiros` com rota/período/atraso, afundam nas pontas da rota.
   **Sem lanchas** (regra do dono). Fotos: `ciclo.js` vistas mar, marLonge, cargueiro.
+  **Gente da praia (fotos: barraca de Copacabana, frescobol no Leblon, futevôlei, multidão):** em `praia3d`, `listas.gente` (boneco
+  em pé: `corpo` de pele + `sunga` + `sutia` só no biquíni + `cabelo`, cor por cópia; `rx` = deitado de costas/de bruços na canga),
+  `listas.sentados` (`sentadoCorpo`… nas cadeiras, 60%), gente andando na areia molhada, **dentro d'água** (mesmo boneco com y
+  −0,19: o plano do mar esconde as pernas), frescobol (dupla + `raquete`), ambulantes (camisa+bermuda, chapéu, `isopor` ou `galao`),
+  barraca a cada 4 quadrados (balcão colorido, toldo, 2 `mastro` com `bandeira`), guarda-sol listrado (`listra`, 50%). `instP` =
+  instanciado com giro e rx (Euler 'YXZ'). Tudo em `g3.grupoPraia` (some de noite). Fotos: `ciclo.js` vista praiaGente.
+  **ORLA (pedido do dono: "a quadra da orla é sempre mais valorizada… já não é subúrbio, novo nome e requisitos"):** núcleo:
+  `naOrla(t)` (mapa.js) = subúrbio a 1–`CONFIG.profundidadeOrla` (3) quadrados da Avenida Beira-Mar (x ou y = N − 1);
+  `noSuburbio` continua verdadeiro (água da rede, sem facção, IPTU). `NIVEIS_ORLA` (config.js) e `niveisDe` (economia.js);
+  `fatoresValor`: +`VT.orla` (20) "Frente para o mar". Painel: "🌊 Orla (frente para o mar)". 3D: `predioDaOrla3d` (modelos3d.js,
+  chamado no começo de `casaSuburbio3d` do nível 2 para cima; o nível 1 desenha o sobrado do subúrbio): textura `orla`/`orlaNoite`
+  (`matOrla3d`), térreo recuado com pilotis e vidro, marquise, toldo de restaurante (40%), art déco com varandas curvas na quina
+  (nível 2 e 35% do 3), varanda corrida com peitoril de alvenaria ou vidro, hotel de vidro (12% do nível 4), ar-condicionado,
+  casa de máquinas. `ehCondominio3d` e o boteco não valem na orla. `postesEFios3d`: na Avenida Beira-Mar só poste de luz, sem
+  fio nem "gato" (a fiação da Atlântica é enterrada), e palmeira/amendoeira. Teste: `node testes/orla.js PREFIXO`.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.
@@ -520,6 +535,7 @@ Regra do dono: **quanto mais perto da favela, mais barato de se morar; quanto ma
 | Favela | 8 (nunca passa de 35) |
 | Subúrbio | 12 + 1,6 por quadrado de distância do morro (até +48) |
 | Perto da praia (até 4 quadrados) | até +14 |
+| **Orla** (3 quadrados antes da Av. Beira-Mar, sessão 23) | +20 fixo ("Frente para o mar") |
 | Praças e árvores | beleza × 1,5 (até +15) |
 | Escola / delegacia / cabine / bombeiros / esgoto | +6 / +6 / +2 / +3 / +6 (favela +3) |
 | Estação de trem / ônibus ou van / mototáxi | +10 / +4 / +2 |
@@ -599,6 +615,13 @@ o mouse para plantar várias árvores/bancos/postes seguidos.
 | 2 Casa com muro e portão | 6 | 300 | emprego 40%, 1 tipo | muro alto, portão de garagem, grade nas janelas |
 | 3 Prédio baixo (3 andares) | 14 | 900 | emprego 60%, 2 tipos, transporte | pilotis/garagem, pastilhas, varanda de grade |
 | 4 Prédio com portaria (5 andares) | 24 | 1600 | emprego 80%, 3 tipos, transporte, beleza +4 | portaria de vidro, guarita, varandas de vidro verde (Tijuca) |
+
+| Orla (sessão 23) | Capacidade | Custo (adiantar) | Exige | Visual |
+|---|---|---|---|---|
+| 1 Casarão de frente para o mar | 5 | (constrói) | — | sobrado do subúrbio |
+| 2 Prédio art déco (4 andares) | 16 | 1200 | emprego 45%, 1 tipo, transporte, esgoto | quina arredondada (Copacabana) |
+| 3 Prédio da orla (8 andares) | 30 | 2600 | emprego 65%, 2 tipos, transporte, esgoto, escola, beleza +2, valor 60 | varandas corridas, pilotis |
+| 4 Edifício de frente para o mar (12 andares) | 44 | 4500 | emprego 80%, 3 tipos, transporte, beleza +4, esgoto, escola, polícia, valor 75 | o "paredão" da Av. Atlântica |
 
 ### Comércio por escala (liberado pela população máxima já alcançada — `estado.popMaxima`)
 

@@ -21,6 +21,9 @@
   **Prédios:** condomínio fechado de vários blocos (estilo Minha Casa Minha Vida, pós-2018) e prédio da Tijuca com toldos nas varandas.
   **Boteco de esquina** (mesas nas 2 calçadas) e **praia** (areia, espuma, guarda-sóis, gente, quiosques). **Mar**: cor turquesa perto da areia → azul-escuro, ondas andando
   e quebrando, cargueiros passando longe de vez em quando (sem lanchas: regra do dono).
+  **Gente da praia** de verdade (sunga/biquíni, sentada, deitada, dentro d'água, frescobol, ambulantes, barracas com bandeira).
+  **ORLA (mecânica nova):** a quadra de frente para o mar (3 quadrados antes da Av. Beira-Mar) virou "🌊 Orla": +20 no valor do
+  terreno, níveis próprios (casarão → art déco 4 andares → 8 → paredão de 12, até 44 moradores) e exige mais serviço. Teste `testes/orla.js`.
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo

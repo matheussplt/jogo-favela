@@ -24,7 +24,7 @@ let economia = {
 
 // A escada de níveis certa para esta casa (favela ou subúrbio)
 function niveisDe(t) {
-  return noSuburbio(t) ? NIVEIS_SUBURBIO : NIVEIS_CASA;
+  return naOrla(t) ? NIVEIS_ORLA : noSuburbio(t) ? NIVEIS_SUBURBIO : NIVEIS_CASA;
 }
 function nivelMinimo(t) {
   return noSuburbio(t) ? 1 : 0;
@@ -363,6 +363,7 @@ function fatoresValor(t) {
   }
   const dMar = Math.min(N - 1 - t.x, N - 1 - t.y);
   if (dMar < 5) f.push({ texto: 'Perto da praia', valor: Math.round(VT.praia * (1 - dMar / 5)) });
+  if (naOrla(t)) f.push({ texto: 'Frente para o mar (orla)', valor: VT.orla });
   if (v.beleza) f.push({ texto: 'Praças e árvores', valor: Math.round(Math.min(BELEZA_MAX, v.beleza) * 1.5) });
   if (v.escola) f.push({ texto: 'Escola perto', valor: v.escola });
   if (v.policia) f.push({ texto: 'Policiamento', valor: v.policia });

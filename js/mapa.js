@@ -143,6 +143,14 @@ function noSuburbio(t) {
   return t && t.area === 'suburbio';
 }
 
+// O quadrado é da ORLA (a quadra de frente para o mar, antes da Avenida Beira-Mar)? É plano como o subúrbio
+// (noSuburbio continua verdadeiro: rede de água, sem facção), mas tem nome, valor e prédios próprios.
+function naOrla(t) {
+  if (!noSuburbio(t) || t.tipo === 'rua') return false;
+  const dMar = Math.min(N - 1 - t.x, N - 1 - t.y);   // a avenida da praia fica em x = N − 1 e y = N − 1
+  return dMar >= 1 && dMar <= CONFIG.profundidadeOrla;
+}
+
 // Devolve o tile na posição (x, y), ou null se estiver fora do mapa
 function tileEm(x, y) {
   if (x < 0 || y < 0 || x >= N || y >= N) return null;

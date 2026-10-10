@@ -36,6 +36,7 @@ const VISTAS = {
   praia: [61, 44, 7, -0.3, 16, 11],
   praia2: [61.5, 40, 2.5, -Math.PI / 4 - 0.5, 6, 15],
   praiaQuina: [61, 61, 3, Math.PI / 4, 18, 11],
+  praiaGente: [61.2, 45, 16, -0.25, 12, 11],
   mar: [63, 46, 4, -0.15, 22, 11],
   marLonge: [56, 52, 0.9, Math.PI / 4 + 0.2, -2, 16],
   cargueiro: [64, 84, 1.4, -Math.PI / 2 + 0.15, 0, 16],

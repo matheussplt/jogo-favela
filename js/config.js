@@ -41,6 +41,7 @@ const CONFIG = {
     porQuadrado: 1.6,
     maxDistancia: 48,
     praia: 14,           // até +14 na beira-mar
+    orla: 20,            // (sessão 23, pedido do dono) a quadra de frente para o mar vale SEMPRE mais: +20 fixo
     escola: 6, delegacia: 6, cabine: 2, bombeiro: 3, esgoto: 6,
     estacao: 10, onibus: 4, mototaxi: 2,
     comercioMax: 8, shopping: 8, largo: 4,
@@ -49,6 +50,7 @@ const CONFIG = {
     aluguelBarato: 25,   // abaixo disso: aluguel barato, chega mais gente por dia
     aluguelCaro: 60,     // acima disso: só se muda quem pode pagar (precisa satisfação alta)
   },
+  profundidadeOrla: 3,  // a ORLA = os 3 quadrados de terra antes da Avenida Beira-Mar (a "quadra da praia")
   iptu: 3,              // IPTU do subúrbio: R$ 3 × (valor/100) por morador por dia (a favela não paga IPTU)
 
   // Tempo
@@ -334,6 +336,18 @@ const NIVEIS_SUBURBIO = [
   { nome: 'Casa com muro e portão',     andares: 1, capacidade: 6,  custo: 300,  exige: { emprego: 0.4, comercio: 1, esgoto: true } },
   { nome: 'Prédio baixo (3 andares)',   andares: 3, capacidade: 14, custo: 900,  exige: { emprego: 0.6, comercio: 2, transporte: true, esgoto: true, escola: true, valor: 30 } },
   { nome: 'Prédio com portaria',        andares: 5, capacidade: 24, custo: 1600, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4, esgoto: true, escola: true, policia: true, valor: 50 } },
+];
+
+// A ORLA (sessão 23, pedido do dono: "a quadra da orla é sempre mais valorizada… já não é subúrbio, novo nome e requisitos
+// melhores"). Referência: a Av. Atlântica de Copacabana e o Leme — casarão antigo, depois prédio art déco de 4 andares com a
+// quina arredondada, depois o prédio de 8 e o "paredão" de 12 andares de frente para o mar (fotos no catálogo).
+// Cabe muito mais gente (e paga muito IPTU, porque o terreno vale muito), mas exige mais serviço do que o subúrbio.
+const NIVEIS_ORLA = [
+  null,
+  { nome: 'Casarão de frente para o mar',         andares: 2,  capacidade: 5,  exige: {} },
+  { nome: 'Prédio art déco (4 andares)',          andares: 4,  capacidade: 16, custo: 1200, exige: { emprego: 0.45, comercio: 1, transporte: true, esgoto: true } },
+  { nome: 'Prédio da orla (8 andares)',           andares: 8,  capacidade: 30, custo: 2600, exige: { emprego: 0.65, comercio: 2, transporte: true, esgoto: true, escola: true, beleza: 2, valor: 60 } },
+  { nome: 'Edifício de frente para o mar (12 andares)', andares: 12, capacidade: 44, custo: 4500, exige: { emprego: 0.8, comercio: 3, transporte: true, beleza: 4, esgoto: true, escola: true, policia: true, valor: 75 } },
 ];
 
 // Botões da barra de ferramentas (a tecla é o atalho do teclado).

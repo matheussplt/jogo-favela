@@ -276,6 +276,26 @@ function texturasFachada() {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(10,60,110,0.25)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   }, false);
+  // (sessão 23, fotos da Av. Atlântica e de Copacabana — catálogo) prédio da ORLA: parede clara, FITA de janelas largas de
+  // alumínio (4 folhas por módulo), peitoril e a faixa da laje marcando cada andar; ar-condicionado de caixa embaixo
+  texturaCanvas('orla', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, h); grao(g, w, h, 171, 0.05);
+    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, h - 14, w, 14);                    // faixa da laje (sombra do friso)
+    for (const x0 of [10, 138]) {
+      g.fillStyle = '#c9cccc'; g.fillRect(x0 - 3, 25, 114, 70);                          // caixilho
+      const gr = g.createLinearGradient(x0, 28, x0 + 60, 92); gr.addColorStop(0, '#b6cfdc'); gr.addColorStop(0.5, '#56738a'); gr.addColorStop(1, '#2d3e4e');
+      g.fillStyle = gr; g.fillRect(x0, 28, 108, 64);
+      g.fillStyle = '#d6d8d8'; for (const k of [1, 2, 3]) g.fillRect(x0 + k * 27 - 1, 28, 2, 64);   // 4 folhas de correr
+      g.fillStyle = 'rgba(240,236,226,0.85)'; g.fillRect(x0 + 2, 30, 23, 30);          // uma cortina fechada
+      g.fillStyle = '#eceae4'; g.fillRect(x0 - 5, 94, 118, 4);                           // peitoril
+    }
+    g.fillStyle = '#e8e6e0'; g.fillRect(205, 99, 26, 15); g.fillStyle = '#9a978f'; for (let i = 0; i < 4; i++) g.fillRect(207, 102 + i * 3, 22, 1);
+  });
+  texturaCanvas('orlaNoite', 256, 128, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffd890'; g.fillRect(10, 28, 108, 64);
+    g.fillStyle = '#4a3a24'; g.fillRect(138, 28, 108, 64);
+  });
   texturaCanvas('condoNoite', 256, 128, (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#ffd890'; g.fillRect(45, 43, 32, 34);
@@ -452,6 +472,14 @@ function matCondo3d(cor, variante) {
   const v = (variante || 0) % 4;
   return material3d('condo_' + cor + v, () => {
     const m = new THREE.MeshStandardMaterial({ map: g3.tex.condo, color: cor, roughness: 0.8, emissiveMap: g3.tex.condoNoite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m); janelasVariadas3d(m, v);
+    return m;
+  });
+}
+function matOrla3d(cor, variante) {
+  const v = (variante || 0) % 4;
+  return material3d('orla_' + cor + v, () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex.orla, color: cor, roughness: 0.7, emissiveMap: g3.tex.orlaNoite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
     (g3.matNoite = g3.matNoite || []).push(m); janelasVariadas3d(m, v);
     return m;
   });
@@ -1007,10 +1035,65 @@ function matGrade3d(cor) {
 // 1 em cada 4 quarteirões vira condomínio: todas as casas de nível 3 e 4 dele usam este modelo, e o muro só aparece na
 // divisa com o que NÃO é condomínio (os lotes de dentro se juntam). Bloco de 5 andares sem elevador; em 40% dos
 // condomínios o nível 4 vira torre de 8 andares. No jogo nunca aparece o nome da construtora (regra de sátira).
+// ---------- PRÉDIO DA ORLA (sessão 23, pedido do dono: "a quadra da orla é sempre mais valorizada… já não é subúrbio") ----------
+// Fotos (catálogo): Av. Atlântica, Copacabana (Edifício Ypiranga, prédios art déco de quina arredondada, hotéis).
+// Observado: prédios COLADOS uns nos outros formando um paredão de frente para o mar; fachada clara (branco, creme, bege,
+// verde-água e salmão desbotados); fita de janelas largas de alumínio; ar-condicionado de caixa; varandas corridas com
+// peitoril de alvenaria ou vidro; art déco com a QUINA ARREDONDADA em varandas curvas empilhadas; térreo mais alto, recuado,
+// com pilotis, portaria de vidro e às vezes restaurante de toldo; platibanda e casa de máquinas no telhado.
+const CORES_ORLA = ['#f3f0e8', '#ece4d3', '#e9e2d5', '#dde6e3', '#cfe5dc', '#f1e2c9', '#ead8cc', '#d9dfe4', '#f4f4f1'];
+function predioDaOrla3d(g, t, o, nivel) {
+  const sorte = k => rnd(o.var, k);
+  const cor = CORES_ORLA[Math.floor(sorte(120) * CORES_ORLA.length)];
+  const and = nivel === 2 ? 4 : nivel === 3 ? 7 + Math.floor(sorte(121) * 3) : 11 + Math.floor(sorte(122) * 4);
+  const deco = nivel === 2 || (nivel === 3 && sorte(123) < 0.35);      // art déco: quina arredondada
+  const vidro = nivel === 4 && sorte(124) < 0.12;                       // hotel de vidro azulado (foto dos hotéis da Atlântica)
+  const W = 0.96, D = 0.84, zc = -0.06, zFrente = zc + D / 2;
+  const AT = ANDAR3D * 1.25, H = ANDAR3D * (and - 1), topo = AT + H;
+  const laje = matTex('laje'), mCor = matCor(cor);
+  const mF = vidro ? matFachada('vidro', '#9db8cc', true, o.var) : matOrla3d(cor, o.var);
+  // térreo recuado: portaria/loja de vidro atrás dos pilotis
+  g.add(pos(caixa3d(W - 0.08, AT, D - 0.1, matTex('vidro', '#a7bccb'), laje), 0, 0, zc - 0.03));
+  for (const x of [-0.44, -0.15, 0.15, 0.44]) g.add(pos(bloco(0.05, AT, 0.05, mCor), x, 0, zFrente - 0.04));
+  g.add(pos(caixa3d(W, H, D, mF, laje), 0, AT, zc));
+  // marquise sobre o térreo e, em 40%, o toldo do restaurante na calçada
+  g.add(pos(bloco(W, 0.02, 0.1, laje), 0, AT - 0.02, zFrente + 0.03));
+  if (sorte(125) < 0.4) g.add(toldoLoja3d(W * 0.8, ['#1e5bb8', '#c62828', '#2e7d32', '#e0a020', '#5a3a2a'][Math.floor(sorte(126) * 5)], AT - 0.03, zFrente + 0.06));
+  if (deco) {
+    // quina arredondada: varandas curvas empilhadas nos dois cantos da frente, com o friso de cada andar
+    for (const lx of [-1, 1]) {
+      if (!(sorte(127) < 0.5 || lx === 1)) continue;
+      const r = 0.17, cx = lx * (W / 2 - r + 0.02), cz = zFrente - r + 0.1;
+      const geo = new THREE.CylinderGeometry(r, r, H, 18, 1, true);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.1, uv.getY(i) * (and - 1));
+      const cil = new THREE.Mesh(geo.translate(0, H / 2, 0), mF); cil.castShadow = true;
+      g.add(pos(cil, cx, AT, cz));
+      for (let i = 0; i <= and - 1; i++) g.add(pos(cilindro3d(r + 0.02, 0.015, mCor, 18), cx, AT + i * ANDAR3D - 0.008, cz));
+    }
+    for (let i = 1; i < and - 1; i++) g.add(pos(bloco(W, 0.014, 0.03, mCor), 0, AT + i * ANDAR3D - 0.007, zFrente + 0.012));
+  } else if (sorte(128) < 0.7) {
+    // varanda corrida em cada andar: laje em balanço + peitoril de alvenaria (da cor do prédio) ou de vidro
+    const pvidro = nivel === 4 && sorte(129) < 0.5;
+    const mP = pvidro ? material3d('vidroVarandaOrla', () => new THREE.MeshStandardMaterial({ color: '#8fb5b0', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.55 })) : mCor;
+    for (let i = 0; i < and - 1; i++) {
+      const y = AT + i * ANDAR3D;
+      g.add(pos(bloco(W - 0.04, 0.018, 0.09, laje), 0, y, zFrente + 0.045));
+      g.add(pos(bloco(W - 0.04, 0.075, 0.012, mP), 0, y + 0.018, zFrente + 0.084));
+    }
+  }
+  if (!vidro) arCondicionado3d(g, o.var, W, D, 2, and - 1, zc);
+  // telhado: platibanda, casa de máquinas do elevador e a caixa d'água
+  g.add(pos(bloco(W, 0.06, D, mCor), 0, topo, zc));
+  if (nivel >= 3) g.add(pos(bloco(0.3, 0.17, 0.26, mCor), 0.12, topo, zc - 0.1));
+  else g.add(pos(caixaDagua3d(1.3), -0.2, topo + 0.06, zc - 0.15));
+  if (sorte(130) < 0.5) g.add(pos(cilindro3d(0.006, 0.3, matCor('#8a8a8a'), 4), -0.3, topo + 0.06, zc - 0.25));
+}
+
 const CORES_CONDO = [['#ecebe7', '#8e9194'], ['#e3e1dc', '#6f6a66'], ['#ead9d4', '#b58e80'], ['#e6dfd0', '#a08a6e'], ['#dfe3e2', '#7d8a80']];
 function quarteiraoCondo3d(x, y) { return Math.abs(Math.floor(x / 4) * 7919 + Math.floor(y / 4) * 104729) + 11; }
 function ehCondominio3d(q) {
-  return !!(q && q.obra && q.obra.tipo === 'casa' && q.obra.nivel >= 3 && q.area !== 'favela' && noSuburbio(q) && rnd(quarteiraoCondo3d(q.x, q.y), 3) < 0.25);
+  return !!(q && q.obra && q.obra.tipo === 'casa' && q.obra.nivel >= 3 && q.area !== 'favela' && noSuburbio(q) && !naOrla(q) && rnd(quarteiraoCondo3d(q.x, q.y), 3) < 0.25);
 }
 // a portaria fica no 1º lote do condomínio (menor x, depois menor y) que encosta numa rua
 function portariaDoCondo3d(t) {
@@ -1077,6 +1160,7 @@ function ruasDoLote3d(t) {
 function ehBotecoDeEsquina3d(t) {
   const o = t && t.obra;
   if (!o || o.tipo !== 'casa' || o.nivel > 2 || t.area === 'favela' || !noSuburbio(t) || rnd(o.var, 86) >= 0.5) return false;
+  if (naOrla(t) && o.nivel >= 2) return false;   // na orla o nível 2 já é prédio
   const r = ruasDoLote3d(t);
   return r.some(([ax, ay]) => r.some(([bx, by]) => ax * bx + ay * by === 0 && (ax !== bx || ay !== by)));   // 2 ruas que se cruzam
 }
@@ -1110,7 +1194,9 @@ function casaSuburbio3d(t, o) {
   const g = new THREE.Group();
   externo.add(g);
   g.rotation.y = giroParaRua3d(t);
-  const nivel = Math.min(4, Math.max(1, o.nivel));
+  let nivel = Math.min(4, Math.max(1, o.nivel));
+  // ORLA: do nível 2 para cima é prédio de frente para o mar; o nível 1 (casarão) usa o sobrado do subúrbio
+  if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
   // (sessão 23, ciclo das casas — fotos de Vila da Penha, Irajá, Valqueire e Vicente de Carvalho, catálogo)

@@ -761,7 +761,7 @@ function atualizarPainel() {
   };
   const terreno = t.tipo === 'rua' ? (ehRuaNova(t) ? 'Rua nova' : t.trilho ? 'Passagem de nível' : t.ponte ? 'Ponte sobre o canal' : 'Rua do asfalto') :
     t.tipo === 'trilho' ? 'Linha do trem' : t.tipo === 'canal' ? 'Canal' : t.tipo === 'mata' ? 'Mata atlântica' :
-    noSuburbio(t) ? 'Subúrbio' : (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
+    naOrla(t) ? '🌊 Orla (frente para o mar)' : noSuburbio(t) ? 'Subúrbio' : (ehIngreme(t) ? '⚠️ Encosta íngreme' : 'Terreno do morro');
 
   if (!areaLiberada(t)) {
     // área à venda (como no Cities: Skylines)
@@ -782,6 +782,11 @@ function atualizarPainel() {
     }
     else if (t.tipo === 'trilho') linhas.push('O trem do subúrbio (SuperVaga), como no ramal de Madureira e do Méier. Construa uma 🚉 Estação de trem encostada nele para levar gente aos empregos do Centro.');
     else if (t.tipo === 'canal') linhas.push('Canal que desce até o mar, como o Rio Acari e o Rio Irajá. Na chuva forte, pode transbordar (em breve).');
+    else if (naOrla(t)) {
+      linhas.push(naBeiraDaRua(t) ? 'A quadra da praia: o terreno mais valorizado da cidade, como a Avenida Atlântica.' : 'A quadra da praia, ainda sem rua na porta. Faça uma rua (🪜 Vias → Rua) até aqui.');
+      linhas.push(`Casa aqui custa <b>${formatarDinheiro(custoBase('casa', t))}</b>. Com emprego e serviços ela vira prédio art déco e depois o "paredão" de 12 andares — muita gente e muito IPTU, mas exige mais que o subúrbio.`);
+      linhaValor();
+    }
     else if (noSuburbio(t)) {
       linhas.push(naBeiraDaRua(t) ? 'Terreno plano do subúrbio: rua na porta e água da rede.' : 'Terreno plano do subúrbio, ainda sem rua na porta. Faça uma rua (🪜 Vias → Rua) até aqui.');
       linhas.push(`Casa aqui custa <b>${formatarDinheiro(custoBase('casa', t))}</b> e já nasce de alvenaria. Quanto mais longe do morro, mais caro (e mais IPTU).`);
@@ -959,7 +964,7 @@ function desenhoAndares(t) {
   const nivelAtual = t.obra.nivel;
   return niveis.map((n, i) => n === null ? '' :
     `<span class="${i <= nivelAtual ? 'feito' : ''}" title="${n.nome}">${i <= nivelAtual ? '●' : '○'}</span>`
-  ).join('') + `<small> ${noSuburbio(t) ? 'escada social do subúrbio' : 'evolução da casa'}</small>`;
+  ).join('') + `<small> ${naOrla(t) ? 'da orla: de casarão a prédio de frente para o mar' : noSuburbio(t) ? 'escada social do subúrbio' : 'evolução da casa'}</small>`;
 }
 
 // ---------- Indicador de PROCURA (como o RCI do SimCity) ----------
