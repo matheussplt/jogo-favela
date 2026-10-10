@@ -982,22 +982,54 @@ function arCondicionado3d(g, semente, w, d, de, ate, oz) {
 const COR_LOJA3D = { birosca: '#f2c94c', mercadinho: '#e8e2d4', hortifruti: '#94c973', roupa: '#e9a3b5', celular: '#7fb3d5', padaria: '#f0d9a8',
   salao: '#c9a0dc', acougue: '#f4f4f4', gas: '#f2a33a', bebidas: '#e0c06a', oficina: '#9aa5ad', lanchonete: '#f4a261', farmacia: '#e8f4ea' };
 
+// (sessão 23, ciclo 21 — fotos do Méier, Calçadão de Bangu, Campo Grande e Madureira, catálogo) LOJA DE RUA DO SUBÚRBIO:
+// frente virada para a rua (ou para o beco, no morro), LETREIRO GRANDE de ponta a ponta com letra branca, porta de aço
+// enrolada, mercadoria pendurada na frente (roupa, capinha, fruta...), às vezes sobrado de moradia em cima.
+const COR_LETREIRO = { birosca: '#c62828', mercadinho: '#1f7a3a', hortifruti: '#2e7d32', roupa: '#c2185b', celular: '#1565c0', padaria: '#b5651d',
+  salao: '#6a1b9a', acougue: '#b71c1c', gas: '#e65100', bebidas: '#f9a825', oficina: '#37474f', lanchonete: '#d84315', farmacia: '#00897b', pipoca: '#e53935' };
+// para que lado fica o caminho (rua; no morro, escadaria): ângulo para o modelo, que olha para +z
+function giroParaAcesso3d(t) {
+  for (const tipo of ['rua', 'escadaria']) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    const v = quadradoEm(t.x + dx, t.y + dy);
+    if (v && (tipo === 'rua' ? v.tipo === 'rua' : v.obra && v.obra.tipo === 'escadaria')) return Math.atan2(dx, dy);
+  }
+  return 0;
+}
 function loja3d(t, o) {
+  const externo = new THREE.Group();
   const g = new THREE.Group();
+  externo.add(g);
+  g.rotation.y = giroParaAcesso3d(t);
   const cor = COR_LOJA3D[o.tipo] || '#e8e2d4';
   const fechada = zonaFechada(t.zona) || o.fogo;
   g.add(caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor)));
-  if (rnd(o.var, 3) < 0.6) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true), matTex('laje')), 0, ANDAR3D * 1.1, 0));
+  if (rnd(o.var, 3) < 0.6) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true, o.var), matTex('laje')), 0, ANDAR3D * 1.1, 0));
   const alto = g.children.length > 1 ? ANDAR3D * 2.1 : ANDAR3D * 1.1;
   g.add(pos(bloco(0.74, 0.04, 0.68, matTex('laje')), 0, alto, 0));
   g.add(pos(caixaDagua3d(1.1), -0.2, alto + 0.04, -0.18));
-  const td = toldo3d(0.7, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]);
-  td.position.set(0, ANDAR3D * 0.95, 0.42); td.rotation.x = -0.9;
-  g.add(td);
-  const p = placa3d((o.nome || OBRAS[o.tipo].nome).toUpperCase(), '#fff4d6', '#c0392b', 0.6);
-  p.position.set(0, ANDAR3D * 1.1 + 0.08, 0.34);
+  // letreiro grande colado na fachada, de ponta a ponta, logo acima da porta
+  const corL = COR_LETREIRO[o.tipo] || ['#c62828', '#1565c0', '#2e7d32', '#f9a825'][o.var % 4];
+  const p = placa3d((o.nome || OBRAS[o.tipo].nome).toUpperCase(), corL, corL === '#f9a825' ? '#1a1a1a' : '#ffffff', 0.72);
+  p.scale.y = 0.62;
+  p.position.set(0, ANDAR3D * 1.1 - 0.055, 0.335);
   g.add(p);
-  return g;
+  // toldo (metade das lojas) logo abaixo do letreiro
+  if (rnd(o.var, 5) < 0.5) {
+    const td = toldo3d(0.66, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4]);
+    td.position.set(0, ANDAR3D * 0.78, 0.4); td.rotation.x = -0.95;
+    g.add(td);
+  }
+  // mercadoria pendurada na porta (roupa, capinha, chinelo, bolsa) ou caixotes no chão (fruta, bebida, gás)
+  if (!fechada) {
+    const cores = ['#e53935', '#fdd835', '#1e88e5', '#43a047', '#f5f5f5', '#8e24aa', '#ff7043'];
+    if (['roupa', 'celular', 'salao', 'farmacia', 'pipoca'].includes(o.tipo)) {
+      g.add(pos(bloco(0.6, 0.006, 0.006, matCor('#555555')), 0, ANDAR3D * 0.82, 0.37));
+      for (let k = 0; k < 7; k++) g.add(pos(bloco(0.05, 0.08, 0.008, matCor(cores[(o.var + k * 3) % cores.length])), -0.27 + k * 0.09, ANDAR3D * 0.82 - 0.085, 0.372));
+    } else {
+      for (let k = 0; k < 4; k++) g.add(pos(bloco(0.08, 0.035, 0.06, matCor(o.tipo === 'gas' ? '#e65100' : o.tipo === 'hortifruti' ? ['#e53935', '#fdd835', '#43a047', '#ff7043'][k] : '#8d6e63')), -0.24 + k * 0.16, 0, 0.38));
+    }
+  }
+  return externo;
 }
 
 function servico3d(t, o) {
@@ -1467,7 +1499,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : ehComercio(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }

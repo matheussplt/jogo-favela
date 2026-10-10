@@ -240,6 +240,23 @@ Pedido do dono: usar favelas DO SUBÚRBIO (Juramento, Penha), não Santa Marta/P
   de platibanda colada na calçada (sem muro na frente, telhado escondido, cimalha clara, às vezes marquise); frades em 35% dos
   cruzamentos e na frente de comércio/posto/galpão; braço curvo no poste com a lâmpada na ponta.
 
+### Comércio de rua do subúrbio — 6 fotos úteis (ciclo 21 da sessão 23, 2026-10-10)
+Baixadas 10; 4 eram retratos de pessoas sem rua à vista (descartadas). Usadas:
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Rua Dias da Cruz, Méier](https://commons.wikimedia.org/wiki/File:Rua_Dias_da_Cruz.JPG) | CC0 | prédios de 5–8 andares com comércio no térreo, **letreiros grandes de ponta a ponta** (fundo branco/vermelho), orelhão azul, carros na calçada |
+| 2 | [Calçadão de Bangu 01](https://commons.wikimedia.org/wiki/File:Cal%C3%A7ad%C3%A3o_de_Bangu_01.jpg) | CC BY 3.0 br | letreiro vermelho grande, cobertura metálica sobre o calçadão, **camelô** com bolsas penduradas, piso de pedra portuguesa em desenho |
+| 3 | [Calçadão de Bangu 02](https://commons.wikimedia.org/wiki/File:Cal%C3%A7ad%C3%A3o_de_Bangu_02.jpg) | CC BY 3.0 br | barracas com **lona azul** e listrada, mesa com mercadoria colorida |
+| 4 | [Calçadão de Bangu 03](https://commons.wikimedia.org/wiki/File:Cal%C3%A7ad%C3%A3o_de_Bangu_03.jpg) | CC BY 3.0 br | **porta de aço enrolada** verde, prateleira com mercadoria pendurada na frente |
+| 5 | [Calçadão de Campo Grande](https://commons.wikimedia.org/wiki/File:Cal%C3%A7ad%C3%A3o_de_Campo_Grande_(2892449969).jpg) | CC BY 2.0 | letreiro vermelho grande ("PACHECO"), roupas penduradas na fachada |
+| 6 | [Estação Mercadão de Madureira](https://commons.wikimedia.org/wiki/File:Merc%C3%A3o_de_Madureira_esta%C3%A7%C3%A3o.jpg) | CC0 | plataforma com linha amarela, **torres de alta tensão** junto da linha, muro branco, ar-condicionado aparente |
+- **Observado:** letreiro grande colorido com letra branca cobrindo a fachada inteira; porta de aço; mercadoria pendurada
+  ou em caixotes na calçada; camelôs com lona azul/listrada; piso de pedra portuguesa nos calçadões.
+- **Defeito encontrado:** as lojas ficavam sempre viradas para +z (letreiro de costas para a rua).
+- **Decisão artística:** `loja3d` vira para a rua (ou para a escadaria, no morro) com `giroParaAcesso3d`; letreiro grande na cor
+  do ramo (`COR_LETREIRO`) logo acima da porta; toldo em metade; roupa/capinha pendurada ou caixotes na frente; camelô (mesa + lona
+  colorida) em 40% do comércio do subúrbio, some de noite. **Falta:** calçadão de pedra portuguesa e cobertura metálica.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

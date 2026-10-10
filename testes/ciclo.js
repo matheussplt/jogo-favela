@@ -81,6 +81,17 @@ const VISTAS = {
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-balanco.png` });
   }
+  // vista "loja": loja de rua do subúrbio vista da rua (de frente)
+  if (!so || so.includes('loja')) {
+    await page.evaluate(() => {
+      const t = estado.tiles.find(t => t.obra && ehComercio(t.obra.tipo) && noSuburbio(t) && t.x > 16 && t.y > 16 && t.x < 34 && t.y < 34 && ['mercadinho', 'farmacia', 'lanchonete', 'roupa', 'celular', 'birosca'].includes(t.obra.tipo)) || tileEm(20, 20);
+      const giro = giroParaAcesso3d(t);
+      g3.alvo = { x: t.x + 0.5 + Math.sin(giro) * 0.5, z: t.y + 0.5 + Math.cos(giro) * 0.5 }; camera.zoom = 9;
+      g3.giro = g3.giroAlvo = Math.atan2(Math.cos(giro), Math.sin(giro)) + 0.45; g3.inclinacaoExtra = 2; estado.hora = 10;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-loja.png` });
+  }
   // vista "poste": mira numa luminária de rua (braço curvo), de lado
   if (!so || so.includes('poste')) {
     await page.evaluate(() => {

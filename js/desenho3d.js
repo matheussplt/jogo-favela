@@ -1960,6 +1960,21 @@ function montarVidaDoSuburbio3d() {
       break;
     }
   }
+  // (sessão 23, fotos dos calçadões de Bangu e Campo Grande) CAMELÔ na calçada em frente ao comércio do subúrbio: mesa com
+  // mercadoria colorida e a lona azul ou listrada por cima, em 4 pés de ferro (de dia; some de noite com a gente da rua)
+  const camelos = [];
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!o || !noSuburbio(t) || !(ehComercio(o.tipo) || ['supermercado', 'shopping', 'estacao'].includes(o.tipo)) || rnd(o.var, 90) > 0.4) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!ehRua(v)) continue;
+      const lado = (rnd(o.var, 91) - 0.5) * 0.5;
+      const x = t.x + 0.5 + dx * 0.66 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.66 + (dx ? lado : 0);
+      camelos.push({ x, y: chao(v, x - v.x, z - v.y), z, giro: Math.atan2(dx, dy), cor: ['#1e5bb8', '#2b7bd6', '#c62828', '#f2c94c', '#2e7d32'][Math.floor(rnd(o.var, 92) * 5)] });
+      break;
+    }
+  }
   // (sessão 23, ciclo 2) VIDA NOS BECOS DA FAVELA — referências no catálogo (foto 11, Favelagrafia, Censo 2022 do IBGE):
   // morador na cadeira de plástico na porta, vira-lata caramelo deitado no patamar, moto parada (no beco só passa moto e
   // gente a pé) e saco de lixo na entrada do beco (a coleta não sobe: o lixo desce até a rua)
@@ -2029,6 +2044,12 @@ function montarVidaDoSuburbio3d() {
   const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
   inst(mesa, matCorInst, mesas, true);
   inst(new THREE.CylinderGeometry(0.009, 0.011, 0.05, 6).translate(0, 0.025, 0), matCorInst, frades, true);
+  // camelô: mesa + mercadoria (cinza/colorida pela textura de loja não pesa: só caixas) + 4 pés; lona na cor da cópia
+  const barraca = juntarGeo3d([[new THREE.BoxGeometry(0.16, 0.012, 0.09), 0, 0.045, 0], [new THREE.BoxGeometry(0.14, 0.02, 0.07), 0, 0.06, 0],
+    ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [new THREE.BoxGeometry(0.005, 0.12, 0.005), sx * 0.08, 0.06, sz * 0.045])]);
+  inst(barraca, new THREE.MeshStandardMaterial({ color: '#8a8a86', roughness: 0.8 }), camelos, false);
+  const lona = new THREE.BoxGeometry(0.2, 0.008, 0.13).translate(0, 0.125, 0);
+  inst(lona, matCorInst, camelos, true);
   // vira-lata caramelo deitado: corpo, cabeça, rabo
   const cao = juntarGeo3d([[new THREE.BoxGeometry(0.06, 0.022, 0.026), 0, 0.011, 0], [new THREE.BoxGeometry(0.024, 0.022, 0.022), 0.038, 0.02, 0.004], [new THREE.BoxGeometry(0.03, 0.006, 0.006), -0.044, 0.008, 0.01, 0, 0.5]]);
   inst(cao, matCorInst, caes, true);
@@ -2038,6 +2059,6 @@ function montarVidaDoSuburbio3d() {
   // saco de lixo amarrado (preto, azul ou de ráfia)
   const saco = juntarGeo3d([[new THREE.IcosahedronGeometry(0.022, 0), 0, 0.02, 0], [new THREE.BoxGeometry(0.008, 0.012, 0.008), 0, 0.044, 0]]);
   inst(saco, new THREE.MeshStandardMaterial({ roughness: 0.45 }), lixo, true);
-  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa);
+  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa || m.geometry === barraca || m.geometry === lona);
   return grupo;
 }
