@@ -363,6 +363,14 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   cor `corDaAreia3d(f)` (seca → molhada), quina arredondada, 2 faixas de espuma (`texturaEspuma3d`, quarto de anel na quina), e
   instanciados: guarda-sóis, cadeiras e deitados virados para o MAR (`lugar`: giro π/2 no lado x, 0 no lado z), cangas, gente em pé, quiosques redondos (a cada 6),
   rede de vôlei; `g3.grupoPraia` some das 19h às 7h. **Correção do dono:** não existe posto de salva-vidas no meio da areia (saiu). Fotos: `ciclo.js` vistas praia, praia2, praiaQuina; `casas.js` boteco, boteco2.
+  **O mar (pedido do dono: "não é tão vivo, sem lanchas; cargueiros no horizonte às vezes; ondas e cor perto da praia"):**
+  `criarMar3d` = o mesmo plano, com `onBeforeCompile` (cache `marDoRio`): `d` = distância até a linha d'água (caixa arredondada
+  em `uQuina` = N + LARGURA_CALCADAO, raio `uRaio` = 0,79 × LARGURA_PRAIA, igual à curva da praia); cor `uRaso` → `uVerde` → `uFundo`
+  → `uLonge`; ondas = `fract(fase)` com frente nítida e espuma atrás, picada pela textura, em trechos ao longo da praia (`ao`), só até
+  3,2 da beira; espuma da beira mexendo. `g3.marUniforms.uTempo` e os cargueiros andam em `atualizarMar3d()` (chamada no fim de
+  `atualizarTransito3d`, tempo de verdade: mexe com o jogo pausado; também mexe a textura `espuma` da praia). `criarCargueiros3d`:
+  2 navios (1 malha com cor por vértice + luz do mastro), `g3.cargueiros` com rota/período/atraso, afundam nas pontas da rota.
+  **Sem lanchas** (regra do dono). Fotos: `ciclo.js` vistas mar, marLonge, cargueiro.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.

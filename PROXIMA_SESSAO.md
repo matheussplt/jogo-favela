@@ -19,7 +19,8 @@
   **Casas do subúrbio** (fotos de Vila da Penha, Irajá, Valqueire, Vicente de Carvalho): casas coladas, alpendre, sobrado com
   varanda de grade, puxadinho no tijolo, loja embaixo, predinho com varanda de cerâmica. Maquete: `node testes/casas.js PREFIXO`.
   **Prédios:** condomínio fechado de vários blocos (estilo Minha Casa Minha Vida, pós-2018) e prédio da Tijuca com toldos nas varandas.
-  **Boteco de esquina** (mesas nas 2 calçadas) e **praia** (areia, espuma, guarda-sóis, gente, quiosques, postos). Falta o **mar** (ondas, cor de praia, lanchas).
+  **Boteco de esquina** (mesas nas 2 calçadas) e **praia** (areia, espuma, guarda-sóis, gente, quiosques). **Mar**: cor turquesa perto da areia → azul-escuro, ondas andando
+  e quebrando, cargueiros passando longe de vez em quando (sem lanchas: regra do dono).
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
@@ -87,8 +88,8 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
    - vagão e estação ainda simples (sem foto real: sites de trem bloqueados);
    - churrasco/gente na laje custa desenho a mais por casa (juntar em instâncias se pesar no celular);
    - **falta foto real** de: favela à noite, escadaria de beco, trem da SuperVia, rua do subúrbio com amendoeira.
-3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios
-   (meta: print de Copacabana na referência 12). Hoje o mar é um plano com textura (`criarMar3d`).
+3. ~~**Mar e praia**~~ (feito na sessão 23: praia, mar com cor e ondas no shader, cargueiros). **Sem lanchas** (o dono disse que o
+   mar do Rio "não é tão vivo"). Se quiser mais: reflexo do céu/sol na água, ondas com volume de perto.
    O **calçadão de pedra portuguesa já existe** (`calcadaoDaOrla3d`, `matPedra3d('pedraOrla' | 'pedraIpanema')`): a areia entra entre ele e o mar.
 4. **Monumentos construíveis** (decisão do dono): **Maracanã** e **Cristo Redentor** como "landmarks" do Cities — únicos, caros,
    liberados por população, com bônus grande de beleza/valor do terreno num raio. Mecânica nova no núcleo (`OBRAS`) + modelo 3D.

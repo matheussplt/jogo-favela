@@ -347,6 +347,12 @@ function criarCeu3d() {
 }
 
 // Mar (e a água do canal): um plano grande um pouco abaixo do nível da rua
+// ---------- O MAR (sessão 23 — pedido do dono: "o mar não é tão vivo; passam cargueiros no horizonte às vezes; faz o
+// movimento das ondas e capricha na cor perto da praia"; fotos de Copacabana e Ipanema, catálogo) ----------
+// Observado: perto da areia a água é verde-azulada clara (turquesa) e vai ficando azul-escura mais para fora; as ondas chegam
+// em faixas paralelas à praia, quebram e viram espuma branca. Sem lanchas: só um cargueiro passando lá longe de vez em quando.
+// Técnica: o mesmo plano de antes, com a cor calculada no shader pela distância até a linha d'água (uCosta) e faixas de onda
+// andando para a praia com o tempo (uTempo). Custo: o mesmo desenho de antes (1 chamada).
 function criarMar3d() {
   const tex = texturaCanvas('agua', 256, 256, (g, w, h) => {
     const r = sorte3(21);
@@ -354,13 +360,117 @@ function criarMar3d() {
     for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.12})`; g.fillRect(r() * w, r() * h, 6 + r() * 14, 1); }
   });
   tex.repeat.set(60, 60);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x3d6f86, map: tex, roughness: 0.25, metalness: 0.2 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3d6f86, map: tex, roughness: 0.22, metalness: 0.2 });
+  // a linha d'água: a areia começa em o0 e a água encosta a 79% da largura dela; na quina a praia faz a curva (raio)
+  const o0 = CONFIG.tamanhoMapa + LARGURA_CALCADAO, raio = LARGURA_PRAIA * 0.79;
+  const u = {
+    uTempo: { value: 0 }, uQuina: { value: o0 }, uRaio: { value: raio },
+    uRaso: { value: new THREE.Color('#58c4ae') }, uVerde: { value: new THREE.Color('#239189') },
+    uFundo: { value: new THREE.Color('#16607e') }, uLonge: { value: new THREE.Color('#123f5e') },
+  };
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMundo;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMundo;\nuniform float uTempo;\nuniform float uQuina;\nuniform float uRaio;\nuniform vec3 uRaso;\nuniform vec3 uVerde;\nuniform vec3 uFundo;\nuniform vec3 uLonge;')
+      .replace('#include <map_fragment>', `
+        // distância até a areia (com a curva da quina, igual à praia)
+        vec2 q = vMundo.xz - vec2(uQuina);
+        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRaio;
+        float ao = q.x > q.y ? vMundo.z : vMundo.x;               // posição ao longo da praia
+        vec3 c = mix(uRaso, uVerde, smoothstep(0.0, 1.1, d));
+        c = mix(c, uFundo, smoothstep(0.9, 4.5, d));
+        c = mix(c, uLonge, smoothstep(5.0, 30.0, d));
+        vec4 texelColor = texture2D(map, vUv);
+        c *= 0.84 + 0.36 * texelColor.r;                          // as marolas da textura
+        // ondas: linhas finas paralelas à praia andando para a areia, quebradas em trechos (como a série chegando);
+        // só perto da beira; lá fora só um "vale" mais escuro bem de leve
+        float perto = 1.0 - smoothstep(0.3, 3.2, d);
+        float fase = d * 3.0 + uTempo * 1.2 + sin(ao * 0.35) * 0.8 + sin(ao * 1.3 + uTempo * 0.2) * 0.25;
+        float trecho = smoothstep(-0.2, 0.6, sin(ao * 0.55 + floor(fase / 6.2832) * 2.1));
+        // a crista: frente nítida (do lado da areia) e a espuma ficando para trás, picada pelas marolas da textura
+        float w = fract(fase / 6.2832);
+        float crista = smoothstep(0.80, 0.815, w) * (1.0 - smoothstep(0.815, 0.93, w));
+        float picado = texture2D(map, vUv * 6.0 + vec2(uTempo * 0.01, 0.0)).r;
+        crista *= perto * trecho * step(0.0, d) * (0.45 + 0.9 * picado);
+        c = mix(c, vec3(0.9, 0.95, 0.94), clamp(crista, 0.0, 1.0) * 0.8);
+        c = mix(c, c * 0.8, smoothstep(0.4, 1.0, -sin(fase)) * (1.0 - smoothstep(0.3, 8.0, d)) * 0.3);
+        // a espuma da beira, sempre mexendo (a onda que acabou de quebrar espalhando na areia)
+        float beira = (1.0 - smoothstep(0.0, 0.35 + 0.15 * sin(uTempo * 0.9 + ao * 0.4), d)) * step(-0.2, d);
+        c = mix(c, vec3(0.88, 0.94, 0.92), beira * 0.6);
+        diffuseColor.rgb = c;`);
+  };
+  mat.customProgramCacheKey = () => 'marDoRio';
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat);
   mar.rotation.x = -Math.PI / 2;
   mar.position.set(N / 2, -0.15, N / 2);
   mar.receiveShadow = true;
   g3.mar = mar;
+  g3.marUniforms = u;
   g3.cena.add(mar);
+  criarCargueiros3d();
+}
+
+// CARGUEIRO no horizonte (2 navios, cada um passa de vez em quando, bem devagar): casco escuro com a faixa vermelha embaixo,
+// pilhas de contêineres coloridos e a superestrutura branca na popa. Longe, a névoa da tarde apaga os detalhes (como na foto).
+// Cada navio = 1 malha só (caixas juntas com cor por vértice) + a luzinha do mastro: 2 chamadas de desenho por navio.
+function criarCargueiros3d() {
+  const g = new THREE.Group();
+  const matCasco = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const matLuz = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff4d0', emissiveIntensity: 1 });
+  const navio = () => {
+    const pos = [], nor = [], cor = [], c = new THREE.Color();
+    const add = (w, h, d, hex, x, y, z) => {
+      const b = new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z).toNonIndexed();
+      pos.push(...b.attributes.position.array); nor.push(...b.attributes.normal.array);
+      c.set(hex); for (let i = 0; i < b.attributes.position.count; i++) cor.push(c.r, c.g, c.b);
+      b.dispose();
+    };
+    add(4.2, 0.5, 0.62, '#8e2b22', 0, -0.44, 0);          // casco embaixo (vermelho, a parte que entra na água)
+    add(4.4, 0.28, 0.66, '#2b3036', 0, 0.06, 0);          // casco
+    add(0.45, 0.16, 0.5, '#2b3036', 1.95, 0.18, 0);       // proa (castelo), na frente (+x: o navio anda para +x)
+    const cores = ['#a8392b', '#2e6da4', '#2f7f4e', '#c49a1a', '#7f8c8d', '#c96f22', '#7a4e8e', '#b5b5ad'];
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 2 + (i % 3 === 0 ? 1 : 0); k++) add(0.34, 0.14, 0.56, cores[(i * 3 + k * 5) % cores.length], -1.4 + i * 0.37, 0.34 + k * 0.14, 0);
+    add(0.5, 0.55, 0.58, '#eeeeea', -1.9, 0.34, 0);       // superestrutura (passadiço) na popa (atrás)
+    add(0.62, 0.05, 0.7, '#dcdcd6', -1.9, 0.89, 0);        // asa do passadiço
+    add(0.12, 0.3, 0.12, '#2b3036', -2.05, 0.94, 0);       // chaminé
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+    const n = new THREE.Group();
+    n.add(new THREE.Mesh(geo, matCasco));
+    const luz = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), matLuz); luz.position.set(-1.95, 1.3, 0); n.add(luz);
+    n.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
+    n.scale.setScalar(2.4);   // ~10 quadrados de comprimento: um cargueiro de verdade, visto lá longe
+    return n;
+  };
+  const N0 = CONFIG.tamanhoMapa;
+  // rotas em linha reta pelo mar aberto, longe da praia e antes da outra margem da baía (OUTRA_MARGEM);
+  // período (s) e atraso para não passarem juntos. Nas pontas o navio "sobe do horizonte" (afundado e saindo da água).
+  g3.cargueiros = [
+    { n: navio(), de: [-6, N0 + 42], ate: [104, N0 + 42], periodo: 700, atraso: 40 },
+    { n: navio(), de: [N0 + 44, 104], ate: [N0 + 44, -4], periodo: 760, atraso: 400 },
+  ];
+  for (const c of g3.cargueiros) { c.n.rotation.y = -Math.atan2(c.ate[1] - c.de[1], c.ate[0] - c.de[0]); c.n.visible = false; g.add(c.n); }
+  g3.cena.add(g);
+}
+
+// a cada quadro: as ondas andam, a espuma vai e volta e os cargueiros seguem a rota (tempo de verdade: o mar mexe mesmo pausado)
+function atualizarMar3d() {
+  const t = performance.now() / 1000;
+  if (g3.marUniforms) g3.marUniforms.uTempo.value = t;
+  if (g3.mar) g3.mar.material.map.offset.set(t * 0.0035, t * 0.0022);
+  const esp = g3.mat && g3.mat.espuma;
+  if (esp && esp.map) { esp.map.offset.set(t * 0.01, Math.sin(t * 0.9) * 0.18); esp.opacity = 0.7 + 0.3 * Math.sin(t * 0.9 + 1.2); }
+  for (const c of g3.cargueiros || []) {
+    const f = ((t + c.atraso) % c.periodo) / (c.periodo * 0.6);   // 60% do tempo passando, 40% sem navio nenhum
+    c.n.visible = f < 1;
+    const borda = Math.min(1, f / 0.06, (1 - f) / 0.06);       // nas pontas da rota, afundado (some atrás do horizonte)
+    if (f < 1) c.n.position.set(c.de[0] + (c.ate[0] - c.de[0]) * f, -0.15 - (1 - borda) * 3.5, c.de[1] + (c.ate[1] - c.de[1]) * f);
+  }
 }
 
 // ---------- A paisagem ao longe: serra da Tijuca, Corcovado com o Cristo, Pão de Açúcar, prédios na baía ----------
@@ -1768,6 +1878,7 @@ function atualizarTransito3d(tempo) {
   pele.instanceMatrix.array.set(f.pessoa.instanceMatrix.array.subarray(0, n.pessoa * 16));
   pele.count = n.pessoa; pele.instanceMatrix.needsUpdate = true;
   atualizarFumaca3d(tempo);
+  atualizarMar3d();
 }
 
 // ---------- Fumaça em 3D (chaminé da fábrica e construção pegando fogo) ----------

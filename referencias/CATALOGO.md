@@ -354,6 +354,18 @@ Pedido do dono: "boteco de esquina e praia; para a praia pesquisa Copacabana e I
   inventados (Bar do Zé, Bar Lusitano...). Praia de 2,4 de largura (`LARGURA_PRAIA`) entre o calçadão e o mar, com a quina arredondada;
   a gente da praia some de noite. O mar continua o de antes (próxima etapa).
 
+### O mar (Copacabana, Ipanema e a baía) — sessão 23, 2026-10-10
+Pedido do dono: "o mar não é tão vivo, não tem lanchas e barcos… passam cargueiros no horizonte às vezes, mas faz o movimento
+das ondas e capricha na cor perto da praia". Fotos usadas: as mesmas da praia (3–5 e 10 acima: Copacabana do alto e Ipanema).
+- **Observado:** perto da areia a água é verde-azulada clara (turquesa), numa faixa estreita; mais para fora vira azul-esverdeado
+  e depois azul-escuro. As ondas chegam em linhas paralelas à praia, quebram em trechos (não numa linha só, inteira) e deixam
+  espuma branca picada atrás; na beira a espuma espalha na areia molhada. Não há lancha nem barco perto da praia.
+- **Inferido:** cargueiros de contêiner passam longe, a caminho do porto (casco escuro com a parte de baixo vermelha, contêineres
+  coloridos, passadiço branco atrás). Vem da fala do dono, não de foto.
+- **Decisão artística:** o mesmo plano do mar de antes, mas com a cor calculada pela distância até a linha d'água (a curva da quina
+  igual à da praia) e as ondas desenhadas na própria cor da água (shader), andando para a areia — custo: o mesmo desenho de antes.
+  2 cargueiros com rotas longe da costa, cada um passa de ~12 em ~12 min (tempo de verdade), "subindo do horizonte" nas pontas.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
