@@ -787,6 +787,34 @@ function casaFavela3d(t, o) {
       const cor = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(pis * nD, alto), 0.006, 0.006), matCor('#3a3a3a'));
       cor.position.set(x0 + pis * nD / 2, alto / 2 + 0.07, zF + 0.03); cor.rotation.z = Math.atan2(alto, pis * nD); g.add(cor);
     }
+    // (sessão 23, ciclo 16) PUXADINHO EM BALANÇO sobre o beco: do 2º andar para cima, a casa avança por cima da escadaria
+    // vizinha (só beco: nunca sobre a rua nem sobre outra casa), apoiada em mãos-francesas de concreto. O beco fica coberto
+    // e escuro embaixo, como nas vielas da Rocinha.
+    if (k === 0 && andares >= 2 && t) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const v = tileEm(t.x + dx, t.y + dz);
+        if (!v || !v.obra || v.obra.tipo !== 'escadaria' || sorte(700 + dx * 3 + dz) > 0.35) continue;
+        const prof = 0.1 + sorte(705 + dx + dz) * 0.06, larg = (dx ? d : w) * (0.55 + sorte(708) * 0.3);
+        const ex = dx ? cx + dx * (w / 2 + prof / 2) : cx + (sorte(709) - 0.5) * (w - larg);
+        const ez = dz ? cz + dz * (d / 2 + prof / 2) : cz + (sorte(709) - 0.5) * (d - larg);
+        const de = 1 + Math.floor(sorte(710) * Math.min(2, andares - 1));
+        const linhaB = sorte(711) < 0.5 ? 0 : 1;
+        for (let i = de; i < andares; i++) {
+          const pw = dx ? prof : larg, pd = dx ? larg : prof;
+          g.add(pos(caixaFavela3d(pw, pd, matFachadaFavela(acab === 'tijolo' || (topoCru && i === andares - 1), acab === 'tijolo' ? corCasa : corCasa), matTex('laje', corLaje), [linhaB, 2, linhaB, 2]), ex, i * ANDAR3D, ez));
+        }
+        // laje embaixo do balanço + 2 mãos-francesas
+        g.add(pos(bloco(dx ? prof : larg, 0.025, dx ? larg : prof, matTex('laje', corLaje)), ex, de * ANDAR3D - 0.025, ez));
+        for (const s2 of [-1, 1]) {
+          const mf = new THREE.Mesh(new THREE.BoxGeometry(0.018, prof * 1.3, 0.018), matTex('laje', corLaje));
+          mf.position.set(dx ? cx + dx * (w / 2 + prof * 0.45) : ex + s2 * larg * 0.4, de * ANDAR3D - 0.07, dz ? cz + dz * (d / 2 + prof * 0.45) : ez + s2 * larg * 0.4);
+          if (dx) { mf.position.z = ez + s2 * larg * 0.4; mf.rotation.z = dx * 0.75; } else mf.rotation.x = -dz * 0.75;
+          mf.castShadow = true;
+          g.add(mf);
+        }
+        break;   // um balanço por casa basta
+      }
+    }
     // gira a casinha inteira um pouquinho em volta do centro dela (nenhuma casa da favela é alinhada com a outra)
     const giro = (sorte(530) - 0.5) * 0.08, cg = Math.cos(giro), sg = Math.sin(giro);
     for (let i = n0; i < g.children.length; i++) {
@@ -1345,7 +1373,9 @@ function mesclarGrupo3d(grupo) {
 function assinaturaObra3d(t) {
   const o = t.obra;
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
-  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : '';
+  // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
+  const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
+  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }
 

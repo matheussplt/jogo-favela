@@ -159,6 +159,13 @@
 - **Decisão artística:** 3 fios da Light no alto + feixe de 2–5 cabos de TV/internet mais baixos, cada um com barriga própria;
   rolo de cabo (toro) em 45% dos postes de rua e 50% dos do morro; no morro, fios atravessando por cima do beco de casa a casa.
 
+### Puxadinho em balanço sobre o beco (ciclo 16 da sessão 23)
+- **Observado (texto, Rocinha — catálogo acima):** "prédios um sobre o outro, sem alinhamento"; becos com menos de 2 m.
+- **Inferido:** andares de cima avançam sobre a viela apoiados em laje em balanço/mão-francesa (conhecimento geral; **falta** foto).
+- **Decisão artística:** 35% das casas principais com beco ao lado avançam 0,10–0,16 sobre ele a partir do 2º ou 3º andar
+  (largura 55–85% da parede), com laje embaixo e 2 mãos-francesas; um balanço por casa; a assinatura da casa inclui os becos
+  vizinhos (refaz quando o jogador faz/desfaz uma escadaria ao lado).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

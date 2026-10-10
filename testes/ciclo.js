@@ -1,7 +1,7 @@
 // Fotos do CICLO DE DIREÇÃO DE ARTE (sessão 23): sempre os mesmos ângulos, na cidade do modo "Testar tudo",
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
-// Vistas: laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
+// Vistas: balanco (puxadinho sobre o beco), laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
 //         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -59,6 +59,25 @@ const VISTAS = {
     });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-gente.png` });
+  }
+  // vista "balanco": mira numa casa da favela com puxadinho em balanço sobre o beco, olhando de dentro do beco
+  if (!so || so.includes('balanco')) {
+    await page.evaluate(() => {
+      let alvo = null;
+      for (const t of estado.tiles) {
+        const o = t.obra;
+        if (alvo || !o || o.tipo !== 'casa' || t.area !== 'favela' || o.nivel < 2 || t.x < 4 || t.y < 4 || t.x > 12 || t.y > 12) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const v = tileEm(t.x + dx, t.y + dz);
+          if (v && v.obra && v.obra.tipo === 'escadaria' && rnd(o.var, 700 + dx * 3 + dz) <= 0.35) { alvo = [t, dx, dz]; break; }
+        }
+      }
+      const [t, dx, dz] = alvo;
+      g3.alvo = { x: t.x + 0.5 + dx * 0.9, z: t.y + 0.5 + dz * 0.9 }; camera.zoom = 5;
+      g3.giro = g3.giroAlvo = Math.atan2(dz, dx) + 0.6; g3.inclinacaoExtra = 14; estado.hora = 11;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-balanco.png` });
   }
   // vista "laje": mira numa casa da favela que tem churrasco na laje (mesmo sorteio de casaFavela3d)
   if (!so || so.includes('laje')) {
