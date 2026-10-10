@@ -17,8 +17,8 @@
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
   `referencias/CATALOGO.md` com **Observado / Inferido / Decisão artística**, comparar 2 técnicas, fotos antes/depois com
   `node testes/ciclo.js PREFIXO [vistas]` (rodar dentro de `testes/saida/ciclo/`).
-- **Limite do ambiente:** a rede bloqueia baixar fotos (Wikimedia, Flickr, Unsplash...). Só texto. O dono pode liberar os
-  domínios em Network access do ambiente, ou mandar fotos (como a da passarela).
+- **Rede liberada pelo dono (2026-10-10):** agora dá para baixar e ver fotos reais (Wikimedia Commons via API — ver catálogo).
+  Refazer com foto real o que está como "Inferido" no catálogo.
 - **Ordem do dono:** 1º gráficos (seguindo o ciclo); 2º **mar e praia**; **Maracanã e Cristo** = monumentos construíveis.
 - **Próximo passo:** ouvir o dono sobre os ciclos; seguir com o que falta (seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).

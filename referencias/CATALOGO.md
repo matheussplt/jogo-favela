@@ -195,8 +195,15 @@
 | 2026-10-10 | https://www.tribunadosertao.com.br/rj-em-foco/2025/10/20/804455-devido-a-violencia-prefeitura-alega-dificuldade-de-concessionarias-em-recolher-fios-deixados-para-tras-nas-comunidades | Rocinha | (resumo da busca) fios da Light no alto, cabos de telecom embaixo, "rolos de reserva técnica", sol bloqueado nos becos |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
-**Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para
-ler texto das páginas. Para o Claude VER fotos: o dono libera esses domínios em Network access do ambiente, ou manda as fotos.
+**Rede (sessão 23):** o dono liberou o acesso total à rede em 2026-10-10. Agora dá para baixar e VER fotos (Wikimedia Commons
+funciona pela API: `commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&prop=imageinfo`). Fotos baixadas
+ficam no scratchpad (só para olhar); para guardar no repositório, só com licença livre anotada aqui.
+
+### Plataforma de estação do subúrbio (primeira foto real baixada, 2026-10-10)
+- **Fonte:** [Estação São Francisco Xavier, 2013](https://commons.wikimedia.org/wiki/File:2013-07-02_Esta%C3%A7%C3%A3o_S%C3%A3o_Francisco_Xavier.JPG) (CC BY 3.0).
+- **Observado:** cobertura de telha ondulada escura em pilares azuis finos com mão-francesa; plataforma de concreto encardida com
+  **faixa amarela** na beira; muro de fundo branco descascado com tijolo à mostra em cima; bancos de ripa com pé de ferro
+  azul; lixeira azul; placa azul com o nome da estação; fios da catenária em cima.
 
 ## Assets de fora (entram no jogo)
 
