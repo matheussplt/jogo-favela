@@ -187,7 +187,7 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   Paisagem ao longe: duas "peles" com textura (`texturaFavelaLonge`, `texturaSuburbioLonge`) e transparência por ponto.
   `luzDeCinema3d`: névoa dourada no alto e cantos escuros. Ícone de "sem água" só aparece de perto.
   Estação de trem com passarela por cima das linhas. Caixas d'água menores.
-- **Sessão 13 (v0.7.2):** `segundosPorHora` 0,5 → **1,5** (o dia dura 36 s em 1x). Escadaria 3D (`escadaria3d`) segue o
+- **Sessão 13 (v0.7.2):** `segundosPorHora` 0,5 → **1,5** (o dia dura 36 s em 1x). **Sessão 23: → 6** (o dia dura **2,4 min** em 1x, 48 s em 3x). Escadaria 3D (`escadaria3d`) segue o
   caminho: patamar no meio + trechos até cada lado que continua (`ladosDaEscada`: outra escadaria ou rua), com degraus e
   muretas; a `assinaturaObra3d` inclui os lados (refaz quando vira curva/T). **Muro do trem** (`muroDoTrem3d`): placas de
   concreto encardidas com pichação dos dois lados da linha, abre nas passagens de nível e na estação. Subúrbio: variantes
@@ -824,7 +824,7 @@ Nunca escudos. Torcida sorteada pela semente da casa (`clubeDaCasa(o)`), **indep
 - **Dinheiro:** R$ 3 por morador/dia + birosca (R$ 10 + R$ 1 por morador no raio). Caixa d'água R$ 4/dia.
 - **Encosta íngreme:** +50% no custo. **Autoconstrução:** barraco feliz vira alvenaria sozinho (4%/dia).
 - **Não é possível demolir casa com moradores** (remoções são trauma real). Mantido como prefeito; revisitar (ver roadmap: remoções).
-- **Tempo:** 1 dia = 12 s em 1x. Dia/noite. Objetivos em sequência (tutorial).
+- **Tempo:** 1 dia = 12 s em 1x (sessão 13: 36 s; sessão 23: **2,4 min**). Dia/noite. Objetivos em sequência (tutorial).
 
 ### v0.2 prévia (sessão 2)
 - Facções fictícias, zonas, mapa de território (tecla T), clubes do Rio.

@@ -54,7 +54,7 @@ const CONFIG = {
   iptu: 3,              // IPTU do subúrbio: R$ 3 × (valor/100) por morador por dia (a favela não paga IPTU)
 
   // Tempo
-  segundosPorHora: 1.5, // na velocidade 1x, um dia dura 36 segundos (era 12 s: o dia passava rápido demais)
+  segundosPorHora: 6,   // na velocidade 1x, um dia dura 144 segundos = 2,4 minutos (pedido do dono, sessão 23; antes 36 s, e antes 12 s)
   horaInicial: 7,
 
   // Gravação

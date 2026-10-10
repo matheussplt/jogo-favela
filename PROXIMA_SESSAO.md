@@ -32,6 +32,7 @@
 - **Rede liberada pelo dono (2026-10-10):** agora dá para baixar e ver fotos reais (Wikimedia Commons via API — ver catálogo).
   Refazer com foto real o que está como "Inferido" no catálogo.
 - **Ordem do dono:** 1º gráficos (seguindo o ciclo); 2º **mar e praia**; **Maracanã e Cristo** = monumentos construíveis.
+- **Dia mais longo (pedido do dono):** 1 dia = **2,4 minutos** em 1x (`segundosPorHora` = 6; era 36 s). Dinheiro e crescimento por minuto real ficaram 4x mais lentos; ▶▶▶ = 48 s por dia.
 - **Próximo passo:** ouvir o dono sobre os ciclos; seguir com o que falta (seção 4).
 - **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
