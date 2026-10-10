@@ -6,11 +6,14 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.7** + **ciclos de direção de arte da sessão 23** (só visual, tudo publicado no link):
-  passarela de Madureira pela foto (`referencias/15`), casas da favela (borda de laje, lajes cinza gastas, caixas d'água,
-  giro), vida nos becos (cadeira, cachorro, moto, lixo), subúrbio (terreno baldio, ar-condicionado, grade), mata em manchas
-  com quaresmeira/ipê raros, canal = valão, gente com corpo e tons de pele, palmeira e amendoeira de verdade, noite com janelas
-  variadas e lâmpada na porta, mata de longe sem "pedras sextavadas".
+- **Versão atual:** **v0.8.7** + **17 ciclos de direção de arte da sessão 23** (só visual, tudo publicado no link):
+  passarela de Madureira pela foto (`referencias/15`); favela: borda de laje, lajes cinza gastas, caixas d'água, giro, pilares
+  de concreto aparente, puxadinho em balanço sobre o beco, churrasco na laje, noite com janelas variadas e lâmpada na porta;
+  becos: cadeira, cachorro, moto, lixo; subúrbio: terreno baldio, ar-condicionado, grade, prédios de reboco/tijolinho/cobogó,
+  asfalto remendado e calçada irregular, fiação com cabos de internet e rolos; mata em manchas com quaresmeira/ipê raros e
+  copas redondas de perto; canal = valão; gente com corpo e tons de pele; palmeira e amendoeira; trem de inox + catenária.
+  **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
+  (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
   `referencias/CATALOGO.md` com **Observado / Inferido / Decisão artística**, comparar 2 técnicas, fotos antes/depois com
   `node testes/ciclo.js PREFIXO [vistas]` (rodar dentro de `testes/saida/ciclo/`).
@@ -70,11 +73,11 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
 0. ~~Corrigir canal sob a rua e passarela da estação~~ — **feito na v0.8.7** (sessão 23). Fotos: `node testes/ponte.js`.
 1. **Ouvir o dono** depois de ele testar a v0.8.7 (o botão 🧪 Testar tudo mostra tudo de uma vez).
 2. **Continuar lapidando os gráficos** pelo ciclo da direção de arte. Maiores problemas visuais que ainda faltam (sessão 23):
-   - casas da favela ainda são caixas retas no geral (falta: telhado de fibrocimento mais comum, varanda/puxadinho em balanço
-     sobre o beco, laje com churrasqueira/piscininha, fiação mais emaranhada perto das casas);
-   - trem e estação: o vagão é uma caixa com textura (pesquisar o trem da SuperVia de verdade);
-   - prédios do subúrbio repetem a mesma fachada (só 1 textura `predio`): fazer 2–3 fachadas (pastilha, reboco, tijolinho);
-   - favela de longe (`casinhasFavelaLonge`) e "pele" de favela no chão ainda parecem textura rosada de perto;
+   - casas da favela ainda são caixas no geral: falta telhado de fibrocimento mais comum nas casas baixas, piscininha na laje,
+     janelas que não sejam sempre no mesmo lugar (atlas com mais variantes);
+   - a névoa quente de fim de tarde deixa o horizonte rosado (decidir com o dono se quer mais azul/limpo);
+   - vagão e estação ainda simples (sem foto real: sites de trem bloqueados);
+   - churrasco/gente na laje custa desenho a mais por casa (juntar em instâncias se pesar no celular);
    - **falta foto real** de: favela à noite, escadaria de beco, trem da SuperVia, rua do subúrbio com amendoeira.
 3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios
    (meta: print de Copacabana na referência 12). Hoje o mar é um plano com textura (`criarMar3d`).
