@@ -421,6 +421,7 @@ const CELULA_LONGE = 1.6;
 const VAZIO_FAVELA_LONGE = 0.12;   // parte das casinhas da favela de longe que fica vazia (com árvore)
 // As casinhas de uma célula de favela de longe: 5 a 7, em lugares sorteados (sem grade), um pouco tortas.
 // A mata usa a mesma lista para pôr árvore nas que ficam vazias.
+const TIJOLO_LONGE = ['#b88a76', '#a87a66', '#c49884', '#9c6f5c'];
 function casinhasFavelaLonge(c) {
   const s = (k) => sorteLonge(c.i, c.j, k);
   const n = 5 + Math.floor(s(19) * 3), lista = [];
@@ -556,7 +557,9 @@ function montarCidadeLonge3d() {
         const topo = h1 + andares * ANDAR3D;
         const r = s(70 + k);
         const tijolo = r < 0.55;                                          // tijolo à mostra é o mais comum
-        const cor = tijolo ? TONS_TIJOLO[Math.floor(s(80 + k) * TONS_TIJOLO.length)]
+        // (sessão 23, ciclo 17) de longe o tijolo fica mais escuro e vermelho (foto 10: a favela vista de longe é marrom-
+        // avermelhada e cinza; os tons claros de perto, com a névoa, viravam um tapete rosado)
+        const cor = tijolo ? TIJOLO_LONGE[Math.floor(s(80 + k) * TIJOLO_LONGE.length)]
           : r < 0.82 ? CINZAS_FAVELA[Math.floor(s(60 + k) * CINZAS_FAVELA.length)]   // reboco sem pintura
           : PINTADAS_FAVELA[Math.floor(s(60 + k) * PINTADAS_FAVELA.length)];         // casa pintada (Santa Marta)
         (tijolo ? listas.tijolo : listas.reboco).push({ x: p.x, y: base, z: p.z, w: p.w, h: topo - base, d: p.d, cor, giro: p.giro });

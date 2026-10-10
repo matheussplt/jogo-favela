@@ -166,6 +166,13 @@
   (largura 55–85% da parede), com laje embaixo e 2 mãos-francesas; um balanço por casa; a assinatura da casa inclui os becos
   vizinhos (refaz quando o jogador faz/desfaz uma escadaria ao lado).
 
+### Favela de longe, cor (ciclo 17 da sessão 23)
+- **Observado (fotos 01 e 10):** de longe a favela é marrom-avermelhada (tijolo) e cinza (laje e reboco), não rosa.
+- **Defeito encontrado:** os tons claros de tijolo usados de perto (`TONS_TIJOLO`), com a névoa quente, viravam um tapete rosado;
+  a "pele" pintada no chão tinha bege claro demais.
+- **Decisão artística:** `TIJOLO_LONGE` (4 tons mais escuros e vermelhos) nas casinhas de longe; pele com mais tijolo e cinza e
+  vãos mais escuros.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

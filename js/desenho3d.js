@@ -284,8 +284,9 @@ function alturaLonge(x, z) {
 function texturaFavelaLonge() {
   return texturaCanvas('favelaLonge', 256, 256, (g, w, h) => {
     const r = sorte3(301);
-    g.fillStyle = '#5b5248'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
-    const cores = ['#a9a397', '#b4aa9a', '#9e9890', '#b7643f', '#a85a3a', '#c9bfae', '#d3c8b4', '#8f8a82', '#c28866'];
+    g.fillStyle = '#4a433b'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
+    // (sessão 23) mais tijolo e laje cinza, menos bege claro (o tapete rosado da favela de longe)
+    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a35a3a', '#9c5236', '#b36a48', '#8a7f74', '#a9a397', '#874c34'];
     for (let i = 0; i < 1400; i++) {
       const x = r() * w, y = r() * h, s1 = 4 + r() * 7, s2 = 4 + r() * 7;
       g.fillStyle = cores[Math.floor(r() * cores.length)];
