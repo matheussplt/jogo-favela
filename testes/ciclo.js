@@ -2,7 +2,7 @@
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
 // Vistas: balanco (puxadinho sobre o beco), laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
-//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal
+//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal, praca, pedraloja, orla, orlaperto
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const pre = process.argv[2] || 'ciclo';
@@ -29,6 +29,10 @@ const VISTAS = {
   plataforma: [12.3, 24.6, 9, Math.PI / 2 + 0.35, 4, 11],
   canal: [30.5, 24, 2.6, Math.PI / 4 + 0.3, 22, 15],
   valao: [30.5, 21.5, 7, 0.3, 6, 15],
+  praca: [25.5, 17.5, 6, Math.PI / 4 + 0.3, 30, 10],
+  pedraloja: [21, 20, 8, Math.PI / 4 + 0.3, 22, 10],
+  orlaperto: [59.8, 44, 12, -Math.PI / 4, 16, 10],
+  orla: [58.5, 44, 4, -Math.PI / 4, 10, 10],
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });

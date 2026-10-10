@@ -257,6 +257,27 @@ Baixadas 10; 4 eram retratos de pessoas sem rua à vista (descartadas). Usadas:
   do ramo (`COR_LETREIRO`) logo acima da porta; toldo em metade; roupa/capinha pendurada ou caixotes na frente; camelô (mesa + lona
   colorida) em 40% do comércio do subúrbio, some de noite. **Falta:** calçadão de pedra portuguesa e cobertura metálica.
 
+### Pedra portuguesa: calçadão de Copacabana, Ipanema, Largo da Carioca e Bangu — 7 fotos úteis (ciclo 22 da sessão 23, 2026-10-10)
+Pedido do dono: "calçadão de pedra, até porque ele será reutilizado na orla (Copacabana, Leme e Ipanema)". Baixadas 10; descartadas
+3 (uma "Calçadão de Ipanema" era de **Porto Alegre**, outra da Praça Saens Peña só mostrava o chafariz, outra repetida).
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Copacabana vista de cima 1](https://commons.wikimedia.org/wiki/File:Top_Down_View_of_Copacabana_Mosaic_and_Palm_Trees_1.jpg) | CC BY-SA 4.0 | ondas pretas e brancas **ao longo** da orla, ~4,5 faixas na largura, onda ≈ 2,4 × a largura da faixa; palmeiras na areia; ciclovia |
+| 2 | [Calçadão de Copacabana 2002](https://commons.wikimedia.org/wiki/File:Cal%C3%A7ad%C3%A3o_de_Copacabana_2002.jpg) | CC BY-SA 4.0 | meio-fio de concreto na beira da areia, quiosque, palmeiras, ondas |
+| 3 | [Curvas Cariocas](https://commons.wikimedia.org/wiki/File:Curvas_Cariocas.jpg) | CC BY-SA 4.0 | de perto: pedrinhas de ~5–8 cm, tortas, brancas (com tons creme/cinza) e pretas, junta de areia; o bojo da onda é uma **meia-lua** |
+| 4 | [Copacabana com palmeiras](https://commons.wikimedia.org/wiki/File:Copacabana_Beach_Mosaic_and_Palm_Trees.jpg) | CC BY-SA 4.0 | o mesmo desenho, de lado |
+| 5 | [Av. Vieira Souto (Ipanema)](https://commons.wikimedia.org/wiki/File:Avenida_Vieira_Souto.jpg) | CC BY-SA 4.0 | Ipanema: **fundo preto com "ovos" brancos desencontrados** (as ondas atravessadas) |
+| 6 | [Praia de Ipanema](https://commons.wikimedia.org/wiki/File:Praia_de_Ipanema_(Ipanema_beach)_(3455000720).jpg) | CC BY 2.0 | o desenho de Ipanema no calçadão inteiro, ciclovia ao lado, postes altos |
+| 7 | [Largo da Carioca (Burle Marx)](https://commons.wikimedia.org/wiki/File:Piso_de_Pedra_Portuguesa_Mosaico_de_Burle_Marx_do_Largo_da_Carioca_-_Rio_de_Janeiro_-_20211215124247.jpg) | CC BY-SA 4.0 | praça: faixas curvas largas pretas e brancas, **anéis em volta do monumento** |
+| + | Calçadão de Bangu 01 (ciclo 21) | CC BY 3.0 br | subúrbio: placas vermelhas e cinzas em losango sob a cobertura; pedra portuguesa branca na frente da loja |
+- **Observado:** pedra pequena, torta, assentada na areia; branco nunca é branco puro; o desenho de Copacabana corre ao longo da praia
+  com bojos redondos; Ipanema tem o desenho atravessado; praça com faixas curvas e anéis; comércio do subúrbio com piso de losangos.
+- **Inferido:** o Leme usa o mesmo desenho de Copacabana (é a mesma Av. Atlântica) — não achei foto do Leme sozinho.
+- **Decisão artística:** um gerador só (`pintarPedraPortuguesa` + `PADROES_PEDRA` em desenho3d.js): pedra de ~9 cm (4 px num quadrado
+  de 512), 1,2% de pedras faltando, manchas fracas. Usado em: **praça** (`pedraPraca`), **calçada das lojas do asfalto**
+  (`pedraCalcada`, losangos + remendo de cimento) e **calçadão da Av. Beira-Mar** (`pedraOrla`, ondas de Copacabana com 3 ondas por
+  quadrado e 4 faixas, numa faixa de 0,5 entre a avenida e o mar, com mureta e paredão). `pedraIpanema` já existe para a orla futura.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

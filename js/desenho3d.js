@@ -49,6 +49,95 @@ function texturaCanvas(nome, larg, alt, desenhar, repetir) {
 // número "aleatório" fixo para as texturas
 function sorte3(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
+// ---------- PEDRA PORTUGUESA (sessão 23, ciclo 22) ----------
+// Fotos (catálogo): calçadão de Copacabana visto de cima e de perto, Ipanema, Largo da Carioca, Calçadão de Bangu.
+// Mosaico de pedrinhas brancas (calcário) e pretas (basalto) assentadas na areia: cada pedra um pouco torta e de tom
+// diferente, junta escura, algumas faltando, mancha de sujeira. O DESENHO é uma função padrao(px, py) → 'b' branco,
+// 'p' preto ou 'v' vermelho, em pixels dentro da área. Feito para ser reaproveitado: praça, calçadão do comércio, orla.
+function pintarPedraPortuguesa(g, x0, y0, w, h, padrao, r, tam) {
+  const s = tam || 4;
+  g.save();
+  g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  g.fillStyle = '#7d776b'; g.fillRect(x0, y0, w, h);              // areia/argamassa da junta
+  for (let j = -1; j * s < h + s; j++) {
+    const off = (j & 1) * s * 0.5;
+    for (let i = -1; i * s < w + s; i++) {
+      const cx = i * s + off + (r() - 0.5) * s * 0.35, cy = j * s + (r() - 0.5) * s * 0.35;
+      const c = padrao(Math.min(w - 0.5, Math.max(0, cx)), Math.min(h - 0.5, Math.max(0, cy)));
+      if (r() < 0.012) continue;                                     // pedra que soltou (fica a areia)
+      if (c === 'p') { const v = 30 + r() * 32; g.fillStyle = `rgb(${v},${v + 1},${v + 5})`; }
+      else if (c === 'v') { const v = r() * 30; g.fillStyle = `rgb(${150 + v},${68 + v * 0.6},${58 + v * 0.4})`; }
+      else { const v = 206 + r() * 42; g.fillStyle = `rgb(${v},${v - 4 - r() * 6},${v - 14 - r() * 10})`; }
+      const m = s * 0.43;
+      g.beginPath();
+      g.moveTo(x0 + cx - m + (r() - 0.5) * s * 0.25, y0 + cy - m + (r() - 0.5) * s * 0.25);
+      g.lineTo(x0 + cx + m + (r() - 0.5) * s * 0.25, y0 + cy - m + (r() - 0.5) * s * 0.25);
+      g.lineTo(x0 + cx + m + (r() - 0.5) * s * 0.25, y0 + cy + m + (r() - 0.5) * s * 0.25);
+      g.lineTo(x0 + cx - m + (r() - 0.5) * s * 0.25, y0 + cy + m + (r() - 0.5) * s * 0.25);
+      g.fill();
+    }
+  }
+  // sujeira: manchas de chuva, chiclete, sombra de árvore velha (fraco, para não virar mancha aleatória)
+  for (let i = 0; i < (w * h) / 9000; i++) {
+    g.fillStyle = `rgba(${r() < 0.7 ? '60,52,38' : '20,20,20'},${0.04 + r() * 0.06})`;
+    g.beginPath(); g.ellipse(x0 + r() * w, y0 + r() * h, 6 + r() * 22, 4 + r() * 14, r() * 3, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+// Os desenhos de verdade (Observado nas fotos; ver CATALOGO.md):
+// - Copacabana (Burle Marx, 1970): ondas pretas e brancas CORRENDO AO LONGO da orla, faixa de mesma largura, bojo redondo.
+// - Ipanema: as ondas atravessadas e mais curtas — de longe parecem "ovos" brancos no fundo preto, desencontrados.
+// - Leme: a mesma Av. Atlântica, mesmo desenho de Copacabana.
+// - Praça/largo: fundo branco com faixas pretas curvas e anéis em volta do monumento ou da árvore (Largo da Carioca).
+// - Calçada do comércio do subúrbio: branca com losangos pretos (e, no calçadão coberto de Bangu, placas vermelhas e cinzas).
+const PADROES_PEDRA = {
+  // ao longo de x; comp = comprimento de uma onda, faixa = largura de cada faixa (em pixels)
+  // a beira de cada faixa é uma fila de meias-luas (bojo redondo, lado em pé), não um zigue-zague: seno "achatado"
+  copacabana: (comp, faixa) => (px, py) => {
+    const s = Math.sin((px / comp) * Math.PI * 2);
+    const f = py / faixa + 0.72 * Math.sign(s) * Math.pow(Math.abs(s), 0.55);
+    return Math.floor(f) % 2 === 0 ? 'p' : 'b';
+  },
+  ipanema: (comp, faixa) => (px, py) => {
+    const s = Math.sin((py / comp) * Math.PI * 2);
+    const f = px / faixa + 0.72 * Math.sign(s) * Math.pow(Math.abs(s), 0.55);
+    return Math.floor(f) % 2 === 0 ? 'p' : 'b';
+  },
+  praca: (w, h) => (px, py) => {
+    const dx = px - w / 2, dy = py - h / 2, d = Math.hypot(dx, dy) / w;
+    const borda = Math.min(px, py, w - px, h - py) / w;
+    if (borda > 0.035 && borda < 0.075) return 'p';                       // faixa preta em volta
+    if ((d > 0.13 && d < 0.17) || (d > 0.22 && d < 0.245)) return 'p';    // anéis em volta da árvore
+    const onda = (py / h) * 4 + 0.35 * Math.sin((px / w) * Math.PI * 4) + 0.2;
+    if (d > 0.3 && borda > 0.1 && Math.abs(onda - Math.round(onda)) < 0.09) return 'p'; // faixas curvas
+    return 'b';
+  },
+  losango: (lado) => (px, py) => {
+    const a = ((px + py) % lado + lado) % lado, b = ((px - py) % lado + lado) % lado;
+    return a < lado * 0.12 || b < lado * 0.12 ? 'p' : 'b';
+  },
+};
+// Texturas prontas (feitas só na 1ª vez que alguém usa). A da orla repete a cada quadrado ao longo da avenida.
+function texturaPedra3d(nome) {
+  if (g3.tex[nome]) return g3.tex[nome];
+  const P = PADROES_PEDRA;
+  if (nome === 'pedraPraca') return texturaCanvas(nome, 512, 512, (g, w, h) => pintarPedraPortuguesa(g, 0, 0, w, h, P.praca(w, h), sorte3(41), 5));
+  if (nome === 'pedraCalcada') return texturaCanvas(nome, 256, 256, (g, w, h) => {
+    const r = sorte3(43);
+    pintarPedraPortuguesa(g, 0, 0, w, h, P.losango(64), r, 4);
+    // remendo de cimento onde a pedra soltou e a prefeitura (ou o dono da loja) tapou
+    for (let i = 0; i < 2; i++) { const v = 150 + r() * 25; g.fillStyle = `rgb(${v},${v - 3},${v - 10})`; g.fillRect(r() * w, r() * h, 14 + r() * 26, 10 + r() * 16); }
+  });
+  // largura da faixa = 1/4 da altura (4 faixas no calçadão), 3 ondas por quadrado — como nas fotos de cima de Copacabana
+  if (nome === 'pedraOrla') return texturaCanvas(nome, 512, 256, (g, w, h) => pintarPedraPortuguesa(g, 0, 0, w, h, P.copacabana(w / 3, h / 4), sorte3(47), 4));
+  if (nome === 'pedraIpanema') return texturaCanvas(nome, 512, 256, (g, w, h) => pintarPedraPortuguesa(g, 0, 0, w, h, P.ipanema(h / 2, w / 8), sorte3(53), 4));
+  return null;
+}
+// material de piso de pedra: um por textura, um pouco "acima" do chão para não piscar (polygonOffset)
+function matPedra3d(nome) {
+  return material3d('pedra_' + nome, () => new THREE.MeshStandardMaterial({ map: texturaPedra3d(nome), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -3 }));
+}
+
 function texturasBase() {
   // grão do chão (cinza, multiplica a cor de cada quadrado)
   texturaCanvas('chao', 256, 256, (g, w, h) => {
@@ -644,6 +733,7 @@ function montarTerreno3d() {
     grupo.add(m);
   }
   grupo.add(aguaDoCanal3d());
+  grupo.add(calcadaoDaOrla3d());
   const corrimao = corrimaoDasPontes3d();
   if (corrimao) grupo.add(corrimao);
   const muro = muroDoTrem3d();
@@ -681,6 +771,60 @@ function lajeDaPonte3d(t, quad) {
 }
 // (sessão 23, ciclo 5) O canal do subúrbio é VALÃO (Rio Acari, Irajá, Quitungo — ver catálogo): água turva verde-marrom
 // por cima do plano azul do mar, bancos de lama com capim (o assoreamento que a prefeitura draga) e lixo boiando.
+// CALÇADÃO DA ORLA (sessão 23, ciclo 22 — fotos de Copacabana, Ipanema e Leme, catálogo): faixa de pedra portuguesa
+// entre a avenida da beira-mar e a água, com o desenho de ondas de Copacabana correndo ao longo da orla, mureta baixa de
+// concreto na beira e o paredão de pedra descendo até o mar. Montada com o terreno. Feita para crescer: quando vier a
+// "praia de verdade" (roadmap), a areia entra entre o calçadão e o mar, e outros trechos podem usar 'pedraIpanema'.
+const LARGURA_CALCADAO = 0.5;
+function calcadaoDaOrla3d() {
+  const g = new THREE.Group();
+  const N = CONFIG.tamanhoMapa, L = LARGURA_CALCADAO, topo = 0.03, fundo = -0.6;
+  const piso = [], pisoUv = [], parede = [], mureta = [];
+  const faixa = (x0, z0, x1, z1, eixoZ) => {
+    // piso: u corre ao longo da avenida (repete a cada quadrado), v vai da avenida (0) até o mar (1)
+    const P = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    const uv = P.map(([px, pz]) => eixoZ ? [pz, (px - N) / L] : [px, (pz - N) / L]);
+    for (const i of [0, 2, 1, 0, 3, 2]) { piso.push(P[i][0], topo, P[i][1]); pisoUv.push(uv[i][0], uv[i][1]); }
+  };
+  const orla = t => t && t.tipo === 'rua' && !t.ponte;
+  for (let k = 0; k < N; k++) {
+    // lado x = N (avenida em x = N − 1, ao longo de z)
+    if (orla(tileEm(N - 1, k)) && !quadradoEm(N, k)) {
+      faixa(N, k, N + L, k + 1, true);
+      parede.push([N + L + 0.01, (topo + fundo) / 2, k + 0.5, 0.02, topo - fundo, 1]);
+      mureta.push([N + L - 0.02, topo + 0.025, k + 0.5, 0.04, 0.05, 1]);
+    }
+    // lado z = N (avenida em y = N − 1, ao longo de x)
+    if (orla(tileEm(k, N - 1)) && !quadradoEm(k, N)) {
+      faixa(k, N, k + 1, N + L, false);
+      parede.push([k + 0.5, (topo + fundo) / 2, N + L + 0.01, 1, topo - fundo, 0.02]);
+      mureta.push([k + 0.5, topo + 0.025, N + L - 0.02, 1, 0.05, 0.04]);
+    }
+  }
+  // a quina onde as duas avenidas se encontram
+  if (orla(tileEm(N - 1, N - 1)) && !quadradoEm(N, N)) {
+    faixa(N, N, N + L, N + L, true);
+    parede.push([N + L + 0.01, (topo + fundo) / 2, N + L / 2, 0.02, topo - fundo, L + 0.02], [N + L / 2, (topo + fundo) / 2, N + L + 0.01, L + 0.02, topo - fundo, 0.02]);
+    mureta.push([N + L - 0.02, topo + 0.025, N + L / 2, 0.04, 0.05, L], [N + L / 2, topo + 0.025, N + L - 0.02, L, 0.05, 0.04]);
+  }
+  if (!piso.length) return g;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(piso, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(pisoUv, 2));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, matPedra3d('pedraOrla'));
+  m.receiveShadow = true;
+  g.add(m);
+  // paredão (pedra escura com limo embaixo) + mureta de concreto claro: caixas juntas numa malha só cada
+  for (const [lista, cor] of [[parede, '#6d6a62'], [mureta, '#cfcabd']]) {
+    const partes = lista.map(([x, y, z, sx, sy, sz]) => [new THREE.BoxGeometry(sx, sy, sz), x, y, z, 0, 0, 0]);
+    const mm = new THREE.Mesh(juntarGeo3d(partes), matCor(cor));
+    mm.castShadow = lista === mureta; mm.receiveShadow = true;
+    g.add(mm);
+  }
+  return g;
+}
+
 function aguaDoCanal3d() {
   const g = new THREE.Group();
   const pos = [], lama = [], capim = [], lixo = [];

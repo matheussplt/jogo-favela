@@ -6,12 +6,14 @@
 
 ## 1. Onde estamos (resumo para o dono, que tem TDAH: relembre isto em 3 linhas no começo da conversa)
 
-- **Versão atual:** **v0.8.7** + **17 ciclos de direção de arte da sessão 23** (só visual, tudo publicado no link):
+- **Versão atual:** **v0.8.7** + **22 ciclos de direção de arte da sessão 23** (só visual, tudo publicado no link):
   passarela de Madureira pela foto (`referencias/15`); favela: borda de laje, lajes cinza gastas, caixas d'água, giro, pilares
   de concreto aparente, puxadinho em balanço sobre o beco, churrasco na laje, noite com janelas variadas e lâmpada na porta;
   becos: cadeira, cachorro, moto, lixo; subúrbio: terreno baldio, ar-condicionado, grade, prédios de reboco/tijolinho/cobogó,
   asfalto remendado e calçada irregular, fiação com cabos de internet e rolos; mata em manchas com quaresmeira/ipê raros e
   copas redondas de perto; canal = valão; gente com corpo e tons de pele; palmeira e amendoeira; trem de inox + catenária.
+  Ciclos 18–22 com fotos reais: estação e trem, escadaria do Juramento/Alemão, ruas e lojas do subúrbio virando para a rua,
+  camelôs, **pedra portuguesa** (praça, calçada das lojas e calçadão de ondas de Copacabana na Av. Beira-Mar — pronto para a orla).
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
@@ -81,6 +83,7 @@ Tudo em **`js/visual3d.js`** (só desenho; o 3D só LÊ o estado) + ganchos pequ
    - **falta foto real** de: favela à noite, escadaria de beco, trem da SuperVia, rua do subúrbio com amendoeira.
 3. **Mar e praia de verdade** (2ª escolha): água com ondas e cor de praia, areia com gente e barracas, calçadão, lanchas e navios
    (meta: print de Copacabana na referência 12). Hoje o mar é um plano com textura (`criarMar3d`).
+   O **calçadão de pedra portuguesa já existe** (`calcadaoDaOrla3d`, `matPedra3d('pedraOrla' | 'pedraIpanema')`): a areia entra entre ele e o mar.
 4. **Monumentos construíveis** (decisão do dono): **Maracanã** e **Cristo Redentor** como "landmarks" do Cities — únicos, caros,
    liberados por população, com bônus grande de beleza/valor do terreno num raio. Mecânica nova no núcleo (`OBRAS`) + modelo 3D.
 5. Depois: interface estilo Cities (minimapa, painel de serviços), geografia fiel (Copacabana, Centro), separar núcleo da tela.

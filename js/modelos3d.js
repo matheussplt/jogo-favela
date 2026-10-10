@@ -1002,6 +1002,11 @@ function loja3d(t, o) {
   g.rotation.y = giroParaAcesso3d(t);
   const cor = COR_LOJA3D[o.tipo] || '#e8e2d4';
   const fechada = zonaFechada(t.zona) || o.fogo;
+  // (ciclo 22) no asfalto, calçada de pedra portuguesa com losangos na frente e dos lados da loja (Méier, Bangu)
+  if (t.area !== 'favela') {
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), matPedra3d('pedraCalcada'));
+    piso.rotation.x = -Math.PI / 2; piso.position.y = 0.006; piso.receiveShadow = true; g.add(piso);
+  }
   g.add(caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor)));
   if (rnd(o.var, 3) < 0.6) g.add(pos(caixa3d(0.72, ANDAR3D, 0.66, matFachada('reboco', cor, true, o.var), matTex('laje')), 0, ANDAR3D * 1.1, 0));
   const alto = g.children.length > 1 ? ANDAR3D * 2.1 : ANDAR3D * 1.1;
@@ -1286,7 +1291,8 @@ function especial3d(t, o) {
       break;
     }
     case 'praca': {
-      const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), matCor('#e6e0d2'));
+      // (ciclo 22) piso de pedra portuguesa: faixa preta em volta, anéis na árvore, faixas curvas (Largo da Carioca)
+      const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), matPedra3d('pedraPraca'));
       piso.rotation.x = -Math.PI / 2; piso.position.y = 0.01; piso.receiveShadow = true; g.add(piso);
       g.add(pos(arvore3d(o.var, 1.2), 0, 0, 0));
       for (const [x, z] of [[-0.3, 0], [0.3, 0]]) g.add(pos(bloco(0.18, 0.04, 0.05, matCor('#8b5a2b')), x, 0.03, z));

@@ -337,6 +337,11 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo 22 (pedra portuguesa, fotos de Copacabana, Ipanema, Largo da Carioca, Bangu):** `pintarPedraPortuguesa(g, x0, y0, w, h,
+  padrao, r, tam)` + `PADROES_PEDRA` (copacabana, ipanema, praca, losango) + `texturaPedra3d(nome)` / `matPedra3d(nome)` (desenho3d.js,
+  feitas na 1ª vez que alguém usa). Praça com `pedraPraca`; loja fora da favela com piso `pedraCalcada`; `calcadaoDaOrla3d()` (montado
+  com o terreno): faixa de `LARGURA_CALCADAO` 0,5 de `pedraOrla` (ondas de Copacabana) do lado de fora da Av. Beira-Mar (x = 59 / y = 59),
+  com mureta e paredão até o mar. **Reaproveitar na orla** (mar e praia): é só chamar `matPedra3d('pedraOrla' | 'pedraIpanema')`.
   **Ciclo 21 (comércio de rua, fotos do Méier, Bangu, Campo Grande):** `loja3d` devolve grupo externo girado por
   `giroParaAcesso3d(t)` (rua; no morro, escadaria; entra na assinatura), letreiro `COR_LETREIRO`, mercadoria na porta; camelôs
   (`camelos`, `barraca` + `lona`) em `montarVidaDoSuburbio3d`, dentro de `g3.grupoGente` (somem de noite).
