@@ -22,6 +22,9 @@ const VISTAS = {
   lazer2: [25.5, 9.5, 4, Math.PI / 4, 60, 10],
   condoNoite: [25.5, 9.6, 4, Math.PI / 2 + 0.5, 18, 21],
   tijuca: [48.5, 30.2, 5, Math.PI / 2 + 0.35, 14, 10],
+  boteco: [24.4, 20.4, 9, -3 * Math.PI / 4, 12, 17],
+  boteco2: [28.4, 20.4, 9, -3 * Math.PI / 4 + 0.3, 14, 11],
+  botecoNoite: [24.4, 20.4, 8, -3 * Math.PI / 4, 14, 20.5],
   rua1: [18.5, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
   rua2: [25.5, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
   rua3: [32, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
@@ -72,6 +75,8 @@ const VISTAS = {
       t.obra = { tipo: 'casa', nivel: [1, 2, 1, 3, 2, 1, 4, 2][i % 8], var: 11 + i * 17, moradores: 2 };
       i++;
     }
+    // BOTECO DE ESQUINA: as esquinas (24, 20) e (28, 20) viram boteco (procura um 'var' sorteado como boteco)
+    for (const [x, y, nivel] of [[24, 20, 2], [28, 20, 1]]) { let v = 900; while (rnd(v, 86) >= 0.5) v++; tileEm(x, y).obra = { tipo: 'casa', nivel, var: v, moradores: 2 }; }
     // CONDOMÍNIO: o quarteirão x 24–26, y 8–10 é sorteado como condomínio (ehCondominio3d), de blocos
     const niv = [3, 3, 4, 3, 3, 3, 4, 3, 3];
     let k = 0;

@@ -177,6 +177,22 @@ function texturasFachada() {
       g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x, y, 16, 1); g.fillRect(x, y, 1, 16);
     }
   });
+  // BOTEQUIM de esquina (fotos: Botequim Gato Preto, bar com mesas na calçada de Copacabana; catálogo): porta de aço enrolada
+  // em cima, o salão escuro com a prateleira de garrafas, o balcão de fórmica, e AZULEJO até meia altura nos pilares
+  texturaCanvas('botequim', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f1ece2'; g.fillRect(0, 0, w, h); grao(g, w, h, 171, 0.06);
+    for (const [x0, x1] of [[0, 26], [230, 256]]) for (let y = 64; y < h; y += 8) for (let x = x0; x < x1; x += 8) {
+      g.fillStyle = (x / 8 + y / 8) % 2 ? '#e9eef0' : '#cfe0e6'; g.fillRect(x, y, 7, 7);          // azulejo
+    }
+    g.fillStyle = '#2a211b'; g.fillRect(28, 24, 200, 104);                                        // o salão lá dentro
+    g.fillStyle = '#8d9196'; g.fillRect(28, 20, 200, 10);                                         // porta de aço enrolada
+    g.fillStyle = '#5b4632'; g.fillRect(40, 40, 176, 3); g.fillRect(40, 58, 176, 3);              // prateleiras
+    const r = sorte3(172);
+    for (let i = 0; i < 46; i++) { g.fillStyle = ['#2e7d32', '#6d4c41', '#f9a825', '#c62828', '#e0e0e0', '#1565c0'][Math.floor(r() * 6)]; g.fillRect(42 + r() * 170, (r() < 0.5 ? 31 : 49), 3, 9); } // garrafas
+    g.fillStyle = '#c9c1b0'; g.fillRect(28, 84, 200, 6);                                          // tampo do balcão
+    g.fillStyle = '#b0442f'; g.fillRect(28, 90, 200, 38);                                         // frente do balcão (fórmica)
+    g.fillStyle = 'rgba(255,255,255,0.25)'; for (let x = 36; x < 220; x += 24) g.fillRect(x, 94, 12, 30);
+  });
   // loja no térreo: porta de aço levantada, vitrine e balcão
   texturaCanvas('loja', 256, 128, (g, w, h) => {
     g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 51);
@@ -1051,6 +1067,44 @@ function areaDeLazer3d(g, sem, corM) {
   g.add(pos(arvore3d(sem * 5 + 2, 0.75), -0.4, 0, -0.05));
   if (r(95) < 0.7) g.add(pos(arvore3d(sem * 5 + 7, 0.65), 0.05, 0, -0.38));
 }
+// ---------- BOTECO DE ESQUINA (pedido do dono) ----------
+// Na esquina do subúrbio, metade das casas de nível 1 e 2 vira o boteco: o térreo inteiro aberto para as DUAS ruas, com
+// letreiro pintado, toldo, engradados na porta e as mesas de plástico na calçada (montarVidaDoSuburbio3d). Só visual.
+const NOMES_BOTECO = ['BAR DO ZÉ', 'BAR E MERCEARIA ESTRELA', 'BAR DO PORTUGA', 'BOTEQUIM SAUDADE', 'BAR DA ESQUINA', 'BAR LUSITANO', 'BAR DO NEGUINHO', 'BAR SÃO JORGE'];
+function ruasDoLote3d(t) {
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => { const v = quadradoEm(t.x + dx, t.y + dy); return v && v.tipo === 'rua' && !v.trilho; });
+}
+function ehBotecoDeEsquina3d(t) {
+  const o = t && t.obra;
+  if (!o || o.tipo !== 'casa' || o.nivel > 2 || t.area === 'favela' || !noSuburbio(t) || rnd(o.var, 86) >= 0.5) return false;
+  const r = ruasDoLote3d(t);
+  return r.some(([ax, ay]) => r.some(([bx, by]) => ax * bx + ay * by === 0 && (ax !== bx || ay !== by)));   // 2 ruas que se cruzam
+}
+function botecoDeEsquina3d(ext, t, o, nivel) {
+  const cor = CORES_PINTURA[o.var % CORES_PINTURA.length], h1 = ANDAR3D * 1.1, W = 0.96;
+  const ruas = ruasDoLote3d(t), daRua = (dx, dy) => ruas.some(([a, b]) => a === dx && b === dy);
+  const mBar = matTex('botequim'), mRebo = matFachada('reboco', cor, true, o.var);
+  const terreo = caixa3d(W, h1, W, mRebo, matTex('laje'));
+  terreo.material = [daRua(1, 0) ? mBar : mRebo, daRua(-1, 0) ? mBar : mRebo, terreo.material[2], terreo.material[3], daRua(0, 1) ? mBar : mRebo, daRua(0, -1) ? mBar : mRebo];
+  ext.add(terreo);
+  let topo = h1;
+  if (nivel === 2) { ext.add(pos(caixa3d(W, ANDAR3D, W, matFachada('reboco', cor, true, o.var + 1), matTex('laje')), 0, h1, 0)); topo += ANDAR3D; }
+  ext.add(pos(bloco(W + 0.02, 0.04, W + 0.02, matTex('laje', CORES_LAJE[o.var % CORES_LAJE.length])), 0, topo, 0));
+  ext.add(pos(caixaDagua3d(1.2), -0.25, topo + 0.04, -0.25));
+  const nome = NOMES_BOTECO[Math.floor(rnd(o.var, 87) * NOMES_BOTECO.length)];
+  const [fundo, letra] = [['#f4f1ea', '#b71c1c'], ['#1f6b3a', '#ffffff'], ['#f2c94c', '#1a1a1a'], ['#1e4f9c', '#ffffff']][Math.floor(rnd(o.var, 88) * 4)];
+  const corToldo = ['#1e5bb8', '#2e7d32', '#c62828', '#f2a33a'][Math.floor(rnd(o.var, 89) * 4)];
+  for (const [dx, dy] of ruas) {
+    const f = new THREE.Group();
+    f.rotation.y = Math.atan2(dx, dy);
+    const pl = placa3d(nome, fundo, letra, 0.82); pl.scale.y = 0.7; pl.position.set(0, h1 - 0.05, W / 2 + 0.006); f.add(pl);
+    f.add(toldoLoja3d(0.86, corToldo, h1 - 0.09, W / 2));
+    // engradados de cerveja empilhados e o freezer na porta
+    for (let k = 0; k < 3; k++) f.add(pos(bloco(0.06, 0.035, 0.045, matCor(k % 2 ? '#f2c94c' : '#c62828')), 0.4, k * 0.036, W / 2 + 0.03));
+    f.add(pos(bloco(0.08, 0.1, 0.05, matCor('#e8e8e4')), -0.42, 0, W / 2 + 0.03));
+    ext.add(f);
+  }
+}
 function casaSuburbio3d(t, o) {
   const externo = new THREE.Group();
   const g = new THREE.Group();
@@ -1116,6 +1170,7 @@ function casaSuburbio3d(t, o) {
   // casa antiga de PLATIBANDA colada na calçada (Inhaúma, Valqueire): só na casa simples
   const platibanda = nivel === 1 && sorte(80) < 0.4;
   const condo = ehCondominio3d(t);
+  if (ehBotecoDeEsquina3d(t)) { botecoDeEsquina3d(externo, t, o, nivel); return externo; }
   if (condo) {
     // ===== CONDOMÍNIO (fotos: Encantos da Zona Norte, Ritmo de Pilares, Primor Carioca, Bosque das Amendoeiras, Rio Mar) =====
     // Observado: blocos de parede lisa clara com FAIXAS VERTICAIS mais escuras emoldurando colunas de janelas, janelas
@@ -1945,7 +2000,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }

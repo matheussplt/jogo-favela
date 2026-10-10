@@ -19,6 +19,7 @@
   **Casas do subúrbio** (fotos de Vila da Penha, Irajá, Valqueire, Vicente de Carvalho): casas coladas, alpendre, sobrado com
   varanda de grade, puxadinho no tijolo, loja embaixo, predinho com varanda de cerâmica. Maquete: `node testes/casas.js PREFIXO`.
   **Prédios:** condomínio fechado de vários blocos (estilo Minha Casa Minha Vida, pós-2018) e prédio da Tijuca com toldos nas varandas.
+  **Boteco de esquina** (mesas nas 2 calçadas) e **praia** (areia, espuma, guarda-sóis, gente, quiosques, postos). Falta o **mar** (ondas, cor de praia, lanchas).
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo

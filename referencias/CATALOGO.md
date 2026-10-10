@@ -335,6 +335,25 @@ reservados, NÃO foram guardadas no repositório nem entram no jogo. No jogo o n
   vira torre de 8 andares (as torres reais têm 15–20, mas na escala do jogo tapavam o morro). Prédio da Tijuca = 45% dos níveis 4
   fora de condomínio, 8 andares. Nomes de condomínio inventados (Residencial Parque Carioca, Ritmo da Penha...).
 
+### Boteco de esquina e praia (Copacabana e Ipanema) — 10 fotos (sessão 23, 2026-10-10)
+Pedido do dono: "boteco de esquina e praia; para a praia pesquisa Copacabana e Ipanema" (o mar fica para a próxima etapa).
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Botequim Gato Preto](https://commons.wikimedia.org/wiki/File:Botequim_Gato_Preto.jpg) | CC BY-SA 3.0 | botequim NA ESQUINA, aberto para as duas ruas, letreiro pintado, toldo azul, mesas e cadeiras de madeira na calçada, sobrado em cima |
+| 2 | [Botequim Informal, Copacabana](https://commons.wikimedia.org/wiki/File:Botequim_Informal_-_Copacabana.JPG) | CC BY-SA 3.0 | toldo verde, mesas cheias na calçada de pedra portuguesa |
+| 3–5 | [Praia de Copacabana (3 fotos do alto)](https://commons.wikimedia.org/wiki/File:Praia_de_Copacabana_(3918862501).jpg) | CC BY 2.0 | areia larga e clara em curva, **faixa de espuma branca** na beira, prédios na avenida, a ponta do Leme |
+| 6 | [Quiosque na orla](https://commons.wikimedia.org/wiki/File:Quiosque_Chopp_Brahma.jpg) | CC BY-SA 3.0 | **quiosque redondo** de vidro e branco com a faixa colorida da marca, no calçadão de ondas |
+| 7–8 | [Ipanema beach 02 e 03](https://commons.wikimedia.org/wiki/File:Ipanema_beach_02.jpg) | CC BY-SA 4.0 | areia e calçadão ao entardecer, postes altos da orla |
+| 9 | [Ipanema / Arpoador](https://commons.wikimedia.org/wiki/File:Ipanema_Arpoador_02_(3886565069).jpg) | CC BY 2.0 | **cadeira de praia listrada** e guarda-sol amarelo |
+| 10 | [Ipanema](https://commons.wikimedia.org/wiki/File:Ipanema_(176566569).jpeg) | CC0 | **guarda-sóis azul com estrelas e listrado vermelho e branco**, gente deitada em canga, pranchas, ondas quebrando |
+- **Observado:** boteco = esquina aberta nas duas ruas, porta de aço, balcão, prateleira de garrafas, azulejo, toldo, mesas na calçada;
+  praia = areia clara seca e areia escura molhada na beira, espuma branca, guarda-sóis coloridos em grupinhos, cadeiras, cangas,
+  gente deitada e andando na beira, quiosques redondos, postos de salva-vidas.
+- **Inferido:** posto de salva-vidas como cabine em pernas com teto vermelho (não achei foto livre de perto).
+- **Decisão artística:** boteco = metade das casas de nível 1–2 em lote de esquina do subúrbio (`ehBotecoDeEsquina3d`), nomes
+  inventados (Bar do Zé, Bar Lusitano...). Praia de 2,4 de largura (`LARGURA_PRAIA`) entre o calçadão e o mar, com a quina arredondada;
+  a gente da praia some de noite. O mar continua o de antes (próxima etapa).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

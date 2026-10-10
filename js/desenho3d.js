@@ -822,7 +822,7 @@ const LARGURA_CALCADAO = 0.5;
 function calcadaoDaOrla3d() {
   const g = new THREE.Group();
   const N = CONFIG.tamanhoMapa, L = LARGURA_CALCADAO, topo = 0.03, fundo = -0.6;
-  const piso = [], pisoUv = [], parede = [], mureta = [];
+  const piso = [], pisoUv = [], parede = [], mureta = [], lados = [];
   const faixa = (x0, z0, x1, z1, eixoZ) => {
     // piso: u corre ao longo da avenida (repete a cada quadrado), v vai da avenida (0) até o mar (1)
     const P = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
@@ -833,20 +833,20 @@ function calcadaoDaOrla3d() {
   for (let k = 0; k < N; k++) {
     // lado x = N (avenida em x = N − 1, ao longo de z)
     if (orla(tileEm(N - 1, k)) && !quadradoEm(N, k)) {
-      faixa(N, k, N + L, k + 1, true);
+      faixa(N, k, N + L, k + 1, true); lados.push(['x', k]);
       parede.push([N + L + 0.01, (topo + fundo) / 2, k + 0.5, 0.02, topo - fundo, 1]);
       mureta.push([N + L - 0.02, topo + 0.025, k + 0.5, 0.04, 0.05, 1]);
     }
     // lado z = N (avenida em y = N − 1, ao longo de x)
     if (orla(tileEm(k, N - 1)) && !quadradoEm(k, N)) {
-      faixa(k, N, k + 1, N + L, false);
+      faixa(k, N, k + 1, N + L, false); lados.push(['z', k]);
       parede.push([k + 0.5, (topo + fundo) / 2, N + L + 0.01, 1, topo - fundo, 0.02]);
       mureta.push([k + 0.5, topo + 0.025, N + L - 0.02, 1, 0.05, 0.04]);
     }
   }
   // a quina onde as duas avenidas se encontram
   if (orla(tileEm(N - 1, N - 1)) && !quadradoEm(N, N)) {
-    faixa(N, N, N + L, N + L, true);
+    faixa(N, N, N + L, N + L, true); lados.push(['q', N]);
     parede.push([N + L + 0.01, (topo + fundo) / 2, N + L / 2, 0.02, topo - fundo, L + 0.02], [N + L / 2, (topo + fundo) / 2, N + L + 0.01, L + 0.02, topo - fundo, 0.02]);
     mureta.push([N + L - 0.02, topo + 0.025, N + L / 2, 0.04, 0.05, L], [N + L / 2, topo + 0.025, N + L - 0.02, L, 0.05, 0.04]);
   }
@@ -858,14 +858,167 @@ function calcadaoDaOrla3d() {
   const m = new THREE.Mesh(geo, matPedra3d('pedraOrla'));
   m.receiveShadow = true;
   g.add(m);
-  // paredão (pedra escura com limo embaixo) + mureta de concreto claro: caixas juntas numa malha só cada
-  for (const [lista, cor] of [[parede, '#6d6a62'], [mureta, '#cfcabd']]) {
-    const partes = lista.map(([x, y, z, sx, sy, sz]) => [new THREE.BoxGeometry(sx, sy, sz), x, y, z, 0, 0, 0]);
-    const mm = new THREE.Mesh(juntarGeo3d(partes), matCor(cor));
-    mm.castShadow = lista === mureta; mm.receiveShadow = true;
-    g.add(mm);
-  }
+  // (praia) o paredão saiu: agora o calçadão desce para a AREIA por um meio-fio baixo de concreto, como em Copacabana
+  const meioFio = mureta.map(([x, y, z, sx, sy, sz]) => [new THREE.BoxGeometry(sx, 0.04, sz), x + (sx < 0.1 ? 0.02 : 0), topo - 0.015, z + (sz < 0.1 ? 0.02 : 0), 0, 0, 0]);
+  const mf = new THREE.Mesh(juntarGeo3d(meioFio), matCor('#d8d3c6'));
+  mf.receiveShadow = true;
+  g.add(mf);
+  praia3d(g, lados);
   return g;
+}
+
+// ---------- PRAIA (sessão 23 — fotos de Copacabana e Ipanema, catálogo) ----------
+// Observado: faixa larga de areia clara e fina entre o calçadão e o mar; perto da água a areia é mais escura e molhada,
+// com a espuma branca das ondas; guarda-sóis coloridos (azul com estrelas, listrado de vermelho e branco, amarelo) em
+// grupinhos com cadeiras de praia e cangas, gente deitada; postos de salva-vidas numerados de tempos em tempos; quiosques
+// redondos de vidro na beira do calçadão; rede de vôlei; de noite a praia esvazia. O mar em si fica para a próxima etapa.
+const LARGURA_PRAIA = 2.4;
+function alturaDaAreia3d(f) {           // f = 0 (calçadão) a 1 (dentro d'água)
+  if (f < 0.55) return -f * 0.02;
+  if (f < 0.75) return -0.011 - (f - 0.55) / 0.2 * 0.109;
+  return -0.12 - (f - 0.75) / 0.25 * 0.18;
+}
+function corDaAreia3d(f) {   // seca e clara perto do calçadão, mais escura e molhada perto da água
+  return f < 0.45 ? '#e2cda0' : f < 0.62 ? misturar('#e2cda0', '#cfb88a', (f - 0.45) / 0.17) : f < 0.78 ? misturar('#cfb88a', '#9c8862', (f - 0.62) / 0.16) : '#857453';
+}
+function praia3d(g, lados) {
+  if (!lados.length) return;
+  const N = CONFIG.tamanhoMapa, L = LARGURA_CALCADAO, LP = LARGURA_PRAIA, o0 = N + L;
+  const PERFIL = [0, 0.25, 0.55, 0.7, 0.75, 0.8, 0.9, 1];
+  const pos = [], cor = [], uv = [], c = new THREE.Color();
+  // ponto da praia: 'a' ao longo da orla, 'f' de 0 a 1 do calçadão até a água
+  const ponto = (lado, a, f) => lado === 'x' ? [o0 + f * LP, alturaDaAreia3d(f), a] : [a, alturaDaAreia3d(f), o0 + f * LP];
+  const tri = (P) => { for (const [x, y, z, f] of P) { pos.push(x, y, z); c.set(corDaAreia3d(f)); cor.push(c.r, c.g, c.b); uv.push(x * 0.7, z * 0.7); } };
+  for (const [lado, k] of lados) {
+    if (lado === 'q') continue;
+    for (let i = 0; i < PERFIL.length - 1; i++) {
+      const f0 = PERFIL[i], f1 = PERFIL[i + 1];
+      const A = [...ponto(lado, k, f0), f0], B = [...ponto(lado, k + 1, f0), f0], C = [...ponto(lado, k + 1, f1), f1], D = [...ponto(lado, k, f1), f1];
+      if (lado === 'x') tri([A, B, C, A, C, D]); else tri([A, C, B, A, D, C]);   // (virado para cima nos dois lados)
+    }
+  }
+  // a quina: quadrado de areia, altura pela distância maior das duas beiradas
+  if (lados.some(l => l[0] === 'q')) {
+    const n = 8, q = (i, j) => { const fx = i / n, fz = j / n, f = Math.max(fx, fz); return [N + L * 0 + (i / n) * (L + LP), 0, N + (j / n) * (L + LP), f]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      // canto arredondado: a distância conta a partir da quina de dentro (a praia faz a curva, como a ponta do Leme)
+      const P = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)].map(([x, , z]) => { const f = Math.hypot(Math.max(0, x - o0), Math.max(0, z - o0)) / LP; return [x, Math.max(x, z) < o0 ? 0.03 : alturaDaAreia3d(Math.min(1, f)), z, Math.min(1, f)]; });
+      tri([P[0], P[2], P[1], P[0], P[3], P[2]]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  const areia = new THREE.Mesh(geo, material3d('areia', () => new THREE.MeshStandardMaterial({ map: texturaAreia3d(), vertexColors: true, roughness: 1 })));
+  areia.receiveShadow = true;
+  g.add(areia);
+  // espuma das ondas na beira (2 faixas: a da arrebentação e a que lambe a areia)
+  const espuma = [], espUv = [];
+  const faixaEspuma = (lado, k0, k1, fa, fb) => {
+    const y = -0.146, P = (a, f) => lado === 'x' ? [o0 + f * LP, y, a] : [a, y, o0 + f * LP];
+    const A = P(k0, fa), B = P(k1, fa), C = P(k1, fb), D = P(k0, fb);
+    const ord = lado === 'x' ? [A, B, C, A, C, D] : [A, C, B, A, D, C];
+    const U = lado === 'x' ? [[k0 * 0.5, 0], [k1 * 0.5, 0], [k1 * 0.5, 1], [k0 * 0.5, 0], [k1 * 0.5, 1], [k0 * 0.5, 1]] : [[k0 * 0.5, 0], [k1 * 0.5, 1], [k1 * 0.5, 0], [k0 * 0.5, 0], [k0 * 0.5, 1], [k1 * 0.5, 1]];
+    ord.forEach((p, i) => { espuma.push(...p); espUv.push(...U[i]); });
+  };
+  for (const [lado, k] of lados) if (lado !== 'q') { faixaEspuma(lado, k, k + 1, 0.77, 0.86); faixaEspuma(lado, k, k + 1, 0.97, 1.06); }
+  // na quina, o pedaço reto entre o fim da avenida (N) e o começo da curva (N + calçadão)
+  if (lados.some(l => l[0] === 'q')) for (const lado of ['x', 'z']) { faixaEspuma(lado, N, o0, 0.77, 0.86); faixaEspuma(lado, N, o0, 0.97, 1.06); }
+  const ge = new THREE.BufferGeometry();
+  ge.setAttribute('position', new THREE.Float32BufferAttribute(espuma, 3));
+  ge.setAttribute('uv', new THREE.Float32BufferAttribute(espUv, 2));
+  ge.computeVertexNormals();
+  const matEsp = material3d('espuma', () => new THREE.MeshStandardMaterial({ map: texturaEspuma3d(), transparent: true, depthWrite: false, roughness: 0.6 }));
+  g.add(new THREE.Mesh(ge, matEsp));
+  // na quina a espuma faz a curva junto com a areia (um quarto de anel)
+  if (lados.some(l => l[0] === 'q')) for (const [fa, fb] of [[0.77, 0.86], [0.97, 1.06]]) {
+    const anel = new THREE.Mesh(new THREE.RingGeometry(fa * LP, fb * LP, 16, 1, -Math.PI / 2, Math.PI / 2), matEsp);
+    anel.rotation.x = -Math.PI / 2; anel.position.set(o0, -0.146, o0);   // o quarto de anel de y < 0 vira o de z > 0
+    g.add(anel);
+  }
+
+  // ---- gente e coisas na areia (instanciadas) ----
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0), cc = new THREE.Color();
+  const listas = { haste: [], sol: [], cadeira: [], canga: [], deitado: [], posto: [], postoTeto: [], quiosque: [], quiosqueFaixa: [], rede: [], empe: [] };
+  const CORES_SOL = ['#1e5bb8', '#e53935', '#f2c94c', '#f4f4f0', '#2e9e5b', '#ff7f2a', '#e57399'];
+  const CORES_CANGA = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#ff7043', '#00acc1'];
+  const ROUPA = ['#c62828', '#1e5bb8', '#222222', '#f2c94c', '#e57399', '#2e7d32'];
+  const PELE = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#f1c27d'];
+  const lugar = (lado, a, f, h) => { const [x, y, z] = ponto(lado, a, f); return { x, y: y + (h || 0), z, giro: lado === 'x' ? -Math.PI / 2 : Math.PI }; };   // giro: olhando para o mar
+  for (const [lado, k] of lados) {
+    if (lado === 'q') continue;
+    const sem = (lado === 'x' ? 7001 : 9001) + k * 131;
+    // grupinhos: guarda-sol + 1–3 cadeiras + canga + gente deitada
+    const nGrupos = 4 + Math.floor(rnd(sem, 1) * 4);   // Copacabana no fim de semana: cheia
+    for (let i = 0; i < nGrupos; i++) {
+      const a = k + 0.1 + rnd(sem, 10 + i) * 0.8, f = 0.08 + rnd(sem, 20 + i) * 0.5;
+      const base = lugar(lado, a, f);
+      listas.haste.push({ ...base });
+      listas.sol.push({ ...base, y: base.y + 0.11, cor: CORES_SOL[Math.floor(rnd(sem, 30 + i) * CORES_SOL.length)], giro: rnd(sem, 35 + i) * 3 });
+      const nc = 1 + Math.floor(rnd(sem, 40 + i) * 3);
+      for (let j = 0; j < nc; j++) listas.cadeira.push({ ...lugar(lado, a + (j - 1) * 0.06, f + 0.05), cor: CORES_SOL[Math.floor(rnd(sem, 50 + i * 3 + j) * CORES_SOL.length)] });
+      if (rnd(sem, 60 + i) < 0.85) {
+        const p = lugar(lado, a + 0.08, f + 0.1, 0.003);
+        listas.canga.push({ ...p, cor: CORES_CANGA[Math.floor(rnd(sem, 61 + i) * CORES_CANGA.length)] });
+        listas.deitado.push({ ...p, y: p.y + 0.004, cor: rnd(sem, 62 + i) < 0.5 ? PELE[Math.floor(rnd(sem, 63 + i) * PELE.length)] : ROUPA[Math.floor(rnd(sem, 64 + i) * ROUPA.length)] });
+      }
+    }
+    // gente em pé e andando na beira d'água (onde a areia é molhada e dura)
+    for (let i = 0; i < 4; i++) if (rnd(sem, 70 + i) < 0.7) listas.empe.push({ ...lugar(lado, k + rnd(sem, 71 + i), 0.6 + rnd(sem, 72 + i) * 0.17), cor: rnd(sem, 73 + i) < 0.5 ? PELE[Math.floor(rnd(sem, 74 + i) * PELE.length)] : ROUPA[Math.floor(rnd(sem, 75 + i) * ROUPA.length)] });
+    // posto de salva-vidas a cada 8 quadrados (cabine em pernas, de frente para o mar)
+    if (k % 8 === 4) { const p = lugar(lado, k + 0.5, 0.62); listas.posto.push(p); listas.postoTeto.push({ ...p, cor: '#d32f2f' }); }
+    // quiosque redondo de vidro na beira do calçadão a cada 6 quadrados
+    if (k % 6 === 2) { const p = lugar(lado, k + 0.5, 0.06); listas.quiosque.push(p); listas.quiosqueFaixa.push({ ...p, cor: ['#c62828', '#1f7a3a', '#1e5bb8', '#e0a020'][(k / 6 | 0) % 4] }); }
+    // rede de vôlei de vez em quando
+    if (k % 10 === 7) listas.rede.push(lugar(lado, k + 0.5, 0.4));
+  }
+  const grupoPraia = [];
+  const inst = (geo, mat, lista, comCor, deDia) => {
+    if (!lista.length) return;
+    const m = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((a, i) => { m.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), q.setFromAxisAngle(eixoY, a.giro || 0), s)); if (comCor) m.setColorAt(i, cc.set(a.cor)); });
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+    g.add(m);
+    if (deDia) grupoPraia.push(m);
+  };
+  const matInst = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const branco = matCor('#f4f2ec');
+  inst(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4).translate(0, 0.06, 0), matCor('#d9d9d9'), listas.haste, false, true);
+  inst(new THREE.ConeGeometry(0.085, 0.035, 10).translate(0, 0.0175, 0), matInst, listas.sol, true, true);
+  inst(juntarGeo3d([[new THREE.BoxGeometry(0.03, 0.004, 0.06), 0, 0.016, 0, 0.15], [new THREE.BoxGeometry(0.03, 0.045, 0.004), 0, 0.035, -0.032, -0.4]]), matInst, listas.cadeira, true, true);
+  inst(new THREE.BoxGeometry(0.06, 0.002, 0.1).translate(0, 0.001, 0), matInst, listas.canga, true, true);
+  inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.012, 0.075), 0, 0.006, 0], [new THREE.BoxGeometry(0.016, 0.014, 0.016), 0, 0.007, -0.046]]), matInst, listas.deitado, true, true);
+  inst(juntarGeo3d([[new THREE.BoxGeometry(0.02, 0.05, 0.014), 0, 0.045, 0], [new THREE.BoxGeometry(0.016, 0.022, 0.012), 0, 0.011, 0], [new THREE.BoxGeometry(0.015, 0.015, 0.015), 0, 0.078, 0]]), matInst, listas.empe, true, true);
+  // posto de salva-vidas: 4 pernas + cabine branca + teto vermelho
+  inst(juntarGeo3d([[new THREE.BoxGeometry(0.12, 0.09, 0.1), 0, 0.13, 0], ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [new THREE.BoxGeometry(0.01, 0.09, 0.01), a * 0.05, 0.045, b * 0.04]), [new THREE.BoxGeometry(0.03, 0.006, 0.12), 0.07, 0.085, 0]]), branco, listas.posto, false, false);
+  inst(new THREE.BoxGeometry(0.14, 0.012, 0.12).translate(0, 0.18, 0), matInst, listas.postoTeto, true, false);
+  // quiosque: balcão redondo listrado de branco, anel de vidro, teto em disco e a faixa colorida da marca
+  inst(juntarGeo3d([[new THREE.CylinderGeometry(0.1, 0.1, 0.07, 14), 0, 0.035, 0], [new THREE.CylinderGeometry(0.13, 0.13, 0.012, 14), 0, 0.165, 0], [new THREE.CylinderGeometry(0.008, 0.008, 0.1, 4), 0, 0.12, 0]]), branco, listas.quiosque, false, false);
+  inst(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 14, 1, true).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ color: '#9fc3d3', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.55 }), listas.quiosque, false, false);
+  inst(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 14, 1, true).translate(0, 0.186, 0), new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), listas.quiosqueFaixa, true, false);
+  // rede de vôlei: 2 postes + a rede
+  inst(juntarGeo3d([[new THREE.BoxGeometry(0.006, 0.1, 0.006), 0, 0.05, -0.15], [new THREE.BoxGeometry(0.006, 0.1, 0.006), 0, 0.05, 0.15], [new THREE.BoxGeometry(0.002, 0.03, 0.3), 0, 0.085, 0]]), matCor('#f4f4f0'), listas.rede, false, true);
+  g3.grupoPraia = grupoPraia;
+}
+function texturaAreia3d() {
+  return texturaCanvas('areia', 256, 256, (g, w, h) => {
+    const r = sorte3(151);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14000; i++) { const v = 200 + r() * 55; g.fillStyle = `rgba(${v - 30},${v - 40},${v - 70},0.35)`; g.fillRect(r() * w, r() * h, 1, 1); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(150,130,100,0.12)'; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 2, 4 + r() * 2, r() * 3, 0, Math.PI * 2); g.fill(); }   // pegadas
+  });
+}
+function texturaEspuma3d() {
+  return texturaCanvas('espuma', 256, 64, (g, w, h) => {
+    const r = sorte3(161);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const y = r() * h, a = Math.sin((y / h) * Math.PI) * (0.25 + r() * 0.6);
+      g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.ellipse(r() * w, y, 3 + r() * 10, 1 + r() * 2, 0, 0, Math.PI * 2); g.fill();
+    }
+  });
 }
 
 function aguaDoCanal3d() {
@@ -1534,6 +1687,7 @@ function atualizarTransito3d(tempo) {
   // de noite (e de madrugada) o pessoal da calçada e do bar recolhe as cadeiras
   const horaAgora = estado.hora;
   for (const m of g3.grupoGente || []) m.visible = mostrarGente && horaAgora >= 8 && horaAgora < 23;
+  for (const m of g3.grupoPraia || []) m.visible = horaAgora >= 7 && horaAgora < 19;   // a praia esvazia de noite
   // pelada na rua: 4 crianças correndo atrás da bola (de dia)
   if (mostrarGente && g3.peladas && horaAgora >= 8 && horaAgora < 18) {
     const tt = transito.tempo;
@@ -2160,12 +2314,13 @@ function montarVidaDoSuburbio3d() {
       }
     }
     // mesa de plástico com freguês na porta do bar, da lanchonete e da birosca
-    if (['birosca', 'lanchonete', 'bebidas', 'padaria'].includes(o.tipo) && t.acesso) {
+    const boteco = ehBotecoDeEsquina3d(t);   // (boteco de esquina: mesas nas DUAS calçadas, 3 de cada lado)
+    if ((['birosca', 'lanchonete', 'bebidas', 'padaria'].includes(o.tipo) && t.acesso) || boteco) {
       for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
         const v = tileEm(t.x + dx, t.y + dy);
         if (!ehRua(v)) continue;
-        for (let k = 0; k < 2; k++) {
-          const lado = (k - 0.5) * 0.36;
+        for (let k = 0; k < (boteco ? 3 : 2); k++) {
+          const lado = boteco ? (k - 1) * 0.3 : (k - 0.5) * 0.36;
           const x = t.x + 0.5 + dx * 0.6 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.6 + (dx ? lado : 0);
           const y = chao(v, x - v.x, z - v.y);
           mesas.push({ x, y, z, cor: k ? '#f2c94c' : '#d32f2f' });
@@ -2174,7 +2329,7 @@ function montarVidaDoSuburbio3d() {
             sentados.push({ x: x + (dy ? 0 : s * 0.05) * (dx || 1), y, z: z + (dx ? 0 : s * 0.05) * (dy || 1), giro, cor: cores[Math.floor(rnd(o.var + k, 34 + s) * cores.length)] });
           }
         }
-        break;
+        if (!boteco) break;   // o boteco põe mesa nas duas ruas da esquina
       }
     }
   }

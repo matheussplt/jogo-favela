@@ -355,6 +355,14 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   condomínio sem rua do lado (`lazerDoCondo3d`) não tem prédio — `areaDeLazer3d` (piscina com textura `piscina`, deck, espreguiçadeiras,
   guarda-sol, parquinho, quiosque com churrasqueira, salão de festas, palmeiras); só visual, os moradores do lote continuam contando.
   Maquete: `node testes/casas.js PREFIXO [vistas]` (vistas condo1..4, lazer, lazer2, condoNoite, tijuca).
+  **Boteco de esquina e praia (pedido do dono; fotos do Botequim Gato Preto, Copacabana e Ipanema):** `ehBotecoDeEsquina3d(t)` =
+  casa nível 1–2 do subúrbio em lote com 2 ruas que se cruzam (`ruasDoLote3d`) e `rnd(var, 86)` < 0,5 → `botecoDeEsquina3d` (no grupo
+  externo, sem giro: textura `botequim` nas faces que dão para a rua, letreiro `NOMES_BOTECO`, `toldoLoja3d`, engradados, freezer;
+  sobrado no nível 2); mesas na calçada das DUAS ruas em `montarVidaDoSuburbio3d`; a assinatura ganha 'B'. **Praia** (`praia3d`, chamada
+  por `calcadaoDaOrla3d`, que perdeu o paredão e ganhou meio-fio): areia de `LARGURA_PRAIA` 2,4 com perfil `alturaDaAreia3d(f)` e
+  cor `corDaAreia3d(f)` (seca → molhada), quina arredondada, 2 faixas de espuma (`texturaEspuma3d`, quarto de anel na quina), e
+  instanciados: guarda-sóis, cadeiras, cangas, deitados, gente em pé, postos de salva-vidas (a cada 8), quiosques redondos (a cada 6),
+  rede de vôlei; `g3.grupoPraia` some das 19h às 7h. Fotos: `ciclo.js` vistas praia, praia2, praiaQuina; `casas.js` boteco, boteco2.
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.
