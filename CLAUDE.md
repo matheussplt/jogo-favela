@@ -30,7 +30,8 @@ Toda construção, mapa ou mecânica nova segue sempre estas 3 regras:
 O Claude também é **diretor de arte / artista de cenário / técnico de arte** do jogo. Objetivo: o 3D parecer o subúrbio e
 a favela do Rio de verdade, sem perder velocidade, jogabilidade nem o navegador/celular.
 1. **Foto real primeiro.** Antes de criar ou mudar algo visual importante, pesquisar fotos REAIS (Santa Marta, Serrinha, Penha,
-   Juramento, subúrbio: rua, beco, escadaria, fachada, vista aérea; luz e conservação diferentes). A meta final
+   Juramento, subúrbio: rua, beco, escadaria, fachada, vista aérea; luz e conservação diferentes). **Favela = de preferência as
+   do subúrbio (Juramento, Penha/Alemão, Serrinha)** — o jogo se passa na Zona Norte (dono, sessão 23). A meta final
    (`referencias/12-...`) é imagem gerada por IA: serve para **composição e clima**, não para inventar arquitetura — conferir
    em foto real. Anotar tudo em **`referencias/CATALOGO.md`** (link, lugar, o que se observou, data).
    **Pesquisar o ELEMENTO, não só o lugar** ("Santa Marta" é amplo demais). Buscar separado: escadarias e becos (Santa Marta,
@@ -336,6 +337,10 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo 19 (escadaria e morros do subúrbio, 11 fotos reais do Juramento e do Alemão/Penha):** `escadaria3d` com degrau e
+  mureta mais escuros e corrimão de ferro num lado; `montarTorresLonge3d()` (visual3d.js, `LINHAS_TRANSMISSAO`,
+  `geoTorreTransmissao3d`) chamada depois da mata de longe. **Regra do dono:** referência de favela = favelas do SUBÚRBIO
+  (Juramento, Penha, Alemão, Serrinha), não Zona Sul/Centro.
   **Ciclo 18 (estação e trem, 9 fotos reais):** case `estacao` com texturas `plataforma` e `zebrado`, linha amarela, telha em
   pilares azuis, `placa3d` com o nome; `g3.frota.cabine` + `parabrisa` nas pontas do trem (`it.primeiro`/`it.ultimo`, `it.linha`
   vindos de `prepararTransito`).

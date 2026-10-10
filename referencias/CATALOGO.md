@@ -194,6 +194,30 @@ Fotos do Wikimedia Commons (só para olhar; não estão no repositório):
   = série 4000, linha 2 azul = série 5000). A plataforma continua do tamanho de 1 quadrado (a estação é 1 quadrado no jogo).
 - **Também:** amendoeira avermelhada ficou rara (8%) e de cor apagada (antes parecia cogumelo laranja).
 
+### Favelas do subúrbio: Juramento e Complexo do Alemão/Penha — 11 fotos reais (ciclo 19 da sessão 23, 2026-10-10)
+Pedido do dono: usar favelas DO SUBÚRBIO (Juramento, Penha), não Santa Marta/Providência (Zona Sul e Centro).
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Morro do Juramento](https://commons.wikimedia.org/wiki/File:Morro_do_Juramento_-_Rio_de_Janeiro.jpg) | CC BY-SA 4.0 | favela na encosta de baixo; **topo de capim com árvores soltas e torres de alta tensão**; subúrbio de prédios baixos na frente |
+| 2 | [Alemão vista da Igreja da Penha](https://commons.wikimedia.org/wiki/File:View_over_Complexo_do_Alemao_(Favela)_-_From_Igreja_da_Penha_-_Rio_de_Janeiro_-_Brazil_-_01_(17369441090).jpg) | CC BY-SA 2.0 | mar de casas de tijolo e laje, prédios baixos pintados, telha de barro no pé, morros de capim com torres |
+| 3 | [Caminhada Fotográfica Alemão 01](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_01.jpg) | CC BY-SA 4.0 | escadaria de concreto cinza, ~1,5 m, lance reto, mureta/rampa ao lado, floreira de concreto, poste no beco, paredes verde e amarela |
+| 4 | [Caminhada 02](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_02.jpg) | CC BY-SA 4.0 | morro com casas amarelas e brancas subindo, céu limpo |
+| 5 | [Caminhada 03](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_03.jpg) | CC BY-SA 4.0 | **escadaria longa e reta morro acima com corrimão de ferro e postes de luz**; casas de tijolo cru com pilar/viga de concreto; caixas d'água azuis; telha escura |
+| 6 | [Caminhada 04](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_04.jpg) | CC BY-SA 4.0 | mirante com guarda-corpo de pilaretes de concreto + cano; favela nos dois morros |
+| 7 | [Caminhada 05](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_05.jpg) | CC BY-SA 4.0 | mar de tijolo e laje com dezenas de caixas azuis; estação do teleférico; Serra ao fundo |
+| 8 | [Caminhada 06](https://commons.wikimedia.org/wiki/File:Caminhada_Fotogr%C3%A1fica_Complexo_do_Alem%C3%A3o_06.jpg) | CC BY-SA 4.0 | rua subindo o morro: carros parados dos 2 lados, motos, cachorro, emaranhado de fios e postes, cobertura de telha |
+| 9 | [Morro do Adeus](https://commons.wikimedia.org/wiki/File:Morro_do_Adeus.jpg) | CC BY-SA 4.0 | muro rebocado com mofo preto escorrido, cachorro na laje |
+| 10 | [Alemão rua 35](https://commons.wikimedia.org/wiki/File:Complexo_do_Alem%C3%A3o_rua_35.jpg) | CC BY-SA 4.0 | **gente na laje** com mureta; caixa d'água em suporte de concreto; telha ondulada escura; fachada com azulejo; ar-condicionado |
+| 11 | [Complexo do Alemão](https://commons.wikimedia.org/wiki/File:Complexo_alemao_rj.jpg) | domínio público | encosta inteira de tijolo e laje cinza; Serra ao fundo |
+- **Observado:** ver a tabela. Confirma o que já foi feito por inferência: estrutura de concreto aparente no tijolo (ciclo 12), gente
+  na laje (ciclo 13), cachorro, carros e motos na rua do morro (ciclo 2), caixas azuis (ciclo 1).
+- **Novo observado:** corrimão de **ferro** nas escadarias compridas; degraus cinza-médio (não claros); **torres de alta tensão**
+  no topo de capim do Juramento e dos morros da Penha.
+- **Decisão artística:** degrau `#86837c`, mureta `#76736c`, corrimão de cano de ferro com 3 montantes num dos lados (sorteado
+  por escadaria, só nos trechos com degrau); 3 linhas de transmissão (`LINHAS_TRANSMISSAO`) com torre de treliça a cada ~7 onde
+  o terreno de longe passa de 1,2 de altura, 3 cabos com barriga (2 desenhos no total).
+- **Falta:** floreira de concreto e rampa ao lado do degrau (foto 3); caixa d'água em suporte (foto 10); azulejo de fachada.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

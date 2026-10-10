@@ -214,6 +214,7 @@ function atualizarAtmosfera3d(hora, dirSol, corSol, luz, crep) {
   // cidade até o horizonte e floresta (só refazem quando a qualidade ou as áreas compradas mudam)
   montarCidadeLonge3d();
   montarMataLonge3d();
+  montarTorresLonge3d();
   montarMataPerto3d();
   // luz ambiente do céu (Média para cima): refaz a cada hora do jogo (ou quando muda muito a luz)
   if (!qualidade3d().ambiente) {
@@ -641,6 +642,66 @@ function copasInstanciadas3d(lista, geo, sombra) {
 
 // (a) Mata dos morros de longe: copas grandes que se encostam (de longe a mata é uma "massa", não bolinhas soltas).
 // Menos árvores na qualidade baixa, mas maiores, para cobrir o morro do mesmo jeito.
+// (sessão 23, fotos do Morro do Juramento e da Penha — catálogo) LINHAS DE ALTA TENSÃO cruzando o alto dos morros: torre
+// de treliça de aço a cada ~7 de distância onde o terreno sobe, com 3 cabos com barriga entre as torres. Só fora do mapa e dos
+// arredores. Uma malha para as torres (todas juntas) e uma para os cabos: 2 desenhos no total.
+const LINHAS_TRANSMISSAO = [[[-90, -18], [80, -26]], [[-24, -90], [-20, 70]], [[-70, 40], [10, -80]]];
+function geoTorreTransmissao3d() {
+  const H = 3.4, b = 0.45, t = 0.12, partes = [];
+  // 4 pernas inclinadas da base larga até o topo estreito
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const ang = Math.atan2(b - t, H);
+    partes.push([new THREE.BoxGeometry(0.035, H * 1.01, 0.035), sx * (b + t) / 2, H / 2, sz * (b + t) / 2, -sz * ang, 0, sx * ang]);
+  }
+  // travessas horizontais e os "braços" que seguram os cabos
+  for (const f of [0.3, 0.6]) { const w = b - (b - t) * f; partes.push([new THREE.BoxGeometry(w * 2, 0.025, 0.025), 0, H * f, w], [new THREE.BoxGeometry(w * 2, 0.025, 0.025), 0, H * f, -w]); }
+  partes.push([new THREE.BoxGeometry(0.03, 0.03, 1.4), 0, H * 0.82, 0], [new THREE.BoxGeometry(0.03, 0.03, 1.0), 0, H, 0]);
+  partes.push([new THREE.BoxGeometry(0.03, 0.4, 0.03), 0, H + 0.2, 0]);   // ponta
+  return juntarGeo3d(partes);
+}
+function montarTorresLonge3d() {
+  if (g3.torresMontadas) return;
+  g3.torresMontadas = true;
+  const torres = [], cabos = [];
+  const H = 3.4;
+  for (const [[x0, z0], [x1, z1]] of LINHAS_TRANSMISSAO) {
+    const comp = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(comp / 7);
+    const ang = Math.atan2(z1 - z0, x1 - x0);
+    let ant = null;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n;
+      const h = alturaLonge(x, z);
+      if (h < 1.2 || foraDoMapa3d(x, z) < 3) { ant = null; continue; }
+      torres.push({ x, y: h - 0.05, z, ang });
+      if (ant) {
+        // 3 cabos (2 no braço de baixo, 1 no de cima) com barriga, em 6 pedacinhos
+        for (const [oz, oy] of [[-0.68, H * 0.82], [0.68, H * 0.82], [0.48, H]]) {
+          const ox = -Math.sin(ang) * oz, ozz = Math.cos(ang) * oz;
+          const P = u => [ant.x + (x - ant.x) * u + ox, ant.y + (h - 0.05 - ant.y) * u + oy - 0.5 * 4 * u * (1 - u), ant.z + (z - ant.z) * u + ozz];
+          for (let k = 0; k < 6; k++) cabos.push(...P(k / 6), ...P((k + 1) / 6));
+        }
+      }
+      ant = { x, y: h - 0.05, z };
+    }
+  }
+  const g = new THREE.Group();
+  if (torres.length) {
+    const geo = geoTorreTransmissao3d();
+    const inst = new THREE.InstancedMesh(geo, matCor('#8d9296', { roughness: 0.6, metalness: 0.5 }), torres.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0);
+    torres.forEach((t, i) => inst.setMatrixAt(i, m4.compose(v.set(t.x, t.y, t.z), q.setFromAxisAngle(eixoY, -t.ang), e)));
+    inst.frustumCulled = false;
+    g.add(inst);
+  }
+  if (cabos.length) {
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(cabos, 3));
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#5d6266', transparent: true, opacity: 0.55 })));
+  }
+  g3.cena.add(g);
+  g3.infoTorres = torres.length;
+}
+
 function montarMataLonge3d() {
   const q = qualidade3d();
   if (g3.mataLongeChave === g3.qualidade) return;

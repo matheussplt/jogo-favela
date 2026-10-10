@@ -1072,8 +1072,11 @@ function vizinhosDaEscada3d(t) {
 // No morro, os cantos do quadrado que encostam em casas viram casas coladas no beco (o beco some no meio delas).
 function escadaria3d(t) {
   const g = new THREE.Group();
-  const conc = matCor('#958c7e', { roughness: 0.95 });
-  const mureta = matCor('#857c6f', { roughness: 0.95 });
+  // (sessão 23, fotos do Complexo do Alemão e do Juramento) degrau de concreto cinza-médio gasto, mureta mais escura e
+  // encardida, CORRIMÃO de cano de ferro num dos lados (com montantes) — em toda escadaria comprida do morro
+  const conc = matCor('#86837c', { roughness: 0.95 });
+  const mureta = matCor('#76736c', { roughness: 0.95 });
+  const ferro = matCor('#4a4c4e', { roughness: 0.5, metalness: 0.4 });
   const larg = 0.24;
   let lados = ladosDaEscada(t);
   if (!lados.length) {
@@ -1114,6 +1117,18 @@ function escadaria3d(t) {
       const dir = b.clone().sub(a).normalize();
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
       g.add(m);
+      // corrimão de cano por cima da mureta de um dos lados (o lado é sorteado por escadaria, igual nos trechos)
+      if (lado === (((t.x * 7 + t.y * 3) % 2) ? 1 : -1) && queda > 0.03) {
+        const up = new THREE.Vector3(0, 0.1, 0);
+        const cano = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, comp, 5), ferro);
+        cano.position.copy(a).add(b).multiplyScalar(0.5).add(up);
+        cano.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        g.add(cano);
+        for (const f of [0.1, 0.55, 1]) {
+          const pM = a.clone().lerp(b, f);
+          g.add(pos(cilindro3d(0.005, 0.08, ferro, 4), pM.x, pM.y + 0.02, pM.z));
+        }
+      }
     }
   }
   // as casas coladas no beco (só no morro: no subúrbio o beco é entre muros)

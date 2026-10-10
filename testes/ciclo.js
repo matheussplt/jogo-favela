@@ -19,6 +19,7 @@ const VISTAS = {
   noite: [10, 12, 1.3, Math.PI / 4 + 0.3, 0, 21.5],
   noiteperto: [9, 10, 3.2, Math.PI / 4 + 0.2, 4, 21.5],
   escada: [7.5, 11.5, 11, Math.PI / 2 + 0.25, 10, 10],
+  degraus: [7.5, 12.5, 20, Math.PI / 2 + 0.15, 2, 10],
   suburbio: [21.5, 19.5, 2.4, Math.PI / 4 + 0.5, 8, 9],
   rua: [18.5, 21, 6, Math.PI / 2 + 0.4, 0, 9],
   predio: [22.5, 18.5, 7, Math.PI / 4 + 0.2, 0, 10],
