@@ -337,6 +337,9 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo 20 (ruas do subúrbio, 11 fotos reais):** `casaSuburbio3d` devolve um grupo externo com o interno girado por
+  `giroParaRua3d(t)` (a assinatura inclui o giro); muro com `muroSub`/`muroSub1..3` × `CORES_MURO_SUB`; casa de platibanda (50% do
+  nível 1); frades em `montarVidaDoSuburbio3d`; braço curvo das luminárias em `postesEFios3d` (`lampadas` = [x, y, z, ângulo]).
   **Ciclo 19 (escadaria e morros do subúrbio, 11 fotos reais do Juramento e do Alemão/Penha):** `escadaria3d` com degrau e
   mureta mais escuros e corrimão de ferro num lado; `montarTorresLonge3d()` (visual3d.js, `LINHAS_TRANSMISSAO`,
   `geoTorreTransmissao3d`) chamada depois da mata de longe. **Regra do dono:** referência de favela = favelas do SUBÚRBIO

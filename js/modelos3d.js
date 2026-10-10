@@ -98,6 +98,18 @@ function texturasFachada() {
     for (let i = 0; i < 14; i++) { let x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 20; g.lineTo(x, y); } g.stroke(); }
     for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(80,72,60,0.12)'; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 18, 5 + r() * 10, r() * 3, 0, Math.PI * 2); g.fill(); }
   });
+  // muro do subúrbio: reboco claro (a cor vem do material), mofo e barro embaixo, escorrido, pichação preta
+  for (let vm = 0; vm < 4; vm++) texturaCanvas('muroSub' + (vm || ''), 256, 64, (g, w, h) => {
+    const r = sorte3(121 + vm * 17);
+    g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); grao(g, w, h, 122, 0.12);
+    const gr = g.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, 'rgba(60,62,50,0)'); gr.addColorStop(1, 'rgba(60,62,50,0.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { const x = r() * w; const g2 = g.createLinearGradient(0, 0, 0, 30); g2.addColorStop(0, 'rgba(50,50,45,0.3)'); g2.addColorStop(1, 'rgba(50,50,45,0)'); g.fillStyle = g2; g.fillRect(x, 0, 3 + r() * 6, 30); }
+    // pichação: assinaturas de "crew" (inventadas) e de torcida, na letra de pixo apertada
+    const tags = ['ZN', 'CRIA', 'BONDE', 'LKS', 'TDS', 'OS+', 'RJ', 'PAZ', 'MENGÃO', 'FLU', 'VASCO', 'FOGÃO', 'JVR', 'KBÇ'];
+    if (vm === 3) return;   // uma versão sem pichação (muro recém-pintado)
+    for (let k = 0; k < 1 + vm; k++) pixoNoCanvas(g, tags[Math.floor(r() * tags.length)], 10 + k * (230 / (1 + vm)) + r() * 20, 22 + r() * 18, 18 + r() * 10, r() < 0.75 ? '#1a1a1a' : r() < 0.5 ? '#26408f' : '#9c2a2a', null, (r() - 0.5) * 0.2);
+  });
   // zebrado preto e amarelo (ponta da plataforma)
   texturaCanvas('zebrado', 32, 128, (g, w, h) => {
     g.fillStyle = '#e6c22e'; g.fillRect(0, 0, w, h);
@@ -846,19 +858,46 @@ function casaFavela3d(t, o) {
 }
 
 const CORES_PREDIO = ['#e8e2d6', '#e6cfb0', '#d9b48f', '#cfd8d6', '#e3c9a0', '#c9b8a8', '#d4a98a', '#e6dccb', '#bfc9c4', '#e0b98c'];
+// (sessão 23, fotos de Valqueire, Inhaúma, Irajá e Vicente de Carvalho — catálogo) muro do subúrbio pintado de cor desbotada
+// (verde-água, azul, amarelo, rosa, cinza), com mofo e barro embaixo e pichação; o lado da casa que dá para a rua
+const CORES_MURO_SUB = ['#8fbcb0', '#7fa7c9', '#d9c27a', '#d7a7a0', '#b9b5aa', '#e3dccb', '#a9c48f', '#c9b9d6'];
+// para que lado fica a rua (a casa vira a frente para ela): ângulo para girar o modelo, que olha para +z
+function giroParaRua3d(t) {
+  for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    const v = quadradoEm(t.x + dx, t.y + dy);
+    if (v && v.tipo === 'rua') return Math.atan2(dx, dy);
+  }
+  return 0;
+}
 function casaSuburbio3d(t, o) {
+  const externo = new THREE.Group();
   const g = new THREE.Group();
+  externo.add(g);
+  g.rotation.y = giroParaRua3d(t);
   const nivel = Math.min(4, Math.max(1, o.nivel));
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
-  // muro do lote (baixo na casa simples, alto no sobrado)
-  const altMuro = nivel === 1 ? 0.07 : nivel === 2 ? 0.2 : 0.12;
-  const corMuro = matCor(nivel === 4 ? '#cfcac0' : '#e3dccb');
+  // casa antiga de PLATIBANDA colada na calçada (Inhaúma, Valqueire): só na casa simples, metade delas
+  const platibanda = nivel === 1 && rnd(o.var, 80) < 0.5;
+  // muro do lote (baixo na casa simples, alto no sobrado), pintado e pichado
+  const altMuro = nivel === 1 ? 0.12 : nivel === 2 ? 0.2 : 0.12;
+  const texMuro = 'muroSub' + (Math.floor(rnd(o.var, 84) * 4) || '');
+  const corMuro = matTex(texMuro, CORES_MURO_SUB[Math.floor(rnd(o.var, 81) * CORES_MURO_SUB.length)]);
   for (const [w, d, x, z] of [[0.96, 0.03, 0, -0.47], [0.03, 0.96, -0.47, 0], [0.03, 0.96, 0.47, 0], [0.34, 0.03, -0.31, 0.47], [0.34, 0.03, 0.31, 0.47]]) {
+    if (platibanda && z > 0.4) continue;   // a casa de platibanda É a frente do lote (sem muro na frente)
     g.add(pos(bloco(w, altMuro, d, corMuro), x, 0, z));
   }
   // portão de ferro na frente (todo lote do subúrbio tem)
-  g.add(pos(bloco(0.26, Math.max(altMuro, 0.12), 0.02, matTex('metal', '#6d7378')), 0.12, 0, 0.47));
-  if (nivel === 1) {
+  if (!platibanda) g.add(pos(bloco(0.26, Math.max(altMuro, 0.12), 0.02, matTex('metal', '#6d7378')), 0.12, 0, 0.47));
+  if (platibanda) {
+    // corpo da casa colado na frente, telhado de telha escondido atrás da platibanda (fachada reta mais alta que o telhado)
+    const corP = CORES_MURO_SUB[Math.floor(rnd(o.var, 82) * CORES_MURO_SUB.length)];
+    const hC = ANDAR3D * 1.1;
+    g.add(pos(caixa3d(0.94, hC, 0.6, matFachada('reboco', corP, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, 0.17));
+    g.add(pos(telhado3d(0.9, 0.56, 0.12), 0, hC, 0.15));
+    g.add(pos(bloco(0.95, 0.11, 0.03, matTex(texMuro, corP)), 0, hC, 0.455));                     // a platibanda
+    g.add(pos(bloco(0.97, 0.018, 0.045, matCor('#efe9dc')), 0, hC + 0.11, 0.455));                   // cimalha (friso de cima)
+    if (rnd(o.var, 83) < 0.5) g.add(pos(bloco(0.3, 0.02, 0.14, matCor('#5b6366', { roughness: 0.6 })), -0.2, ANDAR3D * 0.85, 0.53)); // marquise sobre a porta
+  } else if (nivel === 1) {
     // casa térrea que ocupa quase o lote todo (quintal cimentado): metade com telhado de telha, metade com laje e caixa d'água
     g.add(pos(caixa3d(0.74, ANDAR3D * 1.05, 0.64, matFachada('reboco', cor, true, o.var), matTex('laje', '#b7b1a6')), 0, 0, -0.08));
     if (rnd(o.var, 52) < 0.5) g.add(pos(telhado3d(0.74, 0.64, 0.18), 0, ANDAR3D * 1.05, -0.08));
@@ -920,7 +959,7 @@ function casaSuburbio3d(t, o) {
     for (const [w, d, x, z] of [[0.96, 0.01, 0, -0.47], [0.01, 0.96, -0.47, 0], [0.01, 0.96, 0.47, 0], [0.34, 0.01, -0.31, 0.47], [0.34, 0.01, 0.31, 0.47]]) g.add(pos(bloco(w, altG, d, mGrade), x, 0.12, z));
     arCondicionado3d(g, o.var, s, s, 1, andares);
   }
-  return g;
+  return externo;
 }
 
 // (sessão 23) ar-condicionado de janela/split aparente na fachada: a cara do Rio quente. Usa o MESMO material da laje
@@ -1428,7 +1467,8 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos;
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : '';
+  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }
 

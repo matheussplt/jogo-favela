@@ -1545,7 +1545,8 @@ function postesEFios3d() {
     const sem = semente(t.x, t.y);
     postes.push([px, b, pz, 0]);
     travessas.push([px, b + H - 0.03, pz, d === 'x' ? 0 : Math.PI / 2]);
-    lampadas.push([px - nx * 0.11, b + H - 0.2, pz - ny * 0.11, d === 'x' ? Math.PI / 2 : 0]);
+    // (sessão 23, fotos de Inhaúma e Valqueire) luminária de braço curvo saindo do poste para o meio da rua
+    lampadas.push([px, b + H - 0.26, pz, Math.atan2(ny, -nx)]);
     if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + ny * 0.05, 0]);
     // 4 fios até o próximo poste (3 na travessa + o da TV/internet mais baixo)
     const prox = quadradoEm(t.x + dx * 2, t.y + dy * 2);
@@ -1663,7 +1664,10 @@ function postesEFios3d() {
   inst(new THREE.SphereGeometry(0.045, 6, 4).scale(1, 0.7, 1), g3.mat.ninho, ninhos, true);
   inst(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 8), g3.mat.trafo, trafos, true);
   inst(new THREE.TorusGeometry(0.04, 0.008, 4, 10), g3.mat.ninho, rolos, false);   // rolo de cabo (em pé, encostado no poste)
-  inst(new THREE.BoxGeometry(0.035, 0.015, 0.2), g3.mat.lampadaRua, lampadas, false);
+  // braço: sobe inclinado e depois sai quase reto (olha para +x); na ponta, a cúpula com a lâmpada
+  const braco = juntarGeo3d([[new THREE.CylinderGeometry(0.005, 0.005, 0.1, 4), 0.03, 0.04, 0, 0, 0, -0.85], [new THREE.CylinderGeometry(0.005, 0.005, 0.14, 4), 0.13, 0.085, 0, 0, 0, Math.PI / 2 - 0.12]]);
+  inst(braco, g3.mat.poste, lampadas, true);
+  inst(new THREE.BoxGeometry(0.06, 0.016, 0.03).translate(0.21, 0.085, 0), g3.mat.lampadaRua, lampadas, false);
   if (fios.length) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
@@ -1926,6 +1930,36 @@ function montarVidaDoSuburbio3d() {
       }
     }
   }
+  // (sessão 23, fotos de Inhaúma e Valqueire) FRADES na calçada: balizadores de concreto pintados de amarelo e preto (ou
+  // cinza) que impedem carro de subir na calçada — nas esquinas e na frente de comércio, posto e galpão
+  const frades = [];
+  for (const t of estado.tiles) {
+    if (!ehRua(t) || t.area === 'favela') continue;
+    const f = formaDaRua(t);
+    const sem = Math.abs(t.x * 4513 + t.y * 2203) + 9;
+    if (f.forma === 'cruz' && rnd(sem, 1) < 0.35) {
+      // fileira curta num dos cantos do cruzamento
+      const cx = rnd(sem, 2) < 0.5 ? 0.1 : 0.9, cz = rnd(sem, 3) < 0.5 ? 0.1 : 0.9, porX = rnd(sem, 4) < 0.5;
+      for (let k = 0; k < 4; k++) {
+        const x = t.x + (porX ? 0.25 + k * 0.17 : cx), z = t.y + (porX ? cz : 0.25 + k * 0.17);
+        frades.push({ x, y: chao(t, x - t.x, z - t.y), z, cor: rnd(sem, 5) < 0.7 ? (k % 2 ? '#1d1d1d' : '#e3bf2c') : '#a9a59c' });
+      }
+    }
+  }
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!o || !noSuburbio(t) || !(['posto', 'galpao', 'fabrica', 'supermercado', 'farmacia', 'lanchonete'].includes(o.tipo) || ehComercio(o.tipo))) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!ehRua(v)) continue;
+      for (let k = 0; k < 5; k++) {
+        const lado = (k - 2) * 0.18;
+        const x = t.x + 0.5 + dx * 0.62 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.62 + (dx ? lado : 0);
+        frades.push({ x, y: chao(v, x - v.x, z - v.y), z, cor: k % 2 ? '#1d1d1d' : '#e3bf2c' });
+      }
+      break;
+    }
+  }
   // (sessão 23, ciclo 2) VIDA NOS BECOS DA FAVELA — referências no catálogo (foto 11, Favelagrafia, Censo 2022 do IBGE):
   // morador na cadeira de plástico na porta, vira-lata caramelo deitado no patamar, moto parada (no beco só passa moto e
   // gente a pé) e saco de lixo na entrada do beco (a coleta não sobe: o lixo desce até a rua)
@@ -1994,6 +2028,7 @@ function montarVidaDoSuburbio3d() {
   // mesa de bar de plástico (vermelha ou amarela)
   const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
   inst(mesa, matCorInst, mesas, true);
+  inst(new THREE.CylinderGeometry(0.009, 0.011, 0.05, 6).translate(0, 0.025, 0), matCorInst, frades, true);
   // vira-lata caramelo deitado: corpo, cabeça, rabo
   const cao = juntarGeo3d([[new THREE.BoxGeometry(0.06, 0.022, 0.026), 0, 0.011, 0], [new THREE.BoxGeometry(0.024, 0.022, 0.022), 0.038, 0.02, 0.004], [new THREE.BoxGeometry(0.03, 0.006, 0.006), -0.044, 0.008, 0.01, 0, 0.5]]);
   inst(cao, matCorInst, caes, true);

@@ -218,6 +218,28 @@ Pedido do dono: usar favelas DO SUBÚRBIO (Juramento, Penha), não Santa Marta/P
   o terreno de longe passa de 1,2 de altura, 3 cabos com barriga (2 desenhos no total).
 - **Falta:** floreira de concreto e rampa ao lado do degrau (foto 3); caixa d'água em suporte (foto 10); azulejo de fachada.
 
+### Ruas do subúrbio: Irajá, Vicente de Carvalho, Madureira, Inhaúma, Valqueire — 11 fotos reais (ciclo 20 da sessão 23, 2026-10-10)
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Irajá (panoramio)](https://commons.wikimedia.org/wiki/File:Iraj%C3%A1,_Rio_de_Janeiro_-_State_of_Rio_de_Janeiro,_Brazil_-_panoramio.jpg) | CC BY 3.0 | loja de móveis revestida de pastilha preta, meio-fio pintado verde e amarelo, semáforo |
+| 2 | [Apartamento em Irajá](https://commons.wikimedia.org/wiki/File:Apartment_in_Iraj%C3%A1_Rio_de_Janeiro_-_panoramio.jpg) | CC BY-SA 3.0 | vila: casa de reboco com toldo de lona, roupa no varal-sanfona, grade de ferro, prédio baixo com toldos |
+| 3 | [Vicente de Carvalho (bairro)](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_(bairro).JPG) | domínio público | rua subindo para a favela: Kombi branca, muro baixo, caixa d'água de concreto pichada, fios, casas de laje |
+| 4 | [Vicente de Carvalho 2](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_2.JPG) | domínio público | avenida com Kombi, palmeiras no canteiro, prédios de 10 andares, postes de concreto |
+| 5 | [Vicente de Carvalho 3](https://commons.wikimedia.org/wiki/File:Vicente_de_Carvalho_3.JPG) | domínio público | sobrado comercial antigo de 3 andares com varandas de cobogó e loja embaixo, letreiros amarelos |
+| 6 | [Av. Vicente de Carvalho / BRT](https://commons.wikimedia.org/wiki/File:Avenida_Vicente_de_Carvalho_(pista_sentido_Penha)_na_altura_da_Esta%C3%A7%C3%A3o_Vicente_de_Carvalho.jpg) | CC BY-SA 3.0 | estação do BRT e passarela |
+| 7 | [Madureira, R. Carolina Machado](https://commons.wikimedia.org/wiki/File:Madureira_-_Rua_Carolina_Machado_-_07-05-2010.JPG) | domínio público | rua comercial colada no trem: lojas com letreiros grandes, toldos, ambulantes; torre da catenária; Kombi |
+| 8 | [Inhaúma — posto](https://commons.wikimedia.org/wiki/File:Ruas_de_Inha%C3%BAma.JPG) | domínio público | casas térreas de telha de barro baixinhas, posto, postes com braço, calçada de pedra portuguesa |
+| 9 | [Vista de Inhaúma](https://commons.wikimedia.org/wiki/File:Vista_de_Inha%C3%BAma.JPG) | domínio público | **frades amarelo e preto** na calçada, muro alto de placa, amendoeira, postes de concreto com luminária de braço, favela no morro |
+| 10 | [Vila Valqueire](https://commons.wikimedia.org/wiki/File:Vila_Valqueire.JPG) | CC0 | rua de casas térreas com telha de barro, **muro pintado de azul com grafite**, amendoeira, poste com braço curvo |
+| 11 | [Detalhe de Inhaúma](https://commons.wikimedia.org/wiki/File:Detalhe_de_Inha%C3%BAma.JPG) | domínio público | **casas antigas de platibanda** coladas na calçada, verde-água descascado, frades de concreto, placa verde de direção |
+- **Observado:** muros pintados de cores desbotadas e pichados; casas de **platibanda** no alinhamento da calçada; **frades**
+  amarelo e preto; **postes de concreto com luminária de braço curvo**; Kombis; amendoeiras grandes.
+- **Defeito encontrado:** a casa do subúrbio olhava sempre para +z (o portão às vezes dava para o quintal do vizinho).
+- **Decisão artística:** casa do subúrbio vira para a rua (`giroParaRua3d`); muro com textura `muroSub` (4 versões, 1 sem pixo)
+  e 8 cores desbotadas (`CORES_MURO_SUB`); pichação com tags inventadas e de torcida (nunca facção); 50% da casa simples vira casa
+  de platibanda colada na calçada (sem muro na frente, telhado escondido, cimalha clara, às vezes marquise); frades em 35% dos
+  cruzamentos e na frente de comércio/posto/galpão; braço curvo no poste com a lâmpada na ponta.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

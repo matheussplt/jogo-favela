@@ -81,6 +81,29 @@ const VISTAS = {
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-balanco.png` });
   }
+  // vista "poste": mira numa luminária de rua (braço curvo), de lado
+  if (!so || so.includes('poste')) {
+    await page.evaluate(() => {
+      let alvo = null;
+      g3.terreno.traverse(o => { if (!alvo && o.isInstancedMesh && o.material === g3.mat.lampadaRua) alvo = o; });
+      const m = new THREE.Matrix4(), v = new THREE.Vector3();
+      for (let i = 0; i < alvo.count; i++) { alvo.getMatrixAt(i, m); v.setFromMatrixPosition(m); if (v.x > 17 && v.z > 17 && v.x < 34 && v.z < 34) break; }
+      g3.alvo = { x: v.x, z: v.z }; camera.zoom = 8; g3.giro = g3.giroAlvo = 0.4; g3.inclinacaoExtra = 4; estado.hora = 11;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-poste.png` });
+  }
+  // vista "platibanda": casa antiga de platibanda do subúrbio (mesmo sorteio de casaSuburbio3d), de frente, da rua
+  if (!so || so.includes('platibanda')) {
+    await page.evaluate(() => {
+      const t = estado.tiles.find(t => t.obra && t.obra.tipo === 'casa' && noSuburbio(t) && t.obra.nivel === 1 && rnd(t.obra.var, 80) < 0.5 && t.x > 16 && t.y > 16) || tileEm(20, 20);
+      const giro = giroParaRua3d(t);
+      g3.alvo = { x: t.x + 0.5 + Math.sin(giro) * 0.6, z: t.y + 0.5 + Math.cos(giro) * 0.6 }; camera.zoom = 9;
+      g3.giro = g3.giroAlvo = Math.atan2(Math.cos(giro), Math.sin(giro)) + 0.5; g3.inclinacaoExtra = 2; estado.hora = 10;
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${pre}-platibanda.png` });
+  }
   // vista "laje": mira numa casa da favela que tem churrasco na laje (mesmo sorteio de casaFavela3d)
   if (!so || so.includes('laje')) {
     await page.evaluate(() => {
