@@ -337,6 +337,19 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
+  (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
+  pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.
+  `toldoLoja3d(largura, cor, yTopo, zParede)`: toldo em rampa suave LOGO ABAIXO do letreiro, sanefa e braços; loja com vitrine só na
+  frente (lados de reboco) e a laje não flutua mais (bug do piso de pedra: `sobrado`). **Camisas de time:** `texturaCamisas3d` (atlas
+  de 8: comum, Flamengo, Fluminense, Vasco, Botafogo, Flamengo branca, Vasco preta, amarelinha), `matCamisas3d` (atributo instanciado
+  `aCamisa` desloca o u), `vestir3d` (~35% de camisa de time); pelada com um clube por time. `juntarGeo3d` agora guarda o `uv`.
+  Esquinas: `cruzamento` (faixa gasta, sem "+" nos cantos) só em avenidas e ~40%; o resto `cruzamento2`. Trilho: textura nova
+  (dormente de concreto, trilho de aço fino, bitola menor que o vagão); passagem de nível = lista `passagem` (placas de concreto,
+  fundo transparente, a rua aparece). `pixoNoCanvas` desenha letra por letra (fina, alta, torta, borrada, escorrendo). Amendoeira
+  com andares grossos e inclinados (não "pratos"). Cobogó embutido no prédio e na cor dele. Ponto de ônibus/van = abrigo de metal
+  virado para a rua (`giroParaAcesso3d`, entra na assinatura); mototáxi = barraquinha laranja com coletes e motos. `placa3d` tem
+  costas lisas (o texto não aparece espelhado).
   **Ciclo 22 (pedra portuguesa, fotos de Copacabana, Ipanema, Largo da Carioca, Bangu):** `pintarPedraPortuguesa(g, x0, y0, w, h,
   padrao, r, tam)` + `PADROES_PEDRA` (copacabana, ipanema, praca, losango) + `texturaPedra3d(nome)` / `matPedra3d(nome)` (desenho3d.js,
   feitas na 1ª vez que alguém usa). Praça com `pedraPraca`; loja fora da favela com piso `pedraCalcada`; `calcadaoDaOrla3d()` (montado

@@ -153,9 +153,9 @@ function texturasFachada() {
   });
   // cobogó (elemento vazado de concreto): a parede da escada dos prédios dos anos 50–70
   texturaCanvas('cobogo', 128, 128, (g, w, h) => {
-    g.fillStyle = '#e6e1d6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);   // branco: a cor vem do material (cor do prédio)
     for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
-      g.fillStyle = '#2b2a28'; g.beginPath(); g.arc(x + 8, y + 8, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4a4741'; g.beginPath(); g.arc(x + 8, y + 8, 4.5, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 15, 16, 1); g.fillRect(x + 15, y, 1, 16);
     }
   });
@@ -496,7 +496,11 @@ function placa3d(texto, fundo, letra, largura) {
     g.save(); g.translate(w / 2, h / 2 + 2); if (larg > w - 20) g.scale((w - 20) / larg, 1); g.fillText(texto, 0, 0); g.restore();
   }, false);
   const l = largura || 0.55;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(l, l / 4), material3d('mp_' + chave, () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide })));
+  // (revisão) a frente tem o texto; atrás vai a chapa lisa na cor do fundo (antes o texto aparecia espelhado por trás)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(l, l / 4), material3d('mp_' + chave, () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })));
+  const costas = new THREE.Mesh(new THREE.PlaneGeometry(l, l / 4), matCor(fundo, { roughness: 0.7 }));
+  costas.rotation.y = Math.PI; costas.position.z = -0.002;
+  m.add(costas);
   m.castShadow = true;
   return m;
 }
@@ -564,10 +568,10 @@ function arvore3d(sem, esc) {
     const verm = rnd(sem, 5) < 0.08;
     for (let j = 0; j < 3; j++) {
       const c = new THREE.Mesh(geoArvore.copa, matCor(verm && j < 2 ? ['#8f5634', '#9a6438'][j] : ['#3f7a30', '#4a8535', '#5a8a35'][(j + sem) % 3], { roughness: 0.95, flatShading: true }));
-      c.position.set((rnd(sem, 6 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4), (0.22 + j * 0.075 + rnd(sem, 12 + j) * 0.02) * e, (rnd(sem, 9 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4));
-      const k = e * (1.5 - j * 0.33) * (0.85 + rnd(sem, 15 + j) * 0.3);
-      c.scale.set(k * (0.85 + rnd(sem, 18 + j) * 0.3), k * 0.3, k);
-      c.rotation.y = rnd(sem, 21 + j) * 3;
+      c.position.set((rnd(sem, 6 + j) - 0.5) * 0.22 * e * (j ? 1 : 0.5), (0.23 + j * 0.095 + rnd(sem, 12 + j) * 0.02) * e, (rnd(sem, 9 + j) - 0.5) * 0.22 * e * (j ? 1 : 0.5));
+      const k = e * (1.45 - j * 0.3) * (0.85 + rnd(sem, 15 + j) * 0.3);
+      c.scale.set(k * (0.8 + rnd(sem, 18 + j) * 0.35), k * 0.48, k);   // (revisão) mais grosso: não parecer prato
+      c.rotation.set((rnd(sem, 24 + j) - 0.5) * 0.35, rnd(sem, 21 + j) * 3, (rnd(sem, 27 + j) - 0.5) * 0.35);
       c.castShadow = true; c.receiveShadow = true;
       g.add(c);
     }
@@ -986,7 +990,9 @@ function casaSuburbio3d(t, o) {
     const texP = ['predio', 'predioReboco', 'predioTijolinho'][acab];
     g.add(pos(caixa3d(s, ANDAR3D * (andares - 1), s, matFachada(texP, acab === 2 ? '#ffffff' : pc, true, o.var), matTex('laje')), 0, ANDAR3D, 0));
     // caixa da escada com cobogó numa das laterais (prédio de 5 andares)
-    if (nivel === 4 && rnd(o.var, 72) < 0.6) g.add(pos(caixa3d(0.16, ANDAR3D * (andares - 1) + 0.06, 0.16, matTex('cobogo'), matTex('laje')), s / 2 + 0.02, ANDAR3D, -s / 4));
+    // (revisão) antes ficava FORA do prédio e mais alta que ele: virava uma "torre branca de bolinhas" solta. Agora
+    // embutida na lateral (sai só 2 cm), da altura do prédio e pintada da cor dele, como nas fotos da Tijuca e do Méier
+    if (nivel === 4 && rnd(o.var, 72) < 0.6) g.add(pos(caixa3d(0.16, ANDAR3D * (andares - 1), 0.16, matTex('cobogo', acab === 2 ? '#e6e1d6' : pc), matTex('laje')), s / 2 - 0.06, ANDAR3D, -s / 4));
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
     // casa de máquinas com a caixa d'água de concreto
@@ -1373,10 +1379,38 @@ function especial3d(t, o) {
       break;
     }
     case 'mototaxi': case 'onibus': case 'van': {
-      g.add(pos(bloco(0.5, 0.02, 0.2, matCor(o.tipo === 'mototaxi' ? '#ff8f00' : '#5d6b6e')), 0, 0.28, 0));
-      for (const x of [-0.22, 0.22]) g.add(pos(cilindro3d(0.01, 0.28, matCor('#777777'), 4), x, 0, -0.08));
-      if (o.tipo === 'van') g.add(pos(carro3d('#f1efe9'), 0, 0, 0.25));
-      if (o.tipo === 'mototaxi') for (const x of [-0.15, 0, 0.15]) g.add(pos(bloco(0.04, 0.06, 0.12, matCor(['#1e5bb8', '#c62828', '#2e7d32'][Math.round(x * 10 + 1.5) % 3])), x, 0, 0.2));
+      // (sessão 23, revisão) antes: uma laje cinza em 2 postes no MEIO do lote, virada para qualquer lado. Agora o ponto
+      // fica na beira do lote, de frente para a rua (no morro, para a escadaria):
+      // - ônibus/van: abrigo de metal da prefeitura (teto curvo, painel de vidro atrás, banco), placa de parada no poste;
+      // - mototáxi: barraquinha com toldo laranja, banco de madeira, os coletes pendurados e as motos paradas na frente.
+      const p = new THREE.Group();
+      p.rotation.y = giroParaAcesso3d(t);
+      g.add(p);
+      const metal = matCor('#5d6b6e'), z0 = 0.3;
+      if (o.tipo === 'mototaxi') {
+        p.add(pos(bloco(0.36, 0.012, 0.18, matCor('#ff8f00')), 0, 0.24, z0 - 0.02));                       // toldo laranja
+        for (const [x, z] of [[-0.16, z0 - 0.09], [0.16, z0 - 0.09], [-0.16, z0 + 0.06], [0.16, z0 + 0.06]]) p.add(pos(cilindro3d(0.006, 0.24, matCor('#777777'), 4), x, 0, z));
+        p.add(pos(bloco(0.26, 0.012, 0.05, matCor('#8a6a45')), 0, 0.055, z0 - 0.07));                       // banco de madeira
+        for (const x of [-0.11, 0.11]) p.add(pos(bloco(0.01, 0.055, 0.04, matCor('#5b3b22')), x, 0, z0 - 0.07));
+        for (let k = 0; k < 4; k++) p.add(pos(bloco(0.03, 0.04, 0.006, matCor('#ff6d00')), -0.1 + k * 0.065, 0.17, z0 - 0.095)); // coletes pendurados
+        const pl = placa3d('MOTOTÁXI', '#ff8f00', '#1a1a1a', 0.3); pl.position.set(0, 0.29, z0 + 0.07); p.add(pl);
+        for (const [x, cor] of [[-0.14, '#1e5bb8'], [0, '#c62828'], [0.14, '#222222']]) {                 // motos paradas
+          p.add(pos(bloco(0.03, 0.035, 0.11, matCor(cor)), x, 0.012, z0 + 0.15));
+          p.add(pos(bloco(0.018, 0.025, 0.02, matCor('#2a2a2a')), x, 0.045, z0 + 0.11));
+        }
+      } else {
+        p.add(pos(bloco(0.46, 0.014, 0.16, metal), 0, 0.27, z0));                                           // teto
+        p.add(pos(bloco(0.46, 0.012, 0.03, matCor(o.tipo === 'van' ? '#1f7a3a' : '#1f3f99')), 0, 0.258, z0 + 0.075)); // testeira colorida
+        for (const x of [-0.21, 0.21]) p.add(pos(bloco(0.012, 0.27, 0.012, metal), x, 0, z0 - 0.06));
+        const vidro = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.006).translate(0, 0.08, 0), material3d('vidroAbrigo', () => new THREE.MeshStandardMaterial({ color: '#a9c4cf', roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.45 })));
+        vidro.position.set(0, 0.07, z0 - 0.065); p.add(vidro);
+        p.add(pos(bloco(0.14, 0.18, 0.012, matCor('#f2c94c')), -0.27, 0.05, z0 - 0.06));                    // painel de propaganda na ponta
+        p.add(pos(bloco(0.3, 0.01, 0.045, metal), 0.03, 0.06, z0 - 0.035));                                  // banco
+        p.add(pos(cilindro3d(0.005, 0.3, matCor('#777777'), 4), 0.27, 0, z0 + 0.1));                         // poste da placa
+        const pl = placa3d(o.tipo === 'van' ? 'VAN' : 'ÔNIBUS', o.tipo === 'van' ? '#1f7a3a' : '#1f3f99', '#ffffff', 0.12);
+        pl.position.set(0.27, 0.3, z0 + 0.1); p.add(pl);
+        if (o.tipo === 'van') { const c = carro3d('#f1efe9'); c.rotation.y = Math.PI / 2; c.position.set(0, 0, z0 + 0.13); c.scale.setScalar(0.9); p.add(c); }
+      }
       break;
     }
     case 'estacao': {
@@ -1439,6 +1473,15 @@ function especial3d(t, o) {
       // Montada descendo para −x a partir do alto (x = 0); depois é girada e posta em cada ponta da passarela.
       const roupas = ['#c62828', '#1e5bb8', '#f2c94c', '#f1efe9', '#2e7d32', '#222222', '#e57399'];
       const v = o.var || 0;
+      // bonequinho: pernas (calça/bermuda), tronco na cor da roupa e cabeça no tom de pele (antes era um bloco colorido inteiro)
+      const PELES = ['#8d5524', '#c68642', '#e0ac69', '#5c3a1e', '#f1c27d'];
+      const boneco = (cor, k) => {
+        const b = new THREE.Group();
+        b.add(pos(bloco(0.022, 0.03, 0.016, matCor(k % 3 ? '#2d3a55' : '#3b3b3b')), 0, 0, 0));
+        b.add(pos(bloco(0.028, 0.03, 0.018, matCor(cor)), 0, 0.03, 0));
+        b.add(pos(bloco(0.016, 0.016, 0.016, matCor(PELES[k % PELES.length])), 0, 0.06, 0));
+        return b;
+      };
       const escada = (nDeg, pisada, larg, gente) => {
         const e = new THREE.Group();
         for (let i = 0; i < nDeg; i++) {
@@ -1461,7 +1504,7 @@ function especial3d(t, o) {
         e.add(pos(bloco(0.05, topo / 2 - 0.06, 0.05, concreto), xMeio, 0, 0));    // pilar no meio da escada
         for (let i = 0; i < gente; i++) {                                            // gente subindo e descendo
           const f = 0.15 + i * (0.7 / Math.max(1, gente - 1)), zz = (i % 2 ? 0.025 : -0.025) * larg / 0.12;
-          e.add(pos(bloco(0.03, 0.075, 0.03, matCor(roupas[(v + i * 5 + 1) % roupas.length])), -compEsc * f, topo * (1 - f), zz));
+          e.add(pos(boneco(roupas[(v + i * 5 + 1) % roupas.length], v + i), -compEsc * f, topo * (1 - f), zz));
         }
         return e;
       };
@@ -1481,7 +1524,7 @@ function especial3d(t, o) {
       // gente em cima da passarela: a de Madureira está sempre cheia
       for (let i = 0; i < 9; i++) {
         const r1 = ((v * 37 + i * 101) % 97) / 97, r2 = ((v * 53 + i * 59) % 89) / 89;
-        g.add(pos(bloco(0.03, 0.075, 0.03, matCor(roupas[(v + i * 3) % roupas.length])), xP + (r1 - 0.5) * (wP - 0.08), topo, dirZ * (zCa + 0.15 + r2 * (comp - 0.25))));
+        g.add(pos(boneco(roupas[(v + i * 3) % roupas.length], v + i * 2), xP + (r1 - 0.5) * (wP - 0.08), topo, dirZ * (zCa + 0.15 + r2 * (comp - 0.25))));
       }
       break;
     }
@@ -1559,7 +1602,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : ehComercio(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }

@@ -203,6 +203,19 @@ function texturasBase() {
       g.fillRect(34, 20, w / 2 - 34, 2); g.fillRect(w / 2, h - 22, w / 2 - 34, 2); g.fillRect(20, h / 2, 2, h / 2 - 34); g.fillRect(w - 22, 34, 2, h / 2 - 34);
     }
   });
+  // passagem de nível: placas de concreto/borracha entre e em volta dos trilhos, fundo transparente (a rua aparece)
+  texturaCanvas('passagem', 256, 256, (g, w, h) => {
+    const r = sorte3(19);
+    g.fillStyle = '#8d8a84'; g.fillRect(0, 100, w, 56);
+    for (let i = 0; i < 1500; i++) { const v = 110 + r() * 50; g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(r() * w, 100 + r() * 56, 1.5, 1.5); }
+    g.fillStyle = 'rgba(40,38,34,0.55)';
+    for (let x = 0; x < w; x += 42) g.fillRect(x, 100, 1.5, 56);                          // juntas das placas
+    g.fillRect(0, 100, w, 1.5); g.fillRect(0, 155, w, 1.5);
+    for (const y of [114, 143]) {
+      g.fillStyle = '#2b2724'; g.fillRect(0, y - 3, w, 7);                                // vão do friso
+      g.fillStyle = '#b8bcbf'; g.fillRect(0, y - 1, w, 2);                                // trilho
+    }
+  });
   // trilho: brita, dormentes e os dois trilhos (ao longo de x)
   // (revisão) antes: trilho branco e grosso e dormente marrom de brinquedo. Na SuperVia (fotos do catálogo, ciclo 18):
   // brita cinza, dormente de CONCRETO cinza-claro, trilho de aço fino com o topo brilhante e o lado enferrujado,
@@ -628,7 +641,7 @@ function corDaParede3d(t, v, altura) {
 // Monta (ou remonta) a malha do terreno inteiro. É rápido: ~2 mil quadrados.
 function montarTerreno3d() {
   const pos = [], nor = [], cor = [], uv = [];
-  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], cruz2: [], cruz2Uv: [], trilho: [], trilhoUv: [] };
+  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], cruz2: [], cruz2Uv: [], trilho: [], trilhoUv: [], passagem: [], passagemUv: [] };
   const c = new THREE.Color();
   // normal suave de um canto (a partir das alturas dos cantos vizinhos), para o morro não ficar "facetado"
   const hCanto = (cx, cy) => alturaDoCanto(cx, cy) * ALT;
@@ -726,8 +739,11 @@ function montarTerreno3d() {
         empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], cantos, uvs);
       }
       if (t.trilho) {
+        // passagem de nível (rua cruzando a linha): só a faixa dos trilhos, com placas de concreto entre eles; o asfalto
+        // e as calçadas da rua continuam aparecendo por baixo (antes era brita e dormente no meio da rua)
+        const lista = t.tipo === 'rua' ? 'passagem' : 'trilho';
         const ct = cantos.map(([a, b, cc]) => [a, b + 0.004, cc]);
-        empurrarQuad(ruaPos.trilho, ruaPos.trilhoUv, ct, [[0, 1], [1, 1], [1, 0], [0, 0]]);
+        empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], ct, [[0, 1], [1, 1], [1, 0], [0, 0]]);
       }
     }
   }
@@ -744,7 +760,7 @@ function montarTerreno3d() {
 
   const grupo = new THREE.Group();
   grupo.add(malha);
-  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['cruz2', 'cruzamento2'], ['trilho', 'trilho']]) {
+  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['cruz2', 'cruzamento2'], ['trilho', 'trilho'], ['passagem', 'passagem']]) {
     if (!ruaPos[lista].length) continue;
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(ruaPos[lista], 3));
@@ -753,7 +769,7 @@ function montarTerreno3d() {
     const chave = 'pele_' + tex;
     if (!g3.mat[chave]) {
       const t = g3.tex[tex];
-      g3.mat[chave] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });
+      g3.mat[chave] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: tex === 'passagem' ? -4 : -2, alphaTest: tex === 'passagem' ? 0.5 : 0 });
     }
     const m = new THREE.Mesh(gg, g3.mat[chave]);
     m.receiveShadow = true;
@@ -1911,6 +1927,7 @@ function postesEFios3d() {
     // sobrepõem, folhas que amarelam e ficam vermelhas antes de cair (catálogo: CEFET-RJ, Bahiana). 65% amendoeira, o resto
     // copa redonda (mangueira, figueira). 3 peças por árvore, instanciadas.
     const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), g3.mat.copaRua, comuns.length * 3);
+    const e3 = new THREE.Euler();
     const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d', '#2c5427'], cor = new THREE.Color();
     const tonsAmendoeira = ['#3f7a30', '#4a8535', '#5a8a35', '#3a6e2c'], outono = ['#8f5634', '#9a6438', '#83492e'];   // folha velha avermelhada, apagada (não laranja de brinquedo)
     comuns.forEach((a, i) => {
@@ -1919,12 +1936,15 @@ function postesEFios3d() {
       for (let j = 0; j < 3; j++) {
         if (amendoeira) {
           // andares: largo e achatado embaixo, menor em cima, cada um um pouco deslocado
-          const esc = a.s * (1.35 - j * 0.3) * (0.85 + rnd(a.sem, 69 + j) * 0.3), sj = j ? 1 : 0.4;
-          m4.compose(v.set(a.x + (rnd(a.sem, 63 + j) - 0.5) * 0.15 * a.s * sj, a.y + (0.24 + j * 0.075) * a.s, a.z + (rnd(a.sem, 66 + j) - 0.5) * 0.15 * a.s * sj), q.identity(), s.set(esc * (0.85 + rnd(a.sem, 72 + j) * 0.3), esc * 0.3, esc));
+          // (revisão) andares mais grossos, desencontrados e um pouco inclinados: antes eram discos finos centrados
+          // (pareciam pilha de pratos / hambúrguer)
+          const esc = a.s * (1.3 - j * 0.28) * (0.85 + rnd(a.sem, 69 + j) * 0.3), sj = j ? 1 : 0.5;
+          e3.set((rnd(a.sem, 74 + j) - 0.5) * 0.35, rnd(a.sem, 75 + j) * 3, (rnd(a.sem, 76 + j) - 0.5) * 0.35);
+          m4.compose(v.set(a.x + (rnd(a.sem, 63 + j) - 0.5) * 0.22 * a.s * sj, a.y + (0.25 + j * 0.095) * a.s, a.z + (rnd(a.sem, 66 + j) - 0.5) * 0.22 * a.s * sj), q.setFromEuler(e3), s.set(esc * (0.8 + rnd(a.sem, 72 + j) * 0.35), esc * 0.48, esc));
           copa.setColorAt(i * 3 + j, cor.set(vermelha && j < 2 ? outono[(a.sem + j) % outono.length] : tonsAmendoeira[(a.sem + j) % tonsAmendoeira.length]));
         } else {
           const esc = a.s * [1, 0.75, 0.6][j];
-          m4.compose(v.set(a.x + [-0.03, 0.06, -0.05][j] * a.s, a.y + [0.3, 0.38, 0.36][j] * a.s, a.z + [0.03, -0.05, -0.06][j] * a.s), q.identity(), s.set(esc, esc * 0.8, esc));
+          m4.compose(v.set(a.x + [-0.03, 0.06, -0.05][j] * a.s, a.y + [0.3, 0.38, 0.36][j] * a.s, a.z + [0.03, -0.05, -0.06][j] * a.s), q.setFromEuler(e3.set(0, rnd(a.sem, 77 + j) * 3, 0)), s.set(esc, esc * 0.8, esc));
           copa.setColorAt(i * 3 + j, cor.set(tons[(a.sem + j) % tons.length]));
         }
         copa.setMatrixAt(i * 3 + j, m4);

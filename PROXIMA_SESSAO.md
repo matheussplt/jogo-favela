@@ -14,6 +14,8 @@
   copas redondas de perto; canal = valão; gente com corpo e tons de pele; palmeira e amendoeira; trem de inox + catenária.
   Ciclos 18–22 com fotos reais: estação e trem, escadaria do Juramento/Alemão, ruas e lojas do subúrbio virando para a rua,
   camelôs, **pedra portuguesa** (praça, calçada das lojas e calçadão de ondas de Copacabana na Av. Beira-Mar — pronto para a orla).
+  **Revisão do subúrbio** (pedido do dono): passarela com 2 escadas, toldos, camisas de time, faixas, trilho, passagem de nível,
+  pixo, amendoeira, cobogó, abrigo de ônibus/mototáxi, placas sem texto espelhado (detalhes no CLAUDE.md).
   **Custo medido** (vista do morro, Baixa, cidade cheia): chamadas de desenho 3.287 → 3.856 (+17%), triângulos 1,12 → 1,37 mi
   (+22%), tempo por quadro igual (software). Todos os testes passaram.
 - **Direção de arte (regra do dono, sessão 23):** seção no topo do `CLAUDE.md` — pesquisar o ELEMENTO em foto real, catálogo
