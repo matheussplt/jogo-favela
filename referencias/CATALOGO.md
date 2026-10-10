@@ -173,6 +173,27 @@
 - **Decisão artística:** `TIJOLO_LONGE` (4 tons mais escuros e vermelhos) nas casinhas de longe; pele com mais tijolo e cinza e
   vãos mais escuros.
 
+### Estações e trens da SuperVia — 9 fotos reais (ciclo 18 da sessão 23, 2026-10-10)
+Fotos do Wikimedia Commons (só para olhar; não estão no repositório):
+| # | Foto | Licença | O que mostra |
+|---|---|---|---|
+| 1 | [Est. São Francisco Xavier, 2013](https://commons.wikimedia.org/wiki/File:2013-07-02_Esta%C3%A7%C3%A3o_S%C3%A3o_Francisco_Xavier.JPG) | CC BY 3.0 | cobertura de telha em pilares azuis, faixa amarela, muro descascado, banco de ripa |
+| 2 | [Est. Cascadura, 2012](https://commons.wikimedia.org/wiki/File:2012-01-10_Esta%C3%A7%C3%A3o_Cascadura.JPG) | CC BY 3.0 | estação grande: treliça de aço amarela, letreiro azul "Cascadura", corrimão azul, cobogó |
+| 3 | [Est. Cascadura, 2011](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_de_Cascadura_-_2011.jpg) | CC BY 3.0 | plataforma de concreto com linha amarela, cobertura azul, pilares de concreto, plataforma de pedra |
+| 4 | [Penha Circular 2019 (1)](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Penha_Circular_-_2019_-_01.jpg) | CC BY 3.0 | placa azul em 2 postes azuis, nome em branco, setas laranja; muro branco alto com arame |
+| 5 | [Penha Circular 2019 (2)](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Penha_Circular_-_2019_-_02.jpg) | CC BY 3.0 | placas de concreto rachadas, linha amarela, mato seco entre a plataforma e o muro, trem de inox |
+| 6 | [Penha Circular 2019 (3)](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Penha_Circular_-_2019_-_03.jpg) | CC BY 3.0 | abrigo com laje laranja em pilares de concreto, zebrado preto e amarelo, poste da catenária com braço |
+| 7 | [Engenho de Dentro](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Engenho_de_Dentro.JPG) | domínio público | placa azul, banco de ferro azul, grade, telha ondulada |
+| 8 | [SuperVia Série 4000, 2014](https://commons.wikimedia.org/wiki/File:SuperVia_Serie_4000_%2810-01-2014%29.jpg) | CC BY 2.0 br | lateral de inox, cabine verde-água arredondada, portas com adesivo amarelo |
+| 9 | [SuperVia Série 5000, 2018](https://commons.wikimedia.org/wiki/File:SuperVia_Serie_5000_%2810-04-2018%29_-_4.jpg) | CC BY 2.0 br | trem azul, catenária em pórticos de treliça (Central do Brasil) |
+- **Observado:** ver a tabela. Plataforma = placas de concreto rachadas + **linha amarela** contínua + zebrado nas pontas; cobertura de
+  telha ou laje em pilares **azuis** ou de concreto; placa azul padrão com o nome em branco; trens de inox com a **cabine colorida**.
+- **Inferido:** nenhuma dessas estações tem a mesma cobertura (cada uma é de uma época); a passarela de Madureira (foto 15) é aberta.
+- **Decisão artística:** plataforma com textura `plataforma` (placas rachadas), linha amarela, `zebrado`, telha escura em 3 pilares
+  azuis com mão-francesa, placa azul com o nome da estação, 2 bancos, lixeira; trem com cabine nas 2 pontas (linha 1 verde-água
+  = série 4000, linha 2 azul = série 5000). A plataforma continua do tamanho de 1 quadrado (a estação é 1 quadrado no jogo).
+- **Também:** amendoeira avermelhada ficou rara (8%) e de cor apagada (antes parecia cogumelo laranja).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

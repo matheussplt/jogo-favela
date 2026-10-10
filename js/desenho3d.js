@@ -1242,6 +1242,9 @@ function atualizarTransito3d(tempo) {
       caminhao: instanciasDoVeiculo3d(mv.caminhao, 80, g3.cena, true),
       vagao: novo(new THREE.BoxGeometry(0.94, 0.15, 0.2).translate(0, 0.105, 0), new THREE.MeshStandardMaterial({ map: texVagao, roughness: 0.35, metalness: 0.45 }), 24),
       vagaoTeto: novo(geoTetoDoVagao3d(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }), 24),
+      // frente da cabine (olha para +x): bico colorido arredondado com o para-brisa escuro e o farol
+      cabine: novo(juntarGeo3d([[new THREE.BoxGeometry(0.05, 0.15, 0.2), 0, 0.105, 0], [new THREE.BoxGeometry(0.03, 0.11, 0.18), 0.03, 0.095, 0], [new THREE.BoxGeometry(0.02, 0.03, 0.2), 0.035, 0.03, 0]]), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 }), 8),
+      parabrisa: novo(new THREE.BoxGeometry(0.012, 0.05, 0.16).translate(0.047, 0.15, 0), new THREE.MeshStandardMaterial({ color: '#1b2630', roughness: 0.15, metalness: 0.5 }), 8),
       // (sessão 23, ciclo 6) gente com corpo: tronco e braços na cor da roupa (esta malha) + cabeça e pernas em
       // tons de pele variados (pessoaPele, mesma posição) — antes era uma caixinha de uma cor só
       pessoa: novo(juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 800),
@@ -1252,7 +1255,7 @@ function atualizarTransito3d(tempo) {
     };
   }
   const f = g3.frota;
-  const n = { carro: 0, kombi: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0, bola: 0 };
+  const n = { carro: 0, kombi: 0, onibus: 0, caminhao: 0, vagao: 0, pessoa: 0, moto: 0, bola: 0, cabine: 0 };
   const VEICULOS = { carro: 500, kombi: 200, onibus: 80, caminhao: 80 };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
   const eixoY = new THREE.Vector3(0, 1, 0), cor = new THREE.Color();
@@ -1279,6 +1282,14 @@ function atualizarTransito3d(tempo) {
         continue;
       }
       f[tipo].setMatrixAt(n[tipo], m4);
+      // (sessão 23, fotos da SuperVia) cabine nas duas pontas do trem: série 4000 verde-água, série 5000 azul
+      if (tipo === 'vagao' && (it.primeiro || it.ultimo) && f.cabine && n.cabine < f.cabine.instanceMatrix.count) {
+        const lado = (it.primeiro ? 1 : -1) * (it.frenteDireita ? 1 : -1);
+        m4.compose(v.set(it.x + lado * 0.455, 0.012, it.y), q.setFromAxisAngle(eixoY, lado > 0 ? 0 : Math.PI), s);
+        f.cabine.setMatrixAt(n.cabine, m4);
+        f.cabine.setColorAt(n.cabine, cor.set(it.linha ? '#2f5fc4' : '#2fb3c4'));
+        n.cabine++;
+      }
       if (tipo === 'pessoa') f.pessoa.setColorAt(n[tipo], cor.set(cores[Math.floor(rnd(it.semente, 5) * cores.length)]));
       if (tipo === 'moto') {
         f.piloto.setMatrixAt(n[tipo], m4);
@@ -1354,6 +1365,8 @@ function atualizarTransito3d(tempo) {
     if (f[k].instanceColor) f[k].instanceColor.needsUpdate = true;
   }
   f.piloto.count = n.moto; f.piloto.instanceMatrix.needsUpdate = true; if (f.piloto.instanceColor) f.piloto.instanceColor.needsUpdate = true;
+  f.parabrisa.instanceMatrix.array.set(f.cabine.instanceMatrix.array.subarray(0, n.cabine * 16));
+  f.parabrisa.count = n.cabine; f.parabrisa.instanceMatrix.needsUpdate = true;
   // teto, truques e pantógrafo acompanham a caixa do vagão
   f.vagaoTeto.instanceMatrix.array.set(f.vagao.instanceMatrix.array.subarray(0, n.vagao * 16));
   f.vagaoTeto.count = n.vagao; f.vagaoTeto.instanceMatrix.needsUpdate = true;
@@ -1670,10 +1683,10 @@ function postesEFios3d() {
     // copa redonda (mangueira, figueira). 3 peças por árvore, instanciadas.
     const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), g3.mat.copaRua, comuns.length * 3);
     const tons = ['#2f6128', '#3e7a33', '#4b8a3c', '#356c2d', '#2c5427'], cor = new THREE.Color();
-    const tonsAmendoeira = ['#3f7a30', '#4a8535', '#5a8a35', '#3a6e2c'], outono = ['#b0602c', '#c2763a', '#9c4a2a', '#c9a23e'];
+    const tonsAmendoeira = ['#3f7a30', '#4a8535', '#5a8a35', '#3a6e2c'], outono = ['#8f5634', '#9a6438', '#83492e'];   // folha velha avermelhada, apagada (não laranja de brinquedo)
     comuns.forEach((a, i) => {
       const amendoeira = rnd(a.sem, 61) < 0.65;
-      const vermelha = amendoeira && rnd(a.sem, 62) < 0.18;
+      const vermelha = amendoeira && rnd(a.sem, 62) < 0.08;
       for (let j = 0; j < 3; j++) {
         if (amendoeira) {
           // andares: largo e achatado embaixo, menor em cima, cada um um pouco deslocado

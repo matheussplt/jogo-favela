@@ -25,6 +25,7 @@ const VISTAS = {
   horizonte: [14, 20, 0.75, Math.PI / 4 + 0.35, -4, 16.8],
   longe: [2, -2, 1.1, Math.PI / 4 - 0.5, -6, 15],
   estacao: [12.5, 25.8, 3.4, Math.PI - 0.4, 14, 15],
+  plataforma: [12.3, 24.6, 9, Math.PI / 2 + 0.35, 4, 11],
   canal: [30.5, 24, 2.6, Math.PI / 4 + 0.3, 22, 15],
   valao: [30.5, 21.5, 7, 0.3, 6, 15],
 };
@@ -91,9 +92,9 @@ const VISTAS = {
   // vista "trem": mira no 1º vagão que estiver dentro do mapa (deixa o tempo andar até o trem aparecer)
   if (!so || so.includes('trem')) {
     await page.evaluate(() => { estado.velocidade = 1; g3.alvo = { x: 14, z: 25.5 }; camera.zoom = 2; estado.hora = 14; });
-    await page.waitForFunction(() => { const v = g3.frota && g3.frota.vagao; if (!v || !v.count) return false; const m = new THREE.Matrix4(), p = new THREE.Vector3();
+    await page.waitForFunction(() => { const v = g3.frota && (g3.frota.cabine && g3.frota.cabine.count ? g3.frota.cabine : g3.frota.vagao); if (!v || !v.count) return false; const m = new THREE.Matrix4(), p = new THREE.Vector3();
       for (let i = 0; i < v.count; i++) { v.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.x > 3 && p.x < 33) { window.__trem = { x: p.x, z: p.z }; return true; } } return false; }, null, { timeout: 120000 });
-    await page.evaluate(() => { estado.velocidade = 0; g3.alvo = { x: window.__trem.x, z: window.__trem.z }; camera.zoom = 5; g3.giro = g3.giroAlvo = Math.PI / 2 + 0.3; g3.inclinacaoExtra = 18; });
+    await page.evaluate(() => { estado.velocidade = 0; g3.alvo = { x: window.__trem.x, z: window.__trem.z }; camera.zoom = 6; g3.giro = g3.giroAlvo = Math.PI / 2 + 0.25; g3.inclinacaoExtra = 34; });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-trem.png` });
   }

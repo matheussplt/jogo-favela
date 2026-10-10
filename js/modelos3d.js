@@ -87,6 +87,22 @@ function texturasFachada() {
       }
     }
   });
+  // (sessão 23) piso da plataforma da estação: placas de concreto rachadas e manchadas (fotos de Penha Circular)
+  texturaCanvas('plataforma', 256, 128, (g, w, h) => {
+    const r = sorte3(111);
+    for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) {
+      const v = 178 + r() * 22; g.fillStyle = `rgb(${v},${v},${v - 6})`; g.fillRect(x, y, 32, 32);
+      g.fillStyle = 'rgba(60,58,52,0.5)'; g.fillRect(x, y, 32, 1); g.fillRect(x, y, 1, 32);
+    }
+    g.strokeStyle = 'rgba(70,66,58,0.45)'; g.lineWidth = 1;
+    for (let i = 0; i < 14; i++) { let x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 20; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(80,72,60,0.12)'; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 18, 5 + r() * 10, r() * 3, 0, Math.PI * 2); g.fill(); }
+  });
+  // zebrado preto e amarelo (ponta da plataforma)
+  texturaCanvas('zebrado', 32, 128, (g, w, h) => {
+    g.fillStyle = '#e6c22e'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1d1d1d'; for (let y = -32; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 16); g.lineTo(w, y + 24); g.lineTo(0, y + 8); g.fill(); }
+  });
   // (sessão 23, ciclo 11) mais 2 fachadas de prédio do subúrbio, nas MESMAS posições de janela da 'predio' (o mapa da noite
   // serve para as três): reboco pintado com faixa entre os andares e janela de correr com grade; tijolinho aparente
   // (anos 70) com janela de moldura branca. A caixa da escada leva cobogó (ver 'cobogo').
@@ -510,9 +526,9 @@ function arvore3d(sem, esc) {
   if (!geoArvore.copa) geoArvore.copa = new THREE.IcosahedronGeometry(0.16, 1);
   // (sessão 23) metade das árvores de lote é amendoeira: copa em 3 andares achatados (às vezes avermelhada)
   if (rnd(sem, 4) < 0.5) {
-    const verm = rnd(sem, 5) < 0.18;
+    const verm = rnd(sem, 5) < 0.08;
     for (let j = 0; j < 3; j++) {
-      const c = new THREE.Mesh(geoArvore.copa, matCor(verm && j < 2 ? ['#b0602c', '#c2763a'][j] : ['#3f7a30', '#4a8535', '#5a8a35'][(j + sem) % 3], { roughness: 0.95, flatShading: true }));
+      const c = new THREE.Mesh(geoArvore.copa, matCor(verm && j < 2 ? ['#8f5634', '#9a6438'][j] : ['#3f7a30', '#4a8535', '#5a8a35'][(j + sem) % 3], { roughness: 0.95, flatShading: true }));
       c.position.set((rnd(sem, 6 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4), (0.22 + j * 0.075 + rnd(sem, 12 + j) * 0.02) * e, (rnd(sem, 9 + j) - 0.5) * 0.16 * e * (j ? 1 : 0.4));
       const k = e * (1.5 - j * 0.33) * (0.85 + rnd(sem, 15 + j) * 0.3);
       c.scale.set(k * (0.85 + rnd(sem, 18 + j) * 0.3), k * 0.3, k);
@@ -1232,10 +1248,32 @@ function especial3d(t, o) {
     case 'estacao': {
       // plataforma do lado do trilho, cobertura azul e bilheteria
       const ladoMais = quadradoEm(t.x, t.y + 1) && quadradoEm(t.x, t.y + 1).tipo === 'trilho';
-      const zp = ladoMais ? 0.25 : -0.25;
-      g.add(pos(bloco(0.96, 0.08, 0.42, matCor('#d9d4c8')), 0, 0, zp));
-      g.add(pos(bloco(0.98, 0.03, 0.5, matCor('#1e5bb8')), 0, 0.45, zp));
-      for (const x of [-0.35, 0, 0.35]) g.add(pos(cilindro3d(0.015, 0.45, matCor('#7d8287'), 6), x, 0, zp));
+      // (sessão 23) pelas fotos de Cascadura, Penha Circular, S. Francisco Xavier e Engenho de Dentro (catálogo):
+      // placas de concreto rachadas com LINHA AMARELA na beira e zebrado preto e amarelo nas pontas; cobertura de telha
+      // ondulada escura em pilares AZUIS com mão-francesa; placa azul com o nome em branco em 2 postes azuis; banco de
+      // ripa com pé azul; lixeira azul.
+      const zp = ladoMais ? 0.25 : -0.25, sz = ladoMais ? 1 : -1, azulE = matCor('#2b56a8', { roughness: 0.5 });
+      g.add(pos(bloco(0.98, 0.08, 0.44, matTex('plataforma')), 0, 0, zp));
+      g.add(pos(bloco(0.98, 0.003, 0.018, matCor('#e6c22e', { roughness: 0.6 })), 0, 0.08, zp + sz * 0.195));   // linha amarela
+      for (const ex of [-0.47, 0.47]) g.add(pos(bloco(0.04, 0.004, 0.42, matTex('zebrado')), ex, 0.08, zp));      // zebrado nas pontas
+      // cobertura: telha escura levemente inclinada, pilares azuis com mão-francesa
+      const tel = bloco(0.86, 0.016, 0.34, matTex('amianto', '#7a7873'));
+      tel.position.set(0, 0.47, zp - sz * 0.02); tel.rotation.x = sz * 0.08; g.add(tel);
+      for (const x of [-0.33, 0, 0.33]) {
+        g.add(pos(bloco(0.022, 0.4, 0.022, azulE), x, 0.08, zp - sz * 0.07));
+        const mf = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.16, 0.012), azulE);
+        mf.position.set(x, 0.41, zp + sz * 0.0); mf.rotation.x = -sz * 0.9; g.add(mf);
+      }
+      // placa da estação em 2 postes azuis
+      const nomeEst = (o.nome || 'Estação').replace(/^Estação /, '');
+      const pl = placa3d(nomeEst, '#1f3f99', '#ffffff', 0.34); pl.position.set(-0.2, 0.27, zp + sz * 0.1); pl.rotation.y = ladoMais ? 0 : Math.PI; g.add(pl);
+      for (const x of [-0.36, -0.04]) g.add(pos(bloco(0.01, 0.24, 0.01, azulE), x, 0.08, zp + sz * 0.1));
+      // bancos de ripa com pé azul e a lixeira azul
+      for (const x of [0.12, 0.3]) {
+        g.add(pos(bloco(0.12, 0.008, 0.03, matCor('#8a6a45')), x, 0.115, zp - sz * 0.12));
+        for (const lx of [-0.05, 0.05]) g.add(pos(bloco(0.008, 0.035, 0.026, azulE), x + lx, 0.08, zp - sz * 0.12));
+      }
+      g.add(pos(cilindro3d(0.014, 0.04, azulE, 8), 0.42, 0.08, zp - sz * 0.13));
       g.add(pos(caixa3d(0.32, 0.26, 0.26, matFachada('reboco', '#f1ede4', true), matCor('#1e5bb8')), 0, 0, -zp));
       // passarela por cima das duas linhas do trem, como a de Madureira (foto referencias/15, 1974 e 2019):
       // ABERTA (sem cobertura), laterais de viga de concreto grossa com grade azul de barras em pé por cima,

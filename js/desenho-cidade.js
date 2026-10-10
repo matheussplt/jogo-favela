@@ -1059,7 +1059,7 @@ function prepararTransito(tempo) {
       if (cx < xIni - 0.5 || cx > xFim + 0.5) continue;
       transito.tremX[linha].push(cx);
       const alfa = Math.max(0, Math.min(1, (cx - xIni) / 1.5, (xFim + 0.5 - cx) / 1.5));
-      guardar(Math.floor(cx + 0.48), linha, { x: cx, y: linha + 0.5, tipo: 'vagao', alfa, primeiro: k === 0, frenteDireita: sentido > 0 });
+      guardar(Math.floor(cx + 0.48), linha, { x: cx, y: linha + 0.5, tipo: 'vagao', alfa, primeiro: k === 0, ultimo: k === 5, frenteDireita: sentido > 0, linha: i });
     }
   });
 }

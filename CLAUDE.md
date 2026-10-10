@@ -336,6 +336,9 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo 18 (estação e trem, 9 fotos reais):** case `estacao` com texturas `plataforma` e `zebrado`, linha amarela, telha em
+  pilares azuis, `placa3d` com o nome; `g3.frota.cabine` + `parabrisa` nas pontas do trem (`it.primeiro`/`it.ultimo`, `it.linha`
+  vindos de `prepararTransito`).
   **Ciclo 17 (favela de longe):** `TIJOLO_LONGE` (visual3d.js) e cores novas em `texturaFavelaLonge`.
   **Ciclo 16 (balanço):** `casaFavela3d` (peça k = 0) avança sobre um vizinho escadaria; `assinaturaObra3d` da casa da favela
   inclui quais vizinhos são becos.
