@@ -1500,7 +1500,7 @@ const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
 function postesEFios3d() {
   const grupo = new THREE.Group();
   const fios = [];                                   // pares de pontos (cada par = um pedacinho de fio)
-  const postes = [], travessas = [], ninhos = [], trafos = [], lampadas = [], arvoresRua = [];
+  const postes = [], travessas = [], ninhos = [], trafos = [], lampadas = [], arvoresRua = [], rolos = [];
   const H = 0.78;                                    // altura do poste (um pouco mais que 2 andares)
   const chao = (q, fx, fy) => alturaNoPonto3d(q, fx, fy) * ALT;
   const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua'; };
@@ -1537,7 +1537,11 @@ function postesEFios3d() {
     const prox = quadradoEm(t.x + dx * 2, t.y + dy * 2);
     if (temPoste(prox) === d) {
       const qx = px + dx * 2, qz = pz + dy * 2, bq = chao(prox, qx - prox.x, qz - prox.y);
-      for (const [off, alt] of [[-0.07, H - 0.02], [0, H - 0.02], [0.07, H - 0.02], [0.02, H - 0.16]]) {
+      // (sessão 23, ciclo 15) embaixo dos 3 fios da Light, o feixe de cabos de TV/internet de várias empresas (2 a 5,
+      // cada um numa altura, com barrigas diferentes) — é ele que vira o "emaranhado" das fotos
+      const telecom = [[0.02, H - 0.16]];
+      for (let k = 1; k < 2 + Math.floor(rnd(sem, 8) * 4); k++) telecom.push([(rnd(sem, 80 + k) - 0.5) * 0.06, H - 0.16 - k * 0.022]);
+      for (const [off, alt] of [[-0.07, H - 0.02], [0, H - 0.02], [0.07, H - 0.02], ...telecom]) {
         const ox = dy * off, oz = dx * off;      // espalha na travessa (perpendicular à rua)
         fio([px + ox, b + alt, pz + oz], [qx + ox, bq + alt, qz + oz], 0.05 + rnd(sem, 4) * 0.04);
       }
@@ -1561,6 +1565,8 @@ function postesEFios3d() {
         fio(topo, [ax, chao(w, ax - w.x, az - w.y) + 0.42, az], 0.08);
       }
     }
+    // rolo de "reserva técnica": a sobra de cabo de internet enrolada e amarrada no poste (catálogo: O Globo, out/2025)
+    if (rnd(sem, 9) < 0.45) rolos.push([px + nx * 0.02, b + H - 0.27 - rnd(sem, 7) * 0.08, pz + ny * 0.02, d === 'x' ? 0 : Math.PI / 2]);
     // o "gato": bolo de fios enrolados no poste + fios soltos pendurados
     if (rnd(sem, 5) < 0.35) {
       const yn = b + H - 0.1;
@@ -1600,6 +1606,12 @@ function postesEFios3d() {
       if (!ehCasa(v) || rnd(p.sem, 60 + dx * 3 + dy) > 0.75) continue;
       fio(topo, [v.x + 0.5 - dx * 0.3, chao(v, 0.5, 0.5) + 0.35, v.y + 0.5 - dy * 0.3], 0.04);
     }
+    if (rnd(p.sem, 9) < 0.5) rolos.push([p.px + 0.02, p.b + Hm - 0.25, p.pz, rnd(p.sem, 7) * 3]);
+    // fios atravessando o beco por cima, de laje a laje (no morro o fio vai de casa em casa, não só de poste)
+    for (let k = 0; k < 2; k++) {
+      const a = tileEm(p.t.x - 1, p.t.y + k), c = tileEm(p.t.x + 1, p.t.y + k);
+      if (ehCasa(a) && ehCasa(c) && rnd(p.sem, 70 + k) < 0.6) fio([a.x + 0.85, chao(a, 0.85, 0.5) + 0.38 + k * 0.05, a.y + 0.5], [c.x + 0.15, chao(c, 0.15, 0.5) + 0.36 + k * 0.05, c.y + 0.5], 0.05);
+    }
     if (rnd(p.sem, 5) < 0.7) {
       ninhos.push([p.px, p.b + Hm - 0.1, p.pz, rnd(p.sem, 6) * 3]);
       for (let k = 0; k < 4; k++) {
@@ -1636,6 +1648,7 @@ function postesEFios3d() {
   inst(new THREE.BoxGeometry(0.018, 0.018, 0.2), g3.mat.poste, travessas, true);
   inst(new THREE.SphereGeometry(0.045, 6, 4).scale(1, 0.7, 1), g3.mat.ninho, ninhos, true);
   inst(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 8), g3.mat.trafo, trafos, true);
+  inst(new THREE.TorusGeometry(0.04, 0.008, 4, 10), g3.mat.ninho, rolos, false);   // rolo de cabo (em pé, encostado no poste)
   inst(new THREE.BoxGeometry(0.035, 0.015, 0.2), g3.mat.lampadaRua, lampadas, false);
   if (fios.length) {
     const geo = new THREE.BufferGeometry();

@@ -151,6 +151,14 @@
 - **Inferido:** remendos de asfalto mais escuros (operação tapa-buraco), mancha de óleo no meio da faixa, faixa amarela apagada.
 - **Decisão artística:** textura `rua2` (256×256, mesmas proporções da antiga: calçada = 30/256) substitui `rua`.
 
+### Fiação (ciclo 15 da sessão 23)
+- **Observado (texto, O Globo via Tribuna do Sertão, out/2025, Rocinha):** emaranhado de fios que tira o sol dos becos; a rede da
+  Light fica no alto do poste e os cabos mais baixos são de outras empresas (TV/internet), com **"rolos de reserva técnica"**
+  (sobra de cabo enrolada) que poluem a paisagem; mutirões de moradores retiram fios abandonados.
+- **Observado (foto 02, Acari; foto 07):** poste de concreto com dezenas de fios e transformador.
+- **Decisão artística:** 3 fios da Light no alto + feixe de 2–5 cabos de TV/internet mais baixos, cada um com barriga própria;
+  rolo de cabo (toro) em 45% dos postes de rua e 50% dos do morro; no morro, fios atravessando por cima do beco de casa a casa.
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |
@@ -170,6 +178,7 @@
 | 2026-10-09 | https://en.bahiana.edu.br/noticia/38322/amendoeira | Brasil (litoral) | "sete-copas": copa estratificada; folhas amarelas e vermelhas antes de cair |
 | 2026-10-09 | https://www.railwaygazette.com/passenger/chinese-emu-enters-service-in-rio-de-janeiro/36804.article | SuperVia | (só o resumo da busca) trem de aço inox CNR, série 3000 |
 | 2026-10-09 | https://www.jb.com.br/rio/noticias/2011/06/07/amp/chineses-apresentam-o-primeiro-dos-34-trens-comprados-pelo-governo-do-rio.html | SuperVia | 34 trens chineses, 4 carros cada |
+| 2026-10-10 | https://www.tribunadosertao.com.br/rj-em-foco/2025/10/20/804455-devido-a-violencia-prefeitura-alega-dificuldade-de-concessionarias-em-recolher-fios-deixados-para-tras-nas-comunidades | Rocinha | (resumo da busca) fios da Light no alto, cabos de telecom embaixo, "rolos de reserva técnica", sol bloqueado nos becos |
 | 2026-10-09 | https://rioonwatch.org/?p=42158 | Providência | memória fotográfica (Maurício Hora); não deu para ver as fotos |
 
 **Limite do ambiente (sessão 23):** a rede do Claude bloqueia baixar fotos (Wikimedia, Flickr, Unsplash, Imgur). Só dá para

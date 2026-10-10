@@ -336,6 +336,8 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   (`rnd(o.var, 71)`) e põe torre de cobogó; `arvore3d`: 50% amendoeira em andares.
   **Ciclo 12 (estrutura aparente):** `casaFavela3d` põe pilar cinza nas 4 quinas de cada andar `cru` (tijolo).
   **Ciclo 13 (laje):** `gentNaLaje3d(g, cx, y, cz, sorte)` (churrasqueira + gente parada + cadeira) nas lajes da favela e dos becos.
+  **Ciclo 15 (fiação):** `postesEFios3d`: feixe `telecom` (2–5 cabos baixos), `rolos` (TorusGeometry instanciada), fios de casa
+  a casa por cima do beco no morro.
   **Ciclo 14 (rua):** textura `rua2` (remendos, óleo, faixa amarela gasta, calçada de placas irregulares com mato) em `g3.tex.rua`.
 - Progresso gravado no `localStorage` (chave em `CONFIG.chaveSave`). `estado.versao` = 8 (sessão 15: mapa 60x60, `estado.viuCalor`).
   Saves 36x36 abrem no mapa 60x60 (mesmo x, y); saves < 8 ganham a notícia do "valor do terreno".
