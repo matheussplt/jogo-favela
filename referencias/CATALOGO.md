@@ -306,6 +306,32 @@ Valqueire; reunião numa praça; uma foto repetida em preto e branco). **Falta:*
   conjunto / predinho de Vicente de Carvalho / prédio com pilotis; nível 4 = metade com varandas. Texturas novas: `gradeVaranda`
   (transparente) e `ceramicaVaranda`. Metade dos muros sem pichação. Maquete para conferir: `testes/casas.js`.
 
+### Prédios: condomínio de blocos (estilo da maior construtora do Minha Casa Minha Vida) e prédios da Tijuca (sessão 23, 2026-10-10)
+Pedido do dono: "para os prédios, Tijuca, Baixo Tijuca e condomínios da Zona Norte; o condomínio fechado com mais de um bloco no
+estilo MRV, bem típico do subúrbio recente (pós-2018)". O Wikimedia Commons não tem foto desses condomínios (só o logotipo). Usei as
+**imagens de divulgação do site da construtora** (página "imóveis no Rio de Janeiro") **só para observar** — são imagens com direitos
+reservados, NÃO foram guardadas no repositório nem entram no jogo. No jogo o nome da construtora nunca aparece (regra de sátira).
+| # | Fonte | Licença | O que mostra |
+|---|---|---|---|
+| 1 | site da construtora: Encantos da Zona Norte (Bonsucesso), fachada | direitos reservados (só observação) | 2 torres de ~18 andares, parede branca/cinza com faixas verticais cinza-escuras emoldurando colunas de janelas |
+| 2 | idem: Ritmo de Pilares, portaria | idem | portaria baixa de vidro com o nome, muro de bloco de concreto aparente, faixa vertical marrom e verde |
+| 3 | idem: Primor Carioca, fachada | idem | torres altas e finas, muro baixo com pilares e GRADIL, portaria com marquise e o nome |
+| 4 | idem: Bosque das Amendoeiras, fachada | idem | **blocos de 5 andares sem elevador**, um ao lado do outro, muro de bloco com pilares, portão de carro, guarita com o nome |
+| 5 | idem: Morada da Colina, fachada | idem | blocos de 5 andares rosados com faixa vertical mais escura, **estacionamento de concregrama** na frente |
+| 6 | idem: Rio Mar (Santa Cruz), portaria | idem | fileira de blocos de 5 andares cinza com moldura marrom, gradil e pilares de tijolo, torre de alta tensão atrás |
+| 7 | idem: Reserva Redentor, portaria e piscina | idem | torre de ~15 andares, muro com gradil, palmeiras, piscina |
+| 8 | [Tijuca (panoramio)](https://commons.wikimedia.org/wiki/File:Tijuca,_Rio_de_Janeiro_-_State_of_Rio_de_Janeiro,_Brazil_-_panoramio.jpg) | CC BY-SA 3.0 | prédios de 8–12 andares colados na calçada, bege/cinza, **ar-condicionado de janela** em quase todo apartamento, lojas no térreo |
+| 9 | [Praça Afonso Pena (2026)](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Afonso_Pena_-_Vista_da_academia_ao_ar_livre_-_Fevereiro_de_2026.jpeg) | CC BY-SA 4.0 | prédio branco de ~10 andares com **varandas corridas e toldos de lona** (verdes e listrados) puxados em parte delas |
+| 10 | [Praça Affonso Pena](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Affonso_Pena.JPG) | CC BY-SA 3.0 | prédios de 10+ andares em volta da praça arborizada |
+| + | Diário do Rio (jan/2026): a construtora entrega 7 condomínios no estado em 2026 (Pilares, Olaria, Inhoaíba, Barra Olímpica); o Minha Casa Minha Vida foi 42,9% dos lançamentos do estado (jan–set/2025) | texto | contexto: é o prédio novo mais comum do subúrbio |
+- **Observado:** condomínio = vários blocos iguais, parede lisa clara com faixas verticais mais escuras, janelas pequenas em grade,
+  platibanda reta, estacionamento de concregrama, muro de bloco de concreto com pilares e gradil, portaria com o nome; 5 andares
+  sem elevador ou torres altas. Tijuca = 8–12 andares na calçada, ar-condicionado em todo canto, varandas com toldos de lona.
+- **Inferido:** "Baixo Tijuca" segue o mesmo padrão da Tijuca (não achei foto livre só dele).
+- **Decisão artística:** 1 em cada 4 quarteirões vira condomínio (`ehCondominio3d`): blocos de 5 andares; em 40% desses, o nível 4
+  vira torre de 8 andares (as torres reais têm 15–20, mas na escala do jogo tapavam o morro). Prédio da Tijuca = 45% dos níveis 4
+  fora de condomínio, 8 andares. Nomes de condomínio inventados (Residencial Parque Carioca, Ritmo da Penha...).
+
 ## Pesquisas na internet
 
 | Data | Link | Lugar | O que se observou / onde foi usado |

@@ -236,6 +236,25 @@ function texturasFachada() {
     for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, '#8e9499'); gr.addColorStop(0.5, '#c7ccd0'); gr.addColorStop(1, '#8e9499'); g.fillStyle = gr; g.fillRect(x, 0, 8, h); }
   });
   // janelas acesas de noite (brilho por cima da fachada)
+  // (ciclo dos condomínios — fotos dos condomínios novos do Rio: Encantos da Zona Norte, Ritmo de Pilares, Primor Carioca,
+  // Bosque das Amendoeiras, Rio Mar) parede lisa clara e janelas PEQUENAS quadradas de alumínio, alinhadas em grade, sem
+  // varanda; a mesma posição de janela (centro em 61 e 187) das outras fachadas
+  texturaCanvas('condo', 256, 128, (g, w, h) => {
+    g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, w, h); grao(g, w, h, 131, 0.05);
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, h - 4, w, 4);                       // junta entre os andares
+    for (const cx of [61, 187]) {
+      g.fillStyle = '#d8d8d6'; g.fillRect(cx - 19, 40, 38, 40);                            // contramarco
+      const gr = g.createLinearGradient(cx - 16, 43, cx + 16, 77); gr.addColorStop(0, '#a9c3d4'); gr.addColorStop(1, '#3b4f60');
+      g.fillStyle = gr; g.fillRect(cx - 16, 43, 32, 34);
+      g.fillStyle = '#cfd2d4'; g.fillRect(cx - 1, 43, 2, 34);                                // folha de correr
+      g.fillStyle = '#e9e9e7'; g.fillRect(cx - 21, 80, 42, 3);                               // peitoril
+    }
+  });
+  texturaCanvas('condoNoite', 256, 128, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffd890'; g.fillRect(45, 43, 32, 34);
+    g.fillStyle = '#4a3a24'; g.fillRect(171, 43, 32, 34);
+  });
   texturaCanvas('noite', 256, 128, (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#ffcc70'; g.fillRect(34, 34, 54, 52);
@@ -403,6 +422,14 @@ function material3d(chave, criar) {
   return g3.mat[chave];
 }
 // variante (0–3, só com noite): semente do sorteio de janelas acesas (ver janelasVariadas3d)
+function matCondo3d(cor, variante) {
+  const v = (variante || 0) % 4;
+  return material3d('condo_' + cor + v, () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex.condo, color: cor, roughness: 0.8, emissiveMap: g3.tex.condoNoite, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m); janelasVariadas3d(m, v);
+    return m;
+  });
+}
 function matFachada(tex, cor, noite, variante) {
   const v = noite ? (variante || 0) % 4 : 0;
   return material3d('f_' + tex + cor + (noite ? 'n' + v : ''), () => {
@@ -949,6 +976,28 @@ function planoRep3d(w, h, mat, passo) {
 function matGrade3d(cor) {
   return material3d('grade_' + cor, () => new THREE.MeshStandardMaterial({ map: g3.tex.gradeVaranda, color: cor, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }));
 }
+// ---------- CONDOMÍNIO DE BLOCOS (pedido do dono: "o condomínio fechado com mais de um bloco no estilo MRV, típico do subúrbio
+// pós-2018") — fotos dos condomínios novos do Rio no site da própria construtora (só para observar; catálogo) ----------
+// 1 em cada 4 quarteirões vira condomínio: todas as casas de nível 3 e 4 dele usam este modelo, e o muro só aparece na
+// divisa com o que NÃO é condomínio (os lotes de dentro se juntam). Bloco de 5 andares sem elevador; em 40% dos
+// condomínios o nível 4 vira torre de 8 andares. No jogo nunca aparece o nome da construtora (regra de sátira).
+const CORES_CONDO = [['#ecebe7', '#8e9194'], ['#e3e1dc', '#6f6a66'], ['#ead9d4', '#b58e80'], ['#e6dfd0', '#a08a6e'], ['#dfe3e2', '#7d8a80']];
+function quarteiraoCondo3d(x, y) { return Math.abs(Math.floor(x / 4) * 7919 + Math.floor(y / 4) * 104729) + 11; }
+function ehCondominio3d(q) {
+  return !!(q && q.obra && q.obra.tipo === 'casa' && q.obra.nivel >= 3 && q.area !== 'favela' && noSuburbio(q) && rnd(quarteiraoCondo3d(q.x, q.y), 3) < 0.25);
+}
+// a portaria fica no 1º lote do condomínio (menor x, depois menor y) que encosta numa rua
+function portariaDoCondo3d(t) {
+  const qx = Math.floor(t.x / 4) * 4, qy = Math.floor(t.y / 4) * 4;
+  for (let x = qx; x < qx + 4; x++) for (let y = qy; y < qy + 4; y++) {
+    const q = tileEm(x, y);
+    if (ehCondominio3d(q) && [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => { const v = quadradoEm(x + dx, y + dy); return v && v.tipo === 'rua'; })) return q === t;
+  }
+  return false;
+}
+function vizinhosCondo3d(t) {
+  return [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dy]) => ehCondominio3d(tileEm(t.x + dx, t.y + dy)) ? 1 : 0).join('') + (portariaDoCondo3d(t) ? 'P' : '');
+}
 function casaSuburbio3d(t, o) {
   const externo = new THREE.Group();
   const g = new THREE.Group();
@@ -1013,7 +1062,61 @@ function casaSuburbio3d(t, o) {
 
   // casa antiga de PLATIBANDA colada na calçada (Inhaúma, Valqueire): só na casa simples
   const platibanda = nivel === 1 && sorte(80) < 0.4;
-  if (platibanda) {
+  const condo = ehCondominio3d(t);
+  if (condo) {
+    // ===== CONDOMÍNIO (fotos: Encantos da Zona Norte, Ritmo de Pilares, Primor Carioca, Bosque das Amendoeiras, Rio Mar) =====
+    // Observado: blocos de parede lisa clara com FAIXAS VERTICAIS mais escuras emoldurando colunas de janelas, janelas
+    // pequenas em grade, sem varanda (nos blocos baixos), platibanda reta escondendo a caixa d'água; estacionamento de piso
+    // de concregrama na frente; muro baixo de bloco de concreto com pilares e GRADIL de ferro em cima; portaria com o nome.
+    const [corP, corM] = CORES_CONDO[Math.floor(rnd(quarteiraoCondo3d(t.x, t.y), 4) * CORES_CONDO.length)];
+    // só alguns condomínios são de TORRES (8 andares, com elevador); a maioria é de blocos de 5 andares sem elevador.
+    // (decisão artística: na cidade do teste, torre em todo nível 4 virava uma "floresta de torres" tapando o morro)
+    const torre = nivel === 4 && rnd(quarteiraoCondo3d(t.x, t.y), 5) < 0.4, and = torre ? 8 : 5;
+    const w = torre ? 0.6 : 0.82, d = torre ? 0.6 : 0.44, zc = torre ? -0.08 : -0.14, h = ANDAR3D * and;
+    const mP = matCondo3d(corP, o.var), mM = matCondo3d(corM, o.var + 1);
+    g.add(pos(caixa3d(w, h, d, mP, matTex('laje')), 0, 0, zc));
+    // faixas verticais (molduras) mais escuras: uma coluna de janelas pintada da cor escura, saindo 1 cm da parede,
+    // na frente e atrás; e as quinas do bloco também escuras (como nas fotos)
+    for (const zf of [zc + d / 2 + 0.008, zc - d / 2 - 0.008]) {
+      for (const cx of torre ? [-0.006] : [-0.256, 0.244]) g.add(pos(caixa3d(0.25, h + 0.03, 0.016, mM, matTex('laje')), cx, 0, zf));
+    }
+    for (const lx of [-1, 1]) g.add(pos(caixa3d(0.016, h + 0.03, d * 0.5, mM, matTex('laje')), lx * (w / 2 + 0.008), 0, zc));
+    // platibanda reta + casa de máquinas / reservatório no meio do telhado
+    g.add(pos(bloco(w + 0.02, 0.05, d + 0.02, matCor(corP)), 0, h, zc));
+    g.add(pos(bloco(w - 0.04, 0.012, d - 0.04, matTex('laje')), 0, h + 0.03, zc));
+    g.add(pos(caixa3d(torre ? 0.26 : 0.2, 0.14, 0.18, matCor(corM), matTex('laje')), 0, h + 0.04, zc));
+    // térreo: portinha de vidro do hall de cada bloco e a marquise
+    g.add(pos(bloco(0.12, 0.17, 0.012, matTex('vidro')), 0, 0, zc + d / 2 + 0.018));
+    g.add(pos(bloco(0.2, 0.012, 0.08, matCor(corM)), 0, 0.2, zc + d / 2 + 0.04));
+    // estacionamento na frente: concregrama, vagas e 1–2 carros
+    const zE0 = zc + d / 2 + 0.02, zE1 = 0.46, zEc = (zE0 + zE1) / 2;
+    g.add(pos(bloco(0.92, 0.008, zE1 - zE0, matTex('laje', '#a7a99a')), 0, 0, zEc));
+    for (let k = -2; k <= 2; k++) g.add(pos(bloco(0.008, 0.01, zE1 - zE0 - 0.04, matCor('#f2f2ee')), k * 0.18, 0, zEc));
+    const coresC = ['#c62828', '#f1efe9', '#2b2b2b', '#9e9e9e', '#1e5bb8', '#e0e0e0'];
+    for (let k = 0; k < 2; k++) if (sorte(90 + k) < 0.7) {
+      const c = carro3d(coresC[Math.floor(sorte(92 + k) * coresC.length)]); c.rotation.y = Math.PI / 2;
+      c.position.set(-0.27 + k * 0.36, 0.008, zEc); g.add(c);
+    }
+    // palmeirinha e grama no canto (o paisagismo das fotos)
+    if (sorte(94) < 0.5) g.add(pos(arvore3d(o.var * 3 + 1, 0.6), 0.4, 0, zE1 - 0.05));
+    // MURO na divisa com o que não é condomínio (em coordenadas do mundo: o grupo externo não gira)
+    const mBloco = matTex('laje', '#c9c6bd'), mGr = matGrade3d('#3a3a3a');
+    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([dx, dy]) => {
+      if (ehCondominio3d(tileEm(t.x + dx, t.y + dy))) return;
+      const ao = dx !== 0, L = 0.98, px = dx * 0.48, pz = dy * 0.48;
+      externo.add(pos(bloco(ao ? 0.03 : L, 0.07, ao ? L : 0.03, mBloco), px, 0, pz));
+      const grade = planoRep3d(L, 0.09, mGr, 0.12); grade.position.set(px, 0.115, pz); if (ao) grade.rotation.y = Math.PI / 2; externo.add(grade);
+      for (let k = 0; k <= 4; k++) { const f = -L / 2 + (k * L) / 4; externo.add(pos(bloco(0.04, 0.17, 0.04, mBloco), ao ? px : f, 0, ao ? f : pz)); }
+    });
+    // PORTARIA (guarita com o nome do condomínio e o portão de carro) num lote só, de frente para a rua
+    if (portariaDoCondo3d(t)) {
+      const nomes = ['RESIDENCIAL PARQUE CARIOCA', 'ENCANTOS DO SUBÚRBIO', 'RITMO DA PENHA', 'RESERVA DO IRAJÁ', 'VIVER VALQUEIRE'];
+      g.add(pos(caixa3d(0.2, 0.2, 0.14, matTex('vidro'), matCor(corM)), 0.32, 0, 0.4));
+      g.add(pos(bloco(0.26, 0.03, 0.2, matCor(corM)), 0.32, 0.2, 0.4));
+      const pl = placa3d(nomes[Math.floor(rnd(quarteiraoCondo3d(t.x, t.y), 5) * nomes.length)], corM, '#ffffff', 0.34);
+      pl.scale.y = 0.6; pl.position.set(-0.15, 0.16, 0.495); g.add(pl);
+    }
+  } else if (platibanda) {
     // corpo da casa colado na frente, telhado de telha escondido atrás da platibanda (fachada reta mais alta que o telhado)
     const corP = CORES_MURO_SUB[Math.floor(sorte(82) * CORES_MURO_SUB.length)];
     const hC = ANDAR3D * 1.1;
@@ -1123,6 +1226,32 @@ function casaSuburbio3d(t, o) {
     g.add(pos(caixaDagua3d(1.3), 0.05, ANDAR3D * 3 + 0.05, -0.25));
     g.add(toldoLoja3d(0.4, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.72, 0.47));
     arCondicionado3d(g, o.var, W, d - 0.12, 1, 3, zc - 0.06);
+  } else if (nivel === 4 && sorte(75) < 0.45) {
+    // ===== PRÉDIO DA TIJUCA (fotos: Rua Conde de Bonfim e Praça Afonso Pena, catálogo) =====
+    // Observado: 8–12 andares colados na calçada, térreo de lojas/portaria, fachada de reboco bege/cinza/branco com
+    // ar-condicionado de janela em quase todo apartamento, e VARANDAS corridas na frente com TOLDOS de lona (verde,
+    // listrado) puxados sobre metade delas. Decisão artística: 8 andares (os mais altos do subúrbio do jogo).
+    const corT = ['#e2d6bf', '#d9d4c9', '#efe9de', '#cfc6b5', '#e0cdb0', '#c9ccc6'][o.var % 6];
+    const and = 8, wT = 0.94, dT = 0.84, zcT = 0.47 - dT / 2;
+    const terreo = caixa3d(wT, ANDAR3D, dT, matFachada('loja', corT), matTex('laje'));
+    const lado = matFachada('predioReboco', corT, true, o.var);
+    terreo.material = [lado, lado, terreo.material[2], terreo.material[3], terreo.material[4], lado];
+    g.add(pos(terreo, 0, 0, zcT));
+    g.add(pos(caixa3d(wT, ANDAR3D * (and - 1), dT - 0.1, matFachada('predioReboco', corT, true, o.var), matTex('laje')), 0, ANDAR3D, zcT - 0.05));
+    const corToldo = ['#2e6b3a', '#c9a227', '#b5452f', '#2f5f8a'][o.var % 4];
+    for (let k = 1; k < and; k++) {
+      varanda(wT - 0.04, 0, ANDAR3D * k, 0.37, 0.08, 'grade', '#2b2b2b');
+      // toldo de lona puxado sobre metade das varandas (cada andar decide: uns abertos, outros recolhidos)
+      for (const [cx, sem] of [[-0.235, 1], [0.235, 2]]) if (rnd(o.var + k * 13, 400 + sem) < 0.5) {
+        const td = toldo3d(0.42, corToldo); td.scale.y = 0.7; td.rotation.x = -0.55; td.position.set(cx, ANDAR3D * (k + 1) - 0.05, 0.43); g.add(td);
+      }
+    }
+    const topoT = ANDAR3D * and;
+    g.add(pos(bloco(wT + 0.02, 0.05, dT + 0.02, matTex('laje')), 0, topoT, zcT));
+    g.add(pos(caixa3d(0.3, 0.18, 0.24, matFachada('reboco', '#d6d1c6'), matTex('laje')), -0.15, topoT + 0.05, -0.15));
+    g.add(pos(caixaDagua3d(1.2), 0.2, topoT + 0.05, -0.1));
+    arCondicionado3d(g, o.var + 5, wT, dT - 0.1, 1, and, zcT - 0.05);
+    g.add(toldoLoja3d(0.4, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.72, 0.47));
   } else {
     // prédio: 3 andares (pilotis + 2) ou 5 andares com portaria de vidro
     const andares = nivel === 4 ? 5 : 3;
@@ -1755,7 +1884,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }

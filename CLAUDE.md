@@ -345,6 +345,13 @@ com **sátira no estilo GTA**. O foco continua a ser CONSTRUIR e GERIR a favela.
   telhado (52); nível 2 = sobrado de Valqueire / 2º andar no tijolo + escada de 8 degraus / sobrado de laje com ou sem loja (60, 2);
   nível 3 = conjunto (61) / predinho de Vicente de Carvalho (62) / pilotis; nível 4 = metade com varandas (73). Helpers globais
   `caixaRep3d`, `planoRep3d` (textura repetida sem esticar). Maquete com uma casa de cada variante: `testes/casas.js`.
+  **Prédios — condomínio de blocos e Tijuca (pedido do dono):** `ehCondominio3d(q)` = casa nível ≥ 3 do subúrbio num quarteirão
+  sorteado (`quarteiraoCondo3d`, 25%); `casaSuburbio3d` desenha bloco de 5 andares (ou torre de 8 em 40% dos condomínios, nível 4)
+  com textura `condo`/`condoNoite` (`matCondo3d`), faixas verticais escuras (`CORES_CONDO`), platibanda, estacionamento de
+  concregrama com carros, MURO de bloco + gradil só na divisa com o que não é condomínio (no grupo externo, em coordenadas do mundo) e
+  a portaria com nome inventado no 1º lote do quarteirão que dá para a rua (`portariaDoCondo3d`); a assinatura inclui
+  `vizinhosCondo3d`. Prédio da Tijuca (nível 4 fora de condomínio, `rnd(var, 75)` < 0,45): 8 andares na calçada, lojas, varandas
+  corridas com grade e toldos de lona. Maquete: `node testes/casas.js PREFIXO [vistas]` (vistas condo1..4, condoNoite, tijuca).
   **Revisão do subúrbio (pedido do dono: "revisão geral antes de avançar"):** passarela da estação com ESCADA NOS DOIS LADOS
   (`escada(nDeg, pisada, larg, gente)` dentro do case `estacao`; do lado da estação desce ao lado da bilheteria) e bonequinhos com
   pernas/tronco/cabeça (`boneco`). A passarela é parte da obra **Estação de trem** (🚌, libera com 100 moradores) — não surge sozinha.

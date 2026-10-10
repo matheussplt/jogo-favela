@@ -4,6 +4,7 @@
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const pre = process.argv[2] || 'casas';
+const so = process.argv[3] ? process.argv[3].split(',') : null;   // só estas vistas (opcional)
 const VISTAS = {
   // (a câmera fica em alvo + (cos giro, sin giro): giro +π/2 = câmera do lado +z olhando para −z)
   perto1: [38, 30.4, 10, Math.PI / 2 + 0.35, 8, 10],
@@ -13,6 +14,12 @@ const VISTAS = {
   perto5: [46, 30.4, 10, Math.PI / 2 + 0.35, 8, 10],
   perto6: [48.5, 30.4, 8, Math.PI / 2 + 0.35, 12, 10],
   maqTodas: [43.5, 30.5, 2.6, Math.PI / 2 + 0.35, 16, 10],
+  condo1: [25.5, 9.5, 3, Math.PI / 2 + 0.6, 16, 10],
+  condo2: [25.5, 9.5, 1.8, -Math.PI / 4, 26, 10],
+  condo3: [25.5, 9.6, 7, Math.PI / 2 + 0.5, 20, 10],
+  condo4: [26.2, 9.4, 7, 0.4, 20, 10],
+  condoNoite: [25.5, 9.6, 4, Math.PI / 2 + 0.5, 18, 21],
+  tijuca: [48.5, 30.2, 5, Math.PI / 2 + 0.35, 14, 10],
   rua1: [18.5, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
   rua2: [25.5, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
   rua3: [32, 20.3, 11, -Math.PI / 2 + 0.7, 8, 10],
@@ -45,8 +52,8 @@ const VISTAS = {
       ['3 conjunto', 3, v => r(v, 61) < 0.4],
       ['3 Vicente de Carvalho', 3, v => r(v, 61) >= 0.4 && r(v, 62) < 0.6],
       ['3 pilotis', 3, v => r(v, 61) >= 0.4 && r(v, 62) >= 0.6],
-      ['4 prédio', 4, v => true],
-      ['4 prédio', 4, v => true],
+      ['4 Tijuca', 4, v => r(v, 75) < 0.45],
+      ['4 prédio', 4, v => r(v, 75) >= 0.45],
     ];
     const feitos = [];
     casos.forEach(([nome, nivel, ok], i) => {
@@ -63,11 +70,16 @@ const VISTAS = {
       t.obra = { tipo: 'casa', nivel: [1, 2, 1, 3, 2, 1, 4, 2][i % 8], var: 11 + i * 17, moradores: 2 };
       i++;
     }
+    // CONDOMÍNIO: o quarteirão x 24–26, y 8–10 é sorteado como condomínio (ehCondominio3d), de blocos
+    const niv = [3, 3, 4, 3, 3, 3, 4, 3, 3];
+    let k = 0;
+    for (let y = 8; y <= 10; y++) for (let x = 24; x <= 26; x++) { tileEm(x, y).obra = { tipo: 'casa', nivel: niv[k], var: 700 + k * 13, moradores: 2 }; k++; }
     recalcular();
     return feitos;
   });
   console.log('casas da vitrine:', JSON.stringify(lista));
   for (const [nome, [x, z, zoom, giro, incl, hora]] of Object.entries(VISTAS)) {
+    if (so && !so.includes(nome)) continue;
     await page.evaluate(([x, z, zoom, giro, incl, hora]) => { g3.alvo = { x, z }; camera.zoom = zoom; g3.giro = g3.giroAlvo = giro; g3.inclinacaoExtra = incl; estado.hora = hora; }, [x, z, zoom, giro, incl, hora]);
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${pre}-${nome}.png` });
