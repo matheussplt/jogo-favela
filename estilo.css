@@ -31,6 +31,14 @@ button { font-family: inherit; cursor: pointer; }
 #indicador-salvo { white-space: nowrap; font-size: 13px; opacity: 0; transition: opacity 0.4s; color: #b8e0a0; }
 #indicador-salvo.visivel { opacity: 1; }
 
+/* Barra apertada (valores grandes, janela estreita): botões só com ícone; depois, sem o saldo por dia (ajustarBarraTopo) */
+body.barra-compacta #barra-topo .so-texto { display: none; }
+body.barra-compacta #barra-topo #txt-qualidade { display: inline; } /* a qualidade dos gráficos continua escrita */
+body.barra-minima #barra-topo .recurso small, body.barra-minima #barra-topo #indicador-salvo, body.barra-minima #barra-topo #txt-qualidade { display: none; }
+body.barra-minima #barra-topo { gap: 3px; padding: 0 6px; }
+body.barra-minima #barra-topo .recurso { padding: 4px 5px; }
+body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo > button { padding: 4px 6px; }
+
 /* ----- Objetivo ----- */
 #coluna-esquerda { position: fixed; top: 88px; left: 12px; width: 270px; z-index: 4; display: flex; flex-direction: column; gap: 8px; }
 #objetivo {

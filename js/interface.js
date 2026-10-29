@@ -762,6 +762,17 @@ function escrever(id, texto) {
   if (textoAnterior[id] !== texto) { $(id).textContent = texto; textoAnterior[id] = texto; }
 }
 
+// A barra de cima nunca corta comandos: se os textos não cabem, os botões ficam só com o ícone (o nome continua no
+// balão do mouse) e, se ainda assim não couber, o saldo por dia some. Reavalia quando o texto da barra ou a janela mudam.
+function ajustarBarraTopo() {
+  const b = $('barra-topo');
+  document.body.classList.remove('barra-compacta', 'barra-minima');
+  if (b.scrollWidth <= b.clientWidth) return;
+  document.body.classList.add('barra-compacta');
+  if (b.scrollWidth <= b.clientWidth) return;
+  document.body.classList.add('barra-minima');
+}
+
 function atualizarInterface() {
   const r = resumo();
   escrever('r-dinheiro', formatarDinheiro(estado.dinheiro));
@@ -779,6 +790,8 @@ function atualizarInterface() {
   document.querySelectorAll('#velocidades button').forEach(b => {
     b.classList.toggle('ativa', Number(b.dataset.vel) === estado.velocidade);
   });
+  const sigBarra = $('barra-topo').textContent.length + '|' + window.innerWidth;
+  if (sigBarra !== ui.sigBarra) { ui.sigBarra = sigBarra; ajustarBarraTopo(); }
 
   // Objetivo atual
   const obj = OBJETIVOS[estado.objetivo];
