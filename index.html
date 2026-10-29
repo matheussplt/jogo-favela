@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Morro Acima — v0.8.7</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- O desenho do jogo -->
+  <canvas id="tela"></canvas>
+
+  <!-- Barra de cima: recursos e tempo -->
+  <div id="barra-topo">
+    <div class="titulo-jogo">Morro Acima <small>v0.8.7</small></div>
+    <div class="recurso" title="Cofres da prefeitura (e quanto entra por dia)">💰 <b id="r-dinheiro"></b> <small id="r-saldo"></small></div>
+    <div class="recurso" title="Total de moradores">👥 <b id="r-populacao"></b></div>
+    <div class="recurso" title="Porcentagem das casas que têm água">💧 <b id="r-agua"></b></div>
+    <div class="recurso" title="Satisfação média dos moradores"><span id="r-icone-satisfacao">🙂</span> <b id="r-satisfacao"></b></div>
+    <div class="recurso" title="Segurança média dos moradores">🛡️ <b id="r-seguranca"></b></div>
+    <div class="recurso" id="caixa-risco" title="Risco de investigação da Polícia Federal. Muito alto = prefeito preso!">🚨 <b id="r-risco"></b></div>
+    <div class="recurso" title="Tempo">📅 <b id="r-data"></b></div>
+    <div id="velocidades" title="Velocidade do tempo (barra de espaço pausa)">
+      <button data-vel="0">⏸</button><button data-vel="1">▶</button><button data-vel="2">▶▶</button><button data-vel="3">▶▶▶</button>
+    </div>
+    <div class="espaco"></div>
+    <span id="indicador-salvo"></span>
+    <button id="btn-licitacoes" title="Licitações: dinheiro rápido... com risco (tecla L)">🏗️ <span class="so-texto">Licitações</span></button>
+    <button id="btn-calor" title="Mapa de calor: valor do terreno, satisfação, segurança, serviços... (tecla M)">🌡️ <span class="so-texto">Calor</span></button>
+    <button id="btn-territorio" title="Mapa de território: quem manda em cada zona (tecla T)">🗺️ <span class="so-texto">Território</span></button>
+    <button id="btn-qualidade" title="Qualidade dos gráficos 3D (Baixa, Média, Alta, Ultra)">⚙️ <span class="so-texto" id="txt-qualidade">Alta</span></button>
+    <button id="btn-modo" title="Trocar entre o 3D e o desenho clássico">🧊 <span class="so-texto">3D</span></button>
+    <button id="btn-ajuda" title="Como jogar">❓ <span class="so-texto">Ajuda</span></button>
+    <button id="btn-novo" title="Começar um jogo novo">🔄 <span class="so-texto">Novo</span></button>
+  </div>
+
+  <!-- Jornal: a última manchete (clique para ver as anteriores) -->
+  <div id="jornal" title="Clique para ver as últimas notícias">
+    <span id="jornal-nome">📰</span> <span id="jornal-texto">Bem-vindo ao Morro Acima.</span>
+  </div>
+
+  <!-- Coluna da esquerda: objetivo atual e indicador de procura -->
+  <div id="coluna-esquerda" title="Clique para encolher/abrir">
+  <div id="objetivo">
+    <div class="obj-cabecalho">🎯 Objetivo <span id="obj-progresso"></span></div>
+    <div id="obj-texto"></div>
+    <div class="obj-trilho"><div id="obj-barra"></div></div>
+    <div id="obj-dica"></div>
+    <div id="obj-premio"></div>
+  </div>
+  <!-- Indicador de procura (o que falta na cidade) -->
+  <div id="procura"></div>
+  </div>
+
+
+  <!-- Informações do quadrado selecionado -->
+  <div id="painel-info" class="escondido"></div>
+
+  <!-- Legenda do mapa de território -->
+  <div id="legenda-territorio" class="escondido"></div>
+  <div id="painel-calor" class="escondido"></div>
+
+  <!-- Barra de ferramentas (construções) e a segunda barra (opções de Comércio / Praças) -->
+  <div id="sub-ferramentas" class="escondido"></div>
+  <div id="barra-ferramentas"></div>
+
+  <!-- Mensagens que aparecem e somem -->
+  <div id="mensagens"></div>
+
+  <!-- Dica ao lado do cursor -->
+  <div id="dica-cursor"></div>
+
+  <!-- Janela "Como jogar" -->
+  <div id="modal-ajuda" class="modal escondido">
+    <div class="modal-caixa">
+      <h2>Morro Acima</h2>
+      <p class="sub">Você é o <b>prefeito do Rio</b>. Sua missão: fazer o morro crescer — e aqui a cidade cresce <b>para cima</b>.
+      Só que o morro é disputado por três facções, e a Polícia Federal está de olho em você.</p>
+      <div class="inicio-botoes">
+        <button id="btn-comecar" title="O jogo normal: começa pela favela e vai liberando tudo aos poucos">▶️ Jogar (começa pela favela)</button>
+        <button id="btn-modo-teste" title="Jogo novo com a cidade já montada, todas as áreas compradas, tudo liberado e R$ 1 milhão (para testar tudo sem passar pela progressão)">🧪 Testar tudo (cidade pronta)</button>
+      </div>
+      <ol>
+        <li><b>Vias</b> 🪜 — a <b>Escadaria</b> começa encostada na <b>rua</b> (faixa cinza no pé do morro) e sobe o morro: é por ela que as pessoas chegam em casa. No subúrbio dá para fazer <b>Rua</b> nova (arraste).</li>
+        <li><b>Barraco</b> 🏠 — construa do lado de uma escadaria. Os moradores chegam sozinhos com o tempo.</li>
+        <li><b>Caixa d'água</b> 💧 — abastece as casas perto dela. Com água, as famílias ficam mais felizes.</li>
+        <li><b>Subir andar</b> ⬆️ — barraco → alvenaria → laje → puxadinho de 2, 3, 4 andares. Mais andares, mais famílias.</li>
+        <li><b>Comércio</b> 🛒 — birosca, mercadinho, hortifruti, loja de roupa, loja de celular e pipoca. Lojas diferentes perto de casa = moradores felizes. Lojas iguais coladas dividem os clientes.</li>
+        <li><b>Praças</b> 🌳 — praça, árvore, banco e poste deixam o lugar mais bonito e os vizinhos mais felizes.</li>
+        <li><b>Emprego → renda → nível</b> 💼 — lojas e transporte dão empregos. Com emprego e serviços perto, a casa sobe de nível <b>sozinha</b>; sem eles, desce. Clique numa casa para ver o que falta.</li>
+        <li><b>Transporte</b> 🚌 — mototáxi no morro, ônibus e van no asfalto. Sem transporte, o morador só chega a empregos pertinho.</li>
+        <li><b>Subúrbio</b> 🏡 — casa simples → casa com muro → prédio baixo → prédio com portaria. Famílias da favela que prosperam se mudam para lá.</li>
+        <li><b>Largo e shopping</b> 🎪 — o Largo comercial (no morro) faz as lojas em volta venderem mais; o shopping (no subúrbio) dá muito emprego, mas tira clientes das lojinhas perto.</li>
+        <li><b>Serviços</b> 🏛️ — escola, CIEP, cabine da PM, delegacia, bombeiros e esgoto. No <b>subúrbio o esgoto é obrigatório</b> para a casa crescer; prédio precisa de escola. Sem bombeiro perto, incêndio derruba andar.</li>
+        <li><b>Indústria</b> 🏭 — galpão e fábrica no subúrbio: muito emprego e imposto, mas fumaça e barulho para os vizinhos. Precisa de esgoto.</li>
+        <li><b>Monumentos</b> 🏟️ — o Maracanã (um quarteirão inteiro no plano) e o Cristo Redentor (só no alto do morro): únicos e caros, trazem turistas e valorizam tudo em volta.</li>
+        <li><b>Mapa maior</b> 🗺️ — as partes com mata e borda tracejada (no 3D) ou escuras (no clássico) estão à venda: clique nelas com Olhar. Lá tem a linha do trem (faça uma estação!) e o canal. As <b>áreas novas vêm sem ruas</b>: você desenha o bairro (arraste na diagonal para fazer rua torta, como no subúrbio de verdade).</li>
+        <li><b>Valor do terreno</b> 💲 — <b>perto da favela é barato</b> (aluguel baixo, enche rápido); <b>longe é valorizado</b> (casa mais cara, mais IPTU, e só lá dá prédio com portaria). Praças, escola, polícia, esgoto, trem e praia valorizam; fábrica, barulho do trem e tiroteio desvalorizam.</li>
+        <li><b>🌡️ Mapa de calor</b> (tecla M) — pinta o mapa de vermelho a verde: valor do terreno, satisfação, segurança, emprego e o alcance de cada serviço.</li>
+        <li><b>📊 Procura</b> — as barrinhas à esquerda dizem o que falta na cidade.</li>
+        <li><b>Território</b> 🗺️ — cada zona tem dono. Tiroteios fecham biroscas e espantam moradores. Clique numa zona para fazer <b>acordo</b> (dinheiro sujo) ou pedir <b>operação</b>.</li>
+        <li><b>Licitações</b> 🏗️ — obra superfaturada = dinheiro rápido. Mas o 🚨 <b>risco da PF</b> sobe. Passou de 40%? Cuidado: pode acabar em cana.</li>
+      </ol>
+      <div class="controles">
+        <div><b>Mover o mapa:</b> arrastar com o botão direito, ou W A S D / setas</div>
+        <div><b>Zoom:</b> rodinha do mouse · <b>Girar (3D):</b> Q e E · <b>Inclinar:</b> R e F (F várias vezes = ver o horizonte) · <b>⚙️ Qualidade:</b> Baixa a Ultra · <b>🧊 3D / 🗺️ clássico:</b> botão lá em cima</div>
+        <div><b>Pausar:</b> barra de espaço · <b>Ferramentas:</b> teclas 1 a 9 e 0 · <b>Serviços:</b> P · <b>Indústria:</b> I · <b>Monumentos:</b> K · <b>Território:</b> T · <b>Mapa de calor:</b> M · <b>Licitações:</b> L</div>
+        <div><b>No celular:</b> toque para construir ou ver · arraste com 1 dedo para mover · pinça com 2 dedos para zoom · toque no objetivo para encolher</div>
+        <div><b>Sinais:</b> <span class="sinal vermelho">!</span> sem acesso à rua · <span class="sinal branco">💧</span> sem água</div>
+      </div>
+      <p class="sub">O jogo grava sozinho no navegador. Tudo aqui é sátira: nomes, empresas e facções são inventados.</p>
+      <button id="btn-fechar-ajuda">Bora começar!</button>
+    </div>
+  </div>
+
+  <!-- Janela de licitações -->
+  <div id="modal-licitacoes" class="modal escondido">
+    <div class="modal-caixa largo">
+      <button class="fechar-modal" data-fechar="modal-licitacoes">✕</button>
+      <h2>🏗️ Licitações da Prefeitura</h2>
+      <p class="sub">Assinar = o dinheiro entra agora no caixa. A obra? Bom... A Polícia Federal anota tudo.</p>
+      <div id="lista-licitacoes"></div>
+      <div class="risco-linha">
+        <div>🚨 Risco de investigação: <b id="lic-risco"></b> <small id="lic-chance"></small></div>
+        <button id="btn-advogado"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Janela das notícias -->
+  <div id="modal-noticias" class="modal escondido">
+    <div class="modal-caixa largo">
+      <button class="fechar-modal" data-fechar="modal-noticias">✕</button>
+      <h2>📰 Últimas notícias</h2>
+      <div id="lista-noticias"></div>
+    </div>
+  </div>
+
+  <!-- Prefeito preso! -->
+  <div id="modal-preso" class="modal escondido">
+    <div class="modal-caixa preso">
+      <div class="carimbo">PRESO</div>
+      <h2 id="preso-titulo"></h2>
+      <p id="preso-texto" class="sub"></p>
+      <button id="btn-vice">👔 O vice assume (perde metade do caixa)</button>
+      <button id="btn-preso-novo" class="secundario">🔄 Começar um jogo novo</button>
+    </div>
+  </div>
+
+  <!-- Os arquivos do jogo (a ordem importa) -->
+  <script src="js/config.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/satira.js"></script>
+  <script src="js/faccoes.js"></script>
+  <script src="js/simulacao.js"></script>
+  <script src="js/economia.js"></script>
+  <script src="js/prefeitura.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/desenho.js"></script>
+  <script src="js/desenho-cidade.js"></script>
+  <script src="js/desenho-servicos.js"></script>
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/desenho3d.js"></script>
+  <script src="js/modelos3d.js"></script>
+  <script src="js/visual3d.js"></script>
+  <script src="js/interface.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
