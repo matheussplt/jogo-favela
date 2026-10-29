@@ -95,13 +95,20 @@ function montarFerramentas() {
       botao = criarBotao(f.id, f.nome, obra ? textoPreco(f.id) : f.tecla,
         (obra ? obra.descricao : f.nome) + `  (tecla ${f.tecla})`, obra ? null : f.icone);
     }
-    botao.addEventListener('click', () => escolherFerramenta(f.id));
+    botao.addEventListener('click', () => {
+      // clicar de novo no grupo já aberto recolhe/abre a lista de opções
+      const jaAberto = Boolean(f.grupo) && grupoDe(ui.ferramenta) === f && !$('sub-ferramentas').classList.contains('escondido');
+      if (jaAberto) alternarSubBarra();
+      else escolherFerramenta(f.id);
+    });
     barra.appendChild(botao);
   }
   escolherFerramenta(ui.ferramenta);
 }
 
-// A segunda barra, com as opções do grupo aberto (Comércio ou Praças)
+// A segunda barra, com as opções do grupo aberto (Comércio, Praças...).
+// É um painel com cabeçalho (nome + botão de recolher) e uma lista que rola por dentro: com 13 opções
+// ele não pode crescer até tapar o mapa (a altura máxima fica no CSS).
 let subBarraGrupo = null;
 function montarSubBarra(grupo) {
   const sub = $('sub-ferramentas');
@@ -109,7 +116,22 @@ function montarSubBarra(grupo) {
   sub.classList.remove('escondido');
   if (subBarraGrupo === grupo.id) return;
   subBarraGrupo = grupo.id;
+  sub.classList.remove('recolhida'); // trocar de categoria sempre abre o painel
   sub.innerHTML = '';
+
+  const cab = document.createElement('div');
+  cab.className = 'sub-cabecalho';
+  const titulo = document.createElement('span');
+  titulo.className = 'sub-titulo';
+  titulo.textContent = `${grupo.icone || ''} ${grupo.nome}` + (grupo.grupo.length > 6 ? ` · ${grupo.grupo.length} opções` : ''); // grupo pequeno: painel estreito
+  const recolher = document.createElement('button');
+  recolher.className = 'sub-recolher';
+  recolher.addEventListener('click', () => alternarSubBarra());
+  cab.append(titulo, recolher);
+  sub.appendChild(cab);
+
+  const lista = document.createElement('div');
+  lista.className = 'sub-lista';
   for (const id of grupo.grupo) {
     const o = OBRAS[id];
     const livre = desbloqueado(id);
@@ -120,7 +142,67 @@ function montarSubBarra(grupo) {
       if (!desbloqueado(id)) { avisar(`${o.nome}: liberado com ${o.desbloqueio} moradores (a cidade já teve ${estado.popMaxima}).`, 'erro'); return; }
       escolherFerramenta(id);
     });
-    sub.appendChild(botao);
+    lista.appendChild(botao);
+  }
+  lista.addEventListener('scroll', atualizarSubBarraRolagem);
+  sub.appendChild(lista);
+  ajustarColunasSubBarra();
+  atualizarSubBarraRecolher();
+  requestAnimationFrame(atualizarSubBarraRolagem);
+}
+
+// Largura do painel = número de colunas (no máximo 6, e só as que cabem na janela): grupo pequeno = painel pequeno
+function ajustarColunasSubBarra() {
+  const sub = $('sub-ferramentas');
+  const n = sub.querySelectorAll('.ferramenta').length;
+  const cabem = Math.max(1, Math.floor((window.innerWidth - 40) / 79));
+  sub.style.setProperty('--colunas', Math.max(1, Math.min(n, 6, cabem)));
+}
+
+// Recolhe/abre o painel de opções (a ferramenta escolhida continua valendo)
+function alternarSubBarra() {
+  $('sub-ferramentas').classList.toggle('recolhida');
+  atualizarSubBarraRecolher();
+}
+
+function atualizarSubBarraRecolher() {
+  const sub = $('sub-ferramentas');
+  const b = sub.querySelector('.sub-recolher');
+  if (!b) return;
+  const recolhida = sub.classList.contains('recolhida');
+  b.textContent = recolhida ? '▴ Mostrar' : '▾ Recolher';
+  b.title = recolhida ? 'Abrir a lista de opções' : 'Esconder a lista de opções para ver o mapa inteiro';
+  requestAnimationFrame(atualizarSubBarraRolagem);
+}
+
+// "tem mais embaixo/ao lado": liga a sombra que avisa que a lista rola
+function atualizarSubBarraRolagem() {
+  const sub = $('sub-ferramentas');
+  const l = sub.querySelector('.sub-lista');
+  if (!l) return;
+  const vertical = l.scrollHeight > l.clientHeight + 2;
+  const horizontal = l.scrollWidth > l.clientWidth + 2;
+  const fimV = l.scrollTop + l.clientHeight >= l.scrollHeight - 2;
+  const fimH = l.scrollLeft + l.clientWidth >= l.scrollWidth - 2;
+  sub.classList.toggle('tem-mais', (vertical && !fimV) || (horizontal && !fimH));
+}
+
+// A barra de baixo muda de altura (nomes em 2 linhas, celular): o painel de opções fica sempre logo acima dela
+function acompanharAlturaDaBarra() {
+  const barra = $('barra-ferramentas');
+  const medir = () => document.documentElement.style.setProperty('--barra-h', Math.ceil(barra.getBoundingClientRect().height) + 'px');
+  medir();
+  window.addEventListener('resize', () => { medir(); ajustarColunasSubBarra(); });
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(barra);
+}
+
+// Nada que acontece em cima dos painéis de baixo (rodinha, clique, toque) chega ao mapa
+function isolarPaineisDoMapa() {
+  for (const id of ['sub-ferramentas', 'barra-ferramentas']) {
+    const el = $(id);
+    for (const ev of ['wheel', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend']) {
+      el.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    }
   }
 }
 
@@ -247,6 +329,8 @@ function mudarZoom(fator, mx, my) {
 // ---------- Mouse e teclado ----------
 
 function ligarControles() {
+  isolarPaineisDoMapa();
+  acompanharAlturaDaBarra();
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   canvas.addEventListener('mousedown', e => {
