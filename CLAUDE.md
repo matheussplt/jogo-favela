@@ -1,11 +1,13 @@
 # CLAUDE.md — Morro Acima
 
-> **▶️ SESSÃO NOVA? Leia primeiro o [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md)**: onde a última sessão parou, o trabalho em
-> andamento e o plano exato. Testes automáticos em [`testes/`](testes/LEIA-ME.md); fotos de referência do dono em `referencias/`.
+> **▶️ SESSÃO NOVA? Leia primeiro o [`README.md`](README.md), o [`AGENTS.md`](AGENTS.md) e o [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md)**
+> (estado, arquitetura, próximo passo); o diário da última sessão de arte está em [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md). Testes automáticos em [`testes/`](testes/LEIA-ME.md); fotos de referência do dono em `referencias/`.
 
 Leia isto antes de mexer no jogo. Atualize no fim de cada sessão (seção "Decisões" e "Roadmap").
 
 ## Sobre o dono do projeto
+
+- **Foco só no navegador de computador (decisão de 2026-10-29): a versão mobile está PARADA.** Não priorizar celular/toque nem seus testes até o dono pedir. (Substitui as menções a "versão de teste no celular" abaixo.)
 
 - É leigo em programação: explicar de forma simples, sem jargão.
 - Tem TDAH: respostas curtas, em passos, e **sempre relembrar onde estamos** (versão atual, o que foi feito, próximo passo).
@@ -670,7 +672,7 @@ Barras de 0 a 100% — alto = falta: 🏠 Moradia (casas lotadas / vagas sobrand
 🛒 Comércio (casas com menos de 2 tipos perto), 🚌 Transporte (casas sem ponto perto). Mostra "Falta mais: ...".
 
 ### Barra de ferramentas (sessão 5)
-Olhar (1), Escadaria (2 — desde a sessão 9 é o grupo 🪜 Vias: Escadaria e Rua), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 12 opções em 2 linhas),
+Olhar (1), Escadaria (2 — desde a sessão 9 é o grupo 🪜 Vias: Escadaria e Rua), Moradia (3), Caixa d'água (4), 🛒 Comércio (5, 13 opções num painel que rola por dentro — ver "Menus com muitas opções" no `docs/HANDOFF_CODEX.md`),
 🛣️ Asfalto (6), 🚌 Transporte (7), 🌳 Praças (8), Subir nível (9), Demolir (0).
 Opções ainda bloqueadas aparecem cinzentas com 🔒 e o número de moradores.
 Sessão 8: + 🏛️ Serviços (P) e 🏭 Indústria (I).

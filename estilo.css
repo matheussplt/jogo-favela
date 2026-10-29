@@ -222,13 +222,31 @@ button { font-family: inherit; cursor: pointer; }
 /* Com o painel de informação aberto, a legenda do território vai para o lado dele */
 #painel-info:not(.escondido) ~ #legenda-territorio { right: 304px; }
 
-/* ----- Segunda barra (opções de Comércio / Praças) ----- */
+/* ----- Segunda barra (opções de Comércio / Praças / Serviços...) -----
+   Painel com cabeçalho + lista que rola por dentro. A altura máxima deixa sempre uma boa parte do mapa
+   à vista (40% da janela, no máximo 330px); o botão "Recolher" esconde a lista de vez. */
 #sub-ferramentas {
-  position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 5px; padding: 6px; z-index: 5;
+  position: fixed; bottom: calc(var(--barra-h, 119px) + 18px); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; z-index: 5;
+  width: max-content; max-width: calc(100vw - 24px); max-height: min(40vh, 330px); /* a largura vem das colunas da lista (--colunas, em interface.js) */
   background: rgba(40, 34, 46, 0.94); border-radius: 12px; border-bottom: 3px solid #f2c94c;
 }
 #sub-ferramentas .ferramenta { width: 74px; }
+.sub-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 0 2px; font-size: 12px; }
+.sub-titulo { color: #f2c94c; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub-recolher { flex: none; background: rgba(255,255,255,0.12); color: #f4f1ea; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+.sub-recolher:hover { background: rgba(255,255,255,0.24); }
+.sub-lista {
+  display: grid; grid-template-columns: repeat(var(--colunas, 6), 74px); gap: 5px; justify-content: center;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+/* sombra no fim da lista: avisa que tem mais opções para rolar */
+#sub-ferramentas.tem-mais::after {
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 22px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(40, 34, 46, 0.96)); border-radius: 0 0 8px 8px;
+}
+#sub-ferramentas.recolhida { max-height: none; }
+#sub-ferramentas.recolhida .sub-lista, #sub-ferramentas.recolhida::after { display: none; }
 
 /* Janelas nunca maiores que o ecrã (com scroll se precisar) */
 .modal-caixa { max-height: 92vh; overflow-y: auto; }
@@ -253,8 +271,6 @@ button { font-family: inherit; cursor: pointer; }
 /* comércio ainda bloqueado */
 .ferramenta.bloqueada { opacity: 0.45; filter: grayscale(0.8); }
 .ferramenta.bloqueada .preco { color: #ffb3a7; }
-/* a segunda barra quebra em duas linhas quando tem muitas opções */
-#sub-ferramentas { flex-wrap: wrap; justify-content: center; max-width: 520px; }
 
 /* ----- Coluna da esquerda encolhida (toque/clique no objetivo) ----- */
 #coluna-esquerda { cursor: pointer; }
@@ -291,9 +307,14 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   .ferramenta .icone-texto { font-size: 22px; height: 36px; line-height: 36px; }
   .ferramenta .nome { font-size: 10px; }
   .ferramenta .preco { font-size: 9px; }
-  #sub-ferramentas { left: 0; right: 0; transform: none; bottom: 72px; max-width: none; flex-wrap: nowrap; overflow-x: auto;
-    justify-content: flex-start; border-radius: 0; padding: 4px; scrollbar-width: none; }
-  #sub-ferramentas .ferramenta { width: 62px; }
+  #sub-ferramentas { left: 0; right: 0; transform: none; bottom: calc(var(--barra-h, 89px) + 2px); width: auto; max-width: none; max-height: 40vh;
+    border-radius: 0; padding: 4px; }
+  .sub-recolher { padding: 7px 12px; font-size: 13px; } /* alvo de toque maior no celular */
+  .sub-lista { display: flex; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .sub-lista::-webkit-scrollbar { display: none; }
+  #sub-ferramentas .ferramenta { width: 62px; flex-shrink: 0; }
+  #sub-ferramentas.tem-mais::after { left: auto; right: 4px; top: 22px; bottom: 4px; width: 26px; height: auto;
+    background: linear-gradient(to right, transparent, rgba(40, 34, 46, 0.96)); border-radius: 0; }
   #mensagens { left: auto; right: 6px; bottom: 150px; width: 55vw; gap: 4px; }
   .mensagem { padding: 5px 8px; font-size: 12px; }
   #legenda-territorio { right: 6px; bottom: auto; top: 68px; width: 190px; font-size: 11px; }

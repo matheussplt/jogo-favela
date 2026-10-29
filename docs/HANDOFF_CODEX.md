@@ -1,0 +1,139 @@
+# Handoff para o Codex — Morro Acima
+
+> Escrito para quem abre o repositório sem ter visto a conversa. Leia **README.md → este arquivo → AGENTS.md → VISAO_E_ROADMAP.md**.
+> `CLAUDE.md` (108 KB) é o diário técnico; consulte por assunto.
+
+> ⚠️ **Decisão do dono (2026-10-29): foco só no navegador de computador; o celular está PARADO.** Não gastar esforço com mobile.
+
+## 1. Referência
+
+| Item | Valor |
+|---|---|
+| Data | 2026-10-29 |
+| Branch deste trabalho | `claude/hopeful-einstein-2xh11i` (criada em cima da `claude/modest-maxwell-cpqpep`) |
+| Base (último código do jogo) | `claude/modest-maxwell-cpqpep` @ `1521051` ("Monumentos: Maracanã e Cristo Redentor construíveis") |
+| Commit deste trabalho | ver `git log -1` da branch (o hash final está no PR/resposta; um documento não pode citar o próprio commit) |
+| ⚠️ `main` | **só tem o README antigo de 2 linhas.** Todo o jogo está nas branches `claude/*`. Decidir (dono) quando a `main` recebe o jogo |
+| Versão do jogo | v0.8.7 (`index.html`, `README.md`) |
+
+## 2. Stack
+
+- **HTML + JavaScript puro** (scripts clássicos, sem módulos, sem bundler, sem `package.json`), CSS em `estilo.css`.
+- **three.js** embutido em `js/lib/three.min.js` (licença MIT em `js/lib/LICENSE-three.txt`). Sem internet para jogar.
+- Dois renderizadores sobre o mesmo `estado`: **3D** (WebGL) e **clássico 2D** (canvas). O botão 🧊/🗺️ troca.
+- Testes: Node 22 + Playwright (Chromium em modo software). `testes/publicar.py` (Python 3) gera o arquivo único.
+- Todas as funções e variáveis são globais; **a ordem dos `<script>` em `index.html` importa**.
+
+## 3. Arquitetura (arquivos e responsabilidades)
+
+Ordem de carga e papel (resumo; tabela completa no `CLAUDE.md`, seção "Estrutura do código"):
+
+| Camada | Arquivos | Responsabilidade |
+|---|---|---|
+| Dados | `js/config.js` | `CONFIG`, `OBRAS` (todas as construções e preços), `FERRAMENTAS` (barra de baixo e grupos), cores, clubes |
+| Núcleo | `mapa.js`, `satira.js`, `faccoes.js`, `simulacao.js`, `economia.js`, `prefeitura.js`, `save.js` | Terreno determinístico, `estado` (global), `recalcular()`, `novoDia()`, `construir()`, motor emprego → renda → nível da casa, facções, licitações/PF, save |
+| Desenho 2D | `desenho.js`, `desenho-cidade.js`, `desenho-servicos.js` | Canvas clássico |
+| Desenho 3D | `desenho3d.js` (motor, câmera, clique), `modelos3d.js` (construções, fachadas, cidade de enfeite), `visual3d.js` (qualidade, céu, névoa, pós, cidade ao longe, mata) | three.js |
+| Interface | `interface.js` | `ui`, `camera`, barra de ferramentas e painel de opções, mouse/teclado/toque, painéis, modais, jornal |
+| Entrada | `main.js` | `iniciar()` e o loop `requestAnimationFrame` (`avancarTempo` → desenha 3D ou 2D → `atualizarInterface`) |
+
+Regra do dono: o **núcleo não pode depender da tela** (`document`, `window`, `ui`, `camera`, `g3`, three.js). Existe dívida conhecida
+(o núcleo chama `avisar()` ~30 vezes etc.; lista no `CLAUDE.md`, "Dívida de acoplamento").
+
+## 4. Como cada parte funciona
+
+- **Mapa:** grade de `estado.tiles` (altura `h`, `tipo`, `obra`). Favela no morro (encosta), subúrbio plano em volta, linha do trem, canal (valão),
+  orla/praia e mar. Áreas novas são **compradas** (`comprarArea`) e chegam sem ruas. `tileEm(x,y)` acessa um quadrado.
+- **Construção:** ferramenta escolhida em `ui.ferramenta` → clique no mapa → `aplicarFerramenta` → `construir(tipo, tile)` (valida lugar com
+  `motivoLugar`, dinheiro e desbloqueio por `estado.popMaxima`). Escadaria/rua/árvore/banco/poste/demolir "pintam" arrastando.
+- **Câmera:** 2D em `camera.{x,y,zoom}`; 3D usa `g3` (alvo, giro Q/E, inclinação R/F) e o mesmo `camera.zoom`. Rodinha e pinça → `mudarZoom`.
+  `tileNaTela` decide qual quadrado está sob o mouse (projeção do 3D em `tileNaTela3d`).
+- **Interface:** barra de cima (recursos, velocidade, botões), coluna esquerda (objetivo + procura), painel de info do quadrado, jornal,
+  modais (ajuda, licitações, notícias, prisão), barra de baixo e o **painel de opções do grupo** (`#sub-ferramentas`).
+- **Simulação:** `avancarTempo(dt)`; 1x = 6 s por hora de jogo (um dia = 2,4 min). A cada dia `novoDia()`: renda, crescimento, facções, incêndios, licitações, objetivos, salva.
+- **Persistência:** `localStorage` — `morro-acima-save` (estado completo, grava a cada dia, ao esconder/fechar a aba e em ações-chave),
+  `morro-acima-modo` (3D/clássico), `morro-acima-qualidade`. Saves antigos migram (teste `migra.js`).
+
+## 5. Sistemas
+
+**Implementados:** economia (emprego → renda → nível, escada social do subúrbio, valor do terreno, IPTU), comércio (13 opções por escala de população),
+asfalto/transporte (mototáxi, ônibus, van, estação), serviços (escola, CIEP, PM, delegacia, bombeiros, esgoto), indústria, polos (largo, shopping),
+praças, facções/território/tiroteios/operações, licitações e risco PF/prisão, jornal de sátira, mapa de calor, mapa maior com áreas compradas,
+orla com níveis próprios, **monumentos** (Maracanã e Cristo), modo 🧪 Testar tudo, presets de qualidade, celular (toque/pinça), 3D e 2D.
+**Incompletos:** núcleo ainda acoplado à tela; sem som; sem chuva/deslizamento; eventos de baile/mutirão/eleição só no roadmap.
+**Planejados (aprovados pelo dono):** ver `VISAO_E_ROADMAP.md`, seção A. Sugestões novas ficam na seção B (não aprovadas).
+
+## 6. Correção dos menus (esta etapa)
+
+**Problema:** abrir Comércio (13 opções) mostrava um painel de ~520×326 px colado acima da barra de baixo. Em janelas baixas (o print do dono
+tem ~555 px de altura útil) ele ocupava mais da metade da altura e tapava o centro do mapa.
+
+**Causa** (`estilo.css`, `#sub-ferramentas` + `montarSubBarra` em `js/interface.js`): o painel era um `flex-wrap` com `max-width: 520px`, **sem altura máxima nem rolagem**:
+cada linha extra de botões (~105 px) empurrava o painel para cima. Só o layout de celular tinha rolagem (horizontal).
+
+**Solução escolhida** (a mais simples dentro da interface existente; sem esconder opções nem encolher botões):
+1. **Altura limitada:** `max-height: min(40vh, 330px)` e a **lista rola por dentro** (`.sub-lista`, `overflow-y:auto`, `overscroll-behavior: contain`).
+2. **Cabeçalho** com o nome do grupo e o número de opções ("🛒 Comércio · 13 opções") e botão **▾ Recolher / ▴ Mostrar**:
+   recolhido, só sobra uma faixa fina e o mapa fica livre; a ferramenta escolhida continua valendo. Clicar de novo no botão do grupo aberto (barra de baixo) também recolhe/abre.
+   Trocar de categoria sempre abre o painel.
+3. **Sombra no fim da lista** (`.tem-mais`) avisa que há mais opções para rolar.
+4. **Isolamento do mapa:** `isolarPaineisDoMapa()` impede que rodinha, clique e toque nos painéis de baixo cheguem aos controles do mapa.
+5. **Celular (≤900 px de largura ou ≤520 de altura):** continua uma faixa horizontal rolável, agora com o mesmo cabeçalho/recolher.
+
+Arquivos: `estilo.css` (bloco "Segunda barra" e o `@media` de celular), `js/interface.js` (`montarSubBarra`, `alternarSubBarra`, `atualizarSubBarraRecolher`,
+`atualizarSubBarraRolagem`, `isolarPaineisDoMapa`, clique no botão do grupo em `montarFerramentas`), `testes/menus.js` (teste novo), docs.
+Não mexe em simulação, economia, save nem nos outros painéis (`#painel-info`, `#painel-calor`, modais).
+
+**Descartado:** categorias/abas dentro do painel (sugestão #2 do roadmap: pede decisão do dono sobre como agrupar as 13 lojas) e
+só encolher botões (perde legibilidade e continua crescendo quando entram novas opções).
+
+### Validações da correção
+
+Fotos (3D, 1366×555, o tamanho do print do dono): [antes](img/menu-comercio-antes-3d-1366x555.png) · [depois](img/menu-comercio-depois-3d-1366x555.png).
+
+**Medido** (`testes/menus.js`, Chromium por software, desenho clássico; painel de Comércio com 13 opções):
+
+| Janela | Altura do painel antes → depois | Mapa livre acima do painel antes → depois |
+|---|---|---|
+| 1366×555 | 326 px (59 %) → 222 px (40 %) | 11 % → 26 % |
+| 1366×768 | 326 px (42 %) → 307 px (40 %) | 36 % → 36 % (painel bem mais fino em relação ao conteúdo; rola) |
+| 1024×600 | 326 px (54 %) → 240 px (40 %) | 18 % → 29 % |
+| 1920×1080 | 326 px → 330 px | sem problema antes nem depois |
+
+**Testado e passou** (PC: 1366×555, 1366×768, 1024×600; 1920×1080 passou na rodada anterior ao ajuste final do cabeçalho):
+- todos os 8 menus (Comércio, Asfalto, Transporte, Praças, Serviços, Indústria, Monumentos, Vias): painel dentro da janela, acima da barra de baixo, **última opção alcançável**, sem rolagem lateral;
+- rodinha sobre o painel não muda zoom/câmera (2D e 3D) e rola a lista; clique no cabeçalho não constrói nem mexe o mapa; clicar numa opção a seleciona;
+- Recolher/Mostrar, clicar de novo no grupo aberto, trocar de categoria, Olhar fecha o painel; grupo pequeno = painel estreito (165 px);
+- `testes/c3d.js` (clique/construção no 3D): `construiu: "escadaria"`, `erros []`; `testes/modoteste.js`: `erros []`.
+
+**Defeito encontrado e corrigido durante a validação:** a barra de baixo tem 119 px (PC) e o painel era posicionado 13 px **por baixo** dela (já era assim no código original); agora a posição usa a altura medida (`--barra-h`).
+
+**Não testado / limitações:**
+- **Celular e tablet: parados por decisão do dono.** O teste `menus.js` mediu as janelas `cel*`/tablet e passou na rodada anterior, mas nada mais foi feito. `cel3d.js` é **intermitente também no código original** (`moveu` 0,00 ou 3,10/6,01 ao acaso, por tempo de quadro no Chromium lento); não é regressão.
+- 3D: só confirmei uma foto e a rodinha (1366×555); o resto da matriz foi no desenho clássico (mesmo HTML/CSS).
+- Não rodei `rodar-todos.sh` inteiro (≈10 min cada teste é lento aqui); rodei `c3d`, `modoteste`, `cel3d` e `cl-t21`. Em `c3d`, `clique.ok` deu 81 (a documentação diz 80; não investiguei se o original também dá 81).
+- `c3d.js`/`cel3d.js` expiram aos 30 s na foto nesta máquina (também no original); usei cópias temporárias com timeout maior (não commitadas).
+- Safari/Firefox e GPU real: não testados.
+
+## 7. Bugs conhecidos e limitações
+
+- `testes/cl-clique.js` espera `{ ok: 3599, erro: 1 }` (1 erro antigo e conhecido no modo clássico).
+- Chromium de teste sem GPU: tempos servem só para comparar versões; **Alta/Ultra nunca foram medidas aqui**. Celular: parado por decisão do dono.
+- `main` não contém o jogo (ver tabela do topo).
+- Pendências visuais registradas pelo dono/diretor de arte em `PROXIMA_SESSAO.md` seção 4 (casas da favela ainda "caixas", névoa rosada, estação/vagão simples...).
+- O menu de **Asfalto, Transporte, Serviços, Indústria, Monumentos e Vias** usa o mesmo painel; foram medidos todos, mas só Comércio e Serviços foram fotografados.
+- Nada neste repositório foi testado em Safari/iOS nem em Firefox.
+
+## 8. Próximo passo recomendado
+
+1. **O dono jogar a v0.8.7 + esta correção** (🧪 Testar tudo mostra tudo) e listar o que incomoda — é o que o próprio dono pediu na sessão 23.
+2. Decidir com o dono se o painel de Comércio deve ganhar **categorias** (item 2 do roadmap) ou se rolar + recolher basta.
+3. Depois: roadmap B, itens 3–5 (minimapa/serviços, tutorial, afinar economia).
+
+## 9. Publicação
+
+- **Não há CI, workflow (`.github/`) nem deploy automático**: `git push` **não publica** nem cria preview. Se o GitHub Pages/outro serviço estiver ligado
+  nas configurações da conta, isso não aparece no repositório e **não foi verificado**.
+- O link jogável é um **Artifact do Claude** (conta do dono): <https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U>. Para atualizar o MESMO link:
+  `python3 testes/publicar.py` e publicar `dist/morro-acima.html` com `url` desse Artifact (sem `url` cria um link novo — evitar).
+  Só publicar com ordem do dono. Esta tarefa **não** publicou nada e não conferiu qual versão está no ar.

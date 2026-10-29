@@ -1,4 +1,7 @@
-# ▶️ PRÓXIMA SESSÃO — comece por aqui
+# ▶️ PRÓXIMA SESSÃO — diário da sessão 23 (histórico)
+
+> **Ponto de entrada atual:** [`README.md`](README.md) → [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md) → [`AGENTS.md`](AGENTS.md).
+> Este arquivo continua valendo como diário dos ciclos de arte; a seção de branch abaixo foi substituída pelas regras do `AGENTS.md`.
 
 > Arquivo de passagem de bastão (escrito na sessão 19 e atualizado na sessão 20, out/2026). Quem abrir uma sessão nova neste repositório:
 > leia isto **inteiro** antes de mexer em qualquer coisa, depois o `CLAUDE.md` (regras do projeto e do dono).
@@ -37,7 +40,7 @@
   morro, R$ 18 mil, libera com 350, turismo R$ 260/dia). Únicos; valorizam e alegram tudo no raio. Teste `testes/monumentos.js`.
 - **Dia mais longo (pedido do dono):** 1 dia = **2,4 minutos** em 1x (`segundosPorHora` = 6; era 36 s). Dinheiro e crescimento por minuto real ficaram 4x mais lentos; ▶▶▶ = 48 s por dia.
 - **Próximo passo:** ouvir o dono sobre os ciclos; seguir com o que falta (seção 4).
-- **Ramo de trabalho:** `claude/modest-maxwell-cpqpep` (sempre desenvolver e dar push nele).
+- **Ramo de trabalho (sessão 23):** `claude/modest-maxwell-cpqpep`. Hoje cada agente usa a sua própria branch (ver `AGENTS.md`).
 - **Link do jogo (Artifact):** https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U — numa sessão nova, para atualizar o
   MESMO link: `Artifact action:"read"` nesse url e depois publicar com `url` + `file_path: dist/morro-acima.html`
   (gerado por `python3 testes/publicar.py`). Publicar sem `url` cria um link novo (não queremos).
