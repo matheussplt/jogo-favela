@@ -52,6 +52,16 @@ bairros novos jogáveis (orla, Centro com porto e VLT); separar o núcleo da tel
 
 ---
 
+## A.1. Etapa aprovada após análise do Codex (dono, 2026-10-29)
+
+Implementar: (1) barra superior que caiba com valores maiores; (2) diagnóstico prioritário no painel da casa selecionada, muito clean, com detalhes opcionais e sem multiplicar marcadores nas casas atingidas; (3) variação das silhuetas dos conjuntos da favela, pelo ciclo de arte e sem mexer nas mecânicas.
+
+Estado: **aprovado, ainda não implementado**. Prompt e critérios: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). O item visual 10 da tabela B fica substituído por este escopo limitado; não significa aprovação de cada exemplo antigo (como piscininhas).
+
+As propostas 4 e 5 da análise do Codex (tutorial e minimapa) **não foram aprovadas nesta etapa**. As ideias históricas abaixo não autorizam a sua implementação. A proposta de diagnóstico não inclui um painel global de serviços.
+
+---
+
 ## B. Sugestões (NÃO aprovadas — para discutir com o dono)
 
 Prioridade = impacto para quem joga ÷ esforço. Esforço: **P** pequeno (horas), **M** médio (1–2 dias), **G** grande (vários dias).
@@ -67,7 +77,7 @@ Prioridade = impacto para quem joga ÷ esforço. Esforço: **P** pequeno (horas)
 | 7 | Som simples gerado no navegador (sem arquivos) | Experiência | Médio | M | — | Liga/desliga; não pesa no celular |
 | 8 | Separar o núcleo da tela (eventos no lugar de `avisar`, guarda-save trocável) | Arquitetura | Médio (futuro Steam/celular) | G | — | Núcleo roda em Node sem `window` (teste novo) |
 | 9 | Orçamento de desempenho: medir em PC real (com GPU) e criar gancho de FPS por qualidade | Desempenho | Alto | M | PC real | Tabela de FPS por qualidade/aparelho no `HANDOFF` |
-| 10 | Casas da favela: menos "caixas" (telhado de fibrocimento, piscininha, mais variantes de janela) | Visual | Médio | M | Fotos reais (catálogo) | Antes/depois com o ciclo de arte |
+| 10 | Silhuetas da favela: escopo limitado aprovado em A.1 (ver prompt); restantes exemplos antigos não aprovados | Visual | Médio | M | Fotos reais (catálogo) | Antes/depois com o ciclo de arte |
 | 11 | Instanciar gente/churrasco da laje para aliviar o desenho | Desempenho | Médio | M | #9 | Chamadas de desenho ≤ valor atual (3.856 na vista do morro/Baixa) |
 | 12 | Mais monumentos (Pão de Açúcar com bondinho, Arcos da Lapa, Igreja da Penha, Madureira) | Conteúdo | Médio | M cada | OK do dono | Teste no estilo `testes/monumentos.js` |
 

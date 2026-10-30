@@ -5,6 +5,17 @@
 
 > ⚠️ **Decisão do dono (2026-10-29): foco só no navegador de computador; o celular está PARADO.** Não gastar esforço com mobile.
 
+## Atualização do Codex — 2026-10-29 (prevalece sobre os próximos passos históricos)
+
+- O PR #2 já integrou o jogo na `main` em `541af442020a8b3aeaa13d5a0243a5d76f5e5865`, com conteúdo idêntico ao merge `35d4312` avaliado. O aviso antigo de que a main só tem README deixou de se aplicar.
+- O dono aprovou três melhorias: barra superior que caiba com valores maiores; diagnóstico da casa selecionada muito clean; variação de silhuetas dos conjuntos da favela. Tutorial e minimapa **não aprovados nesta etapa**.
+- Prompt completo, evidências, critérios de aceitação e validação: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). Estado: aprovado para Claude implementar; nenhuma dessas melhorias foi implementada por este plano.
+- Branch deste registo: `codex/plano-melhorias-claude`, baseada na main `541af44`. Consultar o PR/`git log` para o commit final e confirmar atualizações posteriores antes de editar.
+- A análise anterior do Codex não alterou código: executou início normal e Testar tudo (3D/Baixa), inspecionou casa e calor de esgoto (clássico), conferiu gravação/leitura, menus em 1366×555 e rodinha pontual. Sem erros JS nas sessões de inspeção. Capturas locais em `testes/saida/` não versionadas.
+- Defeito confirmado: barra superior na cidade de teste mede ~1436 px numa janela de 1366; Novo começa em x≈1373, fora da janela. Diagnóstico de evolução já existe, mas fica abaixo de muitos detalhes. Silhuetas repetidas são uma avaliação visual, não ausência de variantes.
+- Limites: sem campanha completa, suíte integral, GPU real, Alta/Ultra ou Firefox/Safari. Mobile parado. Um passo de rodinha do teste falhou com espera curta; a confirmação com espera maior passou. Detalhes no prompt.
+- Esta atualização altera apenas documentação; não houve novos testes do jogo nesta tarefa, merge ou publicação. A pedido do dono, decisões e contexto relevante passam a ser registados no GitHub para ambos os agentes.
+
 ## 1. Referência
 
 | Item | Valor |
@@ -13,7 +24,7 @@
 | Branch deste trabalho | `claude/hopeful-einstein-2xh11i` (criada em cima da `claude/modest-maxwell-cpqpep`) |
 | Base (último código do jogo) | `claude/modest-maxwell-cpqpep` @ `1521051` ("Monumentos: Maracanã e Cristo Redentor construíveis") |
 | Commit deste trabalho | ver `git log -1` da branch (o hash final está no PR/resposta; um documento não pode citar o próprio commit) |
-| ⚠️ `main` | **só tem o README antigo de 2 linhas.** Todo o jogo está nas branches `claude/*`. Decidir (dono) quando a `main` recebe o jogo |
+| `main` (atualizado pelo Codex) | Jogo integrado pelo PR #2 em `541af44`; ver atualização acima |
 | Versão do jogo | v0.8.7 (`index.html`, `README.md`) |
 
 ## 2. Stack
@@ -119,12 +130,12 @@ Fotos (3D, 1366×555, o tamanho do print do dono): [antes](img/menu-comercio-ant
 
 - `testes/cl-clique.js` espera `{ ok: 3599, erro: 1 }` (1 erro antigo e conhecido no modo clássico).
 - Chromium de teste sem GPU: tempos servem só para comparar versões; **Alta/Ultra nunca foram medidas aqui**. Celular: parado por decisão do dono.
-- `main` não contém o jogo (ver tabela do topo).
+- O antigo problema de a `main` não conter o jogo foi resolvido pelo PR #2 (`541af44`).
 - Pendências visuais registradas pelo dono/diretor de arte em `PROXIMA_SESSAO.md` seção 4 (casas da favela ainda "caixas", névoa rosada, estação/vagão simples...).
 - O menu de **Asfalto, Transporte, Serviços, Indústria, Monumentos e Vias** usa o mesmo painel; foram medidos todos, mas só Comércio e Serviços foram fotografados.
 - Nada neste repositório foi testado em Safari/iOS nem em Firefox.
 
-## 8. Próximo passo recomendado
+## 8. Próximo passo histórico (substituído pelo plano aprovado no topo)
 
 1. **O dono jogar a v0.8.7 + esta correção** (🧪 Testar tudo mostra tudo) e listar o que incomoda — é o que o próprio dono pediu na sessão 23.
 2. Decidir com o dono se o painel de Comércio deve ganhar **categorias** (item 2 do roadmap) ou se rolar + recolher basta.

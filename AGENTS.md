@@ -47,6 +47,8 @@ Qualidade nos testes: `QUALIDADE=baixa` (padrão); Alta/Ultra são lentas demais
 
 ## Branches e coordenação (Claude e Codex)
 
+- **Contexto partilhado no GitHub (pedido do dono, 2026-10-29):** no início, consulte handoff, visão e PRs abertos/recentes; ao terminar, registe decisões, descobertas verificadas, hipóteses e abordagens descartadas relevantes, com branch/commit/PR. Não dependa apenas do histórico privado da conversa. Plano aprovado atual: [`docs/PROMPT_CLAUDE_MELHORIAS.md`](docs/PROMPT_CLAUDE_MELHORIAS.md).
+
 - **Cada agente trabalha na sua própria branch** (`claude/<assunto>` ou `codex/<assunto>`), a partir da branch de referência
   indicada no handoff. Não fazer push na branch do outro nem direto na `main`.
 - Antes de editar, `git fetch` e veja o que a outra branch mudou. **Arquivos de alto conflito:** `js/interface.js`, `estilo.css`,
