@@ -347,3 +347,17 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 }
 
 #btn-novo.confirmar { background: #c62828 !important; color: #fff; }
+
+/* ----- Diagnóstico da casa selecionada (síntese no topo; o resto em "Detalhes") ----- */
+.diag { margin: 6px 0 4px; padding: 7px 9px; border-radius: 8px; border-left: 4px solid #7fb3d5; background: rgba(255,255,255,0.06); font-size: 13px; line-height: 1.3; }
+.diag-problema { border-color: #e57373; background: rgba(229, 57, 53, 0.16); }
+.diag-evolucao { border-color: #f2c94c; background: rgba(242, 201, 76, 0.1); }
+.diag-ok, .diag-max { border-color: #94c973; background: rgba(148, 201, 115, 0.12); }
+.diag-acoes { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.diag-acoes small { color: #b0a898; }
+#painel-info .diag-calor { padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #f4f1ea; font-size: 12px; }
+#painel-info .diag-calor:hover { background: rgba(255,255,255,0.2); }
+#painel-info .resumo-casa { margin: 4px 0; }
+.detalhes-casa { margin: 2px 0 4px; }
+.detalhes-casa > summary { cursor: pointer; color: #b0a898; font-size: 12px; padding: 2px 0; }
+.detalhes-casa > summary:hover { color: #f4f1ea; }
