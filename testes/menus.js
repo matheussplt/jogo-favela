@@ -91,6 +91,9 @@ const FOTOS = (process.env.FOTOS || 'comercio').split(',');
         const a = await cam();
         await page.mouse.move(pos.x, pos.y);
         await page.mouse.wheel(0, 400);
+        // o scroll da roda é animado e o Chromium de teste (sem GPU) é lento: espera até 4 s em vez de um tempo fixo
+        // (com 150 ms o passo falhava às vezes, sem ser defeito do jogo)
+        await page.waitForFunction(() => { const l = document.querySelector('.sub-lista'); return l.scrollTop + l.scrollLeft > 0; }, null, { timeout: 4000 }).catch(() => {});
         await page.waitForTimeout(150);
         const b = await cam();
         const rolou = await page.evaluate(() => { const l = document.querySelector('.sub-lista'); return l.scrollTop + l.scrollLeft; });

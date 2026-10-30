@@ -1,6 +1,6 @@
 # Prompt para Claude — três melhorias aprovadas pelo dono
 
-Decisão do dono em 2026-10-29, após análise do Codex. Estado: **aprovado para implementar; ainda não implementado**.
+Decisão do dono em 2026-10-29, após análise do Codex. Estado: **implementado em 2026-10-30** (branch `claude/melhorias-pr3`, commits `a93baad`, `ea936c9`, `27662e5`; detalhes, testes e imagens em `HANDOFF_CODEX.md`). Falta revisão e merge pelo dono; este documento continua a ser a fonte do escopo.
 Este documento é a fonte do escopo desta etapa. Copie o bloco abaixo para o Claude.
 
 ---

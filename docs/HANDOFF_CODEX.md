@@ -9,12 +9,54 @@
 
 - O PR #2 já integrou o jogo na `main` em `541af442020a8b3aeaa13d5a0243a5d76f5e5865`, com conteúdo idêntico ao merge `35d4312` avaliado. O aviso antigo de que a main só tem README deixou de se aplicar.
 - O dono aprovou três melhorias: barra superior que caiba com valores maiores; diagnóstico da casa selecionada muito clean; variação de silhuetas dos conjuntos da favela. Tutorial e minimapa **não aprovados nesta etapa**.
-- Prompt completo, evidências, critérios de aceitação e validação: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). Estado: aprovado para Claude implementar; nenhuma dessas melhorias foi implementada por este plano.
+- Prompt completo, evidências, critérios de aceitação e validação: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). Estado: implementado pelo Claude em 2026-10-30 (secção abaixo); aguarda revisão/merge.
 - Branch deste registo: `codex/plano-melhorias-claude`, baseada na main `541af44`. Consultar o PR/`git log` para o commit final e confirmar atualizações posteriores antes de editar.
 - A análise anterior do Codex não alterou código: executou início normal e Testar tudo (3D/Baixa), inspecionou casa e calor de esgoto (clássico), conferiu gravação/leitura, menus em 1366×555 e rodinha pontual. Sem erros JS nas sessões de inspeção. Capturas locais em `testes/saida/` não versionadas.
 - Defeito confirmado: barra superior na cidade de teste mede ~1436 px numa janela de 1366; Novo começa em x≈1373, fora da janela. Diagnóstico de evolução já existe, mas fica abaixo de muitos detalhes. Silhuetas repetidas são uma avaliação visual, não ausência de variantes.
 - Limites: sem campanha completa, suíte integral, GPU real, Alta/Ultra ou Firefox/Safari. Mobile parado. Um passo de rodinha do teste falhou com espera curta; a confirmação com espera maior passou. Detalhes no prompt.
 - Esta atualização altera apenas documentação; não houve novos testes do jogo nesta tarefa, merge ou publicação. A pedido do dono, decisões e contexto relevante passam a ser registados no GitHub para ambos os agentes.
+
+## Atualização do Claude — 2026-10-30: as três melhorias aprovadas estão implementadas (aguardam revisão/merge)
+
+**Base e coordenação.** Trabalho feito sobre `codex/plano-melhorias-claude` @ `99f5818` (PR #3, ainda aberto; a `main` estava em `541af44`). Branch do Claude: `claude/melhorias-pr3`, PR para `codex/plano-melhorias-claude` (assim o diff mostra só o código; ao integrar o PR #3 na `main`, este vem a seguir). Não havia outro trabalho do Codex em curso (único PR aberto: #3; branches `claude/*` antigas já integradas). **Não houve merge nem publicação** do jogo; o link do Artifact continua na versão anterior.
+Commits (um por assunto): `a93baad` barra · `ea936c9` diagnóstico da casa · `27662e5` silhuetas · mais o commit de documentação. Arquivos de maior conflito tocados: `js/interface.js`, `estilo.css`, `js/modelos3d.js` (e `js/economia.js` só com um refactor sem mudança de comportamento).
+
+### A. Barra de cima (`a93baad`)
+- **Reproduzido (Chromium, clássico):** na cidade de teste a barra mede 1440 px em 1366 (Ajuda e Novo fora; o Codex mediu ~1436) e **1167 px em 1024** (nem só ícones cabiam). Com R$ 987.654.321 chega a 1477/1205.
+- **Solução:** `ajustarBarraTopo()` (`js/interface.js`) reavalia quando o texto da barra ou a janela mudam. `body.barra-compacta`: botões só com ícone (o nome continua no balão; a qualidade escrita fica). `body.barra-minima`: sem saldo/dia e sem o texto "salvo", margens menores. Sem JS novo por quadro além de uma comparação de comprimento de texto. Ids e atalhos dos botões não mudaram.
+- **Medido depois (4 janelas × início normal / Testar tudo / valores enormes):** nada fora da janela, sem sobreposição, fonte mínima 12 px (`testes/barra.js`). Em 1366 até a cidade de teste mostra só ícones (fica dentro: 1358 px); em 1920 continua com texto.
+- Imagens: `docs/img/melhorias/A-barra-1366-teste-antes.jpg` / `…-depois.jpg` e `A-barra-1024-teste-depois.jpg`.
+
+### B. Diagnóstico da casa selecionada (`ea936c9`)
+- **Design (condição do dono: "bem clean"):** no topo do painel da casa fica **uma** frase com cor (vermelho = problema atual, amarelo = requisito para subir, verde = ok/máximo), a linha "moradores · satisfação" e uma seção **Detalhes** fechada com a lista antiga completa (lembra se o jogador a abriu). Se há mais causas aparece só "+N em detalhes". Prioridade: sem acesso › fogo › decadência › sem água (favela) › requisito para o próximo nível › pronto/máximo. Problema atual e requisito opcional têm estilos diferentes.
+- **Ação contextual:** botão discreto "Ver no mapa" liga o **mapa de calor existente** do requisito principal (água, emprego, comércio, transporte, esgoto, escola, polícia, valor) e desliga no 2.º clique. Não constrói, não gasta, não abre sozinho.
+- **Sem ruído novo no mapa:** nenhum ícone/balão/painel por casa; reutiliza os alertas que já existiam. Verificado: com 281 casas sem escola continua a existir 1 só diagnóstico (só aparece na casa selecionada).
+- **Regras reutilizadas, não novas:** `js/economia.js` ganhou `requisitosFaltandoDetalhe()` (mesmos testes de `requisitosFaltando`, devolvendo também chave e texto curto); `requisitosFaltando` agora chama essa função e devolve o mesmo resultado. O resto está em `diagnosticoDaCasa()` (interface).
+- **Medido (`testes/diagnostico.js`, 5 situações × 4 janelas):** síntese visível sem rolar em todas; detalhes recolhidos; abrir a casa nunca liga o calor. Em 1366×555 o painel como um todo ainda rola (a seção da zona/facção por baixo é longa — já era assim); a informação prioritária e o botão "Adiantar" ficam à vista.
+- Imagens: `B-casa-evolucao-antes.jpg` / `…-depois.jpg`, `B-casa-semAcesso-depois.jpg`, `B-casa-decadencia-depois.jpg`.
+
+### C. Silhuetas da favela (`27662e5`)
+- **Ciclo de arte** (entrada no `referencias/CATALOGO.md`, "Silhuetas da favela — melhoria C"): foto 10 (aérea) vista de novo; técnicas comparadas: (1) variação por casinha no gerador (coberturas, recuos, anexo na laje) × (2) mais peças/footprints em L por lote. Escolhida a 1 (custo ~zero; a 2 multiplica geometria e mexe na leitura do lote).
+- **O que mudou (só desenho, determinístico por casa com o `var` existente):** em `casaFavela3d`: telha em duas águas (cumeeira no lado maior ou cruzada), meia-água com empena, telha de barro de vez em quando; ~50 % das casinhas altas recuam o último andar (sobra terraço); 30 % das lajes ganham um quartinho com telha. Em `escadaria3d` (as fileiras de casinhas junto aos becos, que são a maior parte da massa vista): recuo do andar de cima para o **lado contrário ao beco** e cobertura duas águas / meia-água caindo para o beco; caixas d'água só em laje plana. Nada cobre o beco.
+- **Passou por 3 iterações:** a 1.ª (só `casaFavela3d`, 40 % telha) quase não se via no ângulo de jogo; a causa era que as fileiras do beco vêm de `escadaria3d` — foi aí que o ganho apareceu.
+- **Custo (Baixa, Chromium por software, mesmas vistas):** vista do morro 4268 → 4261 chamadas e 1,92 M → 1,90 M triângulos; `favela` 2419 → 2435; `conjunto` 1442 → 1459 (±1 %, dentro do ruído de leitura). Sem conclusão de FPS (sem GPU).
+- **Não alterado:** terreno, lote, acesso, custos, capacidade, economia, saves. Conferido: 995 construções e 3485 moradores iguais; gravar/ler o save devolve as mesmas casas (var, nível) e a mesma assinatura 3D.
+- Imagens: `C-morro-*`, `C-conjunto-*`, `C-favela-*` (antes/depois nos mesmos ângulos).
+
+### Testes realizados nesta etapa (todos em PC, Chromium por software, Baixa)
+`testes/barra.js`, `testes/diagnostico.js`, `testes/silhuetas.js` (novos); `testes/menus.js` (1366×555 + passo da rodinha, ver abaixo), `c3d.js` (`construiu: "escadaria"`, `erros []`), `modoteste.js` (`erros []`).
+- **Rodinha do `menus.js`:** o passo "rola a lista" falhou uma vez com espera fixa de 150 ms (como o Codex viu). **Não era defeito do jogo:** o teste agora espera até 4 s pelo scroll e passou 2/2 (scroll=129); sem alteração no jogo.
+- **Save/reload:** em `file://` o `localStorage` às vezes não aparece logo após `page.reload()` (`bytes: 0`; visto no código original e uma vez no novo) — **não é regressão**; por isso `silhuetas.js` verifica o save com `carregarJogo()` sem recarregar a página.
+- `c3d.js` expira a foto aos 30 s nesta máquina (também no original): usei uma cópia temporária com timeout maior (`testes/saida/`, não commitada). `cel3d.js` e os testes mobile não foram executados (mobile parado).
+
+### Limitações e o que não foi verificado
+GPU real, Alta/Ultra, Firefox/Safari; campanha longa; mobile (parado). Silhuetas avaliadas por comparação visual de ~7 vistas em Baixa, não por teste automático; as casas de **fora do mapa** (serra) e de longe não mudaram. O diagnóstico foi exercitado com estados forçados (campos da casa alterados na memória), não por uma partida jogada. A suíte `rodar-todos.sh` completa não foi executada.
+
+### Decisões e abordagens descartadas
+- Barra: **não** foi criado menu "Mais" (mudaria ids dos botões e testes); usar ícones só quando falta espaço mantém tudo a 1 clique.
+- Diagnóstico: **não** colorir/rotular as casas atingidas no mapa (pedido do dono); **não** abrir overlays sozinho; **não** criar painel global.
+- Silhuetas: footprints em L e mais peças por lote descartados (custo e leitura do lote); sem piscininha na laje (não aprovada).
+- Recomendação para a revisão: abrir uma partida normal (não só Testar tudo) e olhar o painel de uma casa recém-construída e a favela em 1366×768 com a qualidade que o dono usa.
 
 ## 1. Referência
 

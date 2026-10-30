@@ -448,6 +448,21 @@ ficam no scratchpad (só para olhar); para guardar no repositório, só com lice
   **faixa amarela** na beira; muro de fundo branco descascado com tijolo à mostra em cima; bancos de ripa com pé de ferro
   azul; lixeira azul; placa azul com o nome da estação; fios da catenária em cima.
 
+### Silhuetas da favela — melhoria C (2026-10-30)
+- **Observado (foto 10, aérea, reaberta; sem foto nova baixada):** as coberturas misturam lajes planas (com várias caixas azuis)
+  e **telhados inclinados de fibrocimento cinza e de telha de barro laranja**, em direções diferentes; as alturas mudam de casa
+  para casa e muitas lajes têm **volumes menores em cima** (quartinhos, caixas d'água, áreas cobertas); o último andar costuma ter
+  menos área que o de baixo (sobra um terraço); nada alinhado nem com a mesma cobertura repetida.
+- **Observado (fotos 2, 5, 7 e 11 do Alemão/Juramento, já catalogadas acima):** mar de tijolo e laje cinza com muita variação de altura.
+- **Inferido:** o quartinho na laje é o puxadinho de 1 cômodo (cômodo extra da família); a meia-água cai para o lado do beco porque
+  a água da chuva é jogada na viela.
+- **Técnicas comparadas:** (1) variar a cobertura/recuo/anexo de cada casinha no gerador atual — custo ~zero, determinístico; (2) mais
+  peças e lotes em L por casa — mais geometria e muda a leitura do lote/beco. Escolhida a (1).
+- **Decisão artística:** telhado de duas águas (cumeeira no lado maior ou cruzada), meia-água com empena, telha de barro rara; recuo
+  do último andar (~50 %); quartinho de laje com telha (30 % das lajes); nas fileiras do beco (`escadaria3d`) o recuo vai para o lado
+  contrário ao beco e a meia-água cai para ele — nunca cobre a viela. Valores no `HANDOFF_CODEX.md`. **Falta:** foto real específica
+  de telhado/recuo (esta etapa usou só as fotos já no catálogo) e `Inferido` ainda sem confirmação.
+
 ## Assets de fora (entram no jogo)
 
 Nenhum até agora: texturas e modelos são gerados pelo próprio jogo (canvas + three.js). Biblioteca: three.js (MIT, `js/lib/LICENSE-three.txt`).
