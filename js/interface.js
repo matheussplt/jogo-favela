@@ -510,6 +510,9 @@ function ligarControles() {
 
   // Botões dentro do painel de informações
   $('painel-info').addEventListener('click', e => {
+    // a seção "Detalhes" da casa lembra se estava aberta (o painel é redesenhado quando algo muda)
+    const resumo = e.target.closest && e.target.closest('.detalhes-casa > summary');
+    if (resumo) ui.detalhesCasa = !resumo.parentElement.open;
     const acao = e.target.dataset.acao;
     const t = ui.selecionado;
     if (!acao || !t) return;
@@ -519,6 +522,7 @@ function ligarControles() {
     if (acao === 'operacao') pedirOperacao(t.zona);
     if (acao === 'fechar') ui.selecionado = null;
     if (acao === 'comprarArea') comprarArea(t.areaMapa);
+    if (acao === 'verCalor') alternarCalor(e.target.dataset.calor); // só mostra o mapa de calor; não constrói nada
     painelAssinatura = ''; // força redesenhar o painel
   });
 
@@ -762,6 +766,17 @@ function escrever(id, texto) {
   if (textoAnterior[id] !== texto) { $(id).textContent = texto; textoAnterior[id] = texto; }
 }
 
+// A barra de cima nunca corta comandos: se os textos não cabem, os botões ficam só com o ícone (o nome continua no
+// balão do mouse) e, se ainda assim não couber, o saldo por dia some. Reavalia quando o texto da barra ou a janela mudam.
+function ajustarBarraTopo() {
+  const b = $('barra-topo');
+  document.body.classList.remove('barra-compacta', 'barra-minima');
+  if (b.scrollWidth <= b.clientWidth) return;
+  document.body.classList.add('barra-compacta');
+  if (b.scrollWidth <= b.clientWidth) return;
+  document.body.classList.add('barra-minima');
+}
+
 function atualizarInterface() {
   const r = resumo();
   escrever('r-dinheiro', formatarDinheiro(estado.dinheiro));
@@ -779,6 +794,8 @@ function atualizarInterface() {
   document.querySelectorAll('#velocidades button').forEach(b => {
     b.classList.toggle('ativa', Number(b.dataset.vel) === estado.velocidade);
   });
+  const sigBarra = $('barra-topo').textContent.length + '|' + window.innerWidth;
+  if (sigBarra !== ui.sigBarra) { ui.sigBarra = sigBarra; ajustarBarraTopo(); }
 
   // Objetivo atual
   const obj = OBJETIVOS[estado.objetivo];
@@ -819,6 +836,32 @@ function atualizarInterface() {
 
 // ---------- Painel de informações do quadrado selecionado ----------
 
+// Diagnóstico curto da casa selecionada: UMA frase principal (o que mais importa agora) + quantos detalhes há.
+// Usa as regras do núcleo (requisitosFaltandoDetalhe, nivelSustentavel); não calcula nada novo.
+// tipo: 'problema' (algo está errado agora), 'evolucao' (falta algo para subir de nível), 'ok', 'max'.
+const CALOR_DO_REQUISITO = { agua: 'agua', emprego: 'emprego', comercio: 'comercio', transporte: 'transporte', esgoto: 'esgoto', escola: 'escola', policia: 'policia', valor: 'valor' };
+function diagnosticoDaCasa(t) {
+  const o = t.obra, niveis = niveisDe(t);
+  const com = (tipo, icone, texto, falta) => ({
+    tipo, icone, texto, mais: Math.max(0, (falta || []).length - 1),
+    calor: falta && falta.length ? CALOR_DO_REQUISITO[falta[0].chave] || null : null,
+  });
+  if (!t.acesso) return { tipo: 'problema', icone: '🪜', texto: 'Sem acesso à rua: ninguém mora aqui até ligar uma escadaria à rua.', mais: 0, calor: null };
+  if (o.fogo) return { tipo: 'problema', icone: '🔥', texto: 'Pegou fogo: a família está na casa dos vizinhos.', mais: 0, calor: 'bombeiro' };
+  const sust = nivelSustentavel(t);
+  if (o.nivel > sust && !o.irregular) {
+    const falta = requisitosFaltandoDetalhe(t, o.nivel);
+    return com('problema', '📉', `Em decadência (${o.declinio || 0}/${CONFIG.diasParaDecair} dias): falta ${falta.length ? falta[0].curto : 'renda'}.`, falta);
+  }
+  if (!t.agua && !noSuburbio(t)) return { tipo: 'problema', icone: '💧', texto: "Sem água: construa uma caixa d'água a até 3 quadrados.", mais: 0, calor: 'agua' };
+  if (niveis[o.nivel + 1]) {
+    const falta = requisitosFaltandoDetalhe(t, o.nivel + 1);
+    if (!falta.length) return { tipo: 'ok', icone: '✔', texto: `Pode virar ${niveis[o.nivel + 1].nome}: sobe sozinha quando lotar.`, mais: 0, calor: null };
+    return com('evolucao', '⬆️', `Para virar ${niveis[o.nivel + 1].nome}: falta ${falta[0].curto}.`, falta);
+  }
+  return { tipo: 'max', icone: '🏆', texto: 'No tamanho máximo desta versão.', mais: 0, calor: null };
+}
+
 let painelAssinatura = '';
 function atualizarPainel() {
   const painel = $('painel-info');
@@ -830,13 +873,13 @@ function atualizarPainel() {
   const o = t.obra;
   // só redesenha quando algo mudou (para não piscar)
   const assinatura = JSON.stringify([t.x, t.y, o, t.tipo, estado.areas, estado.popMaxima, t.acesso, t.agua, t.satisfacao, t.esgoto, t.escola, t.policia, t.bombeiro, t.servicoAtivo, t.polo, t.conectado, Math.floor(estado.dinheiro / 10), estado.territorio[t.zona], t.comercioPerto, t.beleza, t.empregados, t.transporte, t.ocupadas, o && o.declinio, t.valor,
-    estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores]);
+    estado.influencia[t.zona], estado.acordos[t.zona], estado.disputa, estado.operacoes[t.zona], o && o.moradores, ui.mapaCalor]);
   if (assinatura === painelAssinatura) return;
   painelAssinatura = assinatura;
   painel.classList.remove('escondido');
 
   const sim = v => v ? '<span class="sim">✔ Sim</span>' : '<span class="nao">✘ Não</span>';
-  let titulo = '', linhas = [], botoes = '';
+  let titulo = '', linhas = [], botoes = '', topo = '', emDetalhes = false;
   // v0.8: valor do terreno (perto da favela barato, longe valorizado), com o "porquê" embaixo
   const linhaValor = () => {
     if (t.valor === null || t.valor === undefined) return;
@@ -886,7 +929,13 @@ function atualizarPainel() {
     const niveis = niveisDe(t);
     const nivel = niveis[o.nivel];
     titulo = nivel.nome;
-    linhas.push(`👥 Moradores: <b>${o.moradores} / ${t.acesso ? nivel.capacidade : 0}</b>`);
+    emDetalhes = true;
+    const dg = diagnosticoDaCasa(t);
+    const calorAtivo = dg.calor && ui.mapaCalor === dg.calor;
+    topo = `<div class="diag diag-${dg.tipo}"><div class="diag-texto"><span class="diag-icone">${dg.icone}</span> ${dg.texto}</div>` +
+      (dg.mais || dg.calor ? `<div class="diag-acoes">${dg.calor ? `<button class="diag-calor" data-acao="verCalor" data-calor="${dg.calor}" title="Mostra no mapa onde isso falta (não constrói nada)">🌡️ ${calorAtivo ? 'Ocultar' : 'Ver'} no mapa</button>` : ''}` +
+      (dg.mais ? `<small>+${dg.mais} em detalhes</small>` : '') + '</div>' : '') + '</div>' +
+      `<div class="linha resumo-casa">👥 <b>${o.moradores} / ${t.acesso ? nivel.capacidade : 0}</b> moradores · 🙂 <b>${t.satisfacao}%</b></div>`;
     if (t.trabalhadores) {
       linhas.push(`💼 Emprego: <b>${t.empregados} de ${t.trabalhadores}</b> trabalhadores (${Math.round(t.empregoPct * 100)}% contando o bico)`);
     }
@@ -1020,7 +1069,10 @@ function atualizarPainel() {
     <button class="fechar" data-acao="fechar" title="Fechar">✕</button>
     <h3>${titulo}</h3>
     ${o ? `<div class="subtitulo">${terreno}</div>` : ''}
-    ${linhas.map(l => `<div class="linha">${l}</div>`).join('')}
+    ${topo}
+    ${emDetalhes
+      ? `<details class="detalhes-casa" ${ui.detalhesCasa ? 'open' : ''}><summary>Detalhes</summary>${linhas.map(l => `<div class="linha">${l}</div>`).join('')}</details>`
+      : linhas.map(l => `<div class="linha">${l}</div>`).join('')}
     <div class="botoes">${botoes}</div>
     ${secaoZona}`;
 }

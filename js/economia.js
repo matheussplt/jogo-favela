@@ -36,25 +36,32 @@ function capacidadeDe(t) {
   return niveisDe(t)[t.obra.nivel].capacidade;
 }
 
-// O que falta para a casa sustentar um nível (lista de frases; vazia = tem tudo)
-function requisitosFaltando(t, nivel) {
+// O que falta para a casa sustentar um nível, com a chave de cada requisito (para a interface ligar ao mapa de calor).
+// Cada item: { chave, texto (completo), curto (para a síntese do painel) }. Vazia = tem tudo.
+function requisitosFaltandoDetalhe(t, nivel) {
   const def = niveisDe(t)[nivel];
-  if (!def) return ['Nível máximo'];
+  if (!def) return [{ chave: 'maximo', texto: 'Nível máximo', curto: 'nível máximo' }];
   const e = def.exige || {};
   const falta = [];
-  if (e.agua && !t.agua) falta.push("água (caixa d'água perto)");
+  if (e.agua && !t.agua) falta.push({ chave: 'agua', texto: "água (caixa d'água perto)", curto: 'água' });
   if (e.emprego && t.empregoPct < e.emprego) {
-    falta.push(`emprego: ${Math.round(e.emprego * 100)}% dos trabalhadores (tem ${Math.round(t.empregoPct * 100)}%)`);
+    falta.push({ chave: 'emprego', texto: `emprego: ${Math.round(e.emprego * 100)}% dos trabalhadores (tem ${Math.round(t.empregoPct * 100)}%)`,
+      curto: `emprego (${Math.round(t.empregoPct * 100)}% de ${Math.round(e.emprego * 100)}%)` });
   }
   const tipos = Object.keys(t.comercioPerto || {}).length;
-  if (e.comercio && tipos < e.comercio) falta.push(`${e.comercio} tipos de comércio perto (tem ${tipos})`);
-  if (e.transporte && !t.transporte) falta.push('transporte perto (mototáxi, van ou ônibus)');
-  if (e.beleza && (t.beleza || 0) < e.beleza) falta.push(`praças e árvores: +${e.beleza} (tem +${t.beleza || 0})`);
-  if (e.esgoto && !t.esgoto) falta.push('esgoto (Estação de esgoto ou elevatória perto)');
-  if (e.escola && !t.escola) falta.push('escola perto');
-  if (e.policia && !t.policia) falta.push('polícia perto (delegacia)');
-  if (e.valor && (t.valor || 0) < e.valor) falta.push(`terreno valorizado: ${e.valor} (vale ${t.valor || 0}; longe do morro, praças, escola e transporte valorizam)`);
+  if (e.comercio && tipos < e.comercio) falta.push({ chave: 'comercio', texto: `${e.comercio} tipos de comércio perto (tem ${tipos})`, curto: `comércio (${tipos} de ${e.comercio} tipos)` });
+  if (e.transporte && !t.transporte) falta.push({ chave: 'transporte', texto: 'transporte perto (mototáxi, van ou ônibus)', curto: 'transporte perto' });
+  if (e.beleza && (t.beleza || 0) < e.beleza) falta.push({ chave: 'beleza', texto: `praças e árvores: +${e.beleza} (tem +${t.beleza || 0})`, curto: 'praças e árvores' });
+  if (e.esgoto && !t.esgoto) falta.push({ chave: 'esgoto', texto: 'esgoto (Estação de esgoto ou elevatória perto)', curto: 'esgoto' });
+  if (e.escola && !t.escola) falta.push({ chave: 'escola', texto: 'escola perto', curto: 'escola perto' });
+  if (e.policia && !t.policia) falta.push({ chave: 'policia', texto: 'polícia perto (delegacia)', curto: 'polícia perto' });
+  if (e.valor && (t.valor || 0) < e.valor) falta.push({ chave: 'valor', texto: `terreno valorizado: ${e.valor} (vale ${t.valor || 0}; longe do morro, praças, escola e transporte valorizam)`, curto: `terreno valorizado (${t.valor || 0} de ${e.valor})` });
   return falta;
+}
+
+// O que falta para a casa sustentar um nível (lista de frases; vazia = tem tudo)
+function requisitosFaltando(t, nivel) {
+  return requisitosFaltandoDetalhe(t, nivel).map(r => r.texto);
 }
 
 // O nível mais alto que a família consegue sustentar hoje
