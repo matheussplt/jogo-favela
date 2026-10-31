@@ -6,6 +6,8 @@ Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por 
 
 ## Regras de ouro
 
+- **Agentes (decisão do dono, 2026-10-31):** o Codex só está disponível até **19/11/2026** (assinatura não renovada): não planear trabalho que dependa dele. O **OpenCode** pode executar tarefas escritas pelo Claude, numa branch `opencode/<assunto>` (ver [`docs/PLANO_DELL_OPENCODE_BLENDER.md`](docs/PLANO_DELL_OPENCODE_BLENDER.md)).
+
 - **Foco só no NAVEGADOR DE COMPUTADOR (decisão do dono, 2026-10-29).** A versão para celular está **parada**: não gastar tempo,
   testes nem código novo com celular/toque/layout pequeno. Não quebrar de propósito o que já existe, mas não corrigir nem testar
   celular (ex.: `cel3d.js`, `cl-t21.js`, janelas `cel*` do `menus.js`). Só retomar se o dono pedir.

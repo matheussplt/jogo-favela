@@ -70,4 +70,5 @@ Link do Claude (Artifact, conta do dono): <https://claude.ai/artifact/FimikBjEQZ
 | [`CLAUDE.md`](CLAUDE.md) | Regras do dono e diário técnico detalhado (sessões 1–23) — consulta, é longo |
 | [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md) | Diário da última sessão de arte (histórico; o ponto de entrada atual é o handoff) |
 | [`referencias/CATALOGO.md`](referencias/CATALOGO.md) | Fotos de referência, licenças, Observado / Inferido / Decisão artística |
+| [`docs/PLANO_DELL_OPENCODE_BLENDER.md`](docs/PLANO_DELL_OPENCODE_BLENDER.md) | Proposta (não aprovada): Claude coordena o OpenCode no Dell; Blender só depois |
 | [`testes/LEIA-ME.md`](testes/LEIA-ME.md) | Lista e uso dos testes |
