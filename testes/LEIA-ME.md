@@ -37,3 +37,4 @@ python3 testes/publicar.py          # gera dist/morro-acima.html (arquivo único
 | `favela.js`, `comeco.js`, `close.js`, `carros.js`, `calor.js` | fotos de partes específicas (favela, começo de jogo, becos, subúrbio, mapa de calor) | só fotos |
 | `robo.js [dias]` | robô joga sozinho e imprime a economia a cada 10 dias (para afinar números) | relatório |
 | `perfcheia.js`, `perf3d.js` | tempo de montar a favela cheia e de cada quadro | comparar com a versão anterior |
+| `glb.js casas.glb [PREFIXO]` | protótipo Blender: troca só na página de teste as casas soltas da favela pelas do GLB (`ferramentas/blender/casas_favela.py`) e fotografa antes/depois com o custo | `GLB: {...}`, custo antes/depois e `erros []` |
