@@ -1,13 +1,13 @@
 # Plano: Dell + OpenCode + Blender para o Morro Acima
 
 > Origem: brainstorm do dono com o ChatGPT (31/10/2026), analisado pelo Claude contra o código real deste repositório.
-> **Estado: proposta.** Nada aqui está aprovado como trabalho até o dono dizer "sim" (ver as 3 decisões no fim).
+> **Estado:** decisões do dono tomadas a 31/10/2026 (ver §6). Prova do Blender por script feita na nuvem (§7).
 > Este documento é para agentes (Claude e OpenCode) e para o dono consultar.
 
 ## 1. Em 3 linhas
 
 1. A ideia boa do brainstorm é **o Claude coordenar e o OpenCode executar** tarefas repetitivas, com o dono só a aprovar. Isso é viável e simples.
-2. O **Blender não é o primeiro passo**: o jogo não tem nenhum arquivo 3D, tudo é gerado por código (`js/modelos3d.js`). O OpenCode pode escrever esse código direto, no mesmo estilo.
+2. O jogo não tem nenhum arquivo 3D (tudo é código em `js/modelos3d.js`), mas o dono quer testar o **Blender gerando GLB por script**. A prova (§7) mostra que **funciona e é barato**; falta as casas ficarem mais bonitas que as atuais.
 3. O primeiro uso real do Dell para o jogo é **medir o FPS numa placa de vídeo de verdade** (Intel UHD 620). Nunca foi medido.
 
 ## 2. O que o código mostra (fatos verificados)
@@ -68,8 +68,29 @@ Escolha: **telhado de fibrocimento nas casas baixas da favela**. Já está na li
 Fora deste repositório (não misturar): Steam/GeForce NOW, auditoria de hardware do Dell, Cities: Skylines II.
 Nota honesta: Cities: Skylines II na UHD 620 **não é realista**; o caminho é ver se está no GeForce NOW.
 
-## 6. Decisões do dono (pendentes)
+## 6. Decisões do dono (31/10/2026)
 
-1. **Aprovar o protótipo do §4** (OpenCode faz o telhado, Claude revê)?
-2. **Estilo:** continuar realista (meta Cities: Skylines, como até agora) ou mudar para cartoon/low-poly como "Little Favelas"? Recomendação: continuar realista.
-3. **Medir FPS no Dell** assim que ele estiver montado? Recomendação: sim, é o passo mais útil e não mexe em nada.
+1. **Protótipo aprovado.**
+2. **Estilo e Blender:** quer o visual **próximo das imagens de referência** (detalhes urbanos tipo "POLY PRO Favela", favela colorida) e acredita que o **Blender gerando GLB por script, operado pelo OpenCode**, pode ser o grande salto visual. Por isso o protótipo passa a usar o Blender (§7), e não só código JS.
+3. **Medir FPS no Dell: sim**, assim que estiver montado.
+
+## 7. Prova do Blender por script (feita na nuvem, 31/10/2026)
+
+- `ferramentas/blender/casas_favela.py`: gera 8 variantes de casa (1 a 4 andares, tijolo/reboco/pintada, janelas com grade, pilares,
+  laje com caixa d'água, vergalhão e varal ou telha de fibrocimento, escada externa), com **sombra de contato assada nas cores**
+  e **1 material só** por casa. Corre **sem abrir o Blender** (`blender -b -P ...` ou pacote Python `bpy` 4.2). 20 s para as 8. GLB: 0,9 MB (sem compressão).
+- `testes/glb.js`: troca, **só na página de teste**, as casas soltas da favela pelas do GLB e fotografa antes/depois. O jogo **não foi alterado**.
+- **Resultado medido** (Baixa, Chromium por software, 45 casas trocadas):
+
+| Vista | Chamadas de desenho antes → depois | Triângulos antes → depois |
+|---|---|---|
+| morro | 4.259 → 3.686 (**−13%**) | 1,90 M → 1,93 M (+1,6%) |
+| favela | 2.435 → 2.108 (−13%) | 1,83 M → 1,86 M (+1,6%) |
+
+- **Conclusão honesta:** o caminho **funciona e é barato** (até alivia o desenho). Mas esta 1.ª versão das casas **ainda não é mais bonita**
+  que as casas atuais: são grandes demais (1 bloco no lote inteiro), só têm cor lisa (sem textura de tijolo) e ficam mais escuras.
+  O salto visual não vem do Blender sozinho; vem de **modelar bem** (tamanho certo, casinhas divididas no lote, textura/atlas, detalhes).
+- Só as casas soltas mudaram; a maior parte da massa da favela são as fileiras junto aos becos (`escadaria3d`), que ficaram iguais.
+- **Próximos passos do protótipo:** (a) casas menores e divididas como as atuais; (b) textura de tijolo/reboco num atlas pequeno;
+  (c) comparar de novo; (d) só se ganhar na foto, ligar no jogo de verdade (carregar GLB embutido no `dist/`, sem biblioteca extra:
+  o leitor mínimo do `testes/glb.js` chega). Este trabalho repetitivo de "afinar o script e refazer a foto" é o que o OpenCode pode fazer.
