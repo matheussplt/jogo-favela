@@ -43,7 +43,7 @@ h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#b7d5de;ma
 <button id="reiniciar">Repor câmara</button>
 <button id="galeria">Voltar à galeria V2</button>
 <h2>Limites declarados</h2>
-<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A deformação leve dos GLBs segue o desnível entre pontos, não é ainda um sistema completo de arrimos, cruzamentos ou colisões. Avaliar no Chrome antes de aprovar.</div>
+<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A malha de rua, beco e escada é acomodada à altura real em cada vértice. Casas ganham plataformas de contenção por amostragem da encosta. É prova visual — ainda sem colisões, pathfinding ou integração na simulação. Avaliar no Chrome antes de aprovar.</div>
 </aside>
 <div id="visual">
 <div id="status">A iniciar mapa...</div>
@@ -96,25 +96,25 @@ try {
   }).join('\n');
 
   const cena=new THREE.Scene();
-  cena.background=new THREE.Color('#bfcfc8');
+  cena.background=new THREE.Color('#9daeb3');
   const cam=new THREE.PerspectiveCamera(45,1,.02,180);
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   renderer.outputEncoding=THREE.sRGBEncoding;
   painel.insertBefore(renderer.domElement,status);
-  cena.add(new THREE.HemisphereLight(0xffefdb,0x657b80,1.05));
-  const sol=new THREE.DirectionalLight(0xfff2df,1.4);
+  cena.add(new THREE.HemisphereLight(0xffefdb,0x4b5e58,0.68));
+  const sol=new THREE.DirectionalLight(0xffeedb,0.84);
   sol.position.set(5,13,8);cena.add(sol);
 
   // Chão do morro: os vértices são amostras das mesmas funções de altura da produção.
   function terrenoReal(){
-    const pos=[],cor=[],index=[],min=7,max=14,passo=.2,n=Math.round((max-min)/passo);
-    const terra=new THREE.Color('#8b775c'),vegetacao=new THREE.Color('#647450');
+    const pos=[],cor=[],index=[],min=9.35,max=13.65,passo=.10,n=Math.round((max-min)/passo);
+    const terra=new THREE.Color('#655443'),vegetacao=new THREE.Color('#455c3b');
     for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const x=min+i*passo,z=min+j*passo;
       pos.push(x,altitude(x,z),z);
-      const t=Math.max(.08,Math.min(.7,.30+
-        .15*Math.sin(x*13.7+z*8.3)+.11*Math.cos(z*17.9-x*4.6)));
+      const t=Math.max(.04,Math.min(.63,.20+
+        .23*Math.sin(x*7.9+z*6.3)*Math.cos(z*8.2-x*5.6)+.10*Math.sin(z*13.7+x*12.1)));
       const c=terra.clone().lerp(vegetacao,t);cor.push(c.r,c.g,c.b);
     }
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -136,9 +136,9 @@ try {
     m.position.set(p[0],alturas[i]+.065,p[1]);marcas.add(m);
   });
   marcas.visible=false;cena.add(marcas);
-  const alvo=new THREE.Vector3(11.1,1.1,11.5);
-  let raio=9,theta=.55,phi=1.04;
-  function repor(){raio=9;theta=.55;phi=1.04;}
+  const alvo=new THREE.Vector3(11.25,1.13,11.5);
+  let raio=6.9,theta=.75,phi=1.00;
+  function repor(){raio=6.9;theta=.75;phi=1.00;}
   function resize(){
     const w=Math.max(painel.clientWidth,100),h=Math.max(painel.clientHeight,100);
     renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
@@ -199,15 +199,14 @@ try {
     });
   }
 
-  // Converte malhas Blender (Z-up exportado como Y-up) para o espaço do jogo.
-  // A deformação só ajusta a altitude entre extremidades; a escadaria mantém degraus/patamares.
+  // Versão de revisão artística: coordenadas locais GLB são transformadas
+  // para a escala real do mapa; cada vértice do pavimento segue a encosta.
+  // Mantém os degraus e os muros da escadaria V2 (não reescreve o asset).
   function adaptarModelo(modelo,r){
     const a=pontos[r.a],b=pontos[r.b];
-    const dx=b[0]-a[0],dz=b[1]-a[1],comprimento=Math.hypot(dx,dz);
-    const desnível=alturas[r.b]-alturas[r.a];
+    const dx=b[0]-a[0],dz=b[1]-a[1],dist=Math.hypot(dx,dz);
+    const ang=-Math.atan2(dz,dx),ca=Math.cos(ang),sa=Math.sin(ang);
     const grupo=new THREE.Group();
-    grupo.position.set(a[0],alturas[r.a]+.012,a[1]);
-    grupo.rotation.y=-Math.atan2(dz,dx);
     modelo.updateMatrixWorld(true);
     modelo.traverse(o=>{
       if(!o.isMesh||!o.geometry)return;
@@ -217,34 +216,123 @@ try {
       for(let i=0;i<attr.count;i++){
         const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
         const t=Math.max(0,Math.min(1,x/r.metros));
-        // Endpoints fecham nas altitudes reais, sem nivelar o resto da escada.
-        attr.setXYZ(i,x*(comprimento/r.metros),y*.1+
-          (desnível-r.riseOriginal)*t,z*.1);
+        const lx=x*dist/r.metros,lz=z*.1;
+        const wx=a[0]+ca*lx+sa*lz,wz=a[1]-sa*lx+ca*lz;
+        const cota=altitude(wx,wz);
+        const alturaRelativa=y*.1-r.riseOriginal*t;
+        // Pequena margem evita flicker na superfície do terreno.
+        attr.setXYZ(i,lx,cota+alturaRelativa+.015,lz);
       }
       attr.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+      // O piso deformado tem alturas globais; o grupo apenas roda e translada X/Z.
       const m=new THREE.Mesh(geo,o.material);
-      m.castShadow=false;m.receiveShadow=true;grupo.add(m);
+      m.receiveShadow=true;grupo.add(m);
     });
+    // A transformação ainda precisa de rotacionar/transladar a malha no plano.
+    // As cotas Y já são absolutas e não recebem offset adicional.
+    grupo.position.set(a[0],0,a[1]);
+    grupo.rotation.y=ang;
     contar(grupo);cena.add(grupo);
   }
 
   rotas.forEach(r=>carregar('ferramentas/glb/loteD_infraestrutura/'+r.ficheiro+'.glb',
     modelo=>adaptarModelo(modelo,r)));
 
-  // Casas V2 autênticas, não placeholders do conjunto_demo.
+  // Fundações de arrimo: topo plano; face inferior amostrada em cada canto.
+  // A plataforma adapta a obra à encosta, sem deformar paredes ou pisos dos GLBs.
+  const materialArrimo=new THREE.MeshStandardMaterial({
+    color:'#7c6b5e',roughness:1,side:THREE.DoubleSide
+  });
+  const materialLaje=new THREE.MeshStandardMaterial({color:'#9b9486',roughness:1});
+  function cantosLote(c,w,d){
+    const ca=Math.cos(c.giro),sa=Math.sin(c.giro);
+    return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([lx,lz])=>
+      [c.x+lx*ca+lz*sa,c.z-lx*sa+lz*ca]);
+  }
+  function arrimo(c,w,d,topo,cantos){
+    const verts=[],indices=[];
+    for(const [x,z] of cantos){
+      verts.push(x,topo-.012,z);
+    }
+    for(const [x,z] of cantos){
+      verts.push(x,altitude(x,z)-.025,z);
+    }
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;indices.push(i,j,4+j,i,4+j,4+i);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    g.setIndex(indices);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,materialArrimo);
+    cena.add(m);triangulos+=8;
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),materialLaje);
+    cap.position.set(c.x,topo-.012,c.z);cap.rotation.y=c.giro;
+    cena.add(cap);triangulos+=12;
+  }
+
+  // Sete posições pequenas em dois flancos da via. Apenas 3 GLBs distintos
+  // são descarregados; as outras casas reutilizam as malhas em memória.
   const casas=[
-    {x:11.35,z:12.35,nome:'edif_A_pequena',giro:.25},
-    {x:10.45,z:12.35,nome:'edif_B_sobrado',giro:-.25},
-    {x:10.38,z:10.37,nome:'edif_L_estilo_favela_grande',giro:.55}
+    {x:12.35,z:10.93,nome:'edif_A_pequena',giro:-.20},
+    {x:12.30,z:12.19,nome:'edif_B_sobrado',giro:.15},
+    {x:11.67,z:10.91,nome:'edif_B_sobrado',giro:.18},
+    {x:11.61,z:12.27,nome:'edif_A_pequena',giro:-.12},
+    {x:10.93,z:12.30,nome:'edif_B_sobrado',giro:.22},
+    {x:10.39,z:10.46,nome:'edif_L_estilo_favela_grande',giro:.45},
+    {x:9.85,z:11.65,nome:'edif_A_pequena',giro:-.33}
   ];
-  casas.forEach(c=>carregar('ferramentas/glb/loteA_v2/'+c.nome+'.glb',modelo=>{
-    modelo.scale.setScalar(.1);
-    const bb=new THREE.Box3().setFromObject(modelo);
-    const centro=bb.getCenter(new THREE.Vector3());
-    modelo.position.set(c.x-centro.x,altitude(c.x,c.z)-bb.min.y+.012,c.z-centro.z);
-    modelo.rotation.y=c.giro;
-    contar(modelo);cena.add(modelo);
+  const tipos=[...new Set(casas.map(c=>c.nome))];
+  tipos.forEach(nome=>carregar('ferramentas/glb/loteA_v2/'+nome+'.glb',original=>{
+    for(const c of casas.filter(c=>c.nome===nome)){
+      const modelo=original.clone(true);
+      modelo.scale.setScalar(.1);modelo.updateMatrixWorld(true);
+      const bb=new THREE.Box3().setFromObject(modelo);
+      const size=bb.getSize(new THREE.Vector3());
+      const center=bb.getCenter(new THREE.Vector3());
+      const largura=Math.max(.26,size.x*.93),profundidade=Math.max(.26,size.z*.90);
+      const cantos=cantosLote(c,largura,profundidade);
+      const topo=Math.max(altitude(c.x,c.z),...cantos.map(([x,z])=>altitude(x,z)))+.018;
+      arrimo(c,largura,profundidade,topo,cantos);
+      modelo.position.set(-center.x,-bb.min.y,-center.z);
+      const pivot=new THREE.Group();
+      pivot.add(modelo);
+      pivot.rotation.y=c.giro;
+      pivot.position.set(c.x,topo+.015,c.z);
+      contar(pivot);cena.add(pivot);
+    }
   }));
+
+  // Pequenos pontos de emenda entre as diferentes larguras das vias.
+  // Não substituir por uma placa gigante que taparia o relevo real.
+  const materialRemendo=new THREE.MeshStandardMaterial({
+    color:'#817c70',roughness:1,side:THREE.DoubleSide
+  });
+  for(const k of [1,2,3]){
+    const [x,z]=pontos[k],y=alturas[k]+.020;
+    const remendo=new THREE.Mesh(new THREE.CircleGeometry(k===1?.15:.13,12),materialRemendo);
+    remendo.rotation.x=-Math.PI/2;
+    remendo.position.set(x,y,z);
+    cena.add(remendo);triangulos+=12;
+  }
+
+  // Um poste e cabos discretos sinalizam a ocupação urbana do beco.
+  // Não interferem com a jogabilidade e ficam apenas nesta página de teste.
+  const ferro=new THREE.MeshStandardMaterial({color:'#353e42',roughness:.82});
+  function poste(x,z,altura=1.06){
+    const base=altitude(x,z);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,altura,6),ferro);
+    m.position.set(x,base+altura/2,z);cena.add(m);triangulos+=12;
+    return new THREE.Vector3(x,base+altura,z);
+  }
+  const caboA=poste(12.80,10.80),caboB=poste(10.15,10.10);
+  const caboPontos=[];
+  for(let i=0;i<=10;i++){
+    const t=i/10;
+    caboPontos.push(caboA.clone().lerp(caboB,t).add(new THREE.Vector3(0,-.13*4*t*(1-t),0)));
+  }
+  const cabo=new THREE.Line(new THREE.BufferGeometry().setFromPoints(caboPontos),
+    new THREE.LineBasicMaterial({color:'#30383c'}));
+  cena.add(cabo);
   actualizar();
 }catch(e){
   status.textContent='Erro na prova topográfica';
