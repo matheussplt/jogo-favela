@@ -1,3 +1,5 @@
+> **REVISÃO VISUAL DO LOTE B — 01/11/2026 (substitui o bloqueio anterior):** A **segunda versão** de `veiculos_v2.py` foi executada com `RESULTADO 4 / 4 veículos` no Blender 4.2 local. O proprietário apresentou prints reais do **hatchback, sedã, moto e carrinha** na galeria e reagiu aos três primeiros com **“boa melhora!”**. A carrinha amarela também carrega e é reconhecível como veículo de entregas (2.456 triângulos, 13 materiais, de acordo com a galeria). O lote B está **tecnicamente validado e artisticamente utilizável como base experimental**, mas **não há aprovação definitiva** nem integração na simulação. A carrinha ainda tem lateral muito lisa e deve ganhar detalhe contextual futuramente; veículos pesam ~1.776–2.456 triângulos e até 13 materiais, acima das metas iniciais, pelo que o desempenho com muitos veículos precisa de medição. É razoável iniciar o Lote C isolado, sem merge na main.
+
 > **BLOQUEIO ARTÍSTICO (01/11/2026):** O proprietário avaliou no Chrome o Lote B inicial (hatchback, sedã e moto; carrinha ainda não foi inspecionada neste feedback) e considerou os modelos **muito ruins**. Tinham silhuetas quadradas, janelas genéricas, detalhes fracos e moto pouco reconhecível. **Não integrar estes GLBs, nem avançar ao Lote C por enquanto.** O gerador `ferramentas/blender/veiculos_v2.py` foi **reescrito novamente** em commit `cd4c444`, com corpos facetados, para-brisas inclinados, janelas laterais separadas, portas, frisos, faróis, para-lamas e moto inteiramente redesenhada. **Ainda NÃO executado no Blender local nem aprovado visualmente**; requer `git pull --ff-only`, regenerar os quatro GLBs e rever prints reais da galeria. Esta é uma tentativa, não validação estética.
 
 > **Referências visuais permanentes adicionadas em 01/11/2026:** `docs/arte/REFERENCIAS_VISUAIS_V2.md` com três panoramas SVG originais em `docs/arte/referencias/` (morro→subúrbio→área nobre, rua suburbana e avenida da área nobre). Devem ser consultados antes de modelagem ou cenário. As imagens são conceitos, não GLBs validados.
@@ -6,7 +8,7 @@
 
 **Atualizado:** 2026-11-01
 **Branch:** `opencode/piloto-arte-favela-v2`
-**Fase:** Lote A exportado e galeria validada visualmente; Lote B inicial exportado 4/4, mas **REPROVADO visualmente**; gerador redesenhado, **pendente execução** e reavaliação; Lote C pendente.
+**Fase:** Lote A exportado e galeria verificada; Lote B reconstruído, exportado 4/4 e inspecionado no Chrome (melhoria aprovada como base, sem aprovação final); próxima fase é Lote C experimental.
 **Main:** não alterada. Sem merge autorizado.
 
 ## Situação confirmada
@@ -114,3 +116,11 @@ Para qualquer novo agente:
 - O utilizador mostrou saída real do PowerShell após execução do script de veículos; terminal confirmou `RESULTADO 4 / 4 veículos` e `Blender quit`, com GLBs em `ferramentas/glb/loteB_veiculos/`.
 - A galeria experimental foi atualizada para incluir os quatro botões de veículos; os assets são locais e não são importados na `main` nem na simulação.
 - **Próxima tarefa:** `git pull --ff-only`, regenerar Lote B com o comando Blender documentado acima (esperar `RESULTADO 4 / 4 veículos`), garantir `py -m http.server 8000` ativo, abrir `http://localhost:8000/galeria_v2.html`, inspecionar veículos e enviar capturas. Não declarar qualidade artística antes dos prints.
+
+## Próximo checkpoint para o Lote C
+
+- Criar quatro personagens visualmente distinguíveis por silhueta e roupa, com anatomia estilizada proporcional (não bonecos de caixas); materiais de pele e tecido reutilizáveis.
+- Reutilizar a referência `docs/arte/referencias_mood/` e `REFERENCIAS_VISUAIS_V2.md` antes de desenhar.
+- Renderizar os quatro personagens na `galeria_v2.html` e avaliar capturas antes de compor rua-piloto.
+- Medir impacto de veículos com 13 materiais por asset e considerar consolidar materiais/instancing antes da integração em grande escala.
+- **Main permanece intacta.**
