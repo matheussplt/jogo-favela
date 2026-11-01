@@ -4,7 +4,7 @@
 
 **Atualizado:** 2026-11-01
 **Branch:** `opencode/piloto-arte-favela-v2`
-**Fase:** Lote A exportado e galeria validada visualmente; Lote B veículos com gerador corrigido, **pendente execução real em Blender**; Lote C pendente.
+**Fase:** Lote A exportado e galeria validada visualmente; Lote B veículos com gerador corrigido, **4/4 exportados em Blender local; falta avaliação na galeria**; Lote C pendente.
 **Main:** não alterada. Sem merge autorizado.
 
 ## Situação confirmada
@@ -51,10 +51,10 @@ O código da galeria e o script foram **revistos estaticamente**, mas não foi p
 
 **Objetivo:** gerar 4 modelos de veículos (hatchback, sedã, carrinha, moto) em GLB, reutilizando materiais V2 e técnicas de baixa poligonal.
 
-1. Script `ferramentas/blender/veiculos_v2.py` já existe; versão inicial do Nemotron estava incorreta (reutilizava paredes/telhados de casas e funções inexistentes). Foi **substituída na branch V2** por geometria própria de veículos, rodas cilíndricas, materiais e GLBs individuais. **Não executada** no Blender local ainda.
-2. Executar o comando Blender abaixo após `git pull --ff-only`; por design, **uma execução gera os quatro ficheiros** no diretório indicado pelo primeiro argumento. Verificar `RESULTADO 4 / 4 veículos` e a existência de cada arquivo.
+1. Script `ferramentas/blender/veiculos_v2.py` já existe; versão inicial do Nemotron estava incorreta (reutilizava paredes/telhados de casas e funções inexistentes). Foi **substituída na branch V2** por geometria própria de veículos, rodas cilíndricas, materiais e GLBs individuais. **Executada no Blender local em 01/11/2026 com RESULTADO 4 / 4 veículos**, sem erro. A moto reportou 376 triângulos e 18 partes. Não inspecionada visualmente ainda.
+2. O script já foi executado com êxito no Samsung (RESULTADO 4 / 4). Manter comando abaixo para reconstrução eventual; os GLBs foram produzidos localmente, **não assumir que estão versionados no GitHub**.
 3. GLBs individuais em `ferramentas/glb/loteB_veiculos/<tipo>.glb`.
-4. **Ainda falta** inserir modelos na galeria `galeria_v2.html` e testar o carregamento visual no Chrome.
+4. Modelos adicionados à lista da galeria `galeria_v2.html` (commit `8ed4ec8`). **Ainda falta testar visualmente no Chrome** após `git pull --ff-only`, com servidor local ativo.
 5. Validar a hierarquia para animações futuras (rodas separadas e eixos) e a escala visual lado a lado com os edifícios.
 6. Não integrar na simulação nem modificar `main`.
 
@@ -91,7 +91,7 @@ Após cada lote: commit, push na branch V2 e atualizar este HANDOFF. **Visual pe
 
 Tipos: A_pequena, B_sobrado, C_puxadinho, D_3andares, E_comercio, F_oficina, G_5andares, H_terrace_house, I_misto, J_galpao, K_torre_mista, L_estilo_favela_grande.
 
-- Os 12 GLBs individuais de arquitetura já carregaram no Chrome local. Ainda não há validação equivalente para veículos nem personagens.
+- Os 12 GLBs individuais de arquitetura já carregaram no Chrome local. Os quatro veículos foram exportados no Blender; **ainda não há validação visual de veículos nem personagens**.
 - Verificar variedade real, tamanho no lote (medidas em metros → escala 0.1 no jogo), materiais, orientação, estruturas sem teto no chão, nenhum modelo vazio.
 - Não integrar definitivamente a biblioteca enquanto não houver avaliação visual e medição de desempenho (triângulos e chamadas).
 - Depois do Lote A, começar Lote B (4 veículos), Lote C (4 personagens) em sessões separadas, com checkpoint e handoff após cada lote.
@@ -106,3 +106,9 @@ Para qualquer novo agente:
 3. Não reler o repositório inteiro nem reproduzir análises anteriores.
 4. Validar execução do Blender com erro/linha/arquivo reais; não confundir `ast.parse` com validação de execução.
 5. Fazer commit/push na branch V2 apenas após verificação; manter este documento atualizado.
+
+## Estado de execução em 01/11/2026 — retorno do Samsung
+
+- O utilizador mostrou saída real do PowerShell após execução do script de veículos; terminal confirmou `RESULTADO 4 / 4 veículos` e `Blender quit`, com GLBs em `ferramentas/glb/loteB_veiculos/`.
+- A galeria experimental foi atualizada para incluir os quatro botões de veículos; os assets são locais e não são importados na `main` nem na simulação.
+- **Próxima tarefa:** `git pull --ff-only`, garantir `py -m http.server 8000` ativo, abrir `http://localhost:8000/galeria_v2.html`, inspecionar veículos e enviar capturas. Não declarar qualidade artística antes dos prints.
