@@ -243,7 +243,7 @@ def main():
         made.append(name)
         print("OK",name,triangles(root),"triângulos,",
               len(root.children_recursive),"partes ->",target)
-        for ob in reversed(list(root.children_recursive)+[root]):
+        for ob in list(root.children_recursive)+[root]:
             bpy.data.objects.remove(ob,do_unlink=True)
     print("RESULTADO",len(made),"/ 4 personagens")
     if len(made)!=4:raise RuntimeError("Lote C incompleto")
