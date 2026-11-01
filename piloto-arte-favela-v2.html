@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Morro Acima — Piloto Arte Favela V2: Infraestrutura</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0e1319; color: #f1f4f7; font: 14px system-ui, Segoe UI, sans-serif; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; background: #18212b; border-bottom: 1px solid #324252; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    p { color: #bcc7d1; margin: 4px 0; }
+    main {
+      display: grid; grid-template-columns: 295px minmax(0, 1fr);
+      height: calc(100vh - 74px); min-height: 420px;
+    }
+    aside {
+      overflow: auto; background: #141c25; border-right: 1px solid #354354; padding: 12px;
+    }
+    .section {
+      margin: 9px 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8fb5d6;
+    }
+    .item {
+      display: block; width: 100%; padding: 9px; margin: 4px 0;
+      border-radius: 6px; border: 1px solid #394a5c; background: #233141; color: #ecf4ff;
+      text-align: left; cursor: pointer;
+    }
+    .item:hover, .item.selected {
+      background: #306546; border-color: #5cbc7a;
+    }
+    button:focus-visible { outline: 2px solid #a5dfbc; outline-offset: 1px; }
+    small { display: block; color: #b8c5d5; margin-top: 3px; }
+    @media (max-width: 720px) {
+      main { height: auto; display: flex; flex-direction: column-reverse; }
+      aside { max-height: 280px; border-top: 1px solid #354354; }
+      #visual { height: 55vh; min-height: 340px; }
+    }
+    #controles { padding: 12px; background: #1a242f; margin-top: 8px; border-radius: 6px; }
+    #controle-ALT { width: 60px; margin: 4px; }
+  </style>
+</head>
+<body>
+  <!-- Cabeçalho -->
+  <header>
+    <div>
+      <h1>🏗️ Morro Acima — V2 Infraestrutura</h1>
+      <p>Protótipo experimental — escadarias, ruas,becos ligados ao terreno real</p>
+    </div>
+    <div>
+      <button id="btn-voltar">← Voltar à galeria</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Painel de navegação -->
+    <aside>
+      <div class="section">Módulos V2 isolados</div>
+      <div id="modulos"></div>
+
+      <div class="section">Referência de altura</div>
+      <div id="altura-info" style="margin-top: 8px; font-size: 11px; color: #8aa0c7;">
+        ALT = 0,3 unidades por degrau do terreno · ANDAR3D = 0,3 unidades por andar
+      </div>
+
+      <div class="section" style="margin-top: 12px;">
+        <strong>Status:</strong> Experimento isolado — não altera main, economia, saves ou simulação.
+      </div>
+    </aside>
+
+    <!-- Visualizador 3D -->
+    <div id="visual">
+      <div id="status">Carregando infraestrutura V2...</div>
+      <div id="info">Selecione um módulo na lista à esquerda.</div>
+    </div>
+  </main>
+
+  <!-- Controles de info -->
+  <div id="controles">
+    <strong>Controles:</strong> <span id="info-roda">Roda: zoom | Arraste: girar | Shift+Arraste: mover</span><br>
+    <strong>ALTura:</strong> <input type="range" id="controle-ALT" min="0.1" max="0.5" step="0.01" value="0.3"> <span id="valor-ALT">0,3</span> unidades (ALT do jogo)
+  </div>
+
+  <!-- Script -->
+  <script type="module">
+    // Módulo isolado — não afeta o jogo principal
+    import * as THREE from 'js/lib/three.min.js';
+    import { GLTFLoader } from 'ferramentas/lib/GLTFLoader-r149.js';
+
+    // Configuração do terreno
+    const ALT_JOGO = 0.3;       // Altura por degrau do terreno (config.js)
+    const ANDAR3D_VAL = 0.3;    // Altura por andar no 3D (desenho3d.js)
+    const ESCALA_1_10 = 0.1;  // Escala jogo → Three.js (1 unidade jogo = 10 cm Three.js)
+
+    // Cena Three.js
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#c4c9ca');
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 2, 5);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const visual = document.getElementById('visual');
+    visual.innerHTML = '';
+    visual.appendChild(renderer.domElement);
+
+    // Luz
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7c7880, 1.0));
+
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(7, 15, 9);
+    scene.add(sun);
+
+    // Chão de referência
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(50, 50),
+      new THREE.MeshLambertMaterial({ color: 0x9d9d96 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.01;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(20, 20, 0x7b848b, 0x929ba0);
+    grid.position.y = -0.01;
+    scene.add(grid);
+
+    // Controle simples
+    let mouse = { x: 0, y: 0, down: false };
+    const onMouse = (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (mouse.down) {
+        camera.rotateX(-mouse.y * 0.02);
+        camera.rotateY(-mouse.x * 0.02);
+        camera.position.x = Math.max(0.5, Math.min(10, camera.position.x));
+        camera.position.z = Math.max(0.5, Math.min(10, camera.position.z));
+      }
+    };
+    window.addEventListener('mousemove', onMouse);
+    visual.addEventListener('mousedown', e => { mouse.down = true; });
+    visual.addEventListener('mouseup', e => { mouse.down = false; });
+    visual.addEventListener('mouseleave', e => { mouse.down = false; });
+    visual.addEventListener('wheel', e => {
+      e.preventDefault();
+      const z = camera.position.z;
+      camera.position.z = Math.max(0.5, Math.min(15, z - e.deltaY * 0.005));
+    });
+
+    // Estado
+    let carregado = null;
+    let requestId = 0;
+
+    // Elementos do DOM
+    const status = document.getElementById('status');
+    const info = document.getElementById('info');
+    const modulosDiv = document.getElementById('modulos');
+    const btnVoltar = document.getElementById('btn-voltar');
+    const controleALT = document.getElementById('controle-ALT');
+    const valorALT = document.getElementById('valor-ALT');
+
+    // Módulos V2 de infraestrutura (caminhos relativos ao repo raiz)
+    const MODULOS_V2 = [
+      { id: 'escadaria', title: 'Escadaria com patamar', path: 'ferramentas/glb/loteD_infraestrutura/escadaria.glb', alturaReferencia: 0.70 },
+      { id: 'beco', title: 'Beco com muros e drenagem', path: 'ferramentas/glb/loteD_infraestrutura/beco.glb', alturaReferencia: 0.35 },
+      { id: 'rua', title: 'Rua inclinada com passeios', path: 'ferramentas/glb/loteD_infraestrutura/rua.glb', alturaReferencia: 1.20 },
+      { id: 'pecas', title: 'Muros, corrimão e sarjeta', path: 'ferramentas/glb/loteD_infraestrutura/pecas.glb', alturaReferencia: 0.25 },
+      { id: 'conjunto_demo', title: 'Cena conectada: rua → beco → escadaria', path: 'ferramentas/glb/loteD_infraestrutura/conjunto_demo.glb', alturaReferencia: 0.70 },
+    ];
+
+    // Botões de módulo
+    MODULOS_V2.forEach((mod, i) => {
+      const b = document.createElement('button');
+      b.className = 'item';
+      b.textContent = `${mod.id}: ${mod.title}`;
+      b.onclick = () => carregarModulo(mod.id, mod);
+      modulosDiv.appendChild(b);
+      if (i === 0) b.classList.add('selected');
+    });
+
+    function carregarModulo(id, mod) {
+      const current = ++requestId;
+      status.textContent = `Carregando ${mod.title}...`;
+
+      // Remover anterior
+      if (carregado) {
+        scene.remove(carregado);
+        carregado.traverse(o => {
+          if (o.isMesh) {
+            if (o.geometry) o.geometry.dispose();
+            if (Array.isArray(o.material)) {
+              o.material.forEach(m => m.dispose());
+            } else {
+              o.material.dispose();
+            }
+          }
+        });
+      }
+
+      const loader = new GLTFLoader();
+      loader.load(
+        mod.path,
+        gltf => {
+          if (current !== requestId) return;
+
+          carregado = gltf.scene;
+
+          // Escala: 0.1 = 1:10 com o jogo (cada unidade de jogo = 10 cm)
+          // Os GLBs V2 já vêm com escala adequada, mas ajustamos levemente se precisar
+          carregado.scale.setScalar(0.1);
+
+          // Posicionar no chão (y = 0)
+          // Importante: Three.js usa Y vertical, Blender/Z-up usa Z vertical.
+          // Os GLBs foram exportados com conversão correta Y-up para Three.js.
+          // A altura referenciada no HANDOFF ref-se ao sistema de altitude do jogo (ALT=0.3).
+
+          // Calcular posição Y baseada na altura referenciada
+          // alturaReferencia é a altura total do módulo no sistema de unidades do jogo
+          // Queremos que o baixo do módulo fique em y = 0 e o topo fique em y = alturaReferencia * ALT_JOGO
+          // Mas como a escala já é 0.1, a altura em Three.js será alturaReferencia * 0.1
+          // Já que ALT_JOGO = 0.3 unidades por degrau, e a escala 0.1 converte para Three.js units,
+
+          // Vamos apenas garantir que o modelo fique no chão:
+          const bb = new THREE.Box3().setFromObject(carregado);
+          const size = bb.getSize(new THREE.Vector3());
+          const center = bb.getCenter(new THREE.Vector3());
+
+          // Mover o modelo para que seu centro fique no nível do solo (y=0)
+          // e depois ajustar para que o fundo fique em y=0
+          carregado.position.x -= center.x;
+          carregado.position.z -= center.z;
+          carregado.position.y -= bb.min.y;  // fundo em y=0
+
+          scene.add(carregado);
+
+          // Atualizar câmera para encaixar o modelo
+          const targetY = bb.max.y - bb.min.y;  // altura total após escala
+          targetY = Math.max(0.5, Math.min(8, targetY));
+
+          // Posicionar câmera baseado no tipo de módulo
+          let raio, theta, phi;
+          if (id === 'conjunto_demo') {
+            raio = Math.max(2.0, Math.max(size.x, Math.max(size.y, size.z)) * 1.55);
+            theta = Math.PI / 4;
+            phi = 1.10;
+            // Ajustar target para altura média
+            target.set(0, size.y / 2, 0);
+          } else {
+            raio = Math.max(1.0, Math.max(size.x, Math.max(size.y, size.z)) * 1.8);
+            theta = Math.PI / 4;
+            phi = 1.10;
+            target.set(0, size.y / 4, 0);  // target mais baixo para módulos isolados
+          }
+
+          // Animação da câmera
+          const animate = () => {
+            requestAnimationFrame(animate);
+            // Giro suave da câmera
+            theta = Math.max(0.2, Math.min(Math.PI / 2 - 0.04, theta - 0.001));
+            phi = Math.max(0.2, Math.min(Math.PI / 2 - 0.04, phi));
+            camera.position.set(
+              target.x + raio * Math.sin(phi) * Math.sin(theta),
+              target.y + raio * Math.cos(phi),
+              target.z + raio * Math.sin(phi) * Math.cos(theta)
+            );
+            camera.lookAt(target.x, target.y, target.z);
+            renderer.render(scene, camera);
+          };
+          animate();
+
+          // Info display
+          let tri = 0;
+          const mats = new Set();
+          carregado.traverse(o => {
+            if (!o.isMesh) return;
+            const g = o.geometry;
+            tri += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && mats.add(m.uuid));
+          });
+
+          const maior = Math.max(size.x, size.y, size.z, 0.5);
+          info.textContent = `${Math.round(tri)} triângulos · ${mats.size} materiais · ${size.y.toFixed(2)} unidades de altura no jogo (escala 1:10)`;
+
+          status.textContent = `✓ ${mod.title} carregado`;
+        },
+        undefined,
+        error => {
+          if (current !== requestId) return;
+          status.textContent = `Erro ao carregar ${mod.title}`;
+          info.textContent = 'Verifique se o GLB foi exportado corretamente. ' + String(error?.message || error);
+        }
+      );
+    }
+
+    // Botão voltar
+    btnVoltar.onclick = () => {
+      window.location.href = 'galeria_v2.html';
+    };
+
+    // Controle de ALT
+    controleALT.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      valorALT.textContent = val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      // Aqui poderíamos reescalonizar modelos carregados, mas para o experimento mantemos ALT=0.3 fixo
+      info.textContent = `ALT = ${valorALT.textContent} unidades (ALT do jogo = ${ALT_JOGO})`;
+    });
+
+    // Inicializar com o primeiro módulo
+    setTimeout(() => {
+      const primeiro = MODULOS_V2[0];
+      carregarModulo(primeiro.id, primeiro);
+    }, 200);
+
+    // Resize
+    window.addEventListener('resize', () => {
+      const w = Math.max(visual.clientWidth, 100);
+      const h = Math.max(visual.clientHeight, 100);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    });
+  </script>
+</body>
+</html>
