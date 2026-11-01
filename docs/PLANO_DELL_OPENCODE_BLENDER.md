@@ -94,3 +94,29 @@ Nota honesta: Cities: Skylines II na UHD 620 **não é realista**; o caminho é 
 - **Próximos passos do protótipo:** (a) casas menores e divididas como as atuais; (b) textura de tijolo/reboco num atlas pequeno;
   (c) comparar de novo; (d) só se ganhar na foto, ligar no jogo de verdade (carregar GLB embutido no `dist/`, sem biblioteca extra:
   o leitor mínimo do `testes/glb.js` chega). Este trabalho repetitivo de "afinar o script e refazer a foto" é o que o OpenCode pode fazer.
+
+## 8. Casa-modelo (1.ª casa "de autor" no Blender, 01/11/2026)
+
+- **Base escolhida:** `favela-n4-v17` (exportada do código, §7/PR #7): tijolo aparente, 3 pisos, laje reta, janelas simples, caixa d'água.
+  É a casa "média" da favela: nem barraco, nem especial, nem loja. Se ficar boa, serve de molde para as outras.
+- **Script:** `ferramentas/blender/casa_modelo.py` (parâmetros no topo + `VARIANTES`). Usa **as mesmas texturas do jogo**
+  (`node ferramentas/exportar-texturas.js` → `ferramentas/blender/texturas/`), por isso não destoa.
+- **O que melhorou:** 3 volumes de alturas diferentes (A 3 pisos com o último recuado, B 2 pisos, C no fundo com telha meia-água);
+  borda de laje saliente em cada piso (lê-se "andar a andar"); pilares de concreto nas quinas do tijolo; cada piso um pouco torto
+  (autoconstrução); térreo rebocado + andar de cima no tijolo; piso inacabado com ferros de espera; varanda de laje com grade;
+  escada externa de degraus soltos; 2 caixas d'água sobre base de concreto; varal com roupa; bandeira (Flamengo/Vasco, sem escudo);
+  pichação; ar-condicionado.
+- **Custo:** 760–1.480 triângulos, 8 materiais, 340–415 KB por GLB (sem compressão). 4 variantes: base, baixa, rebocada, sem_escada.
+- **No jogo** (`node testes/casa_modelo.js PREFIXO`, só na página de teste, 12 de 45 casas trocadas, Baixa, Chromium por software):
+
+| Vista | Chamadas de desenho | Triângulos |
+|---|---|---|
+| morro | 11.557 → 11.393 (−1,4%) | +0,2% |
+| favela | 6.108 → 5.993 (−1,9%) | +0,2% |
+| noite | 6.276 → 6.155 (−1,9%) | +0,2% |
+
+- **Leitura honesta:** encaixa no estilo (mesmas texturas e cores) e não pesa. Falta: (a) janelas acesas de noite (o jogo usa uma
+  textura própria; o GLB ainda não); (b) a casa tem 3 pisos — não serve para as casas de nível 5 (precisa de variante alta);
+  (c) o embasamento na encosta continua a ser posto pelo jogo. Ainda **não está ligada no jogo de verdade**: isso só com o OK do dono.
+- **Próximo (bom para o OpenCode no Dell):** variantes por nível (1 a 5 pisos), cores pintadas (`PINTADAS_FAVELA`), janelas de noite,
+  e só depois ligar no jogo (carregar o GLB embutido no `dist/`).
