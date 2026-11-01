@@ -1,7 +1,7 @@
 # Biblioteca de casas de 4 e 5 pisos — OpenCode (01/11/2026)
 
 Branch: `opencode/biblioteca-4-5-pisos` · Grupo 1 de `ferramentas/opencode/TAREFA_ATUAL.md` · PC: portátil do Matheus
-(Windows, Blender 4.2.3 portátil, Chromium em modo software).
+(Windows, Blender 4.2.3 portátil, Chromium por software e com placa de vídeo).
 
 > **Nota de método:** neste PC o agente não consegue *ver* imagens (as prévias `.png` foram geradas mas não abertas).
 > No lugar do olho, a comparação foi medida: silhueta (render de recorte em fundo transparente, 320×320, e sobreposição
@@ -10,7 +10,7 @@ Branch: `opencode/biblioteca-4-5-pisos` · Grupo 1 de `ferramentas/opencode/TARE
 ## 1. Os 4 tipos novos
 
 Todos são feitos com as peças de `pecas_casa.py`, cores das paletas do jogo, textura do jogo sem tinta (`mats(P)`),
-frente para −Y, dentro do lote (−4,85 a +4,85 m) e com 1,0–1,2 m de varanda.
+frente para −Y, dentro do lote (−4,85 a +4,85 m) e com varandas (onde as há) até 1,2 m de fundo.
 
 | Tipo | Pisos | O que o distingue (1 frase) | Triângulos | Materiais |
 |---|---|---|---|---|
