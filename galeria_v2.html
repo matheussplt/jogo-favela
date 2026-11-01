@@ -18,12 +18,13 @@ button:focus-visible{outline:2px solid #a5dfbc;outline-offset:1px}small{display:
 </style>
 </head>
 <body>
-<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Edifícios, veículos e personagens experimentais · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios + 4 veículos + 4 personagens V2</div></header>
+<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Edifícios, veículos e personagens experimentais · arrastar para girar, scroll para zoom</p></div><div id="counter">Lotes A–D · infraestrutura experimental</div></header>
 <main>
 <aside>
 <div class="section">Lote A — 12 edifícios novos</div><div id="novo"></div>
 <div class="section">Lote B — 4 veículos novos</div><div id="veiculos"></div>
 <div class="section">Lote C — 4 personagens novos</div><div id="personagens"></div>
+<div class="section">Lote D — infraestrutura e cena conectada</div><div id="infraestrutura"></div>
 <div class="section">Biblioteca anterior — comparação</div><div id="antigo"></div>
 </aside>
 <div id="visual"><div id="status">Preparando visualizador...</div><div id="info">Carrega um modelo da lista à esquerda.</div></div>
@@ -46,6 +47,13 @@ const carros=[
 ];
 const personagens=[
  ['jovem','Morador jovem'],['adulta','Moradora adulta'],['trabalhador','Trabalhador'],['comerciante','Comerciante']
+];
+const infraestrutura=[
+ ['conjunto_demo','Cena conectada: rua → beco → escadaria'],
+ ['escadaria','Escadaria com patamar'],
+ ['beco','Beco com muros e drenagem'],
+ ['rua','Rua inclinada com passeios'],
+ ['pecas','Muros, corrimão e sarjeta']
 ];
 const antigos=[
  ['barraco_telha','Barraco original'],['laje_pronta','Laje pronta original'],
@@ -103,7 +111,9 @@ loader.load(path,gltf=>{
  const largest=Math.max(size.x,size.y,size.z,.5);
  const isVehicle=path.includes('/loteB_veiculos/');
  const isCharacter=path.includes('/loteC_personagens/');
- target.set(0,size.y/2,0);radius=isCharacter?Math.max(.46,largest*2.2):isVehicle?Math.max(.72,largest*1.9):Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
+ const isInfra=path.includes('/loteD_infraestrutura/');
+ const isDemo=path.includes('/loteD_infraestrutura/conjunto_demo.glb');
+ target.set(0,size.y/2,0);radius=isDemo?Math.max(2.4,largest*1.55):isInfra?Math.max(1.0,largest*1.8):isCharacter?Math.max(.46,largest*2.2):isVehicle?Math.max(.72,largest*1.9):Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
  status.textContent='✓ '+label;
  info.textContent=format(Math.round(tri))+' triângulos · '+mats.size+' materiais · '+size.y.toFixed(2)+' unidades de altura no jogo (escala 1:10)';
 },undefined,error=>{
@@ -118,6 +128,7 @@ novos.forEach(([name,title])=>{
 });
 carros.forEach(([name,title])=>createButton('veiculos',name+' — '+title,'ferramentas/glb/loteB_veiculos/'+name+'.glb'));
 personagens.forEach(([name,title])=>createButton('personagens',name+' — '+title,'ferramentas/glb/loteC_personagens/'+name+'.glb'));
+infraestrutura.forEach(([name,title])=>createButton('infraestrutura',name+' — '+title,'ferramentas/glb/loteD_infraestrutura/'+name+'.glb'));
 antigos.forEach(([name,title])=>createButton('antigo',name+' — '+title,'ferramentas/glb/biblioteca/'+name+'.glb'));
 first.click();
 })();
