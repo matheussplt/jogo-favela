@@ -120,3 +120,46 @@ Nota honesta: Cities: Skylines II na UHD 620 **não é realista**; o caminho é 
   (c) o embasamento na encosta continua a ser posto pelo jogo. Ainda **não está ligada no jogo de verdade**: isso só com o OK do dono.
 - **Próximo (bom para o OpenCode no Dell):** variantes por nível (1 a 5 pisos), cores pintadas (`PINTADAS_FAVELA`), janelas de noite,
   e só depois ligar no jogo (carregar o GLB embutido no `dist/`).
+
+## 9. Biblioteca de casas de 1 a 5 pisos (01/11/2026)
+
+Pedido do dono: poucas casas, mas **diferentes de verdade** (silhueta, aberturas, cobertura, terraço, estado da obra), com as
+mesmas peças e materiais; as 36 originais ficam como alternativa; nada muda no jogo sem nova autorização; comparar antes de integrar.
+
+- **Peças partilhadas:** `ferramentas/blender/pecas_casa.py` (volume de andares, telha, cobertura leve, caixa d'água no suporte,
+  varal, bandeira, varanda, escada externa, pilotis, esqueleto de obra, churrasqueira, tanque, pichação). A casa-modelo passou a usar
+  o mesmo kit (sai igual: mesmos 1.482 triângulos).
+- **Tipos** (`ferramentas/blender/biblioteca_casas.py` → `ferramentas/glb/biblioteca/`):
+
+| Pisos | Tipo | O que a distingue |
+|---|---|---|
+| 1 | barraco_telha | telha caindo para a frente, puxadinho de zinco, quintal com muro, caixa num suporte de madeira |
+| 1 | laje_pronta | pintada, laje com mureta e ferros de espera (à espera do 2.º andar), 2 portas, toldinho de zinco |
+| 2 | sobrado_estreito | 4,3 m de frente, telha no topo, corredor com escada externa até à laje de um anexo com área coberta |
+| 2 | casa_em_L | duas cores (cada piso pintado numa época), ala de 1 piso vira terraço com churrasqueira e bandeira |
+| 3 | balanco | térreo recuado, 2 pisos em balanço sobre pilares, sacada, área coberta na laje |
+| 3 | casa-modelo (+ sem_escada) | a já aprovada |
+| 4 | torre_em_obra | estreita, 4.º piso só com pilares/vigas/ferros, varandas de tamanhos diferentes, anexo de zinco |
+| 5 | escalonada | sobe o morro em degraus, cada recuo é um terraço |
+
+- **Texturas partilhadas:** a cor passou a ir no material (`baseColorFactor`) e a imagem é a do jogo sem tinta. Assim as casas usam
+  as MESMAS 10 imagens. Sem isto, a biblioteca gastava +17 MB de textura; com isto, +1,5 MB.
+- **Comparação no jogo** (`node testes/biblioteca.js PREFIXO`, modo "Testar tudo" com níveis espalhados de 0 a 5, as 45 casas da
+  favela trocadas, Baixa, Chromium por software):
+
+| Medida | Originais | Biblioteca |
+|---|---|---|
+| Chamadas de desenho (favela / morro / cima / perto) | 6.030 / 11.455 / 6.433 / 2.478 | −4,0% / −3,1% / −4,0% / −4,4% |
+| Triângulos | 3,05–3,26 M | +0,1% a +0,5% |
+| Malha das casas na placa | 35,5 MB | 37,4 MB |
+| Textura na placa | 20,3 MB | 21,8 MB |
+| Memória do JavaScript | 111 MB | 126 MB (parte é do próprio teste, que carrega os GLB em texto) |
+| FPS | não confiável nesta máquina (sem placa de vídeo: 1–3 FPS, varia ±50% entre corridas) | medir no Dell |
+
+- **Leitura honesta:** desenha MENOS chamadas, quase os mesmos triângulos, pouca memória a mais. De longe a diferença é pequena
+  (a massa da favela são as casas junto aos becos, `escadaria3d`, que não mudaram); de perto, as casas novas leem-se muito melhor.
+  Falta: janelas acesas de noite, mais de 1 modelo para 4 e 5 pisos (na cidade de teste, a torre repetia-se 27 vezes) e integrar
+  (só com OK do dono).
+
+**Próximo (decisão do dono, 01/11/2026): fica para o Dell com o OpenCode.** A tarefa exata (2 casas novas de 4 pisos e 2 de 5,
+regras, limites, testes com a placa de vídeo e o relatório) está em `ferramentas/opencode/TAREFA_ATUAL.md`; o `AGENTS.md` aponta para lá.

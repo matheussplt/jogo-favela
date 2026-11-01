@@ -11,6 +11,14 @@ Gerado por `node ferramentas/exportar-glb.js` (2026-11-01). São **as mesmas cas
 ## Casa-modelo (feita no Blender, 2026-11-01)
 
 - `casa_modelo/casa-modelo-<variante>.glb` (base · baixa · rebocada · sem_escada): a 1.ª casa "de autor", a partir da `favela-n4-v17`.
+  (Desde a biblioteca, a cor vai no material e a imagem é a do jogo sem tinta: todas as casas partilham as mesmas texturas.)
   Gerada por `ferramentas/blender/casa_modelo.py` com as **mesmas texturas do jogo** (exportadas por `node ferramentas/exportar-texturas.js`
   para `ferramentas/blender/texturas/`). ~0,8–1,5 mil triângulos, 8 materiais, 340–415 KB.
 - Ver no jogo (só na página de teste, o jogo não muda): `node testes/casa_modelo.js PREFIXO [fração]`.
+
+## Biblioteca de casas (feita no Blender, 2026-11-01)
+
+- `biblioteca/<tipo>.glb`: 7 tipos de 1 a 5 pisos (+ a casa-modelo de 3 pisos acima), cada um com silhueta, aberturas,
+  cobertura, terraço e estado de obra próprios. Gerados por `python ferramentas/blender/biblioteca_casas.py` com as peças de
+  `ferramentas/blender/pecas_casa.py` (as mesmas da casa-modelo). As 36 originais em `favela/` continuam iguais (são a alternativa).
+- Comparar com as originais no jogo (só página de teste): `node testes/biblioteca.js PREFIXO`.

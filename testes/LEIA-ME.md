@@ -38,3 +38,5 @@ python3 testes/publicar.py          # gera dist/morro-acima.html (arquivo único
 | `robo.js [dias]` | robô joga sozinho e imprime a economia a cada 10 dias (para afinar números) | relatório |
 | `perfcheia.js`, `perf3d.js` | tempo de montar a favela cheia e de cada quadro | comparar com a versão anterior |
 | `glb.js casas.glb [PREFIXO]` | protótipo Blender: troca só na página de teste as casas soltas da favela pelas do GLB (`ferramentas/blender/casas_favela.py`) e fotografa antes/depois com o custo | `GLB: {...}`, custo antes/depois e `erros []` |
+| `casa_modelo.js PREFIXO [fração] [vistas]` | a casa-modelo do Blender (`ferramentas/glb/casa_modelo/`) no lugar de parte das casas de 3+ pisos, só na página de teste; fotos antes/depois e custo | custo antes/depois e `erros []` |
+| `biblioteca.js PREFIXO [vistas\|-] [misturada\|teste]` | BIBLIOTECA × 36 originais: tabela por modelo (triângulos, materiais, texturas, KB) e, no jogo, todas as casas da favela trocadas: fotos, chamadas de desenho, triângulos, memória e FPS. `GPU=1` = placa de vídeo de verdade (FPS que vale) | tabela, números antes → depois e `erros []` |
