@@ -125,60 +125,92 @@ def cobble(root,M,x0,x1,half,z,seed=0):
               M["concrete_light"] if i%3 else M["concrete_dark"],root)
 
 def build_stairs(root,M,x0=0.0,z0=0.0,width=1.90):
-    # Dois lances de 10 degraus com patamar no meio:
-    # x0..3.2 sobem 1.5 m; patamar 3.2..4.8; x4.8..8 sobem 1.5 m.
-    # Saida 3.0 m = ALT jogo 0.3 quando exportado em escala visual .1.
-    n=10
-    def h(t): return z0+1.5*t
+    # Dois lances com dez degraus, subida total 3m e patamar entre lances.
+    # V2b: os degraus possuem apenas a espessura fisica da laje; nunca
+    # extrudir cada um ate a base do morro (isso criava paredes triangulares).
+    n = 10
+    rise = .15
+    run = .32
     for flight in range(2):
-        xa=x0+(0 if flight==0 else 4.8)
-        base=z0+flight*1.5
+        xa = x0 + (0 if flight == 0 else 4.8)
+        base = z0 + flight*1.5
         for j in range(n):
-            step=.32
-            xleft=xa+j*step
-            xtop=base+(j+1)*.15
-            surface("degrau_"+str(flight)+"_"+str(j),xleft,xleft+step,
-                    -width/2,width/2,xtop,xtop,
-                    xtop-(z0-.24),M["concrete"],root)
-            if j%4==2:
-                block("desgaste_tread_"+str(flight)+"_"+str(j),
-                      xleft+.17,-width*.22,xtop+.012,.17,.21,.015,
-                      M["concrete_light"],root)
-            if j%4==0:
-                block("borda_gasta_"+str(flight)+"_"+str(j),
-                      xleft+.30,0,xtop+.013,.035,width*.72,.024,
-                      M["concrete_dark"],root)
-    # Patamares intermediario e superior. Fundo ate ao nivel inferior da encosta.
-    surface("patamar_intermediario",x0+3.2,x0+4.8,-width*.55,width*.55,
-            z0+1.5,z0+1.5,1.5+.24,M["concrete_light"],root)
-    surface("patamar_superior",x0+8,x0+9,-width*.57,width*.57,
-            z0+3,z0+3,3+.24,M["concrete_light"],root)
-    # Muretas, corrimaos e montantes seguem a subida e as duas horizontais.
+            xleft = xa + j*run
+            top = base + (j+1)*rise
+            # Espelho vertical e piso horizontal separados: leitura clara
+            # de cada degrau a partir dos lados e da camera elevada.
+            surface("piso_degrau_"+str(flight)+"_"+str(j),
+                    xleft,xleft+run,-width/2,width/2,
+                    top,top,.145,M["concrete"],root)
+            block("espelho_degrau_"+str(flight)+"_"+str(j),
+                  xleft+.023,0,top-.075,
+                  .045,width-.045,.150,
+                  M["concrete_dark"] if j%5==2 else M["concrete"],root)
+            if j % 4 == 2:
+                block("remendo_piso_"+str(flight)+"_"+str(j),
+                      xleft+.19,-width*.20,top+.011,
+                      .20,.24,.015,M["concrete_light"],root)
+            if j % 5 == 0:
+                block("borda_desgastada_"+str(flight)+"_"+str(j),
+                      xleft+.30,width*.11,top+.012,
+                      .033,width*.62,.015,M["concrete_dark"],root)
+        # Faixas estruturais de apoio debaixo da linha dos degraus,
+        # em vez de um unico macico triangular de betao.
+        for side in (-1,1):
+            y=side*(width/2+.055)
+            surface("apoio_lateral_"+str(flight)+"_"+str(side),
+                    xa,xa+n*run,y-.066,y+.066,
+                    base+.015,base+1.515,.29,
+                    M["concrete_dark"],root)
+            # Patches de argamassa sobre a faixa lateral
+            for j in (2,6,8):
+                x=xa+(j+.45)*run
+                z=base+(j+.6)*rise-.16
+                block("reparo_apoio",x,y+side*.073,z,
+                      .17,.022,.055,M["concrete_light"],root)
+    # Patamares com lajes finas. Conservam as mesmas cotas da v2 anterior.
+    surface("patamar_intermediario",
+            x0+3.2,x0+4.8,-width*.55,width*.55,
+            z0+1.5,z0+1.5,.20,M["concrete_light"],root)
+    surface("patamar_superior",
+            x0+8,x0+9,-width*.57,width*.57,
+            z0+3,z0+3,.20,M["concrete_light"],root)
+    # Corrimaos escuros, postes visiveis e um apoio baixo da mesma
+    # inclinacao dos lances. Nenhum elemento atravessa a linha central.
     for side in (-1,1):
         y=side*(width/2+.095)
         for flight in range(2):
             xa=x0+(0 if flight==0 else 4.8)
             za=z0+flight*1.5
-            # muro acompanha a encosta em painel continuo
-            surface("muro_retencao_"+str(side)+"_"+str(flight),
-                    xa,xa+3.2,y-.065,y+.065,za+.22,za+1.72,
-                    .36,M["concrete_dark"],root)
             for j in range(5):
                 x=xa+j*.8
-                top=za+1.5*(j/4)
-                tube("poste_corrimao",(x,y,top+.22),(x,y,top+1.11),
-                     .028,M["iron"],root,6)
-            tube("corrimao_corrida_"+str(side),
-                 (xa,y,za+1.11),(xa+3.2,y,za+2.61),
-                 .036,M["iron"],root,6)
-        # Patamar: parapeito.
-        tube("corrimao_patamar",(x0+3.2,y,z0+2.61),
-             (x0+4.8,y,z0+2.61),.036,M["iron"],root,6)
-        for xx in (3.2,4.8):
-            tube("poste_patamar",(x0+xx,y,z0+1.62),
-                 (x0+xx,y,z0+2.61),.027,M["iron"],root,6)
-    # Pequena canaleta lateral no piso dos patamares.
-    surface("canaleta_patamar",x0+3.26,x0+4.7,width*.44,width*.51,
+                tread=za+min(1.5,.15+(j/4)*1.35)
+                tube("montante_corrimao",
+                     (x,y,tread+.025),(x,y,tread+.88),
+                     .039,M["iron_dark"],root,8)
+            tube("corrimao_inclinado",
+                 (xa,y,za+1.055),
+                 (xa+3.2,y,za+2.405),
+                 .045,M["iron"],root,8)
+            # Segunda barra corta, tipica do guarda-corpo rustico.
+            tube("travessa_corrimao",
+                 (xa,y,za+.61),
+                 (xa+3.2,y,za+1.96),
+                 .023,M["iron_dark"],root,6)
+        for x in (x0+3.2,x0+4.8):
+            tube("montante_patamar",(x,y,z0+1.51),
+                 (x,y,z0+2.40),.038,M["iron_dark"],root,8)
+        tube("corrimao_patamar",
+             (x0+3.2,y,z0+2.40),
+             (x0+4.8,y,z0+2.40),
+             .045,M["iron"],root,8)
+        tube("travessa_patamar",
+             (x0+3.2,y,z0+1.95),
+             (x0+4.8,y,z0+1.95),
+             .022,M["iron_dark"],root,6)
+    # A drenagem fica sobre o patamar e nao atravessa os degraus.
+    surface("canaleta_patamar",x0+3.29,x0+4.69,
+            width*.44,width*.51,
             z0+1.512,z0+1.512,.012,M["drain"],root)
 
 def build_alley(root,M,x0=0,z0=0,length=6,width=1.90):
