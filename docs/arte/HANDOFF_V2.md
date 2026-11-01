@@ -7,9 +7,12 @@
 
 ## Situação confirmada
 
-- Casa-piloto V2: `ferramentas/blender/piloto_v2.py` executada **localmente** no Samsung do proprietário com Blender 4.2.23. Exportou `ferramentas/glb/piloto_v2/casa_piloto.glb` (956 triângulos, 10 materiais), render PNG gerado em `C:\testes\saida\casa_piloto_v2.png` por comportamento do caminho relativo do Blender. Render analisado e considerado base suficiente para continuar, mas ainda não padrão artístico definitivo.
-- Lote A: `ferramentas/blender/biblioteca_edificios.py` refeito para utilizar o kit funcional `pecas_casa.py`. Contém 12 receitas arquitetónicas, exporta GLBs individuais e conjunto; a execução real **ainda não foi testada**.
-- Galeria: `galeria_v2.html` reescrita com Three.js e GLTFLoader locais, seleção individual, arrastar para girar e scroll para zoom; **ainda não testada** no browser após exportação.
+- Casa-piloto V2: `ferramentas/blender/piloto_v2.py` executada **localmente** no Samsung do proprietário com Blender 4.2.23. Exportou `ferramentas/glb/piloto_v2/casa_piloto.glb` (956 triângulos, 10 materiais), render PNG gerado. Render analisado e considerado base suficiente para continuar, mas ainda não padrão artístico definitivo.
+- Lote A: `ferramentas/blender/biblioteca_edificios.py` refeito para utilizar o kit funcional `pecas_casa.py`. **12/12 edifícios exportados com sucesso** no Blender local. Observações artísticas:
+  - G_5andares: estrutura vertical bem-sucedida, varandas alternadas e mureta funcionais, boa leitura de pisos. Referência de altura.
+  - E_comercio: precisa de identidade comercial (letreiro/ sinal distintivo); fachadas muito genéricas, necessitam de variações de aberturas e detalhes de frente de loja.
+  - L_estilo_favela_grande: a mais promissora pela composição irregular de 3 volumes desalinhados; telhado zincado, varais e anexos laterais dão personalidade. Modelo mais bem-sucedido artisticamente.
+- Galeria: `galeria_v2.html` reescrita com Three.js e GLTFLoader locais, seleção individual, arrastar para girar e scroll para zoom. **Ainda não testada** no browser após exportação dos 12 GLBs.
 - Os primeiros scripts do Nemotron tinham erros reais (mats como função tratada como dicionário, variáveis não definidas, chamada Blender inexistente, galeria incompleta). Foram substituídos na branch experimental por implementações coerentes com as APIs existentes. Nunca declarar produção/validação até executar.
 
 ## Arquivos principais
@@ -39,6 +42,48 @@ Diretório local: `C:\Users\Matheus\ClaudePC\jogo-favela`.
 6. Enviar prints e/ou erros ao agente revisor. Não julgar qualidade apenas pelo relatório textual; comparar visuais.
 
 O código da galeria e o script foram **revistos estaticamente**, mas não foi possível executá-los aqui, pois Blender não está presente no ambiente remoto. Capturar screenshots reais após rodar no Samsung.
+
+---
+
+## Lote B — Próxima tarefa (próximo agente)
+
+**Objetivo:** gerar 4 modelos de veículos (hatchback, sedã, carrinha, moto) em GLB, reutilizando materiais V2 e técnicas de baixa poligonal.
+
+1. Script `ferramentas/blender/veiculos_v2.py` ainda não criado — será gerado por agente subsequente.
+2. Commandos Blender idênticos ao Lote A (ver abaixo).
+3. GLBs individuais em `ferramentas/glb/loteB_veiculos/<tipo>.glb`.
+4. Inserir modelos na galeria `galeria_v2.html` (seletor novo).
+5. Validar hierarquia para animações futuras (rodas separadas, partes móveis).
+6. Não integrar na simulação nem modificar `main`.
+
+### Para executar no Samsung (PowerShell) — Lote B
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P "ferramentas/blender/veiculos_v2.py" -- "ferramentas/glb/loteB_veiculos/hatchback.glb"
+```
+
+### Tipos solicitados
+
+| Tipo | Descrição |
+|------|-----------|
+| hatchback | Compacto popular, 4 portas, proportions reconhecíveis |
+| sedã | Urbano, 4 portas, malha limpa, vidros e faróis leitura clara |
+| carrinha | De entregas, volume distinct, possíveis grades e faróis altos |
+| moto | Urbana, estrutura de quadro, rodas separadas para animação |
+
+### Materiais reutilizáveis
+
+- Mesmos do V2: `tijolo`, `reboco`, `pintada`, `pintada2`, `laje`, `concreto`, `amianto`, `zinco`
+- Cores de base: `#d9c0b0`, `#b0a898`, `#c77e5c`, `#6a9666`, `#9d978c`, `#c9c5bb`
+- Evitar marcas registadas; geometrias originais low-poly.
+
+Validação: triângulos por modelo < 2000; materiais compartilhados; hierarquia com partes separadas (rodas, portas, faróis).
+
+## Lote C — Personagens estilizadas (depois do Lote B)
+
+Quatro modelos-base: adulto, jovem, trabalhador, comerciante. Silhuetas reconhecíveis, acessórios simples, combinações de vestuário, cores de pele variadas. Geometria e hierarquia preparadas para animações simples posteriores. Priorizar modelos estáticos leves.
+
+Após cada lote: commit, push na branch V2 e atualizar este HANDOFF.
 
 ## Expectativa e critérios
 
