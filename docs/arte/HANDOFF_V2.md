@@ -1,0 +1,96 @@
+# HANDOFF — V2 Protótipo Artístico Favela
+
+**Data:** 01/11/2026  
+**Branch:** opencode/piloto-arte-favela-v2  
+**Fase atual:** 1 — Casa-Piloto  
+**Último commit:** wip (work in progress, ainda não há commits de conteúdo)  
+
+---
+
+## 1. Estado Atual
+
+- **Fase:** 1 — Fundação Artística e Casa-Piloto
+- **Último trabalho concluído:** Criação de documentos de direção visual e produção (DIRECAO_VISUAL_FAVELA_V2.md, PLANO_PRODUCAO_V2.md)
+- **Próximo trabalho exato:** Produzir casa-piloto em Blender com direção artística V2, usando pipeline Blender → GLB existente
+- **Estado do teste visual:** Não iniciado (aguardando produção da casa-piloto)
+- **Aprovação pendente:** Nenhum (documentos de direção ainda não avaliados artisticamente)
+
+---
+
+## 2. Localização
+
+- **Repositório:** C:\Users\Matheus\ClaudePC\jogo-favela
+- **Branch:** opencode/piloto-arte-favela-v2
+- **Último commit:** wip (ainda não há commits de arquivos de conteúdo)
+- **Diretório de trabalho:** C:\Users\Matheus\ClaudePC\jogo-favela (branch atual)
+- **Principais ficheiros envolvidos:**
+  - `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística V2 aprovada
+  - `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
+  - `ferramentas/blender/piloto_v2/` — Arquivos Blender da casa-piloto (por criar)
+  - `ferramentas/glb/piloto_v2/` — GLBs exportados (por criar)
+  - `testes/piloto_v2/` — Testes e capturas (por criar)
+
+---
+
+## 3. Realizado
+
+- [x] Criada branch `opencode/piloto-arte-favela-v2` a partir da main
+- [x] Criado `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa com princípios, restrições e critérios
+- [x] Criado `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de três fases com tarefas, critérios e entregáveis
+- [x] Estrutura de pastas criada: `docs/arte/`, `ferramentas/blender/piloto_v2/`, `ferramentas/glb/piloto_v2/`, `testes/piloto_v2/`
+- [ ] Casa-piloto produzida em Blender
+- [ ] GLB exportado e validado
+- [ ] Capturas de tela tiradas para avaliação
+
+---
+
+## 4. Pendente
+
+- [ ] **Próxima tarefa executável:** Produzir casa-piloto em Blender seguindo regras V2 (silhueta melhorada, materiais variados, detalhes urbanos selecionados)
+- [ ] Exportar casa-piloto para GLB usando ferramenta existente (`ferramentas/exportar-glb.js`) ou adaptação
+- [ ] Validar GLB no browser — verificar escala, materiais, desempenho
+- [ ] Capturar screenshots de três ângulos (frente, perspectiva, vista elevada)
+- [ ] Comparar visualmente com casa original e biblioteca anterior
+- [ ] Pedir avaliação artística do proprietário antes de avançar para Fase 2
+
+---
+
+## 5. Retoma
+
+**Comando para continuar:**
+
+```bash
+# 1. Verificar se Blender está disponível
+blender --version
+
+# 2. Se Blender disponível, produzir casa-piloto:
+#    - Usar ferramentas/blender/casa_modelo.py ou casas_favela.py como referência técnica
+#    - Aplicar direção V2: geometria variada, materiais V2, detalhes urbanos
+#    - Exportar GLB para ferramentas/glb/piloto_v2/casa_piloto.glb
+
+# 3. Se Blender NÃO disponível, usar script Python alternativo ou
+#    adaptar ferramentas existentes para gerar geometria V2
+
+# 4. Continuar com validação e capturas
+```
+
+**Ficheiros mínimos a consultar:**
+- `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Regrasartísticas completas
+- `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção
+- `ferramentas/blender/casa_modelo.py` — Referência técnica de pipeline
+- `ferramentas/blender/casas_favela.py` — Referência de geração anterior
+- `ferramentas/exportar-glb.js` — Exportador GLB existente
+
+**Operações que NÃO devem ser repetidas:**
+- Não substituir modelos antigos do repositório (preservar como prova técnica)
+- Não editar branch main diretamente
+- Não alterar economia, simulação, saves ou regras de construção
+
+---
+
+## 6. Atenção
+
+- **Riscos conhecidos:** Ferramentas Blender/Python podem não estar disponíveis no ambiente de execução atual
+- **Restrições:** Não fazer merge na main, não alterar sistema procedural sem nova autorização
+- **Hipóteses ainda não verificadas:** Se a nova direção artística realmente melhora visualmente em relação à biblioteca GLB anterior
+- **Limites de contexto:** Este HANDOFF foi desenhado para ser lido por um modelo de IA completamente diferente, sem acesso à conversa anterior. Todos os dados necessários estão em ficheiros versionados.

@@ -1,0 +1,134 @@
+# Registro — V2 Protótipo Artístico Favela
+
+**Data:** 01/11/2026  
+**Branch:** opencode/piloto-arte-favela-v2  
+
+---
+
+## 1. Visão Geral da Missão
+
+Missão de direção artística V2 para transformar a identidade visual do Morro Acima, um city-builder 3D inspirado nas favelas do Rio de Janeiro. O objetivo é produzir um protótipo artístico que demonstre qualidade visual superior à biblioteca GLB anterior, seguindo uma direção que combina referências de composição (Little Favelas) e acabamento (Poly Pro Favela).
+
+---
+
+## 2. Decisões Artísticas Principais
+
+### 2.1. Direção Visual Aprovada
+- **Data:** 01/11/2026
+- **Referência A (Composição):** Little Favelas — geometria estilizada, silhuetas reconhecíveis, paleta calorosa, simplicidade geométrica inteligente
+- **Referência B (Acabamento):** Poly Pro Favela — fachadas brasileiras reconhecíveis, reboco, tijolo aparente, concreto, pintura envelhecida, portas metálicas, grades, comércio integrado, toldos, letreiros, ar-condicionado, caixas-d'água, fios e postes
+- **Síntese:** Favela brasileira estilizada, modular e calorosa, com formas simples e legíveis, riqueza de detalhes urbanos selecionados, fachadas variadas e crescimento arquitetônico irregular
+
+### 2.2. Princípios Consolidados
+- Cada construção deve ter forma reconhecível independentemente dos materiais
+- Silhuetas com volumes de diferentes alturas, pisos recuados, puxadinhos laterais, anexos improvisados
+- Paleta de materiais: tijolo cerâmico, reboco bege, branco envelhecido, cinza-concreto, rosa queimado, azul desbotado, verde-claro, terracota, amarelo suave
+- Variação de janelas: horizontais, verticais estreitas, esquadrias metálicas, venezianas, grades, portas em posições diferentes, aberturas desalinhadas
+- Detalhes urbanos selecionados: caixas-d'água, toldos, varais, ar-condicionado, antenas, escadas, corrimões, grades, portões, placas de comércio, postes e cabos, muros
+- Atmosfera: luz diurna suave, sombras legíveis, contraste moderado, cores naturais, profundidade visual
+
+---
+
+## 3. Diagnóstico do Pipeline Anterior
+
+### 3.1. Problemas Identificados (Resultado do Proprietário)
+1. **Repetição de edifícios semelhantes** — Casas com volumes monolíticos e pouca diferenciação
+2. **Fachadas com padrões de cores demasiado previsíveis** — Combinações de cores que seguem padrão óbvio
+3. **Construções com volumes monolíticos** — Falta de recuos, assimetrias, elementos que quebrem a forma monolítica
+4. **Ausência de hierarquia visual convincente** — Nenhum elemento cria hierarquia ou ordem visual clara
+5. **Detalhes aplicados sobre formas pouco interessantes** — Detalhes sobre geometria fraca não agregam valor
+6. **Diferenças insuficientes entre famílias arquitetônicas** — Tipos de casa muito semelhantes entre si
+7. **Pouca sensação de construção progressiva** — Edifícios parecem prontos, não crescidos ao longo do tempo
+8. **Ausência de composição urbana desenhada artisticamente** — Os edifícios não formam um bairro coerente
+
+### 3.2. Pipeline Técnico Existente
+- **Blender scripts:** `ferramentas/blender/casas_favela.py`, `ferramentas/blender/casa_modelo.py`, `ferramentas/blender/biblioteca_casas.py`, `ferramentas/blender/pecas_casa.py`
+- **Exportador GLB:** `ferramentas/exportar-glb.js` — Usa Playwright para abrir o jogo, ativar modo teste e exportar GLBs das casas geradas
+- **Texturas:** `ferramentas/exportar-texturas.js` — Exporta texturas do jogo (fachadas, laje, telha) para o Blender usar exatamente as mesmas
+- **GLBs existentes:** `ferramentas/glb/favela/` (36 variantes × 6 níveis), `ferramentas/glb/biblioteca/` (36 tipos de casa), `ferramentas/glb/casa_modelo/` (4 variantes da casa-modelo)
+
+### 3.3. Resultado Observado
+Os GLBs funcionam tecnicamente, mas a aparência geral piora quando são ativados em relação ao sistema procedural original. A direção V2 foi criada especificamente para corrigir esses problemas artísticos.
+
+---
+
+## 4. Marcos e Progresso
+
+### 4.1. Marcos Concluídos
+| Data | Marco | Status |
+|---|---|---|
+| 01/11/2026 | Criada branch `opencode/piloto-arte-favela-v2` | Concluído |
+| 01/11/2026 | Criado `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` | Concluído |
+| 01/11/2026 | Criado `docs/arte/PLANO_PRODUCAO_V2.md` | Concluído |
+| 01/11/2026 | Criado `docs/arte/HANDOFF_V2.md` | Concluído |
+| 01/11/2026 | Criado `docs/arte/REGISTRO_V2.md` | Concluído |
+| — | Estrutura de pastas criada | Concluído |
+| — | Documentos de direção e plano definidos | Concluído |
+
+### 4.2. Próximos Marcos
+| Marco | Critério de Conclusão |
+|---|---|
+| Casa-piloto produzida | GLB exportado com direção V2 visivelmente superior |
+| Avaliação artística | Proprietário aprova a casa-piloto |
+| Quarteirão artístico | 6-12 edifícios formando conjunto urbano coerente |
+| Biblioteca modular | Sistema de produção parametrizada e testado |
+
+### 4.3. Histórico de Abordagens Descartadas
+- **Não alterar sistema procedural existente** — Preservar como prova técnica, não como padrão artístico
+- **Não apagar modelos antigos** — Eles são referência de desempenho e prova técnica
+- **Não usar dependências grandes** — Manter HTML + JS + Three.js sem frameworks adicionais
+- **Não instalar Blender se não disponível** — Usar alternativas ou trabalhar dentro das ferramentas disponíveis
+
+---
+
+## 5. Próximas Etapas (Fase 1)
+
+### 5.1. Tarefa Imediata: Casa-Piloto
+Produzir uma casa-piloto em Blender que demonstre a direção artística V2.
+
+**Requisitos técnicos da casa-piloto:**
+- Silhueta claramente melhor que o modelo anterior (casas_favela.py / casa_modelo.py)
+- Pelo menos 3 diferenças estruturais relevantes vs. modelo anterior
+- Fachada com personalidade e variedade de materiais coerentes com referências
+- Dimensões compatíveis: lote ~9,7 m, andar ~3 m
+- Materiais: tijolo cerâmico, reboco, concreto, zinco, laje — distribuídos de forma variada
+- Detalhes urbanos: pelo menos 2 dos itens listados em DIRECAO_VISUAL_FAVELA_V2.md seção 2.4
+- Ausência de erros de exportação
+- Desempenho adequado no contexto do jogo
+
+**Procedimento:**
+1. Abrir Blender (se disponível) ou usar script Python para gerar geometria
+2. Aplicar direção V2: geometria variada, recuos, puxadinhos, detalhes selecionados
+3. Aplicar materiais V2: distribuição variada da paleta (tijolo, reboco, concreto, etc.)
+4. Adicionar detalhes urbanos selecionados (caixas-d'água, toldos, varais, ar-condicionado, etc.)
+5. Exportar para GLB usando ferramenta existente ou adaptação
+6. Validar no browser/teste page
+7. Capturar screenshots de três ângulos
+
+### 5.2. Critério de Decisão
+A casa-piloto será considerada **aprovada** se:
+- Visualmente transmitir "parece uma favela brasileira viva, com construções diferentes, materiais interessantes e identidade própria"
+- Atenda a pelo menos 70% dos critérios de aprovação da seção 5.1
+- O proprietário/artista dê aprovação explícita
+
+Se a casa-piloto for **insatisfatória**, não avançar para a Fase 2. Retornar à direção artística e reworking.
+
+### 5.3. Entregáveis da Fase 1
+- `ferramentas/blender/piloto_v2/casa_piloto.blend` — Arquivo Blender da casa-piloto
+- `ferramentas/glb/piloto_v2/casa_piloto.glb` — GLB exportado
+- `testes/piloto_v2/casa_piloto_frente.png` — Screenshot frente
+- `testes/piloto_v2/casa_piloto_perspectiva.png` — Screenshot perspectiva
+- `testes/piloto_v2/casa_piloto_elevada.png` — Screenshot vista elevada
+- `docs/arte/HANDOFF_V2.md` — Atualizado com estado da casa-piloto
+
+---
+
+## 6. Referências Cruzadas
+
+- `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa
+- `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
+- `docs/arte/HANDOFF_V2.md` — Documento de retoma curto
+- `ferramentas/blender/casa_modelo.py` — Referência técnica de pipeline
+- `ferramentas/blender/casas_favela.py` — Referência de geração anterior
+- `ferramentas/exportar-glb.js` — Exportador GLB existente
+- `ferramentas/exportar-texturas.js` — Exportador de texturas
