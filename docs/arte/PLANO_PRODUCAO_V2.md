@@ -149,3 +149,8 @@ Transformar a linguagem V2 num sistema de produção repetível, com peças para
 3. Produzir casa-piloto com direção V2
 4. Exportar e validar
 5. Capturar screenshots para avaliação
+## Aviso prioritário — infraestruturas e zonas da cidade AINDA NÃO TRABALHADAS
+
+**Decisão do proprietário (01/11/2026):** Não considerar a V2 artisticamente completa com 12 edifícios, 4 veículos e 4 personagens. **Escadarias, ruas, becos, passeios e interfaces com o terreno não passaram pela revisão V2 nem por tratamento no Blender**, e serão essenciais para a coerência visual. O **subúrbio** e a **área nobre** ainda só têm referências SVG/WEBP: nenhuma biblioteca V2 aprovada. Esses temas são bloqueadores da futura cena completa.
+
+**Plano permanente:** `docs/arte/ROADMAP_AMBIENTES_V2.md`. A ordem artística é: Lote C personagens → **Lote D PRIORITÁRIO escadarias/ruas/becos** → Lote E subúrbio → Lote F área nobre → Lote G cena integrada. Pode fazer uma micro-prova de circulação antes das pessoas se necessário, mas nunca declarar cidade pronta antes de D/E/F. Reutilizar geometria procedural onde beneficia integração com o relevo, e Blender onde peças modulares/UVs justificam; **não é obrigatório importar toda a malha de ruas do Blender**. Não mexer nas regras de navegação/construção/saves/terreno em produção sem testes e autorização.
