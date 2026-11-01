@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morro Acima — Galeria V2 Experimental</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font:14px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141a;color:#f1f4f9}h1,h2{font-weight:600}#header{height:60px;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#131923;border-bottom:1px solid #303947;position:relative;z-index:2;flex-wrap:wrap}#status{font-size:12px;color:#b9c8d5;flex:1;min-width:200px}#gallery{padding:12px}#glb-list{border-top:1px solid #303947;padding-top:12px}.glb-card{border:1px solid #37465c;border-radius:8px;padding:12px;margin-bottom:12px;background:#233148}.glb-card:hover{border-color:#349866}.glb-card img{width:100%;height:200px;object-fit:cover;border-radius:6px;margin-bottom:8px}.glb-card h3{font-size:13px;margin:4px 0}.glb-card .info{font-size:12px;color:#8892a5;margin-top:4px}#comparison{margin-top:24px}#comparison h3{font-size:13px;margin-bottom:8px}#old-vs-new{display:grid;grid-template-columns:1fr 1fr;gap:16px}#old-vs-new .side{background:#233148;border:1px solid #37465c;border-radius:8;padding:12px}#old-vs-new .side h4{font-size:12px;margin-bottom:4px}#old-vs-new .side .triangles{font-size:11px;color:#8892a5}#controles{margin-top:24px;display:flex;gap:8px;flex-wrap:wrap}#controles button{border:1px solid #37465c;background:#233148;color:#f5f8ff;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}#controles button.primary{background:#256b46;border-color:#349866}#controles button:hover{filter:brightness(1.15)}@media(max-width:840px){#header{height:auto;min-height:60px}#glb-list{padding-top:8px}}
+</style>
+</head>
+<body>
+<div id="header">
+<strong>🏘️ Morro Acima — Galeria V2 Experimental</strong>
+<span id="status">Carregando modelos...</span>
+</div>
+<div id="gallery">
+<div id="glb-list">
+  <!-- Cards serão inseridos por JavaScript -->
+</div>
+</div>
+<div id="comparison">
+<h3>Comparação: Direção V2 vs Anterior</h3>
+<div id="old-vs-new">
+  <div class="side">
+    <h4>Antigo (Biblioteca Original)</h4>
+    <p>Modelos da biblioteca clássica — 36 variantes (n0-v101 a n5-v256)</p>
+    <div class="triangles">~0.8–1.5 mil triângulos por modelo</div>
+  </div>
+  <div class="side">
+    <h4>Novo (V2 Experimental)</h4>
+    <p>12 edifícios com direção artística V2 — silhuetas diferenciadas, materiais variados, detalhes urbanos</p>
+    <div class="triangles">A verificar após exportação Blender</div>
+  </div>
+</div>
+</div>
+<div id="controles">
+<button class="primary" onclick="loadOld()">Carregar Antigo</button>
+<button onclick="loadNew()">Carregar V2</button>
+<button onclick="resetView()">Resetar</button>
+</div>
+<script>
+function loadOld() {
+  // Load existing biblioteca GLBs for comparison
+  const bib = ['barraco_telha','laje_pronta','sobrado_estreito','casa_em_L','balanco','predio_aluguel','escalonada'];
+  const loader = new THREE.GLTFLoader();
+  const promessas = bib.map(nome => {
+    return new Promise((ok, falha) => {
+      fetch('ferramentas/glb/biblioteca/' + nome + '.glb')
+        .then(r => r.arrayBuffer())
+        .then(buf => loader.parse(buf, '', ok, falha))
+        .then(gltf => {
+          const m = gltf.scene; m.scale.setScalar(0.1); m.name = nome;
+          m.traverse(o => { if(o.isMesh){ o.castShadow=o.receiveShadow=true; } });
+          window.scene.add(m);
+          document.getElementById('status').textContent = 'Antigo carregado: ' + bib.length + ' tipos';
+        })
+        .catch(e => console.error('Erro ao carregar ' + nome + ':', e));
+    });
+  });
+  Promise.all(promessas).then(() => {
+    document.getElementById('status').textContent = 'Antigo carregado com sucesso';
+  });
+}
+
+function loadNew() {
+  // Load V2 experimental GLBs (referência aos arquivos gerados)
+  const newGlbs = ['edif_A_pequena','edif_B_sobrado','edif_C_puxadinho','edif_D_3andares','edif_E_comercio','edif_F_oficina','edif_G_5andares','edif_H_terrace_house','edif_I_misto','edif_J_galpao','edif_K_torre_mista','edif_L_estilo_favela_grande'];
+  const loader = new THREE.GLTFLoader();
+  const promessas = newGlbs.map(nome => {
+    return new Promise((ok, falha) => {
+      fetch('ferramentas/glb/loteA_12ed.glb')
+        .then(r => r.arrayBuffer())
+        .then(buf => loader.parse(buf, '', ok, falha))
+        .then(gltf => {
+          const m = gltf.scene; m.scale.setScalar(0.1); m.name = nome;
+          m.traverse(o => { if(o.isMesh){ o.castShadow=o.receiveShadow=true; } });
+          window.scene.add(m);
+          document.getElementById('status').textContent = 'V2 carregado: ' + nome;
+        })
+        .catch(e => console.error('Erro ao carregar V2 ' + nome + ':', e));
+    });
+  });
+  Promise.all(promessas).then(() => {
+    document.getElementById('status').textContent = 'V2 experimental carregado';
+  });
+}
+
+function resetView() {
+  if (window.scene) {
+    window.scene.remove(...window.scene.children.children);
+    document.getElementById('status').textContent = 'Resetado';
+  }
+}
+
+// Inicializar cena Three.js
+const sceneEl = document.getElementById('jogo');
+const canvas = document.createElement('canvas');
+canvas.style.width = '100%';
+canvas.style.height = 'calc(100vh - 60px)';
+sceneEl.parentNode.insertBefore(canvas, sceneEl);
+
+// Simple OrbitControls-like behavior
+const renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true});
+renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+camera.position.set(10, 15, 20);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 0);
+controls.update();
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambient);
+
+const sol = new THREE.DirectionalLight(0xffffff, 1.0);
+sol.position.set(10, 20, 10);
+scene.add(sol);
+
+const scene = new THREE.Scene();
+
+// Carregar antigo por padrão
+loadOld().then(() => {
+  document.getElementById('status').textContent = 'Pronto - clique em "Carregar V2" para comparar';
+});
+</script>
+<iframe id="jogo" src="index.html" style="display:none;border:0;background:#000"></iframe>
+</body>
+</html>
