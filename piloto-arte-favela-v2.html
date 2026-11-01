@@ -48,7 +48,7 @@
   <header>
     <div>
       <h1>🏗️ Morro Acima — V2 Infraestrutura</h1>
-      <p>Protótipo experimental — escadarias, ruas,becos ligados ao terreno real</p>
+      <p>Protótipo experimental — escadarias, ruas, becos ligados ao terreno</p>
     </div>
     <div>
       <button id="btn-voltar">← Voltar à galeria</button>
@@ -84,11 +84,13 @@
     <strong>ALTura:</strong> <input type="range" id="controle-ALT" min="0.1" max="0.5" step="0.01" value="0.3"> <span id="valor-ALT">0,3</span> unidades (ALT do jogo)
   </div>
 
-  <!-- Script -->
+  <!-- Scripts do jogo (carregados da raiz do servidor) -->
+  <script src="js/lib/three.min.js"></script>
+  <script src="ferramentas/lib/GLTFLoader-r149.js"></script>
+
   <script type="module">
     // Módulo isolado — não afeta o jogo principal
-    import * as THREE from 'js/lib/three.min.js';
-    import { GLTFLoader } from 'ferramentas/lib/GLTFLoader-r149.js';
+    // THREE e GLTFLoader estão disponíveis como globals carregados acima
 
     // Configuração do terreno
     const ALT_JOGO = 0.3;       // Altura por degrau do terreno (config.js)
@@ -131,7 +133,7 @@
     grid.position.y = -0.01;
     scene.add(grid);
 
-    // Controle simples
+    // Controle simples de mouse
     let mouse = { x: 0, y: 0, down: false };
     const onMouse = (e) => {
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -169,7 +171,7 @@
     const MODULOS_V2 = [
       { id: 'escadaria', title: 'Escadaria com patamar', path: 'ferramentas/glb/loteD_infraestrutura/escadaria.glb', alturaReferencia: 0.70 },
       { id: 'beco', title: 'Beco com muros e drenagem', path: 'ferramentas/glb/loteD_infraestrutura/beco.glb', alturaReferencia: 0.35 },
-      { id: 'rua', title: 'Rua inclinada com passeios', path: 'ferramentas/glb/loteD_infraestrutura/rua.glb', alturaReferencia: 1.20 },
+      { id: 'rua', title: 'Rua inclinada com passeios', path: 'fertools/glb/loteD_infraestrutura/rua.glb', alturaReferencia: 1.20 },
       { id: 'pecas', title: 'Muros, corrimão e sarjeta', path: 'ferramentas/glb/loteD_infraestrutura/pecas.glb', alturaReferencia: 0.25 },
       { id: 'conjunto_demo', title: 'Cena conectada: rua → beco → escadaria', path: 'ferramentas/glb/loteD_infraestrutura/conjunto_demo.glb', alturaReferencia: 0.70 },
     ];
@@ -203,6 +205,7 @@
         });
       }
 
+      // Usar GLTFLoader global (carregado via script tag)
       const loader = new GLTFLoader();
       loader.load(
         mod.path,
@@ -212,21 +215,10 @@
           carregado = gltf.scene;
 
           // Escala: 0.1 = 1:10 com o jogo (cada unidade de jogo = 10 cm)
-          // Os GLBs V2 já vêm com escala adequada, mas ajustamos levemente se precisar
           carregado.scale.setScalar(0.1);
 
           // Posicionar no chão (y = 0)
-          // Importante: Three.js usa Y vertical, Blender/Z-up usa Z vertical.
-          // Os GLBs foram exportados com conversão correta Y-up para Three.js.
-          // A altura referenciada no HANDOFF ref-se ao sistema de altitude do jogo (ALT=0.3).
-
-          // Calcular posição Y baseada na altura referenciada
-          // alturaReferencia é a altura total do módulo no sistema de unidades do jogo
-          // Queremos que o baixo do módulo fique em y = 0 e o topo fique em y = alturaReferencia * ALT_JOGO
-          // Mas como a escala já é 0.1, a altura em Three.js será alturaReferencia * 0.1
-          // Já que ALT_JOGO = 0.3 unidades por degrau, e a escala 0.1 converte para Three.js units,
-
-          // Vamos apenas garantir que o modelo fique no chão:
+          // Three.js usa Y vertical. Os GLBs foram exportados com conversão Y-up corretamente.
           const bb = new THREE.Box3().setFromObject(carregado);
           const size = bb.getSize(new THREE.Vector3());
           const center = bb.getCenter(new THREE.Vector3());
@@ -249,7 +241,6 @@
             raio = Math.max(2.0, Math.max(size.x, Math.max(size.y, size.z)) * 1.55);
             theta = Math.PI / 4;
             phi = 1.10;
-            // Ajustar target para altura média
             target.set(0, size.y / 2, 0);
           } else {
             raio = Math.max(1.0, Math.max(size.x, Math.max(size.y, size.z)) * 1.8);
@@ -261,7 +252,6 @@
           // Animação da câmera
           const animate = () => {
             requestAnimationFrame(animate);
-            // Giro suave da câmera
             theta = Math.max(0.2, Math.min(Math.PI / 2 - 0.04, theta - 0.001));
             phi = Math.max(0.2, Math.min(Math.PI / 2 - 0.04, phi));
             camera.position.set(
@@ -307,7 +297,6 @@
     controleALT.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);
       valorALT.textContent = val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      // Aqui poderíamos reescalonizar modelos carregados, mas para o experimento mantemos ALT=0.3 fixo
       info.textContent = `ALT = ${valorALT.textContent} unidades (ALT do jogo = ${ALT_JOGO})`;
     });
 
