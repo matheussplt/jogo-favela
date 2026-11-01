@@ -110,6 +110,7 @@ loader.load(path,gltf=>{
  if(current!==request)return;status.textContent='Erro ao carregar '+label;
  info.textContent='Verifica se o GLB foi exportado e se o servidor está ativo. '+String(error?.message||error);
 });
+}
 let first=null;
 novos.forEach(([name,title])=>{
  const b=createButton('novo',name+' — '+title,'ferramentas/glb/loteA_v2/edif_'+name+'.glb');
