@@ -229,3 +229,12 @@ As seguintes imagens foram adicionadas como referência visual oficial da Missã
 ## 10. Referências Visuais Oficiais
 
 (as seções anteriores permanecem inalteradas)
+
+
+## 10. Revisão independente: Lote D corrigido e demonstração conectada (01/11/2026)
+
+- Entrega inicial do Nemotron tinha erros de tempo de execução: `beeco_pos`, `inclangle`, `step_obj_list` indefinidos; confusão entre eixo vertical Y e Z no Blender; a suposta exportação GLB era só comentário, sem ficheiros criados. A galeria não recebeu Lote D.
+- O gerador `ferramentas/blender/infraestrutura_v2.py` foi refeito no GitHub. Uma execução tenta produzir `escadaria.glb`, `beco.glb`, `rua.glb`, `pecas.glb`, `conjunto_demo.glb` e `manifest.json`, numa pasta local `ferramentas/glb/loteD_infraestrutura/`.
+- Escadaria com dois lances e patamar, beco com muro e drenagem, rua inclinada com passeios/sarjetas. Cena experimental liga rua, beco e escada com alturas predeterminadas e fachadas indicativas de acesso. Os módulos são exemplos para validação visual; **não há integração real com o relevo procedural**.
+- `galeria_v2.html` recebeu secção e botões para os cinco modelos, incluindo cena experimental.
+- **Pendente:** executar no Blender 4.2 local, corrigir traceback se existir, ver screenshots no Chrome e confirmar qualidade/escala. Não avançar para E nem substituir trechos do jogo antes de aprovar D.
