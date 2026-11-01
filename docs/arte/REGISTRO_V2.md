@@ -125,6 +125,20 @@ Se a casa-piloto for **insatisfatória**, não avançar para a Fase 2. Retornar 
 
 ## 6. Referências Cruzadas
 
+## 7. Referências Visuais Oficiais
+
+As seguintes imagens foram adicionadas como referência visual oficial da Missão V2 em 01/11/2026 e devem ser consultadas em cada fase de produção:
+
+- `referencia_01_direcao_cinematica.webp` — Iluminação artística/cinemática com contraste moderado, sombras legíveis e sensação de calor. Define o objetivo de iluminação: luz diurna suave, contraste moderado, sombras legíveis, profundidade atmosférica.
+
+- `referencia_02_board_gui.webp` — Board de composição urbana mostrando contraste entre área popular e área nobre com prédios ao fundo, vistas amplas mostrando o bairro inteiro e transição para zonas mais nobres, leitura urbana com fios, postes, caixas-d'água, comércio e detalhes de rua, favela/subúrbio com volumetria modular mais rica.
+
+- `referencia_03_estilo_cinematico.webp` — Estabelece paleta de cores coerente e calorada, formas simples e legíveis com riqueza de detalhes urbanos selecionados, cidade que parece habitada e transformada pelos moradores, crescimento arquitetônico irregular ao longo de décadas, fachadas variadas e silhuetas interessantes.
+
+**Princípio de fidelidade:** Em cada lote de produção (A, B, C), antes de validar novos assets, os agentes devem consultar pelo menos uma destas três referências e garantir que o output visual está alinhado com o espírito de cada imagem. Nenhum modelo deve ser considerado definitivo se divergir substantially de todas três referências simultaneamente.
+
+
+
 - `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa
 - `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
 - `docs/arte/HANDOFF_V2.md` — Documento de retoma curto

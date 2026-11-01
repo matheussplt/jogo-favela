@@ -365,3 +365,32 @@ O próximo agente deve começar pelo HANDOFF, não pela reconstrução completa 
 Se o HANDOFF estiver desatualizado, reconciliar com o estado real dos ficheiros e do Git.
 
 Não inventar resultados para preencher lacunas.
+
+---
+
+## 8. Referências Visuais Oficiais
+
+As seguintes imagens são o alvo visual oficial da Missão V2 e devem ser consultadas em cada fase de produção para garantir fidelidade artística:
+
+### A. `referencia_01_direcao_cinematica.webp`
+Iluminação artística/cinemática com contraste moderado, sombras legíveis e sensação de calor. Cidade carioca com iluminação agradável e profundidade atmosférica. Esta referência define o objetivo de iluminação: luz diurna suave, contraste moderado, sombras legíveis.
+
+### B. `referencia_02_board_gui.webp`
+Board de interface e composição urbana mostrando:
+- Contraste entre área popular e área nobre com prédios ao fundo
+- Vistas amplas mostrando o bairro inteiro e a transição para zonas mais nobres
+- Leitura urbana com fios, postes, caixas-d'água, comércio e detalhes de rua
+- Favela/subúrbio com volumetria modular mais rica
+Esta referência define a composição urbana desejada: modularidade rica, transição de zonas, elementos de leitura urbana (fios, postes, caixas-d'água, comércio).
+
+### C. `referencia_03_estilo_cinematico.webp`
+Estilo visual cinematográfico que estabelece:
+- Paleta de cores coerente e calorosa
+- Formas simples e legíveis com riqueza de detalhes urbanos selecionados
+- Cidade que parece habitada e transformada pelos moradores
+- Crescimento arquitetônico irregular ao longo de décadas
+- Fachadas variadas e silhuetas interessantesEsta referência define a direção estilizada: paleta calorosa, formas legíveis, detalhes selecionados, crescimento irregular, cidade habitada.
+
+---
+
+**Princípio de fidelidade:** Em cada fase de produção (Lote A, B, C), antes de validar novos assets, os agentes devem consultar pelo menos uma destas três referências e garantir que o output visual está alinhado com o espírito de cada imagem. Nenhum modelo deve ser considerado definitivo se divergir substantially de todas três referências simultaneamente.

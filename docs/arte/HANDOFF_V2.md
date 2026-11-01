@@ -95,7 +95,8 @@ Tipos: A_pequena, B_sobrado, C_puxadinho, D_3andares, E_comercio, F_oficina, G_5
 - Verificar variedade real, tamanho no lote (medidas em metros → escala 0.1 no jogo), materiais, orientação, estruturas sem teto no chão, nenhum modelo vazio.
 - Não integrar definitivamente a biblioteca enquanto não houver avaliação visual e medição de desempenho (triângulos e chamadas).
 - Depois do Lote A, começar Lote B (4 veículos), Lote C (4 personagens) em sessões separadas, com checkpoint e handoff após cada lote.
-- Não alterar `main`, economia, saves ou simulação. Não publicar site externo ainda; proprietário pediu deixar a distribuição portátil para depois de melhorar o visual.
+- Não alterar `main`, economia, saves ou simulação. Não publicar site externo ainda; proprietário pediu deixar a distribuição portátil para depois de melhorar o visual.- **Fidelidade às Referências Visuais Oficiais:** consultar `referencia_01_direcao_cinematica.webp`, `referencia_02_board_gui.webp` e `referencia_03_estilo_cinematico.webp` (em `docs/arte/referencias_mood/`) em cada validação de asset. Assets devem estar alinhados com o espírito de pelo menos uma referência por fase.
+
 
 ## Regras de continuidade
 
