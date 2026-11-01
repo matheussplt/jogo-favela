@@ -18,10 +18,11 @@ button:focus-visible{outline:2px solid #a5dfbc;outline-offset:1px}small{display:
 </style>
 </head>
 <body>
-<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Arquitetura experimental · comparar modelos V2 e anteriores · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios V2</div></header>
+<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Edifícios e veículos experimentais · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios + 4 veículos V2</div></header>
 <main>
 <aside>
 <div class="section">Lote A — 12 edifícios novos</div><div id="novo"></div>
+<div class="section">Lote B — 4 veículos novos</div><div id="veiculos"></div>
 <div class="section">Biblioteca anterior — comparação</div><div id="antigo"></div>
 </aside>
 <div id="visual"><div id="status">Preparando visualizador...</div><div id="info">Carrega um modelo da lista à esquerda.</div></div>
@@ -37,6 +38,10 @@ const novos=[
  ['G_5andares','Prédio 5 pisos'],['H_terrace_house','Casa com terraço'],
  ['I_misto','Comércio + moradia'],['J_galpao','Galpão'],
  ['K_torre_mista','Torre mista'],['L_estilo_favela_grande','Favela grande']
+];
+const carros=[
+ ['hatchback','Hatch popular'],['sedan','Sedã urbano'],
+ ['carrinha','Carrinha de entregas'],['moto','Moto urbana']
 ];
 const antigos=[
  ['barraco_telha','Barraco original'],['laje_pronta','Laje pronta original'],
@@ -73,7 +78,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY
 renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-down[0])*.008;phi-=(e.clientY-down[1])*.008;down=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener('pointerup',()=>down=null);
 renderer.domElement.addEventListener('pointercancel',()=>down=null);
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(.5,Math.min(80,radius*Math.exp(e.deltaY*.001)))},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(.25,Math.min(80,radius*Math.exp(e.deltaY*.001)))},{passive:false});
 function createButton(container,label,path){
 const b=document.createElement('button');b.className='item';b.textContent=label;
 b.onclick=()=>load(path,label,b);document.getElementById(container).appendChild(b);return b
@@ -92,7 +97,8 @@ loader.load(path,gltf=>{
  loaded.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri+=g.index?g.index.count/3:g.attributes.position.count/3;
  (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&mats.add(m.uuid))});
  const largest=Math.max(size.x,size.y,size.z,.5);
- target.set(0,size.y/2,0);radius=Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
+ const isVehicle=path.includes('/loteB_veiculos/');
+ target.set(0,size.y/2,0);radius=isVehicle?Math.max(.72,largest*1.9):Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
  status.textContent='✓ '+label;
  info.textContent=format(Math.round(tri))+' triângulos · '+mats.size+' materiais · '+size.y.toFixed(2)+' unidades de altura no jogo (escala 1:10)';
  },undefined,error=>{
@@ -105,6 +111,7 @@ novos.forEach(([name,title])=>{
  const b=createButton('novo',name+' — '+title,'ferramentas/glb/loteA_v2/edif_'+name+'.glb');
  if(!first)first=b;
 });
+carros.forEach(([name,title])=>createButton('veiculos',name+' — '+title,'ferramentas/glb/loteB_veiculos/'+name+'.glb'));
 antigos.forEach(([name,title])=>createButton('antigo',name+' — '+title,'ferramentas/glb/biblioteca/'+name+'.glb'));
 first.click();
 })();
