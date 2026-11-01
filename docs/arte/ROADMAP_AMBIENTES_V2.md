@@ -63,3 +63,8 @@ Somente após avaliar C, D, E e F isoladamente:
 - `docs/arte/HANDOFF_V2.md` (próximo trabalho e estado verificável).
 
 Cada agente deve **dizer explicitamente o que ainda não foi feito**. Não prometer que o resultado final se parece com os WEBPs apenas porque gerou uma biblioteca de GLBs. Não mexer em navegação, saves, economia, construção nem mapas de produção sem teste isolado e autorização.
+
+
+### Implementação de demonstração D (01/11/2026; validação pendente)
+
+O gerador `infraestrutura_v2.py` foi reconstruído para exportar quatro módulos isolados e uma cena `conjunto_demo.glb`; botão de prévia incluído em `galeria_v2.html`. **Estes são protótipos Blender com alturas fixas, não geometria associada às alturas de `estado.tiles`**. A demonstração serve apenas para validar coerência de aspeto e escala. Ver `HANDOFF_V2.md` para o comando de execução e estado real.
