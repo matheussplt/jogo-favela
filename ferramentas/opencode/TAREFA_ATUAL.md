@@ -3,6 +3,10 @@
 > Escrita pelo Claude em 01/11/2026, a pedido do dono. **OpenCode: faz SÓ o que está aqui, pela ordem.**
 > Se algo não bater certo (comando falha, ficheiro não existe), **para e escreve isso no relatório**: não inventes outro caminho.
 > Fala português nos ficheiros e comentários (como o resto do repositório).
+>
+> **ATUALIZAÇÃO 01/11/2026 (pedido do dono): esta tarefa é o GRUPO 1 de um programa de 7 grupos — ver §7 no fim.**
+> O PC é o portátil do Matheus (não o Dell): os comandos certos estão no §6. A base NÃO é a `main`: é a branch
+> `claude/biblioteca-casas-favela` (ignora o `git checkout main` do §1; o script `loop.ps1` já cria a branch de cada grupo).
 
 ## 0. Contexto em 5 linhas
 1. O jogo (Morro Acima) é HTML + JS + three.js, abre com duplo clique no `index.html`. **O jogo NÃO muda nesta tarefa.**
@@ -94,8 +98,64 @@ Ideias (podes escolher outras, desde que cumpram as regras):
    4. A tabela do `biblioteca.js` com GPU (2 corridas) e sem GPU: chamadas, triângulos, memória, FPS.
    5. Nomes das fotos (`dell-originais-*.png`, `dell-biblioteca-*.png`, prévias).
    6. O que não deu, ficou em dúvida ou não foi testado.
-3. Depois disto **parar**. O Claude revê, mostra ao dono, e só o dono decide o passo seguinte.
+3. Depois disto **acaba a tua corrida** (o `loop.ps1` lança o grupo seguinte). Integrar no jogo: só o dono decide.
 
 ## Depois desta (NÃO fazer agora — só para saberes o que vem)
 - Janelas acesas de noite nas casas GLB (o jogo usa a textura `favelaNoite`).
 - Integrar no jogo de verdade (carregar os GLB no `dist/`), **só com autorização do dono**.
+
+## 6. Ambiente NESTE PC (portátil do Matheus, Windows) — usar estes comandos
+- Blender 4.2 portátil: `C:\Users\Matheus\ClaudePC\ferramentas-locais\blender-4.2.3-windows-x64\blender.exe`
+  → onde a tarefa diz `python <script> <args>`, usar: `& "<blender.exe>" -b -P <script> -- <args>`
+  (a variável `$env:BLENDER` aponta para ele). Não há Python solto neste PC.
+- Node 20 portátil: `C:\Users\Matheus\ClaudePC\ferramentas-locais\node-v20.18.0-win-x64` (já está no PATH do loop).
+  Playwright + Chromium já instalados (`node_modules/`, não vai para o git). `$env:PLAYWRIGHT = "playwright"`.
+- Os testes `testes/*.js` recebem um nome de máquina (`dell`): aqui usar `portatil`.
+- Placa de vídeo: NVIDIA Optimus antiga. Se `GPU=1` falhar, correr sem GPU e escrever isso no relatório.
+- O portátil é lento: corre os testes de fotos UMA vez com GPU e uma sem (não 2×).
+
+## 7. PROGRAMA COMPLETO — remodelar TODOS os assets 3D em Blender → GLB (pedido do dono, 01/11/2026)
+Um grupo de cada vez, pela ordem. Cada corrida do OpenCode faz **só o grupo indicado** pelo `loop.ps1`.
+
+**Antes de cada grupo, ler:** `CLAUDE.md` (secções "Direção de arte" e "Regras de referência"), `referencias/CATALOGO.md`
+e as imagens em `referencias/` (incluindo a meta final `referencias/12-...`). Seguir a foto real e as regras do dono:
+favela da Zona Norte (Juramento, Penha, Alemão, Serrinha); subúrbio só no plano; **nada de nomes ou marcas reais**;
+clubes **sem escudo**; **sem lanchas**.
+
+| # | Grupo (branch `opencode/<id>`) | O que remodelar (modelo original em `js/modelos3d.js` / `js/desenho3d.js` — só LER) |
+|---|---|---|
+| 1 | `biblioteca-4-5-pisos` | casas de 4–5 pisos (§2 a §5 acima) |
+| 2 | `becos-escadaria` | casas coladas dos becos e a escadaria/beco (`escadaria3d`) |
+| 3 | `suburbio-orla` | casas e prédios do subúrbio e da orla (`casaSuburbio3d`, `predioDaOrla3d`, condomínio, boteco) |
+| 4 | `lojas-comercio` | lojas e comércio (`loja3d`, camelôs, toldos) |
+| 5 | `servicos-industria` | escola, CIEP, DP, bombeiros, ETE, fábrica, galpão, estação de trem e passarela |
+| 6 | `monumentos` | Maracanã e Cristo (`maracana3d`, `cristo3d`) |
+| 7 | `veiculos-gente-rua` | veículos, gente, árvores, postes e mobiliário de rua |
+
+**Método (igual ao das casas):**
+1. Script em `ferramentas/blender/` (peças novas em `pecas_casa.py` — só ACRESCENTAR — ou num kit novo do mesmo estilo,
+   ex. `pecas_suburbio.py`). Texturas do jogo partilhadas (cor no material, via `mats(P)`), nunca cópias pintadas.
+2. GLB em `ferramentas/glb/<grupo>/`.
+3. Um teste em `testes/` (copiar o estilo de `testes/biblioteca.js`) que troca o grupo **SÓ na página de teste** e mede contra
+   o original: fotos antes/depois nos mesmos ângulos, chamadas de desenho, triângulos, memória, FPS com `GPU=1`.
+4. **Limites para aceitar:** chamadas de desenho **não sobem**; triângulos **≤ +2%**; textura **≤ +3 MB**; FPS **não cai mais de 5%**.
+   Se falhar um limite ou ficar com cara pior que o original nas fotos: escrever isso no relatório com **"FALHOU"** no título.
+5. Relatório em `docs/relatorios/2026-11-<grupo>-opencode.md` (mesmas 6 partes do §5.2).
+6. Commit (português) e `git push -u origin opencode/<grupo>` — **sem force, SEM merge, sem PR para a main**.
+7. No fim, atualizar a tabela "Estado" abaixo (grupo feito / próximo) e incluir no commit.
+
+**Proibido (todos os grupos):** mexer no jogo de verdade (`js/`, `index.html`, `css/`), simulação, economia, saves,
+as 36 casas originais (`ferramentas/glb/favela/`), `CLAUDE.md`, `AGENTS.md`, apagar ficheiros, `git push --force`, merge.
+Integrar no jogo só depois de o dono aprovar e autorizar por escrito.
+Nunca abrir ficheiros/pastas chamados Senhas, senha ou metamask. Nada do projeto DAP.
+
+### Estado
+| # | Grupo | Estado |
+|---|---|---|
+| 1 | biblioteca-4-5-pisos | por fazer |
+| 2 | becos-escadaria | por fazer |
+| 3 | suburbio-orla | por fazer |
+| 4 | lojas-comercio | por fazer |
+| 5 | servicos-industria | por fazer |
+| 6 | monumentos | por fazer |
+| 7 | veiculos-gente-rua | por fazer |
