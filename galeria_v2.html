@@ -18,7 +18,7 @@ button:focus-visible{outline:2px solid #a5dfbc;outline-offset:1px}small{display:
 </style>
 </head>
 <body>
-<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Edifícios e veículos experimentais · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios + 4 veículos V2 + 4 personagens V2</div></header>
+<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Edifícios, veículos e personagens experimentais · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios + 4 veículos + 4 personagens V2</div></header>
 <main>
 <aside>
 <div class="section">Lote A — 12 edifícios novos</div><div id="novo"></div>
@@ -102,7 +102,8 @@ loader.load(path,gltf=>{
  (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&mats.add(m.uuid))});
  const largest=Math.max(size.x,size.y,size.z,.5);
  const isVehicle=path.includes('/loteB_veiculos/');
- target.set(0,size.y/2,0);radius=isVehicle?Math.max(.72,largest*1.9):Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
+ const isCharacter=path.includes('/loteC_personagens/');
+ target.set(0,size.y/2,0);radius=isCharacter?Math.max(.46,largest*2.2):isVehicle?Math.max(.72,largest*1.9):Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
  status.textContent='✓ '+label;
  info.textContent=format(Math.round(tri))+' triângulos · '+mats.size+' materiais · '+size.y.toFixed(2)+' unidades de altura no jogo (escala 1:10)';
 },undefined,error=>{
@@ -114,9 +115,9 @@ novos.forEach(([name,title])=>{
  const b=createButton('novo',name+' — '+title,'ferramentas/glb/loteA_v2/edif_'+name+'.glb');
  if(!first)first=b;
 });
-carros.forEach(([name,title])=>createButton('veiculos',name+' — '+title,'ferramenta/glb/loteB_veiculos/'+name+'.glb'));
-personagens.forEach(([name,title])=>createButton('personagens',name+' — '+title,'ferramenta/glb/loteC_personagens/'+name+'.glb'));
-antigos.forEach(([name,title])=>createButton('antigo',name+' — '+title,'ferramenta/glb/biblioteca/'+name+'.glb'));
+carros.forEach(([name,title])=>createButton('veiculos',name+' — '+title,'ferramentas/glb/loteB_veiculos/'+name+'.glb'));
+personagens.forEach(([name,title])=>createButton('personagens',name+' — '+title,'ferramentas/glb/loteC_personagens/'+name+'.glb'));
+antigos.forEach(([name,title])=>createButton('antigo',name+' — '+title,'ferramentas/glb/biblioteca/'+name+'.glb'));
 first.click();
 })();
 </script>
