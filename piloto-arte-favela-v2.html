@@ -43,7 +43,7 @@ h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#b7d5de;ma
 <button id="reiniciar">Repor câmara</button>
 <button id="galeria">Voltar à galeria V2</button>
 <h2>Limites declarados</h2>
-<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A malha de rua, beco e escada é acomodada à altura real em cada vértice. Casas ganham plataformas de contenção por amostragem da encosta. É prova visual — ainda sem colisões, pathfinding ou integração na simulação. Avaliar no Chrome antes de aprovar.</div>
+<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A malha de rua/beco/escada acompanha as cotas originais. Apenas nesta prova, pequenas plataformas modelam localmente o terreno sob as casas, preservando a altitude original fora dos lotes. Ainda sem colisões, pathfinding ou integração na simulação. Avaliar no Chrome antes de aprovar.</div>
 </aside>
 <div id="visual">
 <div id="status">A iniciar mapa...</div>
@@ -106,10 +106,13 @@ try {
   const sol=new THREE.DirectionalLight(0xffeedb,0.84);
   sol.position.set(5,13,8);cena.add(sol);
 
+  // O terreno vem do jogo; depois, apenas na cena isolada, são esculpidos
+  // pequenos patamares de implantação, sem alterar alturaNoPonto3d nem estado.tiles.
+  const patamares=[];
   // Chão do morro: os vértices são amostras das mesmas funções de altura da produção.
   function terrenoReal(){
-    const pos=[],cor=[],index=[],min=9.35,max=13.65,passo=.10,n=Math.round((max-min)/passo);
-    const terra=new THREE.Color('#655443'),vegetacao=new THREE.Color('#455c3b');
+    const pos=[],cor=[],index=[],min=8.95,max=13.95,passo=.10,n=Math.round((max-min)/passo);
+    const terra=new THREE.Color('#54483c'),vegetacao=new THREE.Color('#354d3b');
     for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const x=min+i*passo,z=min+j*passo;
       pos.push(x,altitude(x,z),z);
@@ -128,6 +131,33 @@ try {
     return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
   }
   const terreno=terrenoReal();cena.add(terreno);
+  // Patamares rasos no preview: suavizar o terreno à volta das casas,
+  // sem falsificar as cotas mostradas no painel (essas são do jogo original).
+  function remodelarPatamares(){
+    const attr=terreno.geometry.attributes.position;
+    for(let i=0;i<attr.count;i++){
+      const x=attr.getX(i),z=attr.getZ(i);
+      let h=altitude(x,z),pesoMax=0;
+      for(const p of patamares){
+        const dx=x-p.c.x,dz=z-p.c.z,ca=Math.cos(p.c.giro),sa=Math.sin(p.c.giro);
+        const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz;
+        const excessoX=Math.max(0,Math.abs(lx)-p.w/2);
+        const excessoZ=Math.max(0,Math.abs(lz)-p.d/2);
+        const fora=Math.hypot(excessoX,excessoZ);
+        if(fora>=.14)continue;
+        const t=fora/.14;
+        const peso=1-(t*t*(3-2*t));
+        if(peso>pesoMax){
+          pesoMax=peso;
+          h=altitude(x,z)*(1-peso)+(p.topo-.027)*peso;
+        }
+      }
+      attr.setY(i,h);
+    }
+    attr.needsUpdate=true;
+    terreno.geometry.computeVertexNormals();
+    terreno.geometry.computeBoundingSphere();
+  }
 
   const marcas=new THREE.Group();
   const matMarca=new THREE.MeshBasicMaterial({color:'#ffc66f'});
@@ -238,48 +268,50 @@ try {
   rotas.forEach(r=>carregar('ferramentas/glb/loteD_infraestrutura/'+r.ficheiro+'.glb',
     modelo=>adaptarModelo(modelo,r)));
 
-  // Fundações de arrimo: topo plano; face inferior amostrada em cada canto.
-  // A plataforma adapta a obra à encosta, sem deformar paredes ou pisos dos GLBs.
+  // Implantação plausível: corta/aterra uma área pequena junto à casa,
+  // encosta o volume ao solo e só deixa muro de arrimo no lado exposto.
   const materialArrimo=new THREE.MeshStandardMaterial({
-    color:'#7c6b5e',roughness:1,side:THREE.DoubleSide
+    color:'#706355',roughness:1,side:THREE.DoubleSide
   });
-  const materialLaje=new THREE.MeshStandardMaterial({color:'#9b9486',roughness:1});
+  const materialLaje=new THREE.MeshStandardMaterial({color:'#817b6e',roughness:1});
   function cantosLote(c,w,d){
     const ca=Math.cos(c.giro),sa=Math.sin(c.giro);
     return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([lx,lz])=>
       [c.x+lx*ca+lz*sa,c.z-lx*sa+lz*ca]);
   }
   function arrimo(c,w,d,topo,cantos){
+    // Cada face acompanha a cota original do terreno no respetivo canto.
+    // A terra amostrada sob a construção fica plana só no preview.
     const verts=[],indices=[];
-    for(const [x,z] of cantos){
-      verts.push(x,topo-.012,z);
-    }
-    for(const [x,z] of cantos){
-      verts.push(x,altitude(x,z)-.025,z);
-    }
+    for(const [x,z] of cantos)verts.push(x,topo-.020,z);
+    for(const [x,z] of cantos)verts.push(x,
+      Math.min(topo-.035,altitude(x,z)-.016),z);
     for(let i=0;i<4;i++){
-      const j=(i+1)%4;indices.push(i,j,4+j,i,4+j,4+i);
+      const j=(i+1)%4;
+      if(Math.min(verts[(4+i)*3+1],verts[(4+j)*3+1])>=topo-.045)continue;
+      indices.push(i,j,4+j,i,4+j,4+i);
     }
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-    g.setIndex(indices);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,materialArrimo);
-    cena.add(m);triangulos+=8;
-    const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),materialLaje);
-    cap.position.set(c.x,topo-.012,c.z);cap.rotation.y=c.giro;
-    cena.add(cap);triangulos+=12;
+    if(indices.length){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+      g.setIndex(indices);g.computeVertexNormals();
+      cena.add(new THREE.Mesh(g,materialArrimo));triangulos+=indices.length/3;
+    }
+    const laje=new THREE.Mesh(new THREE.BoxGeometry(w,.015,d),materialLaje);
+    laje.position.set(c.x,topo-.021,c.z);
+    laje.rotation.y=c.giro;cena.add(laje);triangulos+=12;
   }
 
-  // Sete posições pequenas em dois flancos da via. Apenas 3 GLBs distintos
-  // são descarregados; as outras casas reutilizam as malhas em memória.
+  // Corredor central desimpedido: casas à esquerda e direita da circulação.
+  // As casas V2 mantêm 0,1 de escala; nenhuma é deformada para caber.
   const casas=[
-    {x:12.35,z:10.93,nome:'edif_A_pequena',giro:-.20},
-    {x:12.30,z:12.19,nome:'edif_B_sobrado',giro:.15},
-    {x:11.67,z:10.91,nome:'edif_B_sobrado',giro:.18},
-    {x:11.61,z:12.27,nome:'edif_A_pequena',giro:-.12},
-    {x:10.93,z:12.30,nome:'edif_B_sobrado',giro:.22},
-    {x:10.39,z:10.46,nome:'edif_L_estilo_favela_grande',giro:.45},
-    {x:9.85,z:11.65,nome:'edif_A_pequena',giro:-.33}
+    {x:12.55,z:10.55,nome:'edif_A_pequena',giro:-.20},
+    {x:12.65,z:12.47,nome:'edif_B_sobrado',giro:.15},
+    {x:11.45,z:10.48,nome:'edif_B_sobrado',giro:.18},
+    {x:11.60,z:12.62,nome:'edif_A_pequena',giro:-.12},
+    {x:10.32,z:12.90,nome:'edif_B_sobrado',giro:.22},
+    {x:10.25,z:10.24,nome:'edif_L_estilo_favela_grande',giro:.45},
+    {x:9.45,z:12.00,nome:'edif_A_pequena',giro:-.33}
   ];
   const tipos=[...new Set(casas.map(c=>c.nome))];
   tipos.forEach(nome=>carregar('ferramentas/glb/loteA_v2/'+nome+'.glb',original=>{
@@ -289,17 +321,19 @@ try {
       const bb=new THREE.Box3().setFromObject(modelo);
       const size=bb.getSize(new THREE.Vector3());
       const center=bb.getCenter(new THREE.Vector3());
-      const largura=Math.max(.26,size.x*.93),profundidade=Math.max(.26,size.z*.90);
+      const largura=Math.max(.26,size.x*.91),profundidade=Math.max(.26,size.z*.90);
       const cantos=cantosLote(c,largura,profundidade);
-      const topo=Math.max(altitude(c.x,c.z),...cantos.map(([x,z])=>altitude(x,z)))+.018;
+      const topo=altitude(c.x,c.z)+.028;
+      patamares.push({c,w:largura,d:profundidade,topo});
       arrimo(c,largura,profundidade,topo,cantos);
       modelo.position.set(-center.x,-bb.min.y,-center.z);
       const pivot=new THREE.Group();
       pivot.add(modelo);
       pivot.rotation.y=c.giro;
-      pivot.position.set(c.x,topo+.015,c.z);
+      pivot.position.set(c.x,topo+.012,c.z);
       contar(pivot);cena.add(pivot);
     }
+    remodelarPatamares();
   }));
 
   // Pequenos pontos de emenda entre as diferentes larguras das vias.
