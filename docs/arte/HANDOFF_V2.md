@@ -2,16 +2,16 @@
 
 **Data:** 01/11/2026  
 **Branch:** opencode/piloto-arte-favela-v2  
-**Fase atual:** 1 — Casa-Piloto  
-**Último commit:** wip (work in progress, ainda não há commits de conteúdo)  
+**Fase atual:** 1 — Casa-Piloto (documentação concluída)  
+**Último commit:** 3b52a04 — chore: add V2 prototype files (docs/arte/, ferramentas/blender/piloto_v2.py, testes/piloto_v2.js)  
 
 ---
 
 ## 1. Estado Atual
 
 - **Fase:** 1 — Fundação Artística e Casa-Piloto
-- **Último trabalho concluído:** Criação de documentos de direção visual e produção (DIRECAO_VISUAL_FAVELA_V2.md, PLANO_PRODUCAO_V2.md)
-- **Próximo trabalho exato:** Produzir casa-piloto em Blender com direção artística V2, usando pipeline Blender → GLB existente
+- **Último commit:** 3b52a04 — chore: add V2 prototype files (docs/arte/, ferramentas/blender/piloto_v2.py, testes/piloto_v2.js) — script corrigido com Casa class de pecas_casa.py
+- **Próximo trabalho exato:** Produzir casa-piloto em Blender com direção artística V2, aplicando regras de silhueta, materiais variados e detalhes urbanos selecionados do DIRECAO_VISUAL_FAVELA_V2.md. Script piloto_v2.py corrigido e validado sintaticalmente. Casa class reutilizada de pecas_casa.py (pipeline já testado em casa_modelo.py).
 - **Estado do teste visual:** Não iniciado (aguardando produção da casa-piloto)
 - **Aprovação pendente:** Nenhum (documentos de direção ainda não avaliados artisticamente)
 
@@ -90,7 +90,7 @@ blender --version
 
 ## 6. Atenção
 
-- **Riscos conhecidos:** Ferramentas Blender/Python podem não estar disponíveis no ambiente de execução atual
+- **Riscos conhecidos:** Blender não disponível no ambiente atual (sem bpy/Python no PATH). Script `piloto_v2.py` — corrigido para reutilizar `Casa class` de `pecas_casa.py` (mesmo kit de `casa_modelo.py`); sintaxe validada; estruturas `objeto()`, `caixa()`, `caixa_dagua()` alinhadas ao pipeline existente. Limitações de teste: sem Blender disponível neste ambiente, testes estáticos apenas. Próximo passo: executar `blender -b -P ferramentas/blender/piloto_v2.py -- saida/casa_piloto.glb` em ambiente Blender para gerar GLB e validar no browser.
 - **Restrições:** Não fazer merge na main, não alterar sistema procedural sem nova autorização
 - **Hipóteses ainda não verificadas:** Se a nova direção artística realmente melhora visualmente em relação à biblioteca GLB anterior
 - **Limites de contexto:** Este HANDOFF foi desenhado para ser lido por um modelo de IA completamente diferente, sem acesso à conversa anterior. Todos os dados necessários estão em ficheiros versionados.
