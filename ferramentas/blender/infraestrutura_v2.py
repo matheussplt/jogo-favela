@@ -281,7 +281,7 @@ def build_complements(root,M):
     # Poste e luminaria (peca de escala exemplificativa).
     tube("poste_luz",(5,0,0),(5,0,4.2),.075,M["iron_dark"],root,8)
     tube("braco_luminaria",(5,0,4.10),(5.75,0,4.10),.05,M["iron"],root,6)
-    block("lampada",(5.75,0,4.04),.48,.25,.13,M["white"],root)
+    block("lampada",5.75,0,4.04,.48,.25,.13,M["white"],root)
 
 def placeholder_house(root,M,x,y,z,w=2.6,height=2.8):
     # Volumes de CONTEXTO para demonstrar acesso, NAO substituem os edifícios A.
