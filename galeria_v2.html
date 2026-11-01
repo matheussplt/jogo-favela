@@ -1,130 +1,113 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Morro Acima — Galeria V2 Experimental</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morro Acima — Galeria de Assets V2</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font:14px system-ui,-apple-system,Segoe UI,sans-serif;background:#10141a;color:#f1f4f9}h1,h2{font-weight:600}#header{height:60px;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#131923;border-bottom:1px solid #303947;position:relative;z-index:2;flex-wrap:wrap}#status{font-size:12px;color:#b9c8d5;flex:1;min-width:200px}#gallery{padding:12px}#glb-list{border-top:1px solid #303947;padding-top:12px}.glb-card{border:1px solid #37465c;border-radius:8px;padding:12px;margin-bottom:12px;background:#233148}.glb-card:hover{border-color:#349866}.glb-card img{width:100%;height:200px;object-fit:cover;border-radius:6px;margin-bottom:8px}.glb-card h3{font-size:13px;margin:4px 0}.glb-card .info{font-size:12px;color:#8892a5;margin-top:4px}#comparison{margin-top:24px}#comparison h3{font-size:13px;margin-bottom:8px}#old-vs-new{display:grid;grid-template-columns:1fr 1fr;gap:16px}#old-vs-new .side{background:#233148;border:1px solid #37465c;border-radius:8;padding:12px}#old-vs-new .side h4{font-size:12px;margin-bottom:4px}#old-vs-new .side .triangles{font-size:11px;color:#8892a5}#controles{margin-top:24px;display:flex;gap:8px;flex-wrap:wrap}#controles button{border:1px solid #37465c;background:#233148;color:#f5f8ff;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}#controles button.primary{background:#256b46;border-color:#349866}#controles button:hover{filter:brightness(1.15)}@media(max-width:840px){#header{height:auto;min-height:60px}#glb-list{padding-top:8px}}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0e1319;color:#f1f4f7;font:14px system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#18212b;border-bottom:1px solid #324252;flex-wrap:wrap}
+h1{font-size:18px;margin:0}p{color:#bcc7d1;margin:4px 0}main{display:grid;grid-template-columns:295px minmax(0,1fr);height:calc(100vh - 74px);min-height:420px}
+aside{overflow:auto;background:#141c25;border-right:1px solid #354354;padding:12px}#visual{position:relative;min-width:0;overflow:hidden}canvas{display:block;width:100%;height:100%}
+#status{position:absolute;top:12px;left:12px;max-width:min(90%,550px);background:#131b25e6;padding:9px 12px;border:1px solid #4a5766;border-radius:7px}
+#info{position:absolute;bottom:12px;left:12px;background:#131b25e6;padding:9px 12px;border:1px solid #4a5766;border-radius:7px;color:#c7d4df;max-width:90%}
+.section{margin:9px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8fb5d6}
+.item{display:block;width:100%;padding:9px;margin:4px 0;border-radius:6px;border:1px solid #394a5c;background:#233141;color:#ecf4ff;text-align:left;cursor:pointer}
+.item:hover,.item.selected{background:#306546;border-color:#5cbc7a}
+button:focus-visible{outline:2px solid #a5dfbc;outline-offset:1px}small{display:block;color:#b8c5d5;margin-top:3px}
+@media(max-width:720px){main{height:auto;display:flex;flex-direction:column-reverse}aside{max-height:280px;border-top:1px solid #354354}#visual{height:55vh;min-height:340px}}
 </style>
 </head>
 <body>
-<div id="header">
-<strong>🏘️ Morro Acima — Galeria V2 Experimental</strong>
-<span id="status">Carregando modelos...</span>
-</div>
-<div id="gallery">
-<div id="glb-list">
-  <!-- Cards serão inseridos por JavaScript -->
-</div>
-</div>
-<div id="comparison">
-<h3>Comparação: Direção V2 vs Anterior</h3>
-<div id="old-vs-new">
-  <div class="side">
-    <h4>Antigo (Biblioteca Original)</h4>
-    <p>Modelos da biblioteca clássica — 36 variantes (n0-v101 a n5-v256)</p>
-    <div class="triangles">~0.8–1.5 mil triângulos por modelo</div>
-  </div>
-  <div class="side">
-    <h4>Novo (V2 Experimental)</h4>
-    <p>12 edifícios com direção artística V2 — silhuetas diferenciadas, materiais variados, detalhes urbanos</p>
-    <div class="triangles">A verificar após exportação Blender</div>
-  </div>
-</div>
-</div>
-<div id="controles">
-<button class="primary" onclick="loadOld()">Carregar Antigo</button>
-<button onclick="loadNew()">Carregar V2</button>
-<button onclick="resetView()">Resetar</button>
-</div>
+<header><div><h1>🏘️ Morro Acima — Galeria V2</h1><p>Arquitetura experimental · comparar modelos V2 e anteriores · arrastar para girar, scroll para zoom</p></div><div id="counter">12 edifícios V2</div></header>
+<main>
+<aside>
+<div class="section">Lote A — 12 edifícios novos</div><div id="novo"></div>
+<div class="section">Biblioteca anterior — comparação</div><div id="antigo"></div>
+</aside>
+<div id="visual"><div id="status">Preparando visualizador...</div><div id="info">Carrega um modelo da lista à esquerda.</div></div>
+</main>
+<script src="js/lib/three.min.js"></script>
+<script src="ferramentas/lib/GLTFLoader-r149.js"></script>
 <script>
-function loadOld() {
-  // Load existing biblioteca GLBs for comparison
-  const bib = ['barraco_telha','laje_pronta','sobrado_estreito','casa_em_L','balanco','predio_aluguel','escalonada'];
-  const loader = new THREE.GLTFLoader();
-  const promessas = bib.map(nome => {
-    return new Promise((ok, falha) => {
-      fetch('ferramentas/glb/biblioteca/' + nome + '.glb')
-        .then(r => r.arrayBuffer())
-        .then(buf => loader.parse(buf, '', ok, falha))
-        .then(gltf => {
-          const m = gltf.scene; m.scale.setScalar(0.1); m.name = nome;
-          m.traverse(o => { if(o.isMesh){ o.castShadow=o.receiveShadow=true; } });
-          window.scene.add(m);
-          document.getElementById('status').textContent = 'Antigo carregado: ' + bib.length + ' tipos';
-        })
-        .catch(e => console.error('Erro ao carregar ' + nome + ':', e));
-    });
-  });
-  Promise.all(promessas).then(() => {
-    document.getElementById('status').textContent = 'Antigo carregado com sucesso';
-  });
+(function(){
+'use strict';
+const novos=[
+ ['A_pequena','Casa baixa'],['B_sobrado','Sobrado'],['C_puxadinho','Puxadinho'],
+ ['D_3andares','3 pisos'],['E_comercio','Comércio'],['F_oficina','Oficina'],
+ ['G_5andares','Prédio 5 pisos'],['H_terrace_house','Casa com terraço'],
+ ['I_misto','Comércio + moradia'],['J_galpao','Galpão'],
+ ['K_torre_mista','Torre mista'],['L_estilo_favela_grande','Favela grande']
+];
+const antigos=[
+ ['barraco_telha','Barraco original'],['laje_pronta','Laje pronta original'],
+ ['sobrado_estreito','Sobrado original'],['casa_em_L','Casa em L original'],
+ ['balanco','Balanço original'],['torre_em_obra','Torre em obra original'],
+ ['escalonada','Casa escalonada original']
+];
+const status=document.getElementById('status'), info=document.getElementById('info');
+const pane=document.getElementById('visual');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c4c9ca');
+const camera=new THREE.PerspectiveCamera(40,1,.01,200);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.outputEncoding=THREE.sRGBEncoding;
+pane.insertBefore(renderer.domElement,status);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7c7880,1.0));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(7,15,9);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshLambertMaterial({color:0x9d9d96}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.015;scene.add(ground);
+const grid=new THREE.GridHelper(24,24,0x7b848b,0x929ba0);grid.position.y=-.01;scene.add(grid);
+const loader=new GLTFLoader();
+let loaded=null, request=0, radius=4, theta=Math.PI/4,phi=1.10;
+const target=new THREE.Vector3(0,.5,0);
+const format=n=>Number(n).toLocaleString('pt-BR');
+function resize(){const w=Math.max(pane.clientWidth,100),h=Math.max(pane.clientHeight,100);
+renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener('resize',resize);resize();
+function moveCam(){phi=Math.max(.20,Math.min(Math.PI/2-.04,phi));
+camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),
+target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+function animate(){requestAnimationFrame(animate);moveCam();renderer.render(scene,camera)}animate();
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-down[0])*.008;phi-=(e.clientY-down[1])*.008;down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',()=>down=null);
+renderer.domElement.addEventListener('pointercancel',()=>down=null);
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(.5,Math.min(80,radius*Math.exp(e.deltaY*.001)))},{passive:false});
+function createButton(container,label,path){
+const b=document.createElement('button');b.className='item';b.textContent=label;
+b.onclick=()=>load(path,label,b);document.getElementById(container).appendChild(b);return b
 }
-
-function loadNew() {
-  // Load V2 experimental GLBs (referência aos arquivos gerados)
-  const newGlbs = ['edif_A_pequena','edif_B_sobrado','edif_C_puxadinho','edif_D_3andares','edif_E_comercio','edif_F_oficina','edif_G_5andares','edif_H_terrace_house','edif_I_misto','edif_J_galpao','edif_K_torre_mista','edif_L_estilo_favela_grande'];
-  const loader = new THREE.GLTFLoader();
-  const promessas = newGlbs.map(nome => {
-    return new Promise((ok, falha) => {
-      fetch('ferramentas/glb/loteA_12ed.glb')
-        .then(r => r.arrayBuffer())
-        .then(buf => loader.parse(buf, '', ok, falha))
-        .then(gltf => {
-          const m = gltf.scene; m.scale.setScalar(0.1); m.name = nome;
-          m.traverse(o => { if(o.isMesh){ o.castShadow=o.receiveShadow=true; } });
-          window.scene.add(m);
-          document.getElementById('status').textContent = 'V2 carregado: ' + nome;
-        })
-        .catch(e => console.error('Erro ao carregar V2 ' + nome + ':', e));
-    });
-  });
-  Promise.all(promessas).then(() => {
-    document.getElementById('status').textContent = 'V2 experimental carregado';
-  });
+function load(path,label,button){
+const current=++request;status.textContent='Carregando '+label+'...';
+document.querySelectorAll('.item').forEach(b=>b.classList.remove('selected'));button.classList.add('selected');
+loader.load(path,gltf=>{
+ if(current!==request)return;
+ if(loaded){scene.remove(loaded);loaded.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}})}
+ loaded=gltf.scene;scene.add(loaded);loaded.scale.setScalar(.1);
+ const bb=new THREE.Box3().setFromObject(loaded);
+ const size=bb.getSize(new THREE.Vector3()), center=bb.getCenter(new THREE.Vector3());
+ loaded.position.x-=center.x;loaded.position.z-=center.z;loaded.position.y-=bb.min.y;
+ let tri=0;const mats=new Set();
+ loaded.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;tri+=g.index?g.index.count/3:g.attributes.position.count/3;
+ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&mats.add(m.uuid))});
+ const largest=Math.max(size.x,size.y,size.z,.5);
+ target.set(0,size.y/2,0);radius=Math.max(1.9,largest*2.2);theta=Math.PI/4;phi=1.1;
+ status.textContent='✓ '+label;
+ info.textContent=format(Math.round(tri))+' triângulos · '+mats.size+' materiais · '+size.y.toFixed(2)+' unidades de altura no jogo (escala 1:10)';
+ },undefined,error=>{
+ if(current!==request)return;status.textContent='Erro ao carregar '+label;
+ info.textContent='Verifica se o GLB foi exportado e se o servidor está ativo. '+String(error?.message||error);
+ });
 }
-
-function resetView() {
-  if (window.scene) {
-    window.scene.remove(...window.scene.children.children);
-    document.getElementById('status').textContent = 'Resetado';
-  }
-}
-
-// Inicializar cena Three.js
-const sceneEl = document.getElementById('jogo');
-const canvas = document.createElement('canvas');
-canvas.style.width = '100%';
-canvas.style.height = 'calc(100vh - 60px)';
-sceneEl.parentNode.insertBefore(canvas, sceneEl);
-
-// Simple OrbitControls-like behavior
-const renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true});
-renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-renderer.setPixelRatio(window.devicePixelRatio);
-
-const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
-camera.position.set(10, 15, 20);
-
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 2, 0);
-controls.update();
-
-const ambient = new THREE.AmbientLight(0xffffff, 0.6);
-scene.add(ambient);
-
-const sol = new THREE.DirectionalLight(0xffffff, 1.0);
-sol.position.set(10, 20, 10);
-scene.add(sol);
-
-const scene = new THREE.Scene();
-
-// Carregar antigo por padrão
-loadOld().then(() => {
-  document.getElementById('status').textContent = 'Pronto - clique em "Carregar V2" para comparar';
+let first=null;
+novos.forEach(([name,title])=>{
+ const b=createButton('novo',name+' — '+title,'ferramentas/glb/loteA_v2/edif_'+name+'.glb');
+ if(!first)first=b;
 });
+antigos.forEach(([name,title])=>createButton('antigo',name+' — '+title,'ferramentas/glb/biblioteca/'+name+'.glb'));
+first.click();
+})();
 </script>
-<iframe id="jogo" src="index.html" style="display:none;border:0;background:#000"></iframe>
 </body>
 </html>
