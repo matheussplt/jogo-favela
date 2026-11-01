@@ -1,3 +1,5 @@
+> **Referências visuais permanentes adicionadas em 01/11/2026:** `docs/arte/REFERENCIAS_VISUAIS_V2.md` com três panoramas SVG originais em `docs/arte/referencias/` (morro→subúrbio→área nobre, rua suburbana e avenida da área nobre). Devem ser consultados antes de modelagem ou cenário. As imagens são conceitos, não GLBs validados.
+
 # HANDOFF — Morro Acima, direção artística V2 / Lote A
 
 **Atualizado:** 2026-11-01
