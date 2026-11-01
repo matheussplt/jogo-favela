@@ -165,3 +165,12 @@ As seguintes imagens foram adicionadas como referência visual oficial da Missã
 - **Decisão:** não integrar GLBs iniciais nem passar ao Lote C antes de corrigir a base do Lote B.
 - **Correção em branch:** refeito `ferramentas/blender/veiculos_v2.py` para usar corpos facetados, cabines trapezoidais, janelas separadas, rodas com aros, para-lamas e moto com quadro/tanque/banco/garfo. **A correção ainda não foi executada no Blender nem aprovada esteticamente.**
 - **Critério para reabrir produção:** regenerar, verificar 4/4, capturar de vários ângulos no Chrome, comparar com `docs/arte/referencias_mood/` e obter aprovação do proprietário.
+
+
+## 9. Revisão independente do Lote C (01/11/2026)
+
+- Commit `9152687` do Nemotron recebido no remoto; ficheiros de script e galeria presentes.
+- Script original não era executável: `root.materials` e `locate_feet(root)` sobre objeto `EMPTY`, além de geometria planar duplicada, eixos incoerentes e pré-escala indevida.
+- Galeria original tinha URLs de GLB com diretório incorreto `ferramenta/` (o correto é `ferramentas/`).
+- Foi criado gerador substituto para quatro figuras estilizadas tridimensionais, com volumes de corpo, cabelo, roupa e acessórios distintos, numa orientação de metros-Blender compatível com as casas/veículos. URLs e zoom de galeria corrigidos na branch experimental.
+- **Estado:** revisão estática concluída, teste Blender e prints pendentes. Não há aprovação visual ainda.
