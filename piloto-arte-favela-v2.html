@@ -40,10 +40,11 @@ h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#b7d5de;ma
 <h2>Inspeção</h2>
 <button id="terreno">Ocultar terreno</button>
 <button id="marcas">Mostrar pontos de ligação</button>
+<button id="casas">Isolar circulação (ocultar casas)</button>
 <button id="reiniciar">Repor câmara</button>
 <button id="galeria">Voltar à galeria V2</button>
 <h2>Limites declarados</h2>
-<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A malha de rua/beco/escada acompanha as cotas originais. Apenas nesta prova, pequenas plataformas modelam localmente o terreno sob as casas, preservando a altitude original fora dos lotes. Ainda sem colisões, pathfinding ou integração na simulação. Avaliar no Chrome antes de aprovar.</div>
+<div class="note">Cena de arte isolada com geografia original do mapa, sem construções do jogador. A malha visual do terreno é amostrada das funções originais. A malha de rua/beco/escada acompanha as cotas originais. Apenas nesta prova, pequenas plataformas modelam localmente o terreno sob as casas; uma faixa discreta fecha os espaços entre os GLBs de circulação, sem esconder os seus materiais. Ainda sem colisões, pathfinding ou integração na simulação. Avaliar no Chrome antes de aprovar.</div>
 </aside>
 <div id="visual">
 <div id="status">A iniciar mapa...</div>
@@ -131,6 +132,7 @@ try {
     return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
   }
   const terreno=terrenoReal();cena.add(terreno);
+  const grupoEdificios=new THREE.Group();cena.add(grupoEdificios);
   // Patamares rasos no preview: suavizar o terreno à volta das casas,
   // sem falsificar as cotas mostradas no painel (essas são do jogo original).
   function remodelarPatamares(){
@@ -204,6 +206,10 @@ try {
     marcas.visible=!marcas.visible;
     e.currentTarget.textContent=marcas.visible?'Ocultar pontos de ligação':'Mostrar pontos de ligação';
   };
+  document.getElementById('casas').onclick=e=>{
+    grupoEdificios.visible=!grupoEdificios.visible;
+    e.currentTarget.textContent=grupoEdificios.visible?'Isolar circulação (ocultar casas)':'Mostrar casas novamente';
+  };
   document.getElementById('reiniciar').onclick=repor;
   document.getElementById('galeria').onclick=()=>location.href='galeria_v2.html';
 
@@ -265,6 +271,45 @@ try {
     contar(grupo);cena.add(grupo);
   }
 
+  // Continuidade física entre os módulos: base estreita e discreta sob os
+  // GLBs, com vértices na altitude real. Não é um novo sistema de estradas.
+  const materiaisPercurso=[
+    new THREE.MeshStandardMaterial({color:'#555852',roughness:1,side:THREE.DoubleSide}),
+    new THREE.MeshStandardMaterial({color:'#80796c',roughness:1,side:THREE.DoubleSide}),
+    new THREE.MeshStandardMaterial({color:'#777269',roughness:1,side:THREE.DoubleSide})
+  ];
+  const faixasPercurso=new THREE.Group();cena.add(faixasPercurso);
+  function faixaPercurso(r,largura,material){
+    const [x0,z0]=pontos[r.a],[x1,z1]=pontos[r.b];
+    const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
+    const lateralX=-dz/len,lateralZ=dx/len;
+    const p=[],indices=[],n=28;
+    for(let i=0;i<=n;i++){
+      const t=i/n,cx=x0+dx*t,cz=z0+dz*t;
+      for(const s of [-1,1]){
+        const x=cx+s*lateralX*largura,z=cz+s*lateralZ*largura;
+        p.push(x,altitude(x,z)+.009,z);
+      }
+    }
+    for(let i=0;i<n;i++){
+      const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    faixasPercurso.add(new THREE.Mesh(geo,material));
+    triangulos+=indices.length/3;
+  }
+  rotas.forEach((r,i)=>faixaPercurso(r,[.225,.145,.115][i],materiaisPercurso[i]));
+  // Pequenas emendas na mudança de direção, sob os GLBs.
+  for(const j of [1,2]){
+    const p=pontos[j],sphere=new THREE.Mesh(
+      new THREE.CircleGeometry(j===1?.19:.14,18),materiaisPercurso[j]);
+    sphere.rotation.x=-Math.PI/2;
+    sphere.position.set(p[0],alturas[j]+.010,p[1]);
+    faixasPercurso.add(sphere);triangulos+=18;
+  }
+
   rotas.forEach(r=>carregar('ferramentas/glb/loteD_infraestrutura/'+r.ficheiro+'.glb',
     modelo=>adaptarModelo(modelo,r)));
 
@@ -295,23 +340,23 @@ try {
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
       g.setIndex(indices);g.computeVertexNormals();
-      cena.add(new THREE.Mesh(g,materialArrimo));triangulos+=indices.length/3;
+      grupoEdificios.add(new THREE.Mesh(g,materialArrimo));triangulos+=indices.length/3;
     }
     const laje=new THREE.Mesh(new THREE.BoxGeometry(w,.015,d),materialLaje);
     laje.position.set(c.x,topo-.021,c.z);
-    laje.rotation.y=c.giro;cena.add(laje);triangulos+=12;
+    laje.rotation.y=c.giro;grupoEdificios.add(laje);triangulos+=12;
   }
 
   // Corredor central desimpedido: casas à esquerda e direita da circulação.
   // As casas V2 mantêm 0,1 de escala; nenhuma é deformada para caber.
   const casas=[
     {x:12.55,z:10.55,nome:'edif_A_pequena',giro:-.20},
-    {x:12.65,z:12.47,nome:'edif_B_sobrado',giro:.15},
+    {x:12.65,z:12.47,nome:'edif_B_sobrado',giro:Math.PI+.15},
     {x:11.45,z:10.48,nome:'edif_B_sobrado',giro:.18},
-    {x:11.60,z:12.62,nome:'edif_A_pequena',giro:-.12},
-    {x:10.32,z:12.90,nome:'edif_B_sobrado',giro:.22},
+    {x:11.60,z:12.62,nome:'edif_A_pequena',giro:Math.PI-.12},
+    {x:10.32,z:12.90,nome:'edif_B_sobrado',giro:Math.PI+.22},
     {x:10.25,z:10.24,nome:'edif_L_estilo_favela_grande',giro:.45},
-    {x:9.45,z:12.00,nome:'edif_A_pequena',giro:-.33}
+    {x:9.45,z:12.00,nome:'edif_A_pequena',giro:Math.PI-.33}
   ];
   const tipos=[...new Set(casas.map(c=>c.nome))];
   tipos.forEach(nome=>carregar('ferramentas/glb/loteA_v2/'+nome+'.glb',original=>{
@@ -331,23 +376,10 @@ try {
       pivot.add(modelo);
       pivot.rotation.y=c.giro;
       pivot.position.set(c.x,topo+.012,c.z);
-      contar(pivot);cena.add(pivot);
+      contar(pivot);grupoEdificios.add(pivot);
     }
     remodelarPatamares();
   }));
-
-  // Pequenos pontos de emenda entre as diferentes larguras das vias.
-  // Não substituir por uma placa gigante que taparia o relevo real.
-  const materialRemendo=new THREE.MeshStandardMaterial({
-    color:'#817c70',roughness:1,side:THREE.DoubleSide
-  });
-  for(const k of [1,2,3]){
-    const [x,z]=pontos[k],y=alturas[k]+.020;
-    const remendo=new THREE.Mesh(new THREE.CircleGeometry(k===1?.15:.13,12),materialRemendo);
-    remendo.rotation.x=-Math.PI/2;
-    remendo.position.set(x,y,z);
-    cena.add(remendo);triangulos+=12;
-  }
 
   // Um poste e cabos discretos sinalizam a ocupação urbana do beco.
   // Não interferem com a jogabilidade e ficam apenas nesta página de teste.
