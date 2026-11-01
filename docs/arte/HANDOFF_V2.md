@@ -87,7 +87,18 @@ Validação: triângulos por modelo < 2000; materiais compartilhados; hierarquia
 
 ## Lote C — Personagens estilizadas (depois do Lote B)
 
-Quatro modelos-base: adulto, jovem, trabalhador, comerciante. Silhuetas reconhecíveis, acessórios simples, combinações de vestuário, cores de pele variadas. Geometria e hierarquia preparadas para animações simples posteriores. Priorizar modelos estáticos leves.
+**Status:** Script `ferramentas/blender/personagens_v2.py` criado e sintaxe verificada. Galeria `galeria_v2.html` atualizada com botões dos 4 personagens. Próxima etapa: execução no Blender local para gerar os 4 GLBs.
+
+Quatro modelos-base: jovem, adulta, trabalhador, comerciante. Silhuetas reconhecíveis, acessórios simples, combinações de vestuário, cores de pele variadas. Geometria e hierarquia preparadas para animações simples posteriores. Priorizar modelos estáticos leves.
+
+| Personagem | Características |
+|---|---|
+| Jovem | Roupa casual, sapatilhas, postura descontraída, cabelo curto |
+| Adulta | Vestuário cotidiano, penteado diferente, brincos |
+| Trabalhador | Uniforme funcional, calças de trabalho, boné, ferramenta no bolso |
+| Comerciante | Avental, camisa detalhes, colar, cabelo arrumado |
+
+**Não produzir quatro bonecos idênticos com roupas de cores diferentes.**
 
 Após cada lote: commit, push na branch V2 e atualizar este HANDOFF. **Visual permanente da cidade:** ler `docs/arte/REFERENCIAS_VISUAIS_V2.md` e as três imagens SVG de `docs/arte/referencias/` antes de modelar zonas do morro, subúrbio ou área nobre.
 

@@ -127,6 +127,17 @@ Se a casa-piloto for **insatisfatória**, não avançar para a Fase 2. Retornar 
 
 ## 7. Referências Visuais Oficiais
 
+## 7.5. Lote C — Personagens (01/11/2026)
+
+- **Script criado:** `ferramentas/blender/personagens_v2.py` — gera 4 personagens (jovem, adulta, trabalhador, comerciante) low-poly stylized
+- **Galeria atualizada:** `galeria_v2.html` — adicionados 4 botões de seleção de personagens no Lote C
+- **Sintaxe verificada:** script Python compilado sem erros
+- **Próxima etapa:** executar no Blender 4.2.23 local para gerar GLBs e validar visualmente
+- **Materiais usados:** 4 cores de pele distintas (`#f5d5c7`, `#e8c1b0`, `#d4a89e`, `#bda59e`), 4 cores de roupa distintas
+- **Hierarquia:** partes do corpo nomeadas (cabeca, tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda, pe_direita, pe_esquerda, etc.)
+- **Escala:** 0.1 escala padrão do jogo, pés alinhados ao chão (y=0)
+- **Galeria:** botões em `ferramentas/glb/loteC_personagens/` nomeados jovem.glb, adulta.glb, trabalhador.glb, comerciante.glb
+
 As seguintes imagens foram adicionadas como referência visual oficial da Missão V2 em 01/11/2026 e devem ser consultadas em cada fase de produção:
 
 - `referencia_01_direcao_cinematica.webp` — Iluminação artística/cinemática com contraste moderado, sombras legíveis e sensação de calor. Define o objetivo de iluminação: luz diurna suave, contraste moderado, sombras legíveis, profundidade atmosférica.
