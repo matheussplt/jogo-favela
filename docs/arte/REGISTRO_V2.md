@@ -146,3 +146,11 @@ As seguintes imagens foram adicionadas como referência visual oficial da Missã
 - `ferramentas/blender/casas_favela.py` — Referência de geração anterior
 - `ferramentas/exportar-glb.js` — Exportador GLB existente
 - `ferramentas/exportar-texturas.js` — Exportador de texturas
+
+## 8. Avaliação visual negativa do Lote B — 01/11/2026
+
+- **Feedback explícito do proprietário:** “muito ruins” após prints no Chrome do hatchback, sedã e moto do primeiro gerador de veículos.
+- Causas observadas: volumetria de caixas, teto e vidros grosseiros, falta de identidade por categoria e moto visualmente incoerente.
+- **Decisão:** não integrar GLBs iniciais nem passar ao Lote C antes de corrigir a base do Lote B.
+- **Correção em branch:** refeito `ferramentas/blender/veiculos_v2.py` para usar corpos facetados, cabines trapezoidais, janelas separadas, rodas com aros, para-lamas e moto com quadro/tanque/banco/garfo. **A correção ainda não foi executada no Blender nem aprovada esteticamente.**
+- **Critério para reabrir produção:** regenerar, verificar 4/4, capturar de vários ângulos no Chrome, comparar com `docs/arte/referencias_mood/` e obter aprovação do proprietário.
