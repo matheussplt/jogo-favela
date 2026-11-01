@@ -1,3 +1,7 @@
+> **Referência visual obrigatória:** [REFERENCIAS_VISUAIS_V2.md](./REFERENCIAS_VISUAIS_V2.md) contém panoramas originais, permanentes e versionados do morro/favela, subúrbio e área nobre. Consultar com este documento antes de criar novos modelos ou cenários.
+
+---
+
 # Direção Artística V2 — Morro Acima
 
 **Data:** 01/11/2026  
