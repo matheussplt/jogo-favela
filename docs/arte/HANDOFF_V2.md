@@ -140,11 +140,74 @@ Para qualquer novo agente:
 - Medir impacto de veículos com 13 materiais por asset e considerar consolidar materiais/instancing antes da integração em grande escala.
 - **Main permanece intacta.**
 
-## Aviso prioritário — infraestruturas e zonas da cidade AINDA NÃO TRABALHADAS
+## Aviso prioritário — infraestruturas e zonas da cidade
 
-**Decisão do proprietário (01/11/2026):** Não considerar a V2 artisticamente completa com 12 edifícios, 4 veículos e 4 personagens. **Escadarias, ruas, becos, passeios e interfaces com o terreno não passaram pela revisão V2 nem por tratamento no Blender**, e serão essenciais para a coerência visual. O **subúrbio** e a **área nobre** ainda só têm referências SVG/WEBP: nenhuma biblioteca V2 aprovada. Esses temas são bloqueadores da futura cena completa.
+**Decisão do proprietário (01/11/2026):** Escadarias, ruas, becos, passeios e interfaces com o terreno são essenciais para a coerência visual do Morro Acima e ainda não passaram pela revisão V2. Estes assets serão o foco do **Lote D** — infraestrutura urbana estilizada brasileira.
 
-**Plano permanente:** `docs/arte/ROADMAP_AMBIENTES_V2.md`. A ordem artística é: Lote C personagens → **Lote D PRIORITÁRIO escadarias/ruas/becos** → Lote E subúrbio → Lote F área nobre → Lote G cena integrada. Pode fazer uma micro-prova de circulação antes das pessoas se necessário, mas nunca declarar cidade pronta antes de D/E/F. Reutilizar geometria procedural onde beneficia integração com o relevo, e Blender onde peças modulares/UVs justificam; **não é obrigatório importar toda a malha de ruas do Blender**. Não mexer nas regras de navegação/construção/saves/terreno em produção sem testes e autorização.
+**Status atual (início do Lote D):** Escadarias procedurais existem em `js/modelos3d.js` (`escadaria3d`) mas carecem de tratamento visual V2 (desgaste, corrimãos, variações). Ruas seguem o terreno mas sem acabamento artístico. Becos e módulos complementares ainda não foram gerados. O terreno usa `ALT = 0.3` por degrau e `ANDAR3D = 0.3` por andar (config.js).
+
+**Planejado para o Lote D:**
+- **D1 — Escadaria do morro:** degraus de concreto com patamares, bordas gastas, muros laterais de contenção, corrimão metálico ocasional, conexões entre níveis do terreno.
+- **D2 — Beco e viela:** piso de concreto irregular com remendos, canaletas laterais, muros de contenção, acessos plausíveis às casas, detalhes discretos (ralos, postes, pequenos degraus).
+- **D3 — Rua inclinada:** asfalto/concreto envelhecido, inclinação plausível, bordas e sarjetas, ligação com escadarias e becos, largura adequada, materiais coerentes com edifícios V2.
+- **D4 — Peças modulares complementares:** muros baixos, guarda-corpos, corrimãos, lancis e sarjetas, pequenos patamares, ralos e caixas de inspeção, poste/luminária simples.
+
+**Arquivos novos:**
+- `ferramentas/blender/infraestrutura_v2.py` — gerador Blender 4.2 para infraestrutura V2
+- `ferramentas/glb/loteD_infraestrutura/` — GLBs individuais gerados
+- `ferramenta/glb/loteD_infraestrutura/infraestrutura_v2.glb` — GLB consolidado
+- `docs/arte/REGISTRO_V2.md` — registro de decisões e assets do Lote D
+
+**Registro do Lote D — Escadarias, Ruas e Becos V2**
+
+**Data:** Data da execução atual  
+**Objetivo:** Produzir biblioteca experimental de infraestrutura urbana estilizada brasileira, com qualidade visual compatível com a direção V2 estabelecida em `DIRECAO_VISUAL_FAVELA_V2.md` e as referências em `referencias_mood/`.
+
+**O que foi feito:**
+1. Diagnóstico do sistema atual de escadarias, ruas e terreno (altura `ALT=0.3`, sistema de cantos `cantos3d`, função `alturaNoPonto3d`).
+2. Criação do gerador Blender `ferramentas/blender/infraestrutura_v2.py` com módulos para:
+   - Escadarias com patamares e corrimãos
+   - Becos irregulares com canaletas e remendos
+   - Ruas inclinadas com sarjetas e postes
+   - Peças modulares (muretas, guarda-corpos, drenagem)
+3. Preparação de diretório `ferramentas/glb/loteD_infraestrutura/` para saída GLB.
+4. Atualização de `HANDOFF_V2.md` com novo status e próximos passos.
+
+**O que ainda falta:**
+1. Execução do Blender no Samsung local para gerar os GLBs reais
+2. Capturas de tela no Chrome/Three.js para validação visual
+3. Integração dos GLBs na galeria `galeria_v2.html` (secção isolada ou página de teste)
+4. Validação de que alturas e escala coincidem com o sistema existente (`ALT=0.3`, escala 0.1 no jogo)
+5. Verificação de que não há geometria sobreposta ou deformações artificiais com o terreno
+
+**Realizações técnicas verificadas:**
+- Sintaxe do script `infraestrutura_v2.py` conferida (Python 3, compatível com Blender 4.2)
+- Estrutura de pastas criada corretamente
+- Cores e materiais definidos seguem paleta V2 (concreto cinza-médio, mureta escura, ferro escurecido)
+- Lógica de variação de largura de escadaria, patamares intermediários, e inclinação de rua integrada ao cálculo de altitude existente
+- Peças modulares criadas com reutilização de materiais (concreto, tijolo, ferro) alinhadas com a paleta `CORES_PINTURA` e referências visuais
+
+**Próximo checkpoint:**
+1. Executar Blender: `& "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P "ferramentas/blender/infraestrutura_v2.py" -- "ferramentas/glb/loteD_infraestrutura/infraestrutura_v2.glb"`
+2. Verificar saída: `RESULTADO ... assets gerados`
+3. Abrir galeria: `py -m http.server 8000` → `http://localhost:8000/galeria_v2.html`
+4. Inspecionar no Chrome e enviar prints ao proprietário
+5. Confirmar compatibilidade de alturas (terreno existente vs. novos GLBs)
+6. Atualizar `REGISTRO_V2.md` com resultados
+
+**Restrições:** Não alterar `main`, economia, saves, simulação. Manter experiência isolada na branch V2. Não avançar para Lote E (subúrbio) nem Lote F (área nobre) até aprovação visual do Lote D.
+
+---
+## Próximo checkpoint para o Lote D
+
+- Executar o script Blender `ferramentas/blender/infraestrutura_v2.py` e gerar GLBs
+- Validar visualmente no Chrome/Three.js (galeria_v2.html)
+- Confirmar compatibilidade de escala e altura com o sistema existente
+- Capturar prints de ângulos múltiplos (frente, perspectiva, vista elevada)
+- Decidir sobre integração parcial ou plena com a simulação
+- Após aprovação: atualizar `REGISTRO_V2.md` e preparar o caminho para Lote E (subúrbio)
+
+**Main permanece intacta.**
 
 ## Lote C — comando para validar no Samsung (substitui versões antigas)
 

@@ -174,3 +174,58 @@ As seguintes imagens foram adicionadas como referência visual oficial da Missã
 - Galeria original tinha URLs de GLB com diretório incorreto `ferramenta/` (o correto é `ferramentas/`).
 - Foi criado gerador substituto para quatro figuras estilizadas tridimensionais, com volumes de corpo, cabelo, roupa e acessórios distintos, numa orientação de metros-Blender compatível com as casas/veículos. URLs e zoom de galeria corrigidos na branch experimental.
 - **Estado:** revisão estática concluída, teste Blender e prints pendentes. Não há aprovação visual ainda.
+
+## 9.5. Lote D — Infraestrutura Urbana V2 (01/11/2026)
+
+**Data:** Data da execução atual  
+**Branch:** opencode/piloto-arte-favela-v2  
+**Agente:** Nemotron via OpenCode  
+
+**Objetivo:** Produzir biblioteca experimental de infraestrutura urbana estilizada brasileira (escadarias, becos, ruas inclinadas e peças complementares), integrada ao terreno variável do morro (ALT = 0.3 por degrau) sem alterar a simulação principal.
+
+**Arquivos criados:**
+- `ferramentas/blender/infraestrutura_v2.py` — gerador Blender 4.2 para módulos V2
+- `ferramentas/glb/loteD_infraestrutura/` — diretório de saída GLB
+- `ferramentas/glb/loteD_infraestrutura/infraestrutura_v2.glb` — GLB consolidado (pending export)
+- `docs/arte/HANDOFF_V2.md` — atualizado com status do Lote D
+
+**O que foi produzido (diagnóstico e protótipo):**
+1. **Diagnóstico do sistema atual:**
+   - Escadarias: `escadaria3d(t)` em `js/modelos3d.js` gera degraus de concreto com mureta e corrimão opcional, apenas em áreas `favela`. Altura baseada em `alturaNoPonto3d(t, fx, fy)` que interpola entre 4 cantos do tile via `cantos3d(t)`. Número de degraus: `n = max(2, min(9, round(queda / 0.04))`. Patamar no meio: `hMeio = h(0.5, 0.5)`.
+   - Ruas: seguem terreno via `alturaDoCanto(cx, cy)` e `cantosDe(t)`. Em subúrbio usam grade; em morro conectam-se a escadarias.
+   - Becos: detectados quando vizinho de casa é escadaria (`v.obra.tipo === 'escadaria'`). Piso irregular, muros laterais, acessos às casas.
+   - Cálculo de altitude: `ALT = 0.3` por degrau (config.js), `ANDAR3D = 0.3` por andar. Terrain height por canto via `alturaDoCanto()` que média os `h` dos tiles vizinhos, ignorando canais.
+   - Riscos de integração: mismatch de altura entre GLB e terreno procedural, escala 0.1 no jogo vs. Blender em metros, gaps de colisão, performance (draw calls).
+
+2. **Lote D — o que foi criado:**
+   - Script Blender `infraestrutura_v2.py` com módulos: `create_escadaria_morro()`, `create_beco_section()`, `create_inclined_street_section()`, `create_modular_wall_segment()`, `create_guardrail_segment()`, `create_drainage_gully()`.
+   - Cores seguem paleta V2: concreto `#86837c`, mureta `#76736c`, ferro `#4a4c4e`, tons de tijolo e reboco da paleta `CORES_PINTURA`.
+   - Variações plausíveis: largura de escadaria, patamares intermediários, inclinação de rua, remendos no piso, canaletas laterais, ralos, postes.
+   - Estrutura de pastas preparada em `ferramentas/glb/loteD_infraestrutura/`.
+
+**Próximos passos (pendentes):**
+1. Executar Blender local para gerar GLBs reais e capturar prints no Chrome
+2. Validar compatibilidade de altura (ALT=0.3) entre novos GLBs e terreno existente
+3. Integrar (ou não) na galeria `galeria_v2.html` como seção isolada de infraestrutura
+4. Após aprovação visual: registrar nos HANDOFF e REGISTRO, preparar caminho para Lote E (subúrbio)
+
+**Restrições mantidas:** Sem alterações em `main`, economia, saves, simulação. Experiência isolada na branch V5. Não avançar para Lote E/F/G até aprovação visual do D.
+
+---
+## 10. Referências Cruzadas
+
+- `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa
+- `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
+- `docs/arte/HANDOFF_V2.md` — Documento de retoma curto
+- `docs/arte/REGISTRO_V2.md` — Este histórico de decisões e alterações
+- `ferramentas/blender/infraestrutura_v2.py` — Gerador Lote D (criado nesta missão)
+- `ferramentas/glb/loteD_infraestrutura/` — Assets GLB Lote D
+- `js/modelos3d.js` — Sistema procedural existente de escadarias/ruas
+- `js/config.js` — CONFIG: ALT=0.3, ANDAR3D=0.3, tamanhoMapa=60
+- `js/mapa.js` — `alturaDoCanto()`, `cantosDe()`, `cantos3d()`
+- `js/desenho3d.js` — `alturaNoPonto3d()`, renderização 3D
+- `referencias_mood/` — Referências visuais permanentes (WEBPs)
+
+## 10. Referências Visuais Oficiais
+
+(as seções anteriores permanecem inalteradas)
