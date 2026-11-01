@@ -4,6 +4,8 @@ Jogo de construir cidade numa favela do Rio, em HTML + JavaScript puro + three.j
 Comece por: [`README.md`](README.md) → [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md) → [`docs/VISAO_E_ROADMAP.md`](docs/VISAO_E_ROADMAP.md).
 Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por assunto; não precisa ler inteiro).
 
+> **OpenCode: a tua tarefa de agora está em [`ferramentas/opencode/TAREFA_ATUAL.md`](ferramentas/opencode/TAREFA_ATUAL.md).** Lê-a primeiro e faz só o que lá está.
+
 ## Regras de ouro
 
 - **Agentes (decisão do dono, 2026-10-31):** o Codex só está disponível até **19/11/2026** (assinatura não renovada): não planear trabalho que dependa dele. O **OpenCode** pode executar tarefas escritas pelo Claude, numa branch `opencode/<assunto>` (ver [`docs/PLANO_DELL_OPENCODE_BLENDER.md`](docs/PLANO_DELL_OPENCODE_BLENDER.md)).

@@ -8,7 +8,7 @@
 //   cidade: misturada (padrão: as casas da favela recebem níveis de 0 a 5, para aparecerem todos os tamanhos; vale para as
 //   DUAS rodadas) | teste (a cidade do modo "Testar tudo" como está: quase tudo nível 4–5).
 //   vistas: favela,morro,perto,cima (padrão: todas). Na máquina de teste (sem placa de vídeo) o FPS é baixo: vale a
-//   COMPARAÇÃO entre as duas colunas, não o número em si. O FPS a sério mede-se no Dell.
+//   COMPARAÇÃO entre as duas colunas, não o número em si. O FPS a sério mede-se no Dell com GPU=1 (placa de vídeo, janela aberta).
 const fs = require('fs');
 const path = require('path');
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
@@ -75,7 +75,11 @@ const VISTAS = {
   console.log('--- POR MODELO (ficheiro GLB) ---');
   for (const l of tabelaModelos()) console.log(l);
 
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+  // GPU=1: usa a placa de vídeo de verdade (no Dell), com janela aberta, para o FPS valer; sem isso, modo software (comparação)
+  const GPU = process.env.GPU === '1';
+  const browser = await chromium.launch(GPU
+    ? { headless: false, args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info', '--disable-frame-rate-limit'] }
+    : { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
   const erros = []; page.on('pageerror', e => erros.push(e.message));
@@ -195,7 +199,7 @@ const VISTAS = {
   }, GLBS);
 
   const depois = await rodada('biblioteca');
-  console.log('--- NO JOGO (modo Testar tudo, cidade ' + CIDADE + ', qualidade ' + QUALIDADE_TESTE + ') ---');
+  console.log('--- NO JOGO (modo Testar tudo, cidade ' + CIDADE + ', qualidade ' + QUALIDADE_TESTE + (GPU ? ', PLACA DE VÍDEO' : ', modo software') + ') ---');
   console.log('casas da biblioteca usadas:', JSON.stringify(info));
   const pc = (a, d) => (a ? ((d / a - 1) * 100).toFixed(1) + '%' : '-');
   for (const nome of Object.keys(antes.vistas)) {

@@ -160,3 +160,6 @@ mesmas peças e materiais; as 36 originais ficam como alternativa; nada muda no 
   (a massa da favela são as casas junto aos becos, `escadaria3d`, que não mudaram); de perto, as casas novas leem-se muito melhor.
   Falta: janelas acesas de noite, mais de 1 modelo para 4 e 5 pisos (na cidade de teste, a torre repetia-se 27 vezes) e integrar
   (só com OK do dono).
+
+**Próximo (decisão do dono, 01/11/2026): fica para o Dell com o OpenCode.** A tarefa exata (2 casas novas de 4 pisos e 2 de 5,
+regras, limites, testes com a placa de vídeo e o relatório) está em `ferramentas/opencode/TAREFA_ATUAL.md`; o `AGENTS.md` aponta para lá.
