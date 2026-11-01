@@ -133,14 +133,34 @@ try {
   }
   const terreno=terrenoReal();cena.add(terreno);
   const grupoEdificios=new THREE.Group();cena.add(grupoEdificios);
-  // Patamares rasos no preview: suavizar o terreno à volta das casas,
-  // sem falsificar as cotas mostradas no painel (essas são do jogo original).
+  // O percurso usa cotas reais nas extremidades; a obra cria uma faixa de
+  // terraplenagem apenas NESTA malha de demonstração. A geografia original
+  // continua acessível pela função altitude() e não é guardada em saves.
   function remodelarPatamares(){
     const attr=terreno.geometry.attributes.position;
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i),z=attr.getZ(i);
-      let h=altitude(x,z),pesoMax=0;
-      for(const p of patamares){
+      let h=altitude(x,z);
+      // Encaixe da rua/beco/escada: alisa só uma faixa estreita em cada trecho.
+      // Mantém as cotas reais dos pontos de ligação e suaviza o limite exterior.
+      for(let j=0;j<rotas.length;j++){
+        const r=rotas[j],a=pontos[r.a],b=pontos[r.b];
+        const vx=b[0]-a[0],vz=b[1]-a[1],len2=vx*vx+vz*vz;
+        const t=Math.max(0,Math.min(1,((x-a[0])*vx+(z-a[1])*vz)/len2));
+        const cx=a[0]+vx*t,cz=a[1]+vz*t;
+        const afast=Math.hypot(x-cx,z-cz);
+        const meiaLargura=[.215,.120,.112][j];
+        const margem=.10;
+        if(afast>=meiaLargura+margem)continue;
+        const f=Math.min(1,Math.max(0,(afast-meiaLargura)/margem));
+        const suave=f*f*(3-2*f),peso=1-suave;
+        const cota=alturas[r.a]+(alturas[r.b]-alturas[r.a])*t-.015;
+        h=h*(1-peso)+cota*peso;
+      }
+      // Casas escondidas não podem continuar a marcar o terreno.
+      const patamaresVisiveis=grupoEdificios.visible?patamares:[];
+      let pesoMax=0;
+      for(const p of patamaresVisiveis){
         const dx=x-p.c.x,dz=z-p.c.z,ca=Math.cos(p.c.giro),sa=Math.sin(p.c.giro);
         const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz;
         const excessoX=Math.max(0,Math.abs(lx)-p.w/2);
@@ -208,6 +228,21 @@ try {
   };
   document.getElementById('casas').onclick=e=>{
     grupoEdificios.visible=!grupoEdificios.visible;
+    remodelarPatamares();
+    if(grupoEdificios.visible){
+      alvo.set(11.25,1.13,11.5);
+      repor();
+      marcas.visible=false;
+      document.getElementById('marcas').textContent='Mostrar pontos de ligação';
+      info.textContent='Cena completa · rua, beco, escadaria e casas V2.';
+    }else{
+      // Vista de inspeção da geometria, sem marcas de fundações antigas.
+      alvo.set(11.4,.85,11.5);
+      raio=4.0;theta=.68;phi=.33;
+      marcas.visible=true;
+      document.getElementById('marcas').textContent='Ocultar pontos de ligação';
+      info.textContent='Circulação isolada · marcadores dourados indicam as 4 cotas de ligação.';
+    }
     e.currentTarget.textContent=grupoEdificios.visible?'Isolar circulação (ocultar casas)':'Mostrar casas novamente';
   };
   document.getElementById('reiniciar').onclick=repor;
@@ -253,11 +288,11 @@ try {
         const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
         const t=Math.max(0,Math.min(1,x/r.metros));
         const lx=x*dist/r.metros,lz=z*.1;
-        const wx=a[0]+ca*lx+sa*lz,wz=a[1]-sa*lx+ca*lz;
-        const cota=altitude(wx,wz);
+        // Uma base de obra inclina-se regularmente entre as cotas reais;
+        // deslocar cada vértice pela micro-ondulação do terreno torcia degraus.
+        const cota=alturas[r.a]+(alturas[r.b]-alturas[r.a])*t;
         const alturaRelativa=y*.1-r.riseOriginal*t;
-        // Pequena margem evita flicker na superfície do terreno.
-        attr.setXYZ(i,lx,cota+alturaRelativa+.015,lz);
+        attr.setXYZ(i,lx,cota+alturaRelativa+.012,lz);
       }
       attr.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
       // O piso deformado tem alturas globais; o grupo apenas roda e translada X/Z.
@@ -288,7 +323,8 @@ try {
       const t=i/n,cx=x0+dx*t,cz=z0+dz*t;
       for(const s of [-1,1]){
         const x=cx+s*lateralX*largura,z=cz+s*lateralZ*largura;
-        p.push(x,altitude(x,z)+.009,z);
+        const cota=alturas[r.a]+(alturas[r.b]-alturas[r.a])*t;
+        p.push(x,cota+.004,z);
       }
     }
     for(let i=0;i<n;i++){
@@ -300,14 +336,23 @@ try {
     faixasPercurso.add(new THREE.Mesh(geo,material));
     triangulos+=indices.length/3;
   }
-  rotas.forEach((r,i)=>faixaPercurso(r,[.225,.145,.115][i],materiaisPercurso[i]));
-  // Pequenas emendas na mudança de direção, sob os GLBs.
+  rotas.forEach((r,i)=>faixaPercurso(r,[.202,.108,.101][i],materiaisPercurso[i]));
+  // Fazer as junções com geometria no terreno em vez de círculos planos
+  // suspensos que destoavam do conjunto em vista elevada.
   for(const j of [1,2]){
-    const p=pontos[j],sphere=new THREE.Mesh(
-      new THREE.CircleGeometry(j===1?.19:.14,18),materiaisPercurso[j]);
-    sphere.rotation.x=-Math.PI/2;
-    sphere.position.set(p[0],alturas[j]+.010,p[1]);
-    faixasPercurso.add(sphere);triangulos+=18;
+    const [x,z]=pontos[j],y=alturas[j],p=[],ind=[],N=12,raioJ=j===1?.132:.112;
+    p.push(x,y+.004,z);
+    for(let k=0;k<=N;k++){
+      const a=2*Math.PI*k/N;
+      const vx=x+Math.cos(a)*raioJ,vz=z+Math.sin(a)*raioJ;
+      p.push(vx,altitude(vx,vz)+.005,vz);
+      if(k)ind.push(0,k,k+1);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setIndex(ind);g.computeVertexNormals();
+    faixasPercurso.add(new THREE.Mesh(g,materiaisPercurso[j]));
+    triangulos+=ind.length/3;
   }
 
   rotas.forEach(r=>carregar('ferramentas/glb/loteD_infraestrutura/'+r.ficheiro+'.glb',
@@ -384,10 +429,11 @@ try {
   // Um poste e cabos discretos sinalizam a ocupação urbana do beco.
   // Não interferem com a jogabilidade e ficam apenas nesta página de teste.
   const ferro=new THREE.MeshStandardMaterial({color:'#353e42',roughness:.82});
+  const grupoPostes=new THREE.Group();cena.add(grupoPostes);
   function poste(x,z,altura=1.06){
     const base=altitude(x,z);
     const m=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,altura,6),ferro);
-    m.position.set(x,base+altura/2,z);cena.add(m);triangulos+=12;
+    m.position.set(x,base+altura/2,z);grupoPostes.add(m);triangulos+=12;
     return new THREE.Vector3(x,base+altura,z);
   }
   const caboA=poste(12.80,10.80),caboB=poste(10.15,10.10);
@@ -398,7 +444,14 @@ try {
   }
   const cabo=new THREE.Line(new THREE.BufferGeometry().setFromPoints(caboPontos),
     new THREE.LineBasicMaterial({color:'#30383c'}));
-  cena.add(cabo);
+  grupoPostes.add(cabo);
+  // Na inspeção da circulação os postes também são omitidos.
+  const alternarCasas=document.getElementById('casas').onclick;
+  document.getElementById('casas').onclick=e=>{
+    alternarCasas(e);
+    grupoPostes.visible=grupoEdificios.visible;
+  };
+  remodelarPatamares();
   actualizar();
 }catch(e){
   status.textContent='Erro na prova topográfica';
