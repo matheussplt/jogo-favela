@@ -152,8 +152,8 @@ Nunca abrir ficheiros/pastas chamados Senhas, senha ou metamask. Nada do projeto
 ### Estado
 | # | Grupo | Estado |
 |---|---|---|
-| 1 | biblioteca-4-5-pisos | por fazer |
-| 2 | becos-escadaria | por fazer |
+| 1 | biblioteca-4-5-pisos | **feito (01/11/2026)** — branch `opencode/biblioteca-4-5-pisos`; ver `docs/relatorios/2026-11-biblioteca-4-5-pisos-opencode.md` |
+| 2 | becos-escadaria | por fazer — **próximo** |
 | 3 | suburbio-orla | por fazer |
 | 4 | lojas-comercio | por fazer |
 | 5 | servicos-industria | por fazer |

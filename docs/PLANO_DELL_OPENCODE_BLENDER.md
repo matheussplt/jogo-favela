@@ -140,7 +140,11 @@ mesmas peças e materiais; as 36 originais ficam como alternativa; nada muda no 
 | 3 | balanco | térreo recuado, 2 pisos em balanço sobre pilares, sacada, área coberta na laje |
 | 3 | casa-modelo (+ sem_escada) | a já aprovada |
 | 4 | torre_em_obra | estreita, 4.º piso só com pilares/vigas/ferros, varandas de tamanhos diferentes, anexo de zinco |
+| 4 | predio_aluguel | 4 pisos iguais de casa de vila, escada externa em ziguezague, 2 portões com marquise, janelas de grade |
+| 4 | puxadinho_beco | 2 pisos que avançam em balanço sobre o beco (pilares), telha de zinco em cima, laje do corpo baixo é terraço |
 | 5 | escalonada | sobe o morro em degraus, cada recuo é um terraço |
+| 5 | torre_terraco | 4 pisos fechados + meio piso; o resto da laje é terraço coberto de fibrocimento com churrasqueira |
+| 5 | duas_casas | duas casas coladas: baixa e larga de 3 pisos + alta e estreita de 5 recuada, com varandas |
 
 - **Texturas partilhadas:** a cor passou a ir no material (`baseColorFactor`) e a imagem é a do jogo sem tinta. Assim as casas usam
   as MESMAS 10 imagens. Sem isto, a biblioteca gastava +17 MB de textura; com isto, +1,5 MB.
@@ -160,6 +164,10 @@ mesmas peças e materiais; as 36 originais ficam como alternativa; nada muda no 
   (a massa da favela são as casas junto aos becos, `escadaria3d`, que não mudaram); de perto, as casas novas leem-se muito melhor.
   Falta: janelas acesas de noite, mais de 1 modelo para 4 e 5 pisos (na cidade de teste, a torre repetia-se 27 vezes) e integrar
   (só com OK do dono).
+
+- **4 tipos novos de 4 e 5 pisos (01/11/2026, OpenCode, branch `opencode/biblioteca-4-5-pisos`):** `predio_aluguel` (1.230 tri),
+  `puxadinho_beco` (430), `torre_terraco` (570) e `duas_casas` (976); peça nova `escada_lances` em `pecas_casa.py`.
+  Números, fotos e limites em `docs/relatorios/2026-11-biblioteca-4-5-pisos-opencode.md`.
 
 **Próximo (decisão do dono, 01/11/2026): fica para o Dell com o OpenCode.** A tarefa exata (2 casas novas de 4 pisos e 2 de 5,
 regras, limites, testes com a placa de vídeo e o relatório) está em `ferramentas/opencode/TAREFA_ATUAL.md`; o `AGENTS.md` aponta para lá.

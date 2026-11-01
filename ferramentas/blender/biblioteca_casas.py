@@ -7,6 +7,7 @@
 #   padrão: ferramentas/glb/biblioteca/  →  <tipo>.glb  (e <tipo>.png na pasta das prévias, se for dada)
 # Tipos (pisos → nível do jogo onde cabe):
 #   barraco_telha 1 · laje_pronta 1 · sobrado_estreito 2 · casa_em_L 2 · balanco 3 · torre_em_obra 4 · escalonada 5
+#   predio_aluguel 4 · puxadinho_beco 4 · torre_terraco 5 · duas_casas 5
 #   (a casa-modelo de 3 pisos fica em ferramentas/glb/casa_modelo/ e entra na mesma biblioteca)
 import bpy, math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -176,6 +177,105 @@ def escalonada(c):
     pixo(c, -1.5, 1.6, Y0, 0.4, 1.35)
 
 
+# ---------------- 4 pisos (biblioteca 2) ----------------
+def predio_aluguel(c):
+    """PRÉDIO DE ALUGUEL: 4 pisos iguais, um por família. Térreo rebocado com 2 PORTÕES (moradia + garagem/loja) e marquise;
+    os andares de cima pintados, com janela de grade na frente (veneziana no último). A ESCADA EXTERNA de concreto corre do lado
+    direito em ZIGUEZAGUE (2 faixas, patamar de meia-volta por andar) e cada patamar dá numa porta no lado da casa. Na laje:
+    mureta, 2 caixas d'água e varal."""
+    V = dict(x0=-4.7, x1=2.15, y0=-4.5, y1=4.6, andares=4, acab=['reboco', 'pintada', 'pintada', 'tijolo'],
+             frente=[3, 0, 0, 1], lado=[3, 3, 3, 3], lado_esq=2)
+    X0, X1, Y0, Y1, Z = volume(c, V, 0.28)
+    # 2.º portão do térreo (garagem/loja) e marquise de concreto por cima dos dois
+    c.parede((X0 + 0.02, Y0 - 0.006), (X0 + 2.5, Y0 - 0.006), 0, 'reboco', 3, 0.55)
+    c.caixa(X0, X0 + 2.7, Y0 - 0.55, Y0 - 0.02, 2.45, 2.55, 'laje', escala_uv=1.2, faces=['baixo', '-y', '+x', '-x'])
+    escada_lances(c, X1, Y0 + 0.1, Y0 + 4.0, 4 * ANDAR, larg=1.05)
+    # laje de cobertura: mureta, caixas d'água e varal
+    mureta(c, X0, X1, Y0, Y1, 4 * ANDAR, lados=('-y', '+y'), altura=0.6, mat='reboco')
+    caixa_dagua(c, X0 + 1.2, Y1 - 1.4, 4 * ANDAR)
+    caixa_dagua(c, X0 + 2.7, Y1 - 1.4, 4 * ANDAR, r=0.45, h=0.7)
+    varal(c, X0 + 0.5, X1 - 0.9, Y0 + 1.6, 4 * ANDAR, altura=1.7)
+    ar_condicionado(c, X0, -1.2, ANDAR + 1.9)
+    ar_condicionado(c, X0, 0.8, 2 * ANDAR + 1.9)
+    pixo(c, X0 + 0.6, X0 + 3.4, Y0, 0.25, 1.15)
+
+
+def puxadinho_beco(c):
+    """PUXADINHO SOBRE O BECO: corpo de 2 pisos (térreo rebocado, 1.º pintado) e mais 2 pisos que AVANÇAM PARA O LADO em
+    balanço sobre o vazio, apoiados em pilares finos — o puxadinho que cresce por cima do beco vizinho. O piso de cima é tijolo
+    cru com telha de zinco e a laje do corpo baixo virou terraço (mureta, caixa d'água, varal e a porta do puxadinho)."""
+    A = dict(x0=-4.7, x1=0.9, y0=-4.4, y1=4.6, andares=2, acab=['reboco', 'pintada'], frente=[3, 0], lado=[2, 0])
+    X0, X1, Y0, Y1, Z = volume(c, A, 0.62)
+    B = dict(x0=-1.7, x1=4.7, y0=-2.5, y1=4.6, andares=2, piso0=2, acab=['tijolo', 'tijolo'], frente=[1, 0],
+             lado=[0, 1], torto=0.05)
+    bx0, bx1, by0, by1, ZB = volume(c, B, 0.4)
+    # pilares finos segurando o balanço sobre o beco (o corpo de cima passa 3,8 m para o lado)
+    pilotis(c, (X1 + 0.1, (X1 + bx1) / 2, bx1 - 0.15), (by0 + 0.15,), 0, 2 * ANDAR - BANDA, r=0.14)
+    telha(c, bx0, bx1, by0, by1, 4 * ANDAR, 4 * ANDAR + 0.55, 4 * ANDAR + 0.15, mat='zinco',
+          beiral=(0.2, 0.2, 0.4), pedras=3, pontaletes=False)
+    # terraço na laje do corpo baixo: mureta, caixa d'água, varal e a porta do puxadinho
+    mureta(c, X0, X1, Y0, Y1, Z, lados=('-y', '-x'), altura=0.85, mat='reboco')
+    caixa_dagua(c, X0 + 2.1, Y1 - 1.0, Z)
+    varal(c, X0 + 0.5, X1 - 0.4, Y0 + 0.7, Z, altura=1.75)
+    c.parede((bx0 + 0.6, by0 - 0.006), (bx0 + 1.9, by0 - 0.006), Z, 'tijolo', 3, 0.55)
+    ar_condicionado(c, X0, -1.0, ANDAR + 1.9)
+    pixo(c, X0 + 1.6, X1 - 0.5, Y0, 0.3, 1.2)
+
+
+# ---------------- 5 pisos (biblioteca 2) ----------------
+def torre_terraco(c):
+    """TORRE COM TERRAÇO COBERTO: 4 pisos fechados e o 5.º só em MEIO PISO (metade de trás do lote); o resto da laje é um
+    terraço grande coberto de fibrocimento — churrasqueira, tanque, varal e a porta do 5.º piso. Térreo rebocado, 2.º pintado,
+    os 2 últimos no tijolo; as caixas d'água ficam em cima do meio piso."""
+    A = dict(x0=-4.6, x1=4.6, y0=-4.4, y1=4.6, andares=4, acab=['reboco', 'pintada', 'tijolo', 'tijolo'],
+             frente=[3, 0, 1, 0], lado=[2, 0, 1, 0])
+    X0, X1, Y0, Y1, Z = volume(c, A, 0.35)
+    B = dict(x0=-4.5, x1=1.0, y0=-4.2, y1=4.6, andares=1, piso0=4, acab=['tijolo'], frente=[1], lado=[0])
+    bx0, bx1, by0, by1, ZB = volume(c, B, 0.5)
+    # terraço no resto da laje (lado +x): mureta, área coberta de fibrocimento, churrasco, tanque, varal
+    mureta(c, bx1, X1, Y0, Y1, Z, lados=('-y', '+x', '+y'), altura=0.9)
+    cobertura_leve(c, bx1 + 0.35, X1 - 0.3, by0 + 1.2, by1 - 0.3, Z, h=2.35, mat='amianto', queda=0.4)
+    churrasqueira(c, X1 - 1.1, Y1 - 0.9, Z)
+    tanque(c, X1 - 0.7, by0 + 0.8, Z)
+    varal(c, bx1 + 0.5, X1 - 1.6, by0 + 0.7, Z, altura=1.7)
+    # porta do 5.º piso virada para o terraço
+    c.parede((bx1 + 0.006, by0 + 0.7), (bx1 + 0.006, by0 + 2.0), Z, 'tijolo', 3, 0.3)
+    caixa_dagua(c, bx0 + 1.4, by1 - 1.2, ZB)
+    caixa_dagua(c, bx0 + 2.9, by1 - 1.2, ZB, r=0.45, h=0.7)
+    ar_condicionado(c, X0, -1.0, ANDAR + 1.9)
+    ar_condicionado(c, X0, 1.4, 3 * ANDAR + 1.9)
+    pixo(c, X0 + 1.0, X0 + 4.0, Y0, 0.3, 1.3)
+
+
+def duas_casas(c):
+    """DUAS CASAS GRUDADAS: casa BAIXA e larga de 3 pisos (pintada, último no tijolo) com a laje virada em área coberta de
+    fibrocimento, colada a uma casa ALTA e estreita de 5 pisos (outra cor, mais recuada, último andar no tijolo) com varandas
+    de ferro nos 2 andares de cima e as caixas d'água na laje — a fileira de sobrados colados de Irajá, cada metade de um
+    dono. A porta do 3.º andar da alta abre para a laje da baixa."""
+    L = dict(x0=-4.7, x1=1.2, y0=-4.5, y1=4.6, andares=3, acab=['reboco', 'pintada', 'tijolo'],
+             frente=[3, 0, 1], lado=[2, 1, 0])
+    lx0, lx1, ly0, ly1, ZL = volume(c, L, 0.3)
+    A = dict(x0=1.3, x1=4.7, y0=-3.4, y1=4.6, andares=5, acab=['reboco', 'pintada2', 'pintada2', 'tijolo', 'tijolo'],
+             frente=[3, 0, 1, 0, 1], lado=[2, 1, 0, 1, 0], lado_esq=2, torto=0.05)
+    ax0, ax1, ay0, ay1, ZA = volume(c, A, 0.75)
+    varanda(c, ax0 + 0.3, ax1 - 0.3, ay0, ANDAR, mat='pintada2', prof=0.85, desloc=0.2)
+    varanda(c, ax0 + 0.7, ax1 - 0.6, ay0, 2 * ANDAR, mat='pintada2', prof=0.6, desloc=0.45)
+    # laje da casa baixa: área coberta de fibrocimento no fundo, tanque e varal
+    mureta(c, lx0, lx1, ly0, ly1, ZL, lados=('-y', '-x'), altura=0.85)
+    cobertura_leve(c, lx0 + 0.5, lx1 - 0.5, ly1 - 3.2, ly1 - 0.4, ZL, h=2.3, mat='amianto', queda=0.35)
+    tanque(c, lx1 - 0.9, ly1 - 0.9, ZL)
+    varal(c, lx0 + 0.5, lx1 - 1.2, ly0 + 0.8, ZL, altura=1.75)
+    # porta do 3.º andar da casa alta para a laje da casa baixa
+    c.parede((ax0 - 0.006, ay0 + 1.5), (ax0 - 0.006, ay0 + 0.1), ZL, 'tijolo', 3, 0.3)
+    # laje da casa alta: mureta, 2 caixas d'água
+    mureta(c, ax0, ax1, ay0, ay1, ZA, lados=('-y', '+x'), altura=0.7, mat='reboco')
+    caixa_dagua(c, ax0 + 1.0, ay1 - 1.2, ZA)
+    caixa_dagua(c, ax0 + 2.3, ay1 - 1.2, ZA, r=0.45, h=0.7)
+    ar_condicionado(c, lx0, 0.2, 2 * ANDAR + 1.9)
+    ar_condicionado(c, ax1, -1.0, 3 * ANDAR + 1.9, lado='+x')
+    pixo(c, lx0 + 1.0, lx0 + 3.4, ly0, 0.3, 1.3)
+
+
 # tipo: (função, parâmetros de cor/material, semente, pisos)
 TIPOS = {
     'barraco_telha': (barraco_telha, dict(BASE, zinco=True, pixo='pixo_vasco_0', tijolo='#cdb4a4'), 11, 1),
@@ -185,6 +285,14 @@ TIPOS = {
     'balanco': (balanco, dict(BASE, pintada='#5a82ad', reboco='#a29d93', laje='#94918a', pixo='pixo_flamengo_1'), 53, 3),
     'torre_em_obra': (torre_em_obra, dict(BASE, pintada='#6a9666', zinco=True, bandeira='vasco', pixo='pixo_flamengo_0', laje='#878580'), 67, 4),
     'escalonada': (escalonada, dict(BASE, pintada='#b96a7e', reboco='#b0a898', bandeira='flamengo', pixo='pixo_vasco_0'), 79, 5),
+    'predio_aluguel': (predio_aluguel, dict(BASE, pintada='#8aaec4', reboco='#a29d93', laje='#9d978c', amianto=False,
+                                            pixo='pixo_vasco_0'), 91, 4),
+    'puxadinho_beco': (puxadinho_beco, dict(BASE, pintada='#d2ad55', reboco='#b0a898', zinco=True, amianto=False,
+                                            pixo='pixo_flamengo_1', tijolo='#e8d6cb'), 97, 4),
+    'torre_terraco': (torre_terraco, dict(BASE, pintada='#c77e5c', reboco='#9b968c', laje='#b1aea6',
+                                          pixo='pixo_vasco_0'), 103, 5),
+    'duas_casas': (duas_casas, dict(BASE, pintada='#b96a7e', pintada2='#6a9666', reboco='#8f8a82', laje='#94918a',
+                                    pixo='pixo_flamengo_0'), 109, 5),
 }
 
 

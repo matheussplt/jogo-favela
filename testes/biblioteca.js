@@ -29,7 +29,11 @@ const BIB = [
   ['casa_modelo', 'casa_modelo/casa-modelo-base.glb', 3],
   ['casa_modelo_sem_escada', 'casa_modelo/casa-modelo-sem_escada.glb', 3],
   ['torre_em_obra', 'biblioteca/torre_em_obra.glb', 4],
+  ['predio_aluguel', 'biblioteca/predio_aluguel.glb', 4],
+  ['puxadinho_beco', 'biblioteca/puxadinho_beco.glb', 4],
   ['escalonada', 'biblioteca/escalonada.glb', 5],
+  ['torre_terraco', 'biblioteca/torre_terraco.glb', 5],
+  ['duas_casas', 'biblioteca/duas_casas.glb', 5],
 ];
 
 // ---------- 1) tabela por modelo, lendo o próprio GLB (sem abrir o jogo) ----------
