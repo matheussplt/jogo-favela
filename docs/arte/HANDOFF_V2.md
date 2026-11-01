@@ -1,3 +1,5 @@
+> **LOTE C — CORREÇÃO APÓS PUSH (01/11/2026):** O Nemotron publicou o commit `9152687` com `personagens_v2.py` e a galeria, mas a revisão independente encontrou **falhas de execução e geometria**: acesso a `root.materials` num Empty, `locate_feet(root)` consultando `root.data` nulo, peças planas sobrepostas, e caminhos `ferramenta/glb/` sem o “s”. O script foi substituído por personagens 3D volumétricos com geometria e escala Z coerentes, partes separadas, vestuário e acessórios próprios; a galeria recebeu correção de caminhos e câmara. **Ainda NÃO rodado no Blender local e NÃO aprovado visualmente**. Próximos passos: `git pull --ff-only`, Blender exportar, verificar `RESULTADO 4 / 4 personagens`, abrir galeria, enviar prints. Não avançar para Lote D antes de avaliar o C. Ver também `docs/arte/ROADMAP_AMBIENTES_V2.md` para escadarias/ruas/subúrbio/área nobre.
+
 > **REVISÃO VISUAL DO LOTE B — 01/11/2026 (substitui o bloqueio anterior):** A **segunda versão** de `veiculos_v2.py` foi executada com `RESULTADO 4 / 4 veículos` no Blender 4.2 local. O proprietário apresentou prints reais do **hatchback, sedã, moto e carrinha** na galeria e reagiu aos três primeiros com **“boa melhora!”**. A carrinha amarela também carrega e é reconhecível como veículo de entregas (2.456 triângulos, 13 materiais, de acordo com a galeria). O lote B está **tecnicamente validado e artisticamente utilizável como base experimental**, mas **não há aprovação definitiva** nem integração na simulação. A carrinha ainda tem lateral muito lisa e deve ganhar detalhe contextual futuramente; veículos pesam ~1.776–2.456 triângulos e até 13 materiais, acima das metas iniciais, pelo que o desempenho com muitos veículos precisa de medição. É razoável iniciar o Lote C isolado, sem merge na main.
 
 > **BLOQUEIO ARTÍSTICO (01/11/2026):** O proprietário avaliou no Chrome o Lote B inicial (hatchback, sedã e moto; carrinha ainda não foi inspecionada neste feedback) e considerou os modelos **muito ruins**. Tinham silhuetas quadradas, janelas genéricas, detalhes fracos e moto pouco reconhecível. **Não integrar estes GLBs, nem avançar ao Lote C por enquanto.** O gerador `ferramentas/blender/veiculos_v2.py` foi **reescrito novamente** em commit `cd4c444`, com corpos facetados, para-brisas inclinados, janelas laterais separadas, portas, frisos, faróis, para-lamas e moto inteiramente redesenhada. **Ainda NÃO executado no Blender local nem aprovado visualmente**; requer `git pull --ff-only`, regenerar os quatro GLBs e rever prints reais da galeria. Esta é uma tentativa, não validação estética.
@@ -8,7 +10,7 @@
 
 **Atualizado:** 2026-11-01
 **Branch:** `opencode/piloto-arte-favela-v2`
-**Fase:** Lote A exportado e galeria verificada; Lote B reconstruído, exportado 4/4 e inspecionado no Chrome (melhoria aprovada como base, sem aprovação final); próxima fase é Lote C experimental.
+**Fase:** Lotes A/B exportados e visualizados; Lote C gerador e galeria corrigidos na branch, aguardando Blender local e validação visual; D/E/F pendentes.
 **Main:** não alterada. Sem merge autorizado.
 
 ## Situação confirmada
@@ -141,3 +143,13 @@ Para qualquer novo agente:
 **Decisão do proprietário (01/11/2026):** Não considerar a V2 artisticamente completa com 12 edifícios, 4 veículos e 4 personagens. **Escadarias, ruas, becos, passeios e interfaces com o terreno não passaram pela revisão V2 nem por tratamento no Blender**, e serão essenciais para a coerência visual. O **subúrbio** e a **área nobre** ainda só têm referências SVG/WEBP: nenhuma biblioteca V2 aprovada. Esses temas são bloqueadores da futura cena completa.
 
 **Plano permanente:** `docs/arte/ROADMAP_AMBIENTES_V2.md`. A ordem artística é: Lote C personagens → **Lote D PRIORITÁRIO escadarias/ruas/becos** → Lote E subúrbio → Lote F área nobre → Lote G cena integrada. Pode fazer uma micro-prova de circulação antes das pessoas se necessário, mas nunca declarar cidade pronta antes de D/E/F. Reutilizar geometria procedural onde beneficia integração com o relevo, e Blender onde peças modulares/UVs justificam; **não é obrigatório importar toda a malha de ruas do Blender**. Não mexer nas regras de navegação/construção/saves/terreno em produção sem testes e autorização.
+
+## Lote C — comando para validar no Samsung (substitui versões antigas)
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P "ferramentas/blender/personagens_v2.py" -- "ferramentas/glb/loteC_personagens/jovem.glb"
+```
+
+- Uma execução deve produzir `jovem.glb`, `adulta.glb`, `trabalhador.glb` e `comerciante.glb` em `ferramentas/glb/loteC_personagens/`.
+- A galeria `galeria_v2.html` contém botões para os quatro modelos e câmara de zoom própria.
+- **Não declarar sucesso antes de executar.** Se surgir `Traceback`, interromper e corrigir; não tentar outros comandos Blender sem diagnóstico.
