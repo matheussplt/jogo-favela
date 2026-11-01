@@ -4,7 +4,7 @@
 
 **Atualizado:** 2026-11-01
 **Branch:** `opencode/piloto-arte-favela-v2`
-**Fase:** produção experimental de 12 edifícios (Lote A); GLBs ainda por executar e avaliar.
+**Fase:** Lote A exportado e galeria validada visualmente; Lote B veículos com gerador corrigido, **pendente execução real em Blender**; Lote C pendente.
 **Main:** não alterada. Sem merge autorizado.
 
 ## Situação confirmada
@@ -14,7 +14,7 @@
   - G_5andares: estrutura vertical bem-sucedida, varandas alternadas e mureta funcionais, boa leitura de pisos. Referência de altura.
   - E_comercio: precisa de identidade comercial (letreiro/ sinal distintivo); fachadas muito genéricas, necessitam de variações de aberturas e detalhes de frente de loja.
   - L_estilo_favela_grande: a mais promissora pela composição irregular de 3 volumes desalinhados; telhado zincado, varais e anexos laterais dão personalidade. Modelo mais bem-sucedido artisticamente.
-- Galeria: `galeria_v2.html` reescrita com Three.js e GLTFLoader locais, seleção individual, arrastar para girar e scroll para zoom. **Ainda não testada** no browser após exportação dos 12 GLBs.
+- Galeria: `galeria_v2.html` reescrita com Three.js e GLTFLoader locais, seleção individual, arrastar para girar e scroll para zoom. **Testada no Chrome local com os 12 GLBs**: prints de A_pequena, G_5andares, E_comercio e L_favela_grande analisados. Falta avaliação do lote completo e medição de desempenho real.
 - Os primeiros scripts do Nemotron tinham erros reais (mats como função tratada como dicionário, variáveis não definidas, chamada Blender inexistente, galeria incompleta). Foram substituídos na branch experimental por implementações coerentes com as APIs existentes. Nunca declarar produção/validação até executar.
 
 ## Arquivos principais
@@ -51,11 +51,11 @@ O código da galeria e o script foram **revistos estaticamente**, mas não foi p
 
 **Objetivo:** gerar 4 modelos de veículos (hatchback, sedã, carrinha, moto) em GLB, reutilizando materiais V2 e técnicas de baixa poligonal.
 
-1. Script `ferramentas/blender/veiculos_v2.py` ainda não criado — será gerado por agente subsequente.
-2. Commandos Blender idênticos ao Lote A (ver abaixo).
+1. Script `ferramentas/blender/veiculos_v2.py` já existe; versão inicial do Nemotron estava incorreta (reutilizava paredes/telhados de casas e funções inexistentes). Foi **substituída na branch V2** por geometria própria de veículos, rodas cilíndricas, materiais e GLBs individuais. **Não executada** no Blender local ainda.
+2. Executar o comando Blender abaixo após `git pull --ff-only`; por design, **uma execução gera os quatro ficheiros** no diretório indicado pelo primeiro argumento. Verificar `RESULTADO 4 / 4 veículos` e a existência de cada arquivo.
 3. GLBs individuais em `ferramentas/glb/loteB_veiculos/<tipo>.glb`.
-4. Inserir modelos na galeria `galeria_v2.html` (seletor novo).
-5. Validar hierarquia para animações futuras (rodas separadas, partes móveis).
+4. **Ainda falta** inserir modelos na galeria `galeria_v2.html` e testar o carregamento visual no Chrome.
+5. Validar a hierarquia para animações futuras (rodas separadas e eixos) e a escala visual lado a lado com os edifícios.
 6. Não integrar na simulação nem modificar `main`.
 
 ### Para executar no Samsung (PowerShell) — Lote B
@@ -85,13 +85,13 @@ Validação: triângulos por modelo < 2000; materiais compartilhados; hierarquia
 
 Quatro modelos-base: adulto, jovem, trabalhador, comerciante. Silhuetas reconhecíveis, acessórios simples, combinações de vestuário, cores de pele variadas. Geometria e hierarquia preparadas para animações simples posteriores. Priorizar modelos estáticos leves.
 
-Após cada lote: commit, push na branch V2 e atualizar este HANDOFF.
+Após cada lote: commit, push na branch V2 e atualizar este HANDOFF. **Visual permanente da cidade:** ler `docs/arte/REFERENCIAS_VISUAIS_V2.md` e as três imagens SVG de `docs/arte/referencias/` antes de modelar zonas do morro, subúrbio ou área nobre.
 
 ## Expectativa e critérios
 
 Tipos: A_pequena, B_sobrado, C_puxadinho, D_3andares, E_comercio, F_oficina, G_5andares, H_terrace_house, I_misto, J_galpao, K_torre_mista, L_estilo_favela_grande.
 
-- Os 12 GLBs individuais devem carregar sem 404 e sem erro JavaScript.
+- Os 12 GLBs individuais de arquitetura já carregaram no Chrome local. Ainda não há validação equivalente para veículos nem personagens.
 - Verificar variedade real, tamanho no lote (medidas em metros → escala 0.1 no jogo), materiais, orientação, estruturas sem teto no chão, nenhum modelo vazio.
 - Não integrar definitivamente a biblioteca enquanto não houver avaliação visual e medição de desempenho (triângulos e chamadas).
 - Depois do Lote A, começar Lote B (4 veículos), Lote C (4 personagens) em sessões separadas, com checkpoint e handoff após cada lote.
