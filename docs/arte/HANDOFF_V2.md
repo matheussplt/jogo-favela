@@ -1,100 +1,60 @@
-# HANDOFF — V2 Protótipo Artístico Favela
+# HANDOFF — Morro Acima, direção artística V2 / Lote A
 
-**Data:** 01/11/2026  
-**Branch:** opencode/piloto-arte-favela-v2  
-**Fase atual:** 2 — Quarteirão Artístico (em produção)  
-**Último commit:** wip — produção de biblioteca de 12 edifícios V2 em andamento  
+**Atualizado:** 2026-11-01
+**Branch:** `opencode/piloto-arte-favela-v2`
+**Fase:** produção experimental de 12 edifícios (Lote A); GLBs ainda por executar e avaliar.
+**Main:** não alterada. Sem merge autorizado.
 
----
+## Situação confirmada
 
-## 1. Estado Atual
+- Casa-piloto V2: `ferramentas/blender/piloto_v2.py` executada **localmente** no Samsung do proprietário com Blender 4.2.23. Exportou `ferramentas/glb/piloto_v2/casa_piloto.glb` (956 triângulos, 10 materiais), render PNG gerado em `C:\testes\saida\casa_piloto_v2.png` por comportamento do caminho relativo do Blender. Render analisado e considerado base suficiente para continuar, mas ainda não padrão artístico definitivo.
+- Lote A: `ferramentas/blender/biblioteca_edificios.py` refeito para utilizar o kit funcional `pecas_casa.py`. Contém 12 receitas arquitetónicas, exporta GLBs individuais e conjunto; a execução real **ainda não foi testada**.
+- Galeria: `galeria_v2.html` reescrita com Three.js e GLTFLoader locais, seleção individual, arrastar para girar e scroll para zoom; **ainda não testada** no browser após exportação.
+- Os primeiros scripts do Nemotron tinham erros reais (mats como função tratada como dicionário, variáveis não definidas, chamada Blender inexistente, galeria incompleta). Foram substituídos na branch experimental por implementações coerentes com as APIs existentes. Nunca declarar produção/validação até executar.
 
-- **Fase:** 1 — Fundação Artística e Casa-Piloto
-- **Último commit:** 3b52a04 — chore: add V2 prototype files (docs/arte/, ferramentas/blender/piloto_v2.py, testes/piloto_v2.js) — script corrigido com Casa class de pecas_casa.py
-- **Próximo trabalho exato:** Produzir casa-piloto em Blender com direção artística V2, aplicando regras de silhueta, materiais variados e detalhes urbanos selecionados do DIRECAO_VISUAL_FAVELA_V2.md. Script piloto_v2.py corrigido e validado sintaticalmente. Casa class reutilizada de pecas_casa.py (pipeline já testado em casa_modelo.py).
-- **Estado do teste visual:** Não iniciado (aguardando produção da casa-piloto)
-- **Aprovação pendente:** Nenhum (documentos de direção ainda não avaliados artisticamente)
+## Arquivos principais
 
----
+- `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md`: referências Little Favelas + Poly Pro Favela; linguagem original estilizada brasileira.
+- `ferramentas/blender/pecas_casa.py`: kit de malha, atlas de fachadas, materiais e exportação.
+- `ferramentas/blender/piloto_v2.py`: casa-piloto aprovada apenas como ponto de partida.
+- `ferramentas/blender/biblioteca_edificios.py`: **12 modelos V2** em produção.
+- `galeria_v2.html`: galeria local de comparação, sem alterar o jogo.
+- `ferramentas/glb/loteA_v2/edif_<tipo>.glb`: 12 saídas esperadas.
+- `ferramentas/glb/loteA_12ed.glb`: cena com 12 edifícios em grelha (arquivo de referência, não prefab para o jogo).
 
-## 2. Localização
+## Para executar no Samsung (PowerShell)
 
-- **Repositório:** C:\Users\Matheus\ClaudePC\jogo-favela
-- **Branch:** opencode/piloto-arte-favela-v2
-- **Último commit:** wip — produção de biblioteca de 12 edifícios V2
-- **Diretório de trabalho:** C:\Users\Matheus\ClaudePC\jogo-favela (branch atual)
-- **Principais ficheiros envolvidos:**
-  - `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística V2 aprovada
-  - `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
-  - `ferramentas/blender/biblioteca_edificios.py` — Script gera 12 edifícios V2 (por executar no Blender)
-  - `ferramentas/glb/piloto_v2/` — GLBs exportados (por criar)
-  - `galeria_v2.html` — Pré-visualização navegável dos modelos V2
-  - `testes/piloto_v2/` — Testes e capturas (por criar)
+Diretório local: `C:\Users\Matheus\ClaudePC\jogo-favela`.
 
----
+1. `git status -sb` — preservar arquivos locais não rastreados, inclusive `preview-biblioteca-favela.html`, `RESUMO_MISSAO_V2.md` e `PUSH_CONFIRMATION.md`.
+2. `git pull --ff-only` na branch acima para obter as correções.
+3. Executar **sem prévia pesada**:
 
-## 3. Realizado
-
-- [x] Criada branch `opencode/piloto-arte-favela-v2` a partir da main
-- [x] Criado `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa com princípios, restrições e critérios
-- [x] Criado `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de três fases com tarefas, critérios e entregáveis
-- [x] Estrutura de pastas criada: `docs/arte/`, `ferramentas/blender/piloto_v2/`, `ferramentas/glb/piloto_v2/`, `testes/piloto_v2/`
-- [x] Script `ferramentas/blender/biblioteca_edificios.py` criado — gera 12 edifícios distintos V2 reutilizando `Casa class` de `pecas_casa.py` e aplicando direção artística V2 (silhuetas diferenciadas, aberturas variadas, telhados, recuos e fachadas)
-- [x] Galeria HTML `galeria_v2.html` criada — permite visualizar e comparar os 12 edifícios V2 com a biblioteca antiga, com controles de carregamento e exibição de triângulos/materiais
-- [ ] Casa-piloto produzida em Blender
-- [ ] GLB exportado e validado
-- [ ] Capturas de tela tiradas para avaliação
-
----
-
-## 4. Pendente
-
-- [ ] **Próxima tarefa executável:** Executar script Blender `biblioteca_edificios.py` para gerar 12 edifícios V2 em GLB
-- [ ] Validar GLBs — verificar escala, materiais, triângulos por edifício
-- [ ] Gerar capturas de tela de três ângulos (frente, perspectiva, vista elevada) para cada edifício
-- [ ] Abrir galeria `galeria_v2.html` e comparar visualmente com biblioteca antiga
-- [ ] Verificar desempenho: chamadas de desenho, triângulos totais, compartilhamento de materiais
-- [ ] Commit e push na branch experimental com GLBs e galeria
-- [ ] Pedir avaliação artística do proprietário antes de avançar para Lote B (veículos)
-
----
-
-## 5. Retoma
-
-**Comando para continuar:**
-
-```bash
-# 1. Verificar se Blender está disponível
-blender --version
-
-# 2. Se Blender disponível, produzir casa-piloto:
-#    - Usar ferramentas/blender/casa_modelo.py ou casas_favela.py como referência técnica
-#    - Aplicar direção V2: geometria variada, materiais V2, detalhes urbanos
-#    - Exportar GLB para ferramentas/glb/piloto_v2/casa_piloto.glb
-
-# 3. Se Blender NÃO disponível, usar script Python alternativo ou
-#    adaptar ferramentas existentes para gerar geometria V2
-
-# 4. Continuar com validação e capturas
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P "ferramentas/blender/biblioteca_edificios.py" -- "ferramentas/glb/loteA_12ed.glb"
 ```
 
-**Ficheiros mínimos a consultar:**
-- `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Regrasartísticas completas
-- `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção
-- `ferramentas/blender/casa_modelo.py` — Referência técnica de pipeline
-- `ferramentas/blender/casas_favela.py` — Referência de geração anterior
-- `ferramentas/exportar-glb.js` — Exportador GLB existente
+4. Verificar no terminal a linha `RESULTADO 12 / 12 edifícios`, ausência de traceback e arquivos `ferramentas/glb/loteA_v2/edif_*.glb`.
+5. Iniciar servidor local na raiz da pasta: `py -m http.server 8000`. Abrir `http://localhost:8000/galeria_v2.html`. A galeria usa JS local e necessita dos GLBs exportados.
+6. Enviar prints e/ou erros ao agente revisor. Não julgar qualidade apenas pelo relatório textual; comparar visuais.
 
-**Operações que NÃO devem ser repetidas:**
-- Não substituir modelos antigos do repositório (preservar como prova técnica)
-- Não editar branch main diretamente
-- Não alterar economia, simulação, saves ou regras de construção
+O código da galeria e o script foram **revistos estaticamente**, mas não foi possível executá-los aqui, pois Blender não está presente no ambiente remoto. Capturar screenshots reais após rodar no Samsung.
 
----
+## Expectativa e critérios
 
-## 6. Atenção
+Tipos: A_pequena, B_sobrado, C_puxadinho, D_3andares, E_comercio, F_oficina, G_5andares, H_terrace_house, I_misto, J_galpao, K_torre_mista, L_estilo_favela_grande.
 
-- **Riscos conhecidos:** Blender não disponível no ambiente atual (sem bpy/Python no PATH). Script `piloto_v2.py` — corrigido para reutilizar `Casa class` de `pecas_casa.py` (mesmo kit de `casa_modelo.py`); sintaxe validada; estruturas `objeto()`, `caixa()`, `caixa_dagua()` alinhadas ao pipeline existente. Limitações de teste: sem Blender disponível neste ambiente, testes estáticos apenas. Próximo passo: executar `blender -b -P ferramentas/blender/piloto_v2.py -- saida/casa_piloto.glb` em ambiente Blender para gerar GLB e validar no browser.
-- **Restrições:** Não fazer merge na main, não alterar sistema procedural sem nova autorização
-- **Hipóteses ainda não verificadas:** Se a nova direção artística realmente melhora visualmente em relação à biblioteca GLB anterior
-- **Limites de contexto:** Este HANDOFF foi desenhado para ser lido por um modelo de IA completamente diferente, sem acesso à conversa anterior. Todos os dados necessários estão em ficheiros versionados.
+- Os 12 GLBs individuais devem carregar sem 404 e sem erro JavaScript.
+- Verificar variedade real, tamanho no lote (medidas em metros → escala 0.1 no jogo), materiais, orientação, estruturas sem teto no chão, nenhum modelo vazio.
+- Não integrar definitivamente a biblioteca enquanto não houver avaliação visual e medição de desempenho (triângulos e chamadas).
+- Depois do Lote A, começar Lote B (4 veículos), Lote C (4 personagens) em sessões separadas, com checkpoint e handoff após cada lote.
+- Não alterar `main`, economia, saves ou simulação. Não publicar site externo ainda; proprietário pediu deixar a distribuição portátil para depois de melhorar o visual.
+
+## Regras de continuidade
+
+Para qualquer novo agente:
+1. Ler primeiro este HANDOFF, `DIRECAO_VISUAL_FAVELA_V2.md` e a próxima tarefa objetiva.
+2. Verificar branch, último commit e `git status`; não assumir que assets gerados localmente estão no GitHub.
+3. Não reler o repositório inteiro nem reproduzir análises anteriores.
+4. Validar execução do Blender com erro/linha/arquivo reais; não confundir `ast.parse` com validação de execução.
+5. Fazer commit/push na branch V2 apenas após verificação; manter este documento atualizado.
