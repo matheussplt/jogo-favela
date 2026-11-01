@@ -1,974 +1,371 @@
-#!/usr/bin/env python3
-"""
-infraestrutura_v2.py — Gerador de infraestrutura urbana V2 para Morro Acima.
-Produz módulos Blender para escadarias, becos, ruas inclinadas e peças complementares.
-Pode ser executado no Blender 4.2: blender -b -P this_script.py -- <output_path>
-
-Objetivo: criar peças modulares e trechos cuja geometria se adapta ao terreno
-variável do morro, sem substituir o sistema procedural existente do jogo.
-"""
-
-bl_info = {
-    "name": "Morro Acima — Infraestrutura V2",
-    "author": "Nemotron / OpenCode",
-    "version": (0, 1, 0),
-    "blender": (4, 2, 0),
-    "location": "File > Export",
-    "description": "Geração de escadarias, becos, ruas e peças modulares V2",
-    "warning": "",
-    "wiki_url": "",
-    "tracker_url": "",
-    "support": "TESTING",
-    "category": "Import-Export",
-}
-
-
+# Morro Acima — Lote D, infraestrutura urbana V2 (revisão)
+# Blender 4.2 LTS, standalone. Nao altera terreno/simulacao do jogo.
+# Uma execucao: escadaria.glb, beco.glb, rua.glb, pecas.glb, conjunto_demo.glb
+# Exemplo na raiz do projeto:
+# & "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P "ferramentas/blender/infraestrutura_v2.py" -- "ferramentas/glb/loteD_infraestrutura/conjunto_demo.glb"
+#
+# COORDENADAS: Blender Z vertical, X longitudinal, Y lateral. O exportador glTF
+# converte a orientacao para Three.js, cuja altura e Y.
+# Escala visual experimental: 10 metros Blender = ~1 tile de jogo; galeria .1.
+# ALT=0.3 jogo => desnivel de 3m Blender, mas NAO ha leitura real da altura do mapa.
+# Os trechos sao amostras independentes, sem mudanca na geometria de producao.
 import bpy
-import bmesh
+import json
 import math
+import os
 import random
-from mathutils import Vector, Matrix, Euler
-from typing import List, Tuple, Optional
+import sys
+from mathutils import Vector
 
+PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ARGS = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+DEST = os.path.abspath(ARGS[0]) if ARGS else os.path.join(PROJECT,"ferramentas","glb","loteD_infraestrutura","conjunto_demo.glb")
+OUT = os.path.dirname(DEST) if DEST.lower().endswith(".glb") else DEST
+RNG = random.Random(20261101)
 
-# ── Configurações do jogo (compatibilidade) ──────────────────────────────────
+def rgba(value):
+    h=value.lstrip("#")
+    vals=[int(h[i:i+2],16)/255 for i in (0,2,4)]
+    def linear(c): return c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4
+    return tuple(linear(c) for c in vals)+(1.0,)
 
-ALT_JOGO = 0.3     # altura de um degrau do terreno no jogo
-ANDAR3D_JOGO = 0.3 # altura de um andar no jogo
-ESCALA_BLENDER_PARA_JOGO = 0.1  # escala usada na versão Three.js do jogo
-# Nota: 1 Blender unit ≈ 1 meter. No jogo, a escala é 0.1, então um degrau de 0.24m
-# no Blender fica 0.024 no jogo. Ajustar conforme necessário.
+def mat(name,color,rough=.92,metal=0.0):
+    m=bpy.data.materials.new(name)
+    m.use_nodes=True
+    m.diffuse_color=rgba(color)
+    bsdf=m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value=rgba(color)
+    bsdf.inputs["Roughness"].default_value=rough
+    bsdf.inputs["Metallic"].default_value=metal
+    return m
 
-
-# ── Cores estilo favela brasileira ──────────────────────────────────────────
-
-COR_CONCRETO_GASO = Vector((0.525, 0.514, 0.486))  # #86837c — usado em escadarias
-COR_MURETA = Vector((0.463, 0.451, 0.439))         # #76736c — mureta laterais
-COR_FERRO = Vector((0.29, 0.294, 0.306))           # #4a4c4e — corrimão/ferragens
-COR_TIJOL = Vector((0.631, 0.314, 0.251))          # tijolo aparente (variante)
-COR_REBoco = Vector((0.722, 0.663, 0.580))         # reboco bege
-
-
-# ── Helper: bloco básico ────────────────────────────────────────────────────
-
-def bloco(width: float, height: float, depth: float, 
-          material: Vector = None, name: str = "Bloco") -> bpy.types.Object:
-    """Cria um bloco geométrico simples com as dimensões dadas."""
-    mesh = bpy.data.meshes.new(name + "_mesh")
-    obj = bpy.data.objects.new(name, mesh)
-    # Malha de caixa na origem; translaremos depois
-    bm = bmesh.new()
-    bm.verts.from_list([
-        Vector((0, 0, 0)), Vector((width, 0, 0)),
-        Vector((width, depth, 0)), Vector((0, depth, 0)),
-        Vector((0, 0, height)), Vector((width, 0, height)),
-        Vector((width, depth, height)), Vector((0, depth, height)),
-    ])
-    bm.faces.from_list([
-        [bm.verts[0], bm.verts[1], bm.verts[2], bm.verts[3]],  # base
-        [bm.verts[4], bm.verts[5], bm.verts[6], bm.verts[7]],  # topo
-        [bm.verts[0], bm.verts[1], bm.verts[5], bm.verts[4]],  # frente
-        [bm.verts[2], bm.verts[3], bm.verts[7], bm.verts[6]],  # trás
-        [bm.verts[1], bm.verts[2], bm.verts[6], bm.verts[5]],  # direita
-        [bm.verts[0], bm.verts[3], bm.verts[7], bm.verts[4]],  # esquerda
-    ])
-    bm.to_mesh(mesh)
-    bm.free()
-    
-    # Aplicar material se fornecido
-    if material:
-        if obj not in bpy.data.objects:
-            bpy.context.collection.objects.link(obj)
-        if obj.data.materials:
-            obj.data.materials[0] = material
-        else:
-            obj.data.materials.append(material)
-    
-    return obj
-
-
-def mat_cor(cor_hex_rgb: Vector, kwargs: dict = None) -> bpy.types.Material:
-    """Cria um material simples com cor base e parâmetros de roughness/metalness."""
-    mat = bpy.data.materials.new(name="Mat_Cor")
-    mat.use_nodes = True
-    nodes = mat.node_tree.nodes
-    principled = nodes.get("Principled BSDF")
-    if principled:
-        principled.inputs['Base Color'].default_value = (*cor_hex_rgb, 1.0)
-        if kwargs:
-            if 'roughness' in kwargs:
-                principled.inputs['Roughness'].default_value = kwargs['roughness']
-            if 'metalness' in kwargs:
-                principled.inputs['Metalness'].default_value = kwargs['metalness']
-    return mat
-
-
-# ── D1 — Escadaria do morro ─────────────────────────────────────────────────
-
-def create_escadaria_morro(
-    start_pos: Tuple[float, float, float],  # (x, y, z) em Blender units
-    end_pos: Tuple[float, float, float],
-    width: float = 0.24,
-    has_platform: bool = True,
-    platform_size: float = 0.3,
-    rail_side: str = "left",  # "left", "right", "both", "none"
-    steps_per_segment: Optional[int] = None,
-) -> List[bpy.types.Object]:
-    """
-    Cria uma escadaria de morro com degraus, patamar intermediário,
-    muretas laterais e corrimão metálico opcional.
-    
-    A escadoria segue a encosta (diferença de Y entre start e end).
-    """
-    objects = []
-    x_start, y_start, z_start = start_pos
-    x_end, y_end, z_end = end_pos
-    
-    # Calcula direção e distância
-    dx = x_end - x_start
-    dy = y_end - y_start  # encosta do morro (vertical no jogo)
-    dz = z_end - z_start
-    distance = math.sqrt(dx*dx + dy*dy + dz*dz)
-    
-    # Número de degraus baseado na queda vertical
-    vertical_drop = abs(dy)
-    if steps_per_segment is None:
-        # ~0.04m por degrau na config do jogo; converter para Blender units
-        step_height_blender = 0.04 / ESCALA_BLENDER_PARA_JOGO  # 0.4 units Blender
-        n_steps = max(1, round(vertical_drop / step_height_blender))
-    else:
-        n_steps = steps_per_segment
-    
-    step_height = vertical_drop / n_steps
-    
-    # Degrau: profundidade (x) × largura (z)
-    step_depth = width
-    step_width = width
-    
-    # Patamar no meio (se solicitado e houver mais de 1 degrau)
-    if has_platform and n_steps > 1:
-        platform_index = n_steps // 2
-        
-    # Cria cada degrau
-    for i in range(n_steps + 1):  # +1 para incluir o topo
-        # Posição deste degrau
-        t = i / n_steps  # 0 a 1 ao longo da escada
-        
-        # Posição no plano x-z (alongando na direção horizontal)
-        # A escada pode ter direção x ou z dependendo da orientação
-        # Simplificação: assumir que a escada vai principalmente em um eixo
-        
-        # Para o morro, a escadaria geralmente sobe/down encosta (eixo Y)
-        # e se estende em x ou z
-        
-        # Altura atual
-        current_height = y_start + t * dy
-        
-        # Posição x-z no meio do degrau
-        mid_x = x_start + t * dx
-        mid_z = z_start + t * dz
-        
-        # Cria o degrau como um bloco horizontal
-        # No jogo, degraus são vistos de perfil/lateral
-        step_thickness = 0.05  # espessura do degrau
-        
-        # Orientação do degrau: se a escada vai em X, o degrua se estende em Z e vice-versa
-        # Simplificação: degrau no plano XZ com espessura em Y
-        step_obj = bloco(
-            step_depth,  # width (X)
-            step_thickness, # height (Y) = espessura do degrau
-            step_width,   # depth (Z)
-            material=mat_cor(COR_CONCRETO_GASO, {"roughness": 0.95}),
-            name=f"Degrau_{i}"
-        )
-        
-        # Posicionar: centro do degrau na direção média, altura apropriada
-        step_obj.location = (
-            mid_x,
-            y_start + (i * step_height) - step_thickness/2,  # ajustado para ficar "em cima" do degrau abaixo
-            mid_z
-        )
-        
-        # Rotacionar para seguir o terreno
-        # A inclinação do degrau segue a inclinação do terreno
-        # Calculamos o ângulo baseado na direção da escada
-        if dx != 0:
-            angle_z = math.atan2(dy, dx)  # inclinação no plano X
-        elif dz != 0:
-            angle_z = math.atan2(dy, dz)  # inclinação no plano Z
-        else:
-            angle_z = 0
-            
-        # Rotacionar para que o degrau fique horizontal (seguindo o plano do terreno)
-        # Em três.js, o Y é vertical; no Blender também. A rotação Z inclina o degrau.
-        step_obj.rotation_euler = (0, 0, angle_z)
-        
-        # Mureta lateral (um ou ambos os lados)
-        if rail_side != "none":
-            # Mureta baixa ao longo da escada
-            railing_height = 0.15  # 15cm de altura
-            railing_width = 0.05   # largura da mureta
-            
-            # Determinar lado(s)
-            sides = []
-            if rail_side in ("left", "both"):
-                sides.append("left")
-            if rail_side in ("right", "both"):
-                sides.append("right")
-            
-            for side_idx, side in enumerate(sides):
-                # Posicionar mureta ao lado da escada
-                # Lado esquerdo/direito é relativo à direção de subida
-                offset_x = 0
-                offset_z = 0
-                if side == "left":
-                    # Lado esquerdo quando olhamos na direção de subida
-                    # Simplificação: colocar no lado +X ou -X dependendo da direção
-                    if dx > 0:
-                        offset_x = width / 2 + 0.01
-                    else:
-                        offset_x = -(width / 2 + 0.01)
-                    offset_z = 0
-                else:  # right
-                    if dx > 0:
-                        offset_x = -(width / 2 + 0.01)
-                    else:
-                        offset_x = width / 2 + 0.01
-                    offset_z = 0
-                
-                mureta_obj = bloco(
-                    railing_width,      # width (X) - fininha
-                    railing_height,     # height (Y)
-                    width + 0.1,        # depth (Z) - Along da escada
-                    material=mat_cor(COR_MURETA, {"roughness": 0.95}),
-                    name=f"Mureta_{side}_{i}"
-                )
-                
-                # Posicionar mureta
-                mureta_obj.location = (
-                    step_obj.location.x + offset_x,
-                    step_obj.location.y + railing_height / 2,
-                    step_obj.location.z + offset_z
-                )
-                mureta_obj.rotation_euler = (0, 0, angle_z)
-                
-                # Adicionar corrimão sobre a mureta (canos de ferro)
-                if side == "left" and i > 0 and i < n_steps:
-                    # Corrimão de cano alongado
-                    pipe_radius = 0.008
-                    pipe_height = step_thickness + 0.02
-                    
-                    # Simples cilindro como corrimão
-                    pipe_obj = bpy.data.objects.new(
-                        f"Corrimão_{side}_{i}",
-                        bpy.data.meshes.new(f"Corrimão_{i}_mesh")
-                    )
-                    # Criar cilindro simples
-                    bpy.ops.mesh.primitive_cylinder_add(
-                        radius=pipe_radius,
-                        depth=width + 0.2,
-                        location=(mureta_obj.location.x, mureta_obj.location.y + railing_height/2 + pipe_height/2, mureta_obj.location.z)
-                    )
-                    pipe_obj.rotation_euler = (0, 0, angle_z)
-                    pipe_obj.data.name = f"Corrimão_{i}_mesh"
-                    # Marca para ser linkada
-                    bpy.context.collection.objects.link(pipe_obj)
-                    objects.append(pipe_obj)
-        
-        objects.append(step_obj)
-    
-    # Adicionar patamar intermediário se solicitado e houver degraus suficientes
-    if has_platform and n_steps > 3:
-        # Patamar no meio da escada
-        platform_idx = n_steps // 2
-        t_plat = platform_idx / n_steps
-        
-        plat_x = x_start + t_plat * dx
-        plat_z = z_start + t_plat * dz
-        plat_y = y_start + platform_idx * step_height
-        
-        # Tamanho do patamar
-        plat_obj = bloco(
-            platform_size,       # width (X)
-            0.05,               # height (Y) - finíssimo, tipo laje
-            platform_size,      # depth (Z)
-            material=mat_cor(COR_CONCRETO_GASO, {"roughness": 0.95}),
-            name="Patamar_Medio"
-        )
-        plat_obj.location = (plat_x, plat_y + 0.025, plat_z)
-        # O patamar fica horizontal (sem inclinação acentuada)
-        # Em terrenos muito acentuados, o patamar pode ser pequeno ou inexistente
-        
-        objects.append(plat_obj)
-    
-    # Adicionar detalhes: pequeno remendo/gasto em alguns degraus
-    for i in range(0, n_steps, max(1, n_steps // 4)):
-        if random.random() < 0.3:
-            # Marca de desgaste no degrau i
-            wear_obj = bloco(
-                step_depth * 0.8,
-                step_thickness * 0.5,
-                step_width * 0.8,
-                material=mat_cor(Vector((0.4, 0.38, 0.35)), {"roughness": 1.0}),
-                name=f"Desgaste_{i}"
-            )
-            wear_obj.location = (
-                step_obj_list[i].location.x,
-                step_obj_list[i].location.y + step_thickness/4,
-                step_obj_list[i].location.z
-            )
-            objects.append(wear_obj)
-    
-    return objects
-
-
-# ── D2 — Beco e viela ───────────────────────────────────────────────────────
-
-def create_beco_section(
-    center_pos: Tuple[float, float, float],
-    size: float = 1.5,
-    wall_height: float = 1.2,
-    irregularity: float = 0.1,
-    paving_variations: int = 3,
-) -> List[bpy.types.Object]:
-    """
-    Cria uma seção de beco estreito com:
-    - Piso de concreto irregular com remendos
-    - Muros/paredes de contenção
-    - Canaletas laterais
-    - Acessos plausíveis às casas
-    - Detalhes discretos (ralos, pequenos degraus)
-    """
-    objects = []
-    cx, cy, cz = center_pos
-    
-    # Tamanho do beco
-    half_size = size / 2
-    
-    # 1. Piso irregular: laje principal com remendos
-    piso_obj = bloco(
-        size,                      # width (X)
-        0.05,                      # height (Y) - laje fina
-        size,                      # depth (Z)
-        material=mat_cor(COR_CONCRETO_GASO, {"roughness": 0.95}),
-        name="Piso_Beico_Irregular"
-    )
-    piso_obj.location = (cx, cy - wall_height/2 + 0.025, cz)
-    objects.append(piso_obj)
-    
-    # 2. Remendos no piso (áreas com textura/diferença)
-    for i in range(paving_variations):
-        rx = random.uniform(-half_size + 0.1, half_size - 0.1)
-        rz = random.uniform(-half_size + 0.1, half_size - 0.1)
-        rw = random.uniform(0.1, 0.3)
-        rh = random.uniform(0.03, 0.08)  # espessura do remendo
-        
-        remendo_obj = bloco(
-            rw, rh + 0.02, rw,
-            material=mat_cor(Vector((0.6, 0.55, 0.45)), {"roughness": 1.0}),
-            name=f"Remendo_{i}"
-        )
-        remendo_obj.location = (cx + rx, cy - wall_height/2 + 0.02 + rh/2, cz + rz)
-        objects.append(remendo_obj)
-    
-    # 3. Muros de contenção laterais
-    muro_esquerdo_obj = bloco(
-        0.15, wall_height, size + 0.2,
-        material=mat_cor(COR_TIJOL, {"roughness": 0.8}),
-        name="Muro_Beico_Esquerdo"
-    )
-    muro_esquerdo_obj.location = (cx - size/2 - 0.1, cy - wall_height/2 + wall_height/2, cz)
-    objects.append(muro_esquerdo_obj)
-    
-    muro_dirreto_obj = bloco(
-        0.15, wall_height, size + 0.2,
-        material=mat_cor(COR_TIJOL, {"roughness": 0.8}),
-        name="Muro_Beico_Direito"
-    )
-    muro_dirreto_obj.location = (cx + size/2 + 0.1 - 0.15, cy - wall_height/2 + wall_height/2, cz)
-    objects.append(muro_dirreto_obj)
-    
-    # 4. Canaleta lateral (onde passa água da chuva)
-    # Simples canaleta aberta na lateral do muro
-    canaleta_obj = bloco(
-        0.15,  # width
-        0.08,  # height (profundidade da canaleta)
-        size + 0.2,
-        material=mat_cor(Vector((0.55, 0.5, 0.45)), {"roughness": 0.9}),
-        name="Canaleta_Lateral"
-    )
-    # Posicionar no meio do beco, próxima a um muro
-    canaleta_obj.location = (cx, cy - wall_height/2 + 0.04, cz)
-    # Levemente inclinada para um lado (onde a água vai)
-    canaleta_obj.rotation_euler = (0.1, 0, 0)  # pequeno ângulo
-    objects.append(canaleta_obj)
-    
-    # 5. Ralos discretos ao longo da canaleta
-    for i in range(3):
-        rx = random.uniform(-size/2 + 0.2, size/2 - 0.2)
-        rz = random.uniform(-size/2 + 0.2, size/2 - 0.2)
-        
-        ralo_obj = bloco(
-            0.05, 0.05, 0.1,
-            material=mat_cor(Vector((0.3, 0.25, 0.2)), {"roughness": 0.8}),
-            name=f"Ralo_{i}"
-        )
-        ralo_obj.location = (cx + rx, cy - wall_height/2 + 0.07, cz + rz)
-        objects.append(ralo_obj)
-    
-    # 6. Pequenos degraus de acesso às casas (2-3 degraus)
-    # Acesso do lado do muro
-    for side in [-1, 1]:  # ambos os lados
-        n_access_steps = random.choice([1, 2])
-        step_h = 0.08  # altura de cada degrau de acesso
-        
-        for step_idx in range(n_access_steps):
-            # Posição do degrau de acesso
-            ax = random.uniform(-size/2 + 0.1, size/2 - 0.1) * side
-            az = random.uniform(-size/2 + 0.1, size/2 - 0.1)
-            ay = -wall_height/2 + (step_idx + 1) * step_h
-            
-            access_step_obj = bloco(
-                0.15, step_h, 0.1,
-                material=mat_cor(COR_CONCRETO_GASO, {"roughness": 0.95}),
-                name=f"AcessoDegrau_{side}_{step_idx}"
-            )
-            access_step_obj.location = (cx + ax, cy + ay, cz + az)
-            # Pequena rotação para parecer natural
-            access_step_obj.rotation_euler = (0, 0, random.uniform(-0.1, 0.1))
-            objects.append(access_step_obj)
-    
-    # 7. Poste de luz discretos (opcional)
-    if random.random() < 0.5:
-        poste_obj = bloco(
-            0.1,  # base width
-            1.5,  # height (poste alto)
-            0.1,
-            material=mat_cor(Vector((0.3, 0.3, 0.3)), {"roughness": 0.6, "metalness": 0.7}),
-            name="Poste_Luz"
-        )
-        poste_obj.location = (cx + random.uniform(-size/2 + 0.2, size/2 - 0.2), 
-                              cy + 0.75, 
-                              cz + random.uniform(-size/2 + 0.2, size/2 - 0.2))
-        # Adicionar "lamp" no topo
-        lamp_obj = bloco(
-            0.1, 0.1, 0.1,
-            material=mat_cor(Vector((0.8, 0.8, 0.8)), {"roughness": 1.0}),
-            name="Lamp_Poste"
-        )
-        lamp_obj.location = (poste_obj.location.x, poste_obj.location.y + 0.15, poste_obj.location.z)
-        objects.append(poste_obj)
-        objects.append(lamp_obj)
-    
-    return objects
-
-
-# ── D3 — Rua inclinada ──────────────────────────────────────────────────────
-
-def create_inclined_street_section(
-    start_pos: Tuple[float, float, float],
-    end_pos: Tuple[float, float, float],
-    width: float = 2.0,
-    surface: str = "asfalto",  # "asfalto", "concreto"
-    has_sidewalk: bool = True,
-    slope_curve: str = "linear",  # "linear", "step"
-) -> List[bpy.types.Object]:
-    """
-    Cria um trecho de rua inclinada com:
-    - Superfície envelhecida (asfalto ou concreto)
-    - Inclinação plausível seguindo o terreno
-    - Bordas/sarjetas laterais
-    - Ligação com escadarias e becos
-    - Calçada quando couber
-    """
-    objects = []
-    x_start, y_start, z_start = start_pos
-    x_end, y_end, z_end = end_pos
-    
-    # Distância e direção
-    dx = x_end - x_start
-    dy = y_end - y_start  # variação de altitude (encosta)
-    dz = z_end - z_start
-    distance = math.sqrt(dx*dx + dy*dy + dz*dz)
-    
-    # Número de "segmentos" baseados na distância e inclinação
-    n_segments = max(2, round(distance / 0.5))  # ~0.5m por segmento
-    
-    # Altura total da encosta
-    total_drop = abs(dy)
-    segment_drop = total_drop / n_segments
-    
-    # Espessura da rua/sarjeta
-    street_thickness = 0.1
-    
-    # Superfície material
-    if surface == "asfalto":
-        surface_color = Vector((0.3, 0.3, 0.3))
-        surface_roughness = 0.7
-        surface_metalness = 0.1
-    else:  # concreto
-        surface_color = Vector((0.53, 0.51, 0.49))  # #86837c equivalente
-        surface_roughness = 0.95
-        surface_metalness = 0.0
-    
-    # Criar segmento por segmento
-    for i in range(n_segments + 1):
-        t = i / n_segments
-        
-        # Posiição atual ao longo da rua
-        curr_x = x_start + t * dx
-        curr_z = z_start + t * dz
-        curr_y = y_start + t * dy
-        
-        # Altura deste segmento (para seguir o terreno)
-        # A rua segue o terreno, então a "altura" da superfície é y
-        
-        # Cria o bloco da rua
-        street_obj = bloco(
-            width,                      # width (X ou Z, dependendo da orientação)
-            street_thickness,           # height (Y) - espessura da rua
-            width,                      # depth (Z ou X)
-            material=mat_cor(surface_color, {
-                "roughness": surface_roughness,
-                "metalness": surface_metalness
-            }),
-            name=f"Rua_Segmento_{i}"
-        )
-        
-        # Posicionar: centro da rua
-        # A rua fica no plano Y (vertical do jogo/morro), com X-Z no horizonte
-        street_obj.location = (
-            curr_x,
-            curr_y - street_thickness/2,  # superfície da rua no topo do terreno
-            curr_z
-        )
-        
-        # Rotação: a rua segue a inclinação do terreno
-        # Calculamos rotação para que a superfície da rua fique "plana" no plano local
-        # mas inclinada no global
-        if dx != 0 or dz != 0:
-            # Direção horizontal da rua
-            horiz_dir = math.atan2(dz, dx)  # ângulo no plano XZ
-            # A inclinação (ângulo de elevação) baseada na relação dy/distância horizontal
-            horiz_dist = math.sqrt(dx*dx + dz*dz)
-            if horiz_dist > 0:
-                incl_angle = math.atan(abs(dy) / horiz_dist)
-                # Aplicar rotação: Y é vertical, rotação X inclina a rua
-                street_obj.rotation_euler = (inclangle if dy < 0 else -inclangle, 0, horiz_dir)
-            else:
-                street_obj.rotation_euler = (0, 0, horiz_dir)
-        else:
-            street_obj.rotation_euler = (0, 0, 0)
-        
-        objects.append(street_obj)
-        
-        # 1. Sarjeta/lateral da rua (um ou ambos os lados)
-        if has_sidewalk:
-            calçada_largura = 0.3  # calçada tem 30cm
-            
-            # Lado do lado positivo da direção da rua
-            # Calcular lado baseado no produto vetorial
-            # Para simplificar, adicionar calçada de um lado apenas
-            # (a outro lado, a topografia pode não permitir)
-            
-            # Cria calçada como bloco alongado
-            calçada_obj = bloco(
-                calçada_largura,  # width (X, perpendicular à rua)
-                0.03,             # height (Y) - finíssima
-                width + 0.2,      # depth (along da rua)
-                material=mat_cor(Vector((0.7, 0.7, 0.65)), {"roughness": 0.8}),
-                name=f"Calçada_{i}"
-            )
-            
-            # Posicionar ao lado da rua (lado direito ao olhar no sentido direção→fim)
-            # Lado: calcular normal lateral da direção da rua
-            dir_vec = Vector((dx, dy, dz)).normalized()
-            # Vetor lateral (cross product com Y-up)
-            lateral = Vector((-dir_vec.z, 0, dir_vec.x)).normalized()  # lateral no plano XZ
-            
-            calçada_offset = lateral * (width/2 + calçada_largura/2 + 0.01)
-            
-            calçada_obj.location = (
-                street_obj.location.x + lateral.x * calçada_largura/2,
-                street_obj.location.y + street_thickness + 0.03/2,
-                street_obj.location.z + lateral.z * calçada_largura/2
-            )
-            calçada_obj.rotation_euler = street_obj.rotation_euler
-            objects.append(calçada_obj)
-        
-        # 2. Bordas/gastos superficiais aleatórios
-        if random.random() < 0.2 and i > 0 and i < n_segments:
-            # Área com aparência mais gasta/rachada
-            wear_size = width * 0.4
-            wear_obj = bloco(
-                wear_size, street_thickness, wear_size,
-                material=mat_cor(Vector((0.4, 0.35, 0.3)), {"roughness": 1.0}),
-                name=f"Gasto_Rua_{i}"
-            )
-            # Posicionamento aleatório no segmento
-            wear_offset_x = random.uniform(-width/2 + 0.05, width/2 - 0.05)
-            wear_offset_z = random.uniform(-width/2 + 0.05, width/2 - 0.05)
-            wear_obj.location = (
-                street_obj.location.x + wear_offset_x,
-                street_obj.location.y + street_thickness/2,
-                street_obj.location.z + wear_offset_z
-            )
-            objects.append(wear_obj)
-    
-    # 3. Poste de luz a cada alguns segmentos
-    for i in range(0, n_segments, 3):
-        if i < n_segments:
-            poste_x = x_start + (i / n_segments) * dx
-            poste_z = z_start + (i / n_segments) * dz
-            poste_y = y_start + (i / n_segments) * dy
-            
-            poste_obj = bloco(
-                0.1, 2.0, 0.1,
-                material=mat_cor(Vector((0.3, 0.3, 0.3)), {"roughness": 0.6, "metalness": 0.7}),
-                name="Poste_Rua"
-            )
-            poste_obj.location = (poste_x, poste_y - 1.0 + 1.0, poste_z)  # metade embaixo do solo
-            objects.append(poste_obj)
-            
-            # Lâmpada no topo
-            lamp_obj = bloco(
-                0.08, 0.08, 0.08,
-                material=mat_cor(Vector((0.8, 0.8, 0.8)), {"roughness": 1.0}),
-                name="Lamp_Poste_Rua"
-            )
-            lamp_obj.location = (poste_obj.location.x, poste_obj.location.y + 1.0, poste_obj.location.z)
-            objects.append(lamp_obj)
-    
-    # 4. Conexões com escadarias em pontos específicos
-    # Adicionar escadaria a cada 2-3 segmentos ou em pontos de mudança de inclinação
-    connection_points = range(1, n_segments, 2)  # a cada segmento ímpar
-    for cp_idx in connection_points:
-        if cp_idx < n_segments:
-            cp_t = cp_idx / n_segments
-            cp_x = x_start + cp_t * dx
-            cp_z = z_start + cp_t * dz
-            cp_y = y_start + cp_t * dy
-            
-            # Criar pequena escadaria que desce da rua
-            # Verificar se há diferença de altura suficiente
-            drop_at_point = segment_drop * cp_idx  # aproximadamente
-            if drop_at_point > 0.15:  # só se houver degrau suficiente
-                # Escada simples: 2-3 degraus descendo
-                n_access_steps = min(3, max(1, round(drop_at_point / 0.08)))
-                
-                for si in range(n_access_steps):
-                    step_t = (cp_idx + si) / n_segments
-                    step_x = x_start + step_t * dx
-                    step_z = z_start + step_t * dz
-                    step_y = y_start + step_t * dy - si * 0.08
-                    
-                    access_step = bloco(
-                        0.12, 0.08, 0.1,
-                        material=mat_cor(COR_CONCRETO_GASO, {"roughness": 0.95}),
-                        name=f"AcessoEscada_Rua_{cp_idx}_{si}"
-                    )
-                    access_step.location = (step_x, step_y, step_z)
-                    # Pequena rotação
-                    access_step.rotation_euler = (0.05, 0, 0)
-                    objects.append(access_step)
-    
-    return objects
-
-
-# ── D4 — Peças modulares complementares ─────────────────────────────────────
-
-def create_modular_wall_segment(
-    length: float = 1.0,
-    height: float = 0.8,
-    thickness: float = 0.15,
-    material_type: str = "concreto",  # "concreto", "tiro", "misto"
-    has_graffiti: bool = False,
-) -> bpy.types.Object:
-    """Cria um segmento de muro baixo para uso em bordas de encosta, becos, etc."""
-    obj = bloco(length, height, thickness,
-                material=mat_cor({
-                    "concreto": Vector((0.53, 0.51, 0.49)),
-                    "tiro": Vector((0.65, 0.45, 0.35)),
-                    "misto": Vector((0.6, 0.5, 0.4)),
-                }[material_type], {"roughness": 0.9}),
-                name="Muro_Modular")
-    
-    # Se solicitado, adicionar "pichação" ou grafite simples
-    if has_graffiti:
-        # Triângulo/painel de pichação simples
-        graffiti_obj = bpy.data.objects.new("Pichacao_Simples", bpy.data.meshes.new("Pichacao_Mesh"))
-        # Malha de um triângulo simples
-        bm = bmesh.new()
-        bm.verts.from_list([
-            Vector((0, 0, 0)),
-            Vector((0.3, 0.5, 0)),
-            Vector((0.6, 0, 0)),
-        ])
-        bm.faces.from_list([[bm.verts[0], bm.verts[1], bm.verts[2]]])
-        bm.to_mesh(graffiti_obj.data)
-        bm.free()
-        
-        graffiti_obj.location = obj.location + Vector((0, height/2 + 0.02, 0))
-        graffiti_obj.rotation_euler = (0, 0, random.uniform(0, math.pi/2))
-        bpy.context.collection.objects.link(graffiti_obj)
-    
-    return obj
-
-
-def create_guardrail_segment(
-    length: float = 2.0,
-    railing_height: float = 0.9,
-    pipe_diameter: float = 0.02,
-    support_height: float = 1.1,
-) -> List[bpy.types.Object]:
-    """Cria um segmento de guarda-corpo com corrimão de cano e suportes."""
-    objects = []
-    
-    # Postes de suporte (a cada ~1m)
-    n_supports = max(1, round(length / 1.0))
-    
-    for i in range(n_supports + 1):
-        t = i / n_supports
-        x = t * length - length/2
-        y = support_height / 2
-        
-        # Poste
-        poste_obj = bloco(
-            0.1, support_height, 0.1,
-            material=mat_cor(Vector((0.3, 0.3, 0.3)), {"roughness": 0.6, "metalness": 0.7}),
-            name=f"Poste_Guardrail_{i}"
-        )
-        poste_obj.location = (x, y, 0)
-        objects.append(poste_obj)
-        
-        # Corrimão (cubo alongado simulando cano)
-        if i > 0 and i < n_supports:
-            # Posicionar corrimão entre postes
-            # Simplificação: corrimão como bloco baixo entre postes
-            railing_obj = bloco(
-                length / n_supports, 0.05, 0.1,
-                material=mat_cor(COR_FERRO, {"roughness": 0.5, "metalness": 0.4}),
-                name=f"Corrimão_Entre_{i}"
-            )
-            railing_obj.location = (
-                t * length - length/2 + (length / n_supports)/2,
-                support_height - 0.05 + 0.025,
-                0
-            )
-            objects.append(railing_obj)
-    
-    return objects
-
-
-def create_drainage_gully(
-    position: Tuple[float, float, float],
-    length: float = 1.0,
-    width: float = 0.15,
-    depth: float = 0.1,
-) -> bpy.types.Object:
-    """Cria uma canaleta/dreno lateral para ruas e becos."""
-    obj = bloco(width, depth, length,
-                material=mat_cor(Vector((0.55, 0.5, 0.45)), {"roughness": 0.9}),
-                name="Gul_Dreno")
-    obj.location = position
-    # Levemente inclinada para um lado (onde a água vai)
-    obj.rotation_euler = (0.1, 0, 0)
-    return obj
-
-
-# ── Função principal de geração ──────────────────────────────────────────────
-
-def generate_lote_d_infrastructure(
-    output_path: str = "ferramentas/glb/loteD_infraestrutura/",
-    mode: str = "hybrid",  # "blender", "procedural", "hybrid"
-    num_stairs: int = 2,
-    num_alley: int = 1,
-    num_street: int = 1,
-) -> dict:
-    """
-    Gera toda a infraestrutura do Lote D.
-    
-    Args:
-        output_path: Onde salvar os GLBs
-        mode: "blender" (apenas Blender), "procedural" (Three.js), ou "hybrid"
-        num_stairs: número de escadarias a gerar
-        num_alley: número de becos a gerar  
-        num_street: número de trechos de rua inclinada a gerar
-    
-    Returns:
-        Dicionário com caminhos e resumo dos assets gerados
-    """
-    import bpy
-    
-    resultado = {
-        "modos": mode,
-        "escadas": [],
-        "becos": [],
-        "ruas": [],
-        "pecas_complementares": [],
-        "total_assets": 0,
+def palette():
+    return {
+      "concrete":mat("concreto_gasto","#86837c"),
+      "concrete_light":mat("concreto_claro","#a6a097"),
+      "concrete_dark":mat("concreto_escuro","#696961"),
+      "plaster":mat("reboco_envelhecido","#c9b99e"),
+      "ochre":mat("pintura_ocre","#c6a476"),
+      "brick":mat("tijolo","#aa684d"),
+      "brick_light":mat("tijolo_claro","#c17b5d"),
+      "asphalt":mat("asfalto_gasto","#535450"),
+      "patch":mat("asfalto_remendo","#676862"),
+      "curb":mat("sarjeta_concreto","#918e84"),
+      "iron":mat("ferro_cinza","#51575a",.62,.35),
+      "iron_dark":mat("ferro_escuro","#343c3f",.66,.4),
+      "drain":mat("dreno","#373e41",.75,.2),
+      "paint":mat("porta_azul_envelhecido","#61898d"),
+      "mark":mat("marcacao_gasta","#b5a97e"),
+      "glass":mat("janela","#466070",.5,.15),
+      "white":mat("luz_poste","#e4dbba",.5),
+      "water":mat("caixa_agua_azul","#4973a1"),
+      "soil":mat("terra_encosta","#806d59"),
+      "grass":mat("vegetacao","#6f8259")
     }
-    
-    # Criar diretório de saída
-    os.makedirs(output_path, exist_ok=True)
-    
-    # ── D1: Escadarias do morro ─────────────────────────────────────────
-    print(f"Gerando {num_stairs} escadarias do morro...")
-    for i in range(num_stairs):
-        # Posições variadas: conectar diferentes níveis do terreno
-        # No jogo, o morro tem alturas variadas; criamos conexões entre níveis
-        
-        # Escadaria 1: subindo da base para um nível médio
-        start1 = (random.uniform(-5, 5), random.uniform(-5, 0), random.uniform(-5, 5))
-        end1 = (random.uniform(-3, 3), random.uniform(0, 5), random.uniform(-3, 3))
-        
-        stair_obj = create_escadaria_morro(
-            start_pos=start1,
-            end_pos=end1,
-            width=0.24 + random.uniform(-0.04, 0.04),  # variação de largura
-            has_platform=random.choice([True, False]),
-            rail_side=random.choice(["left", "right", "both", "none"]),
-            steps_per_segment=None,
-        )
-        
-        for s in stair_obj:
-            s.name = f"Escadaria_Morro_{i}_{s.name}"
-            resultado["escadas"].append(s.name)
-        
-        resultado["total_assets"] += len(stair_obj)
-    
-    # ── D2: Beco e viela ────────────────────────────────────────────────
-    print(f"Gerando {num_alley} seção de beco...")
-    for i in range(num_alley):
-        # Posição do beco em área de favela
-        beco_pos = (random.uniform(-4, 4), random.uniform(-4, 4), random.uniform(-4, 4))
-        
-        alley_obj = create_beco_section(
-            center_pos=beeco_pos,
-            size=random.uniform(1.0, 2.0),
-            wall_height=random.uniform(1.0, 1.5),
-            irregularity=random.uniform(0.05, 0.15),
-            paving_variations=random.randint(2, 5),
-        )
-        
-        for a in alley_obj:
-            a.name = f"Beco_Secao_{i}_{a.name}"
-            resultado["becos"].append(a.name)
-        
-        resultado["total_assets"] += len(alley_obj)
-    
-    # ── D3: Rua inclinada ───────────────────────────────────────────────
-    print(f"Gerando {num_street} trecho(s) de rua inclinada...")
-    for i in range(num_street):
-        # Rua que conecta diferentes áreas, com inclinação plausível
-        street_start = (random.uniform(-6, -2), random.uniform(-3, 0), random.uniform(-6, -2))
-        street_end = (random.uniform(2, 6), random.uniform(0, 5), random.uniform(2, 6))
-        
-        street_obj = create_inclined_street_section(
-            start_pos=street_start,
-            end_pos=street_end,
-            width=random.uniform(1.5, 2.5),
-            surface=random.choice(["asfalto", "concreto"]),
-            has_sidewalk=random.choice([True, False]),
-            slope_curve="linear",
-        )
-        
-        for s in street_obj:
-            s.name = f"Rua_Inclinada_{i}_{s.name}"
-            resultado["ruas"].append(s.name)
-        
-        resultado["total_assets"] += len(street_obj)
-    
-    # ── D4: Peças modulares complementares ──────────────────────────────
-    print("Gerando peças modulares complementares...")
-    
-    # Muros baixos ao longo de encostas
-    for i in range(3):
-        wall = create_modular_wall_segment(
-            length=random.uniform(0.8, 1.5),
-            height=random.uniform(0.6, 1.2),
-            material_type=random.choice(["concreto", "tiro"]),
-            has_graffiti=random.random() < 0.3,
-        )
-        wall.name = f"Muro_Baixo_{i}"
-        resultado["pecas_complementares"].append(wall.name)
-        resultado["total_assets"] += 1
-    
-    # Guardas-corpo em pontos de transição
-    for i in range(2):
-        guardrail = create_guardrail_segment(
-            length=random.uniform(1.5, 3.0),
-            railing_height=0.9,
-        )
-        for g in guardrail:
-            g.name = f"Guarda_Corpo_{i}_{g.name}"
-            resultado["pecas_complementares"].append(g.name)
-        resultado["total_assets"] += len(guardrail)
-    
-    # Canaletas de drenagem
-    for i in range(2):
-        gully_pos = (random.uniform(-3, 3), random.uniform(-3, 3), random.uniform(-3, 3))
-        gully = create_drainage_gully(
-            position=gully_pos,
-            length=random.uniform(0.5, 1.5),
-        )
-        gully.name = f"Canaleta_Dreno_{i}"
-        resultado["pecas_complementares"].append(gully.name)
-        resultado["total_assets"] += 1
-    
-    # ── Exportar para GLB(s) ────────────────────────────────────────────
-    print("\n=== Resumo dos assets gerados ===")
-    print(f"Escadarias: {len(resultado['escadas'])}")
-    print(f"Becos: {len(resultado['becos'])}")
-    print(f"Ruas: {len(resultado['ruas'])}")
-    print(f"Peças complementares: {len(resultado['pecas_complementares'])}")
-    print(f"Total: {resultado['total_assets']} objetos")
-    
-    # Agrupar todos os objetos em uma coleção e exportar
-    all_objects = []
-    all_objects.extend(bpy.data.objects[name] for nome in resultado['escadas'] for name in bpy.data.objects if nome.startswith("Escadaria_Morro_"))
-    # ... (simplificado: em execução real faríamos a agrupamento correto)
-    
-    # Exportar GLB
-    glb_path = os.path.join(output_path, "infraestrutura_v2.glb")
-    
-    # Selecionar todos os objetos gerados para export
-    # Em uma execução real, coletaríamos os objetos criados
-    # bpy.ops.export_scene.gltf(filepath=glb_path, export_selected_objects=True, ...)
-    
-    resultado["glb_path"] = glb_path
-    
-    # Salvar também um JSON de metadados
-    metadata_path = os.path.join(output_path, "infraestrutura_v2_metadata.json")
-    with open(metadata_path, 'w', encoding='utf-8') as f:
-        json.dump({k: v for k, v in resultado.items() if k != 'glb_path'}, f, ensure_ascii=False, indent=2)
-    resultado["metadata_path"] = metadata_path
-    
-    print(f"\nGLB salvo em: {glb_path}")
-    print(f"Metadados salvos em: {metadata_path}")
-    
-    return resultado
 
+def empty(name):
+    o=bpy.data.objects.new(name,None)
+    bpy.context.collection.objects.link(o)
+    return o
 
-# ── Ponto de entrada quando executado diretamente ────────────────────────────
+def mesh(name,verts,faces,material,root):
+    m=bpy.data.meshes.new(name)
+    m.from_pydata(verts,[],faces)
+    m.update()
+    ob=bpy.data.objects.new(name,m)
+    bpy.context.collection.objects.link(ob)
+    m.materials.append(material)
+    ob.parent=root
+    return ob
 
-if __name__ == "__main__":
-    # Modo padrão: gera uma prova completa de Lote D
-    print("=" * 60)
-    print("GERADOR LOTE D — Infraestrutura Urbana V2")
-    print("=" * 60)
-    
-    result = generate_lote_d_infrastructure(
-        output_path="ferramentas/glb/loteD_infraestrutura/",
-        mode="blender",  # Use "hybrid" para Blender + referências procedurais
-        num_stairs=2,
-        num_alley=1,
-        num_street=1,
-    )
-    
-    print("\n✅ Geração concluída!")
-    print("\nPróximos passos:")
-    print("1. Revisar no Blender: File > Export > GLTF")
-    print("2. Abrir galeria_v2.html e verificar os GLBs")
-    print("3. Confirmar integração com terreno existente (alturas ALT=0.3)")
-    print("=" * 60)
+def block(name,x,y,z,sx,sy,sz,material,root):
+    v=[(x+sx*i*.5,y+sy*j*.5,z+sz*k*.5) for i,j,k in
+       [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),
+        (-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]
+    f=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+    return mesh(name,v,f,material,root)
+
+def surface(name,x0,x1,y0,y1,z0,z1,thickness,material,root):
+    # Placa inclinada com bordo inferior; faces superiores ligam as altitudes
+    v=[(x0,y0,z0),(x0,y1,z0),(x1,y1,z1),(x1,y0,z1),
+       (x0,y0,z0-thickness),(x0,y1,z0-thickness),
+       (x1,y1,z1-thickness),(x1,y0,z1-thickness)]
+    faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+    return mesh(name,v,faces,material,root)
+
+def tube(name,p0,p1,radius,material,root,segments=6):
+    a,b=Vector(p0),Vector(p1)
+    d=b-a
+    if d.length<.0001: return None
+    axis=d.normalized()
+    across=axis.cross(Vector((0,0,1)))
+    if across.length < .001: across=axis.cross(Vector((0,1,0)))
+    across.normalize()
+    up=axis.cross(across).normalized()
+    verts=[]
+    for p in (a,b):
+        for i in range(segments):
+            theta=2*math.pi*i/segments
+            q=p+radius*(across*math.cos(theta)+up*math.sin(theta))
+            verts.append(tuple(q))
+    faces=[tuple(reversed(tuple(range(segments)))),
+           tuple(range(segments,2*segments))]
+    faces.extend((i,(i+1)%segments,(i+1)%segments+segments,i+segments)
+                 for i in range(segments))
+    return mesh(name,verts,faces,material,root)
+
+def cobble(root,M,x0,x1,half,z,seed=0):
+    # Marcas discretas e reproduciveis (nao deixar rasgos na geometria).
+    local=random.Random(100+seed)
+    for i in range(10):
+        x=local.uniform(x0+.25,x1-.25)
+        y=local.uniform(-half+.20,half-.20)
+        length=local.uniform(.10,.34)
+        block("mancha_concreto_"+str(i),x,y,z+.009,length,.12,.012,
+              M["concrete_light"] if i%3 else M["concrete_dark"],root)
+
+def build_stairs(root,M,x0=0.0,z0=0.0,width=1.90):
+    # Dois lances de 10 degraus com patamar no meio:
+    # x0..3.2 sobem 1.5 m; patamar 3.2..4.8; x4.8..8 sobem 1.5 m.
+    # Saida 3.0 m = ALT jogo 0.3 quando exportado em escala visual .1.
+    n=10
+    def h(t): return z0+1.5*t
+    for flight in range(2):
+        xa=x0+(0 if flight==0 else 4.8)
+        base=z0+flight*1.5
+        for j in range(n):
+            step=.32
+            xleft=xa+j*step
+            xtop=base+(j+1)*.15
+            surface("degrau_"+str(flight)+"_"+str(j),xleft,xleft+step,
+                    -width/2,width/2,xtop,xtop,
+                    xtop-(z0-.24),M["concrete"],root)
+            if j%4==2:
+                block("desgaste_tread_"+str(flight)+"_"+str(j),
+                      xleft+.17,-width*.22,xtop+.012,.17,.21,.015,
+                      M["concrete_light"],root)
+            if j%4==0:
+                block("borda_gasta_"+str(flight)+"_"+str(j),
+                      xleft+.30,0,xtop+.013,.035,width*.72,.024,
+                      M["concrete_dark"],root)
+    # Patamares intermediario e superior. Fundo ate ao nivel inferior da encosta.
+    surface("patamar_intermediario",x0+3.2,x0+4.8,-width*.55,width*.55,
+            z0+1.5,z0+1.5,1.5+.24,M["concrete_light"],root)
+    surface("patamar_superior",x0+8,x0+9,-width*.57,width*.57,
+            z0+3,z0+3,3+.24,M["concrete_light"],root)
+    # Muretas, corrimaos e montantes seguem a subida e as duas horizontais.
+    for side in (-1,1):
+        y=side*(width/2+.095)
+        for flight in range(2):
+            xa=x0+(0 if flight==0 else 4.8)
+            za=z0+flight*1.5
+            # muro acompanha a encosta em painel continuo
+            surface("muro_retencao_"+str(side)+"_"+str(flight),
+                    xa,xa+3.2,y-.065,y+.065,za+.22,za+1.72,
+                    .36,M["concrete_dark"],root)
+            for j in range(5):
+                x=xa+j*.8
+                top=za+1.5*(j/4)
+                tube("poste_corrimao",(x,y,top+.22),(x,y,top+1.11),
+                     .028,M["iron"],root,6)
+            tube("corrimao_corrida_"+str(side),
+                 (xa,y,za+1.11),(xa+3.2,y,za+2.61),
+                 .036,M["iron"],root,6)
+        # Patamar: parapeito.
+        tube("corrimao_patamar",(x0+3.2,y,z0+2.61),
+             (x0+4.8,y,z0+2.61),.036,M["iron"],root,6)
+        for xx in (3.2,4.8):
+            tube("poste_patamar",(x0+xx,y,z0+1.62),
+                 (x0+xx,y,z0+2.61),.027,M["iron"],root,6)
+    # Pequena canaleta lateral no piso dos patamares.
+    surface("canaleta_patamar",x0+3.26,x0+4.7,width*.44,width*.51,
+            z0+1.512,z0+1.512,.012,M["drain"],root)
+
+def build_alley(root,M,x0=0,z0=0,length=6,width=1.90):
+    x1=x0+length
+    # Em Blender, pisos acompanham x; em jogo o modelo e meramente exemplar.
+    surface("piso_beco",x0,x1,-width/2,width/2,z0,z0,.16,M["concrete"],root)
+    for i in range(9):
+        x=x0+(i+.45)*length/9
+        y=(.23 if i%2 else -.25)
+        mat_=M["concrete_light"] if i%3 else M["concrete_dark"]
+        block("remendo_beco",x,y,z0+.014,.34,.46,.020,mat_,root)
+    # Piso com canaleta e grelhas, junto a um muro.
+    surface("canaleta_beco",x0,x1,-width*.47,-width*.39,
+            z0+.016,z0+.016,.026,M["drain"],root)
+    for i in range(4):
+        x=x0+(i+.5)*length/4
+        for j in range(2):
+            block("ralo_beco",x+(.08*j),-width*.431,
+                  z0+.032,.025,.11,.010,M["iron"],root)
+    for side in (-1,1):
+        y=side*(width/2+.12)
+        # Deixar abertura no muro direito para porta de uma casa.
+        intervals=[(0,2.0),(2.95,length)] if side==1 else [(0,length)]
+        for k,(a,b) in enumerate(intervals):
+            block("muro_beco_"+str(side)+"_"+str(k),
+                  x0+(a+b)/2,y,z0+.92,b-a,.22,1.84,
+                  M["plaster"] if side>0 else M["brick"],root)
+            block("coroamento_muro",x0+(a+b)/2,y,z0+1.865,b-a+.05,.26,.065,
+                  M["concrete_dark"],root)
+        # Textura arquitetonica: patches e pequeno tubo lateral.
+        if side<0:
+            for i in range(4):
+                x=x0+(i+.4)*length/4
+                block("tijolo_aparente",x,y+.12,z0+.64,.44,.025,.39,
+                      M["brick_light"],root)
+        else:
+            block("soleira_casa",x0+2.46,y-.26*side,z0+.075,
+                  .88,.52,.15,M["concrete_light"],root)
+        tube("tubo_drenagem",(x0+.35,y-.14*side,z0+.15),
+             (x1-.35,y-.14*side,z0+.15),.035,M["iron_dark"],root,6)
+    # Porta posicionada do lado de fora do beco — acesso plausivel.
+    block("porta_casa_beco",x0+2.47,width*.66,z0+.93,
+          .75,.065,1.75,M["paint"],root)
+    block("macaneta",x0+2.75,width*.61,z0+.96,.035,.030,.050,
+          M["iron"],root)
+
+def build_road(root,M,x0=0,z0=0,length=10,rise=1.2,width=3.8):
+    # Superficie QUAD (nao degraus): integra 2 alturas de exemplo, sem ler save.
+    x1=x0+length
+    surface("asfalto_rampa",x0,x1,-width/2,width/2,z0,z0+rise,.20,M["asphalt"],root)
+    for side in (-1,1):
+        yo=side*(width/2+.04)
+        ys=side*(width/2+.42)
+        low,high=sorted([yo,ys])
+        surface("passeio_rampa",x0,x1,low,high,z0+.145,z0+rise+.145,
+                .22,M["concrete_light"],root)
+        # Guia/sarjeta na borda asfaltada.
+        surface("guia_rampa",x0,x1,yo-.04,yo+.04,
+                z0+.07,z0+rise+.07,.10,M["curb"],root)
+        tube("friso_terreno",(x0,side*(width/2+.53),z0+.10),
+             (x1,side*(width/2+.53),z0+rise+.10),.018,M["concrete_dark"],root)
+    # Marca de via desgastada; inclina-se junto ao asfalto.
+    for i in range(5):
+        a=x0+.70+i*1.80
+        b=min(a+.82,x1-.25)
+        z_a=z0+(a-x0)/length*rise+.012
+        z_b=z0+(b-x0)/length*rise+.012
+        surface("linha_rua",a,b,-.022,.022,z_a,z_b,.006,M["mark"],root)
+    for i in range(7):
+        x=x0+.45+(i*1.37)
+        if x>=x1-.2:continue
+        z=z0+(x-x0)/length*rise
+        y=(.71 if i%2 else -.81)
+        surface("remendo_asfalto",x,x+.25,y,y+.43,
+                z+.013,z+.013+rise*.25/length,.008,M["patch"],root)
+    # Drenagem em duas grelhas na sarjeta.
+    for x in (x0+2.15,x0+7.6):
+        z=z0+(x-x0)/length*rise
+        block("grade_agua",x,width/2-.17,z+.02,.37,.16,.025,M["drain"],root)
+        for j in range(4):
+            block("ranhura_grade",x-.125+j*.075,width/2-.17,
+                  z+.038,.026,.11,.006,M["iron"],root)
+
+def build_complements(root,M):
+    # Amostras individuais de modularidade, em metros.
+    block("muro_modular",1.75,0,.58,3.5,.22,1.16,M["plaster"],root)
+    block("rodape_concreto",1.75,-.115,.20,3.5,.08,.4,M["concrete_dark"],root)
+    for i in range(4):
+        x=.43+i*.81
+        block("tijolos_reparo",x,-.132,.82,.29,.027,.23,M["brick"],root)
+    y=1.4
+    for x in (0,1.16,2.34,3.5):
+        tube("poste_guarda_corpo",(x,y,0),(x,y,1.08),.045,M["iron"],root)
+    tube("barra_guarda_corpo",(0,y,1.08),(3.5,y,1.08),.054,M["iron"],root)
+    tube("segunda_barra",(0,y,.50),(3.5,y,.50),.027,M["iron_dark"],root)
+    surface("sarjeta_peca",0,3.5,-1.5,-1.24,.03,.03,.075,M["concrete"],root)
+    surface("canaleta_peca",0,3.5,-1.41,-1.33,.039,.039,.015,M["drain"],root)
+    for i in range(4):
+        block("grampo_sarjeta",.3+i*.8,-1.37,.054,.035,.13,.013,M["iron"],root)
+    # Poste e luminaria (peca de escala exemplificativa).
+    tube("poste_luz",(5,0,0),(5,0,4.2),.075,M["iron_dark"],root,8)
+    tube("braco_luminaria",(5,0,4.10),(5.75,0,4.10),.05,M["iron"],root,6)
+    block("lampada",(5.75,0,4.04),.48,.25,.13,M["white"],root)
+
+def placeholder_house(root,M,x,y,z,w=2.6,height=2.8):
+    # Volumes de CONTEXTO para demonstrar acesso, NAO substituem os edifícios A.
+    block("casa_placeholder",x,y,z+height/2,w,2.5,height,M["plaster"],root)
+    block("laje_casa",x,y,z+height+.07,w+.22,2.72,.14,M["concrete_dark"],root)
+    front=y-1.27 if y>0 else y+1.27
+    block("porta_contexto",x-.38,front,z+.90,.70,.04,1.78,M["paint"],root)
+    block("janela_contexto",x+.60,front,z+1.78,.56,.05,.62,M["glass"],root)
+    block("grade_janela",x+.60,front-.065 if y>0 else front+.065,z+1.78,
+          .62,.033,.08,M["iron"],root)
+    tube("cano_casa",(x+.9,front,z+height-.12),
+         (x+.9,front,z+.20),.025,M["iron_dark"],root,6)
+    block("caixa_agua",x+.53,y,z+height+.39,.48,.47,.53,M["water"],root)
+
+def build_demo(root,M):
+    # Conexao linear, com cotas coerentes nas interfaces:
+    # rua (-16..-6): de -1.2 a 0; beco (-6..0): 0; escada (0..8): 0 a +3.
+    build_road(root,M,x0=-16,z0=-1.2,length=10,rise=1.2,width=3.8)
+    build_alley(root,M,x0=-6,z0=0,length=6,width=1.9)
+    build_stairs(root,M,x0=0,z0=0,width=1.9)
+    # Terraço de encosta inferior (sem colidir com pavimento)
+    surface("base_terreno_a",-16,-6,-5.35,-2.5,-1.35,-.15,
+            .25,M["soil"],root)
+    surface("base_terreno_b",-6,0,-4.05,-1.50,-.15,-.15,
+            .25,M["soil"],root)
+    surface("base_terreno_c",0,9,1.35,4.6,.25,3.2,
+            .25,M["soil"],root)
+    # Casas indicativas: portas viradas para o beco e escada.
+    placeholder_house(root,M,-3.55,3.0,0,w=2.7,height=2.8)
+    placeholder_house(root,M,1.32,2.85,.50,w=2.6,height=3.2)
+    placeholder_house(root,M,5.7,-3.10,1.78,w=2.8,height=3.0)
+    # Pequenos muros de transicao/vegetacao sem obstruir a faixa de passagem.
+    for x,y,z in [(-13.6,-2.55,-1.05),(-8.9,2.50,-.2),
+                  (3.2,3.55,1.4),(8.3,-2.7,3.05)]:
+        block("mureta_apoio",x,y,z+.34,.90,.24,.68,M["concrete_dark"],root)
+        block("mato_muro",x+.12,y,z+.73,.45,.48,.32,M["grass"],root)
+
+def all_parts(root):
+    return [root]+list(root.children_recursive)
+
+def tri_count(root):
+    return sum(max(0,len(f.vertices)-2) for o in root.children_recursive
+               if o.type=="MESH" for f in o.data.polygons)
+
+def export_one(root,filepath):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in all_parts(root): o.select_set(True)
+    bpy.context.view_layer.objects.active=root
+    bpy.ops.export_scene.gltf(filepath=filepath,export_format="GLB",
+                              use_selection=True,export_yup=True,export_apply=True)
+    if not os.path.isfile(filepath) or os.path.getsize(filepath)<1000:
+        raise RuntimeError("Export GLB falhou: "+filepath)
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    os.makedirs(OUT,exist_ok=True)
+    M=palette()
+    jobs=[
+      ("escadaria",build_stairs),
+      ("beco",build_alley),
+      ("rua",build_road),
+      ("pecas",build_complements),
+      ("conjunto_demo",build_demo)
+    ]
+    metadata=[]
+    for name,builder in jobs:
+        root=empty("loteD_"+name)
+        builder(root,M)
+        filename=os.path.join(OUT,name+".glb")
+        export_one(root,filename)
+        tri=tri_count(root)
+        metadata.append({"modelo":name,"triangulos":tri,"objetos":len(root.children_recursive),
+                         "arquivo":name+".glb"})
+        print("OK",name,tri,"triângulos",len(root.children_recursive),"partes ->",filename)
+        for ob in list(root.children_recursive)+[root]:
+            bpy.data.objects.remove(ob,do_unlink=True)
+    manifest={
+       "estado":"prototipo_glb_isolado_nao_integrado_ao_terreno",
+       "escala_galeria":0.1,
+       "observacao":"Topografia de teste com desnivel fixo; nao lê mapa ou saves",
+       "modulos":metadata
+    }
+    with open(os.path.join(OUT,"manifest.json"),"w",encoding="utf-8") as f:
+        json.dump(manifest,f,ensure_ascii=False,indent=2)
+    print("RESULTADO",len(metadata),"/ 5 módulos Lote D")
+
+if __name__=="__main__":main()
