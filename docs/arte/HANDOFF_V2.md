@@ -2,8 +2,8 @@
 
 **Data:** 01/11/2026  
 **Branch:** opencode/piloto-arte-favela-v2  
-**Fase atual:** 1 — Casa-Piloto (documentação concluída)  
-**Último commit:** 3b52a04 — chore: add V2 prototype files (docs/arte/, ferramentas/blender/piloto_v2.py, testes/piloto_v2.js)  
+**Fase atual:** 2 — Quarteirão Artístico (em produção)  
+**Último commit:** wip — produção de biblioteca de 12 edifícios V2 em andamento  
 
 ---
 
@@ -21,13 +21,14 @@
 
 - **Repositório:** C:\Users\Matheus\ClaudePC\jogo-favela
 - **Branch:** opencode/piloto-arte-favela-v2
-- **Último commit:** wip (ainda não há commits de arquivos de conteúdo)
+- **Último commit:** wip — produção de biblioteca de 12 edifícios V2
 - **Diretório de trabalho:** C:\Users\Matheus\ClaudePC\jogo-favela (branch atual)
 - **Principais ficheiros envolvidos:**
   - `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística V2 aprovada
   - `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de produção em três fases
-  - `ferramentas/blender/piloto_v2/` — Arquivos Blender da casa-piloto (por criar)
+  - `ferramentas/blender/biblioteca_edificios.py` — Script gera 12 edifícios V2 (por executar no Blender)
   - `ferramentas/glb/piloto_v2/` — GLBs exportados (por criar)
+  - `galeria_v2.html` — Pré-visualização navegável dos modelos V2
   - `testes/piloto_v2/` — Testes e capturas (por criar)
 
 ---
@@ -38,6 +39,8 @@
 - [x] Criado `docs/arte/DIRECAO_VISUAL_FAVELA_V2.md` — Direção artística completa com princípios, restrições e critérios
 - [x] Criado `docs/arte/PLANO_PRODUCAO_V2.md` — Plano de três fases com tarefas, critérios e entregáveis
 - [x] Estrutura de pastas criada: `docs/arte/`, `ferramentas/blender/piloto_v2/`, `ferramentas/glb/piloto_v2/`, `testes/piloto_v2/`
+- [x] Script `ferramentas/blender/biblioteca_edificios.py` criado — gera 12 edifícios distintos V2 reutilizando `Casa class` de `pecas_casa.py` e aplicando direção artística V2 (silhuetas diferenciadas, aberturas variadas, telhados, recuos e fachadas)
+- [x] Galeria HTML `galeria_v2.html` criada — permite visualizar e comparar os 12 edifícios V2 com a biblioteca antiga, com controles de carregamento e exibição de triângulos/materiais
 - [ ] Casa-piloto produzida em Blender
 - [ ] GLB exportado e validado
 - [ ] Capturas de tela tiradas para avaliação
@@ -46,12 +49,13 @@
 
 ## 4. Pendente
 
-- [ ] **Próxima tarefa executável:** Produzir casa-piloto em Blender seguindo regras V2 (silhueta melhorada, materiais variados, detalhes urbanos selecionados)
-- [ ] Exportar casa-piloto para GLB usando ferramenta existente (`ferramentas/exportar-glb.js`) ou adaptação
-- [ ] Validar GLB no browser — verificar escala, materiais, desempenho
-- [ ] Capturar screenshots de três ângulos (frente, perspectiva, vista elevada)
-- [ ] Comparar visualmente com casa original e biblioteca anterior
-- [ ] Pedir avaliação artística do proprietário antes de avançar para Fase 2
+- [ ] **Próxima tarefa executável:** Executar script Blender `biblioteca_edificios.py` para gerar 12 edifícios V2 em GLB
+- [ ] Validar GLBs — verificar escala, materiais, triângulos por edifício
+- [ ] Gerar capturas de tela de três ângulos (frente, perspectiva, vista elevada) para cada edifício
+- [ ] Abrir galeria `galeria_v2.html` e comparar visualmente com biblioteca antiga
+- [ ] Verificar desempenho: chamadas de desenho, triângulos totais, compartilhamento de materiais
+- [ ] Commit e push na branch experimental com GLBs e galeria
+- [ ] Pedir avaliação artística do proprietário antes de avançar para Lote B (veículos)
 
 ---
 
