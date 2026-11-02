@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Morro Acima — Experimento Suburbano V2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #0a0a0f; font-family: system-ui, sans-serif; }
+    #canvas-container { width: 100vw; height: 100vh; }
+    .ui-overlay {
+      position: fixed; top: 20px; left: 20px; color: #e0e0e0; pointer-events: none; z-index: 100;
+    }
+    .ui-panel { background: rgba(10,10,15,0.8); padding: 12px 16px; border-radius: 6px; backdrop-filter: blur(8px); min-width: 200px; }
+    .ui-panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
+    .ui-panel p { font-size: 14px; line-height: 1.5; margin: 4px 0; }
+    .metrics { font-family: monospace; font-size: 12px; margin-top: 12px; border-top: 1px solid #333; padding-top: 12px; }
+    .controls { position: fixed; bottom: 20px; left: 20px; right: 20px; max-width: 1366px; }
+    .ctrl-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; flex-wrap: wrap; gap: 12px; }
+    .btn { padding: 6px 12px; background: #1a1a24; color: #e0e0e0; border: 1 solid #333; border-radius: 4px; font-size: 12px; cursor: pointer; }
+    .btn:hover { background: #2a2a34; }
+    .info { font-size: 11px; color: #666; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="ui-overlay">
+    <div class="ui-panel">
+      <h3>Morro Acima — Suburbano V2</h3>
+      <p>Quarteirão experimental: 10×10 células, ruas, casas 1-3 andares, comércio, garagens, árvores, calçada.</p>
+      <div class="metrics" id="metrics">Carregando...</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row">
+      <button class="btn" id="reloadBtn">Gerar Novo</button>
+      <button class="btn" id="toggleStats">Stats</button>
+      <span class="info" id="fpsInfo">FPS: —</span>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "js/lib/three.min.js"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+    
+    // --- Cores do projeto ---
+    const CORES_PINTURA = [
+      new THREE.Color('#fdd835'), // amarelo
+      new THREE.Color('#c8e6c9'), // verde claro
+      new THREE.Color('#90caf9'), // azul claro
+      new THREE.Color('#ffe0b2'), // laranja claro
+      new THREE.Color('#fb8c00'), // laranja forte
+      new THREE.Color('#ab47bc'), // roxo
+    ];
+    
+    const CORES_SOBRADO = [
+      new THREE.Color('#f5f0e2'),
+      new THREE.Color('#e8e4da'),
+    ];
+    
+    // --- Configurações ---
+    const GRID_SIZE = 10;
+    const CELL_SIZE = 1.0;
+    
+    // --- Elementos DOM ---
+    const container = document.getElementById('canvas-container');
+    const canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+    const metricsDiv = document.getElementById('metrics');
+    const fpsSpan = document.getElementById('fpsInfo');
+    const reloadBtn = document.getElementById('reloadBtn');
+    const toggleStatsBtn = document.getElementById('toggleStats');
+    
+    // --- Cena ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11111f);
+    
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(15, 12, 20);
+    camera.lookAt(0, 0, 0);
+    
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = true;
+    
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2.1;
+    controls.minPolarAngle = Math.PI / 3.5;
+    controls.maxDistance = 40;
+    controls.minDistance = 8;
+    
+    // Luz
+    scene.add(new THREE.AmbientLight(0x2a2a3a, 0.6));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(10, 15, 8);
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+    scene.add(new THREE.DirectionalLight(0xffffff, 0.3, position:[-10, 5, -8]));
+    
+    // Contadores
+    let drawCallCount = 0;
+    let triangleCount = 0;
+    let fps = 0;
+    let frameCount = 0;
+    let lastTime = performance.now();
+    let meshes = [];
+    
+    // --- Texturas canvas (simuladas) ---
+    function makeTexture(width, height, fn) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const g = canvas.getContext('2d');
+      fn(g, width, height);
+      return new THREE.CanvasTexture(canvas);
+    }
+    
+    const rebocoTex = makeTexture(256, 128, (g, w, h) => {
+      g.fillStyle = '#f2efe8';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 100; i++) {
+        const x = Math.random() * w, y = Math.random() * h;
+        g.fillStyle = 'rgba(0,0,0,0.02)';
+        g.fillRect(x, y, 1, 1);
+      }
+      g.fillStyle = '#e9e4d8';
+      g.fillRect(20, 20, w - 40, h - 40);
+    });
+    
+    // --- Criar casa ---
+    function criarCasa(x, z, altura, cor, temLoja, temGaragem) {
+      const color = new THREE.Color(cor);
+      const house = [];
+      
+      // Corpo principal
+      const corpo = new THREE.Mesh(
+        new THREE.BoxGeometry(1, altura, 1),
+        new THREE.MeshStandardMaterial({ 
+          color: cor,
+          roughness: 0.7,
+          flatShading: true
+        })
+      );
+      corpo.position.set(x, altura / 2, z);
+      corpo.castShadow = true;
+      corpo.receiveShadow = true;
+      scene.add(corpo);
+      house.push(corpo);
+      
+      // Toldo/letreiro se tem loja
+      if (temLoja && altura >= 2) {
+        const toldo = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.3, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0xfff0a5, roughness: 0.9 })
+        );
+        toldo.position.set(x, altura + 0.1, z);
+        toldo.castShadow = true;
+        scene.add(toldo);
+        house.push(toldo);
+      }
+      
+      // Garage (lado -z da casa, 40% das vezes)
+      if (temGaragem) {
+        const garage = new THREE.Mesh(
+          new THREE.BoxGeometry(0.5, altura * 0.8, 0.5),
+          new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.8 })
+        );
+        garage.position.set(x - 0.35, altura * 0.4, z + 0.6);
+        garage.castShadow = true;
+        scene.add(garage);
+        house.push(garage);
+      }
+      
+      // Varanda com grade (30% chance)
+      if (altura >= 2 && Math.random() < 0.3) {
+        const grade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.3, altura * 0.6, 0.1),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 })
+        );
+        grade.position.set(x + 0.55, altura / 2, z);
+        grade.castShadow = true;
+        scene.add(grade);
+        house.push(grade);
+      }
+      
+      // Árvore em lotes vazios (chamada separada)
+      house.userData = { tipo: 'house', altura, temLoja, temGaragem, cor };
+      return house;
+    }
+    
+    // --- Gerar quarteirão ---
+    function gerarQuarteirao() {
+      // Remover meshes anteriores
+      meshes.forEach(m => scene.remove(m));
+      meshes = [];
+      drawCallCount = 0;
+      triangleCount = 0;
+      frameCount = 0;
+      lastTime = performance.now();
+      
+      // Padrão determinístico por célula
+      for (let i = 0; i < GRID_SIZE; i++) {
+        for (let j = 0; j < GRID_SIZE; j++) {
+          const idx = (i * GRID_SIZE + j) * 1000 + 42;
+          const tipo = idx % 10;
+          
+          let altura = 1;
+          let corIndex = 0;
+          let temLoja = false;
+          let temGaragem = false;
+          
+          if (tipo === 0 || tipo === 1) {
+            // Casa 1 andar platibanda
+            altura = 1;
+            corIndex = idx % CORES_PINTURA.length;
+            temLoja = idx % 5 !== 0;
+            temGaragem = (i % 2 === 0 && idx % 4 !== 0);
+          } else if (tipo === 2 || tipo === 3) {
+            // Sobrado 2 andares
+            altura = 2;
+            corIndex = 2;
+            temLoja = idx % 3 !== 0;
+            temGaragem = i % 3 !== 0;
+          } else if (tipo === 4 || tipo === 5) {
+            // Predinho 3 andares (VC estilo)
+            altura = 3;
+            corIndex = 4; // laranja
+            temLoja = true;
+            temGaragem = idx % 6 !== 2;
+          } else if (tipo === 6) {
+            // Lote vazio - árvore
+            const treeHeight = 2 + Math.random() * 1;
+            const tree = new THREE.Mesh(
+              new THREE.ConeGeometry(0.25, treeHeight, 8),
+              new THREE.MeshStandardMaterial({ color: '#5b3b22' })
+            );
+            tree.position.set(
+              (i - GRID_SIZE/2 + 0.5) * CELL_SIZE,
+              0.1,
+              (j - GRID_SIZE/2 + 0.5) * CELL_SIZE
+            );
+            tree.castShadow = true;
+            tree.receiveShadow = true;
+            scene.add(tree);
+            meshes.push(tree);
+            continue;
+          } else {
+            // Casa 1 andar comum
+            altura = 1;
+            corIndex = 1;
+            temLoja = idx % 4 !== 1;
+            temGaragem = i % 2 === 0;
+          }
+          
+          // Cor
+          const cor = CORES_PINTURA[corIndex];
+          if (altura >= 2) cor = new THREE.Color(0xe0e0e0);
+          
+          // Posição
+          const x = (i - GRID_SIZE/2 + 0.5) * CELL_SIZE;
+          const z = (j - GRID_SIZE/2 + 0.5) * CELL_SIZE;
+          
+          // Se tem loja, garantir altura mínima 2
+          if (temLoja && altura <= 1) altura = 2;
+          
+          const house = criarCasa(x, z, altura, cor, temLoja, temGaragem);
+          meshes.push(...house);
+        }
+      }
+      
+      // Postes a cada ~3 quadros
+      for (let p = 0; p < 8; p++) {
+        const px = (Math.random() * GRID_SIZE - GRID_SIZE/2 + 0.5) * CELL_SIZE;
+        const pz = (Math.random() * GRID_SIZE - GRID_SIZE/2 + 0.5) * CELL_SIZE;
+        const poste = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.12, 3, 8),
+          new THREE.MeshStandardMaterial({ color: '#8b8b8b' })
+        );
+        poste.position.set(px, 1.5, pz);
+        poste.castShadow = true;
+        scene.add(poste);
+        
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.15, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfff, emissive: 0xfff, emissiveIntensity: 0.5 })
+        );
+        lamp.position.set(px, 3.2, pz);
+        scene.add(lamp);
+        meshes.push(poste, lamp);
+      }
+      
+      // Calçada simplificada - losangos ao longo ruas
+      for (let s = 0; s < 30; s++) {
+        const sx = (Math.random() * (GRID_SIZE - 2) - 1) * CELL_SIZE;
+        const sz = (Math.random() * (GRID_SIZE - 2) - 1) * CELL_SIZE;
+        const sq = new THREE.Mesh(
+          new THREE.PlaneGeometry(CELL_SIZE * 0.8, CELL_SIZE * 0.8),
+          new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.9 })
+        );
+        sq.position.set(sx, 0.01, sz);
+        sq.rotation.z = Math.random() * Math.PI / 4;
+        sq.scale.set(0.7 + Math.random() * 0.4, 1, 0.7 + Math.random() * 0.4);
+        sq.castShadow = true;
+        scene.add(sq);
+        meshes.push(sq);
+      }
+      
+      return { meshCount: meshes.length };
+    }
+    
+    // --- Animação ---
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      const now = performance.now();
+      fps = Math.round(1000 / (now - lastTime));
+      lastTime = now;
+      frameCount++;
+      
+      controls.update();
+      
+      renderer.clear();
+      renderer.render(scene, camera);
+    }
+    
+    // --- Eventos ---
+    reloadBtn.addEventListener('click', () => {
+      const stats = gerarQuarteirao();
+      const ativos = stats.meshCount;
+      const triangs = Math.floor(ativos * 36); // cada box 36 triângulos
+      const calls = Math.ceil(ativos / 20); // aproximadamente 20 meshes por lote visual
+      document.getElementById('metrics').innerHTML = `
+        <strong>Meshes ativos:</strong> ${ativos}<br>
+        <strong>Triângulos estimados:</strong> ~${triangs}<br>
+        <strong>Chamadas de desenho estimadas:</strong> ~${calls}<br>
+        <strong>FPS:</strong> ${fps}<br>
+        <span class="info">Clique "Gerar Novo" para novo quarteirão. Use botão Orbit para mover. F11 para tela cheia.</span>
+      `;
+      fpsSpan.textContent = `FPS: ${fps}`;
+    });
+    
+    toggleStatsBtn.addEventListener('click', () => {
+      metricsDiv.style.display = metricsDiv.style.display === 'none' ? 'block' : 'none';
+    });
+    
+    // --- Inicialização ---
+    animate();
+    
+    // Gerar primeiro quarteirão após carga
+    setTimeout(() => {
+      const stats = gerarQuarteirao();
+      const ativos = stats.meshCount;
+      const triangs = Math.floor(ativos * 36);
+      const calls = Math.ceil(ativos / 20);
+      document.getElementById('metrics').innerHTML = `
+        <strong>Meshes ativos:</strong> ${ativos}<br>
+        <strong>Triângulos estimados:</strong> ~${triangs}<br>
+        <strong>Chamadas de desenho estimadas:</strong> ~${calls}<br>
+        <strong>FPS:</strong> ${fps}<br>
+        <span class="info">Clique "Gerar Novo" para novo quarteirão. Use botão Orbit para mover. F11 para tela cheia.</span>
+      `;
+      fpsSpan.textContent = `FPS: ${fps}`;
+    }, 500);
+    
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
