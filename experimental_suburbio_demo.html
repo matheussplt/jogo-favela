@@ -1,383 +1,292 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Morro Acima — Experimento Suburbano V2</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { overflow: hidden; background: #0a0a0f; font-family: system-ui, sans-serif; }
-    #canvas-container { width: 100vw; height: 100vh; }
-    .ui-overlay {
-      position: fixed; top: 20px; left: 20px; color: #e0e0e0; pointer-events: none; z-index: 100;
-    }
-    .ui-panel { background: rgba(10,10,15,0.8); padding: 12px 16px; border-radius: 6px; backdrop-filter: blur(8px); min-width: 200px; }
-    .ui-panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
-    .ui-panel p { font-size: 14px; line-height: 1.5; margin: 4px 0; }
-    .metrics { font-family: monospace; font-size: 12px; margin-top: 12px; border-top: 1px solid #333; padding-top: 12px; }
-    .controls { position: fixed; bottom: 20px; left: 20px; right: 20px; max-width: 1366px; }
-    .ctrl-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; flex-wrap: wrap; gap: 12px; }
-    .btn { padding: 6px 12px; background: #1a1a24; color: #e0e0e0; border: 1 solid #333; border-radius: 4px; font-size: 12px; cursor: pointer; }
-    .btn:hover { background: #2a2a34; }
-    .info { font-size: 11px; color: #666; margin-top: 8px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morro Acima — Subúrbio V2 (prova isolada)</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#94abb3;color:#f0f0eb;font:14px system-ui,"Segoe UI",sans-serif}
+#visual{width:100%;height:100%;touch-action:none}canvas{display:block}
+#hud{position:absolute;top:16px;left:16px;max-width:325px;padding:13px 16px;background:#15242add;border:1px solid #52616a;border-radius:9px;pointer-events:none}
+h1{font-size:16px;margin:0 0 5px}p{font-size:12px;color:#d3dedb;line-height:1.45;margin:6px 0}
+#metricas{font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-line;padding-top:8px;border-top:1px solid #5c696f;margin-top:9px}
+#rodape{position:absolute;bottom:14px;left:16px;right:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+button{background:#223b44;border:1px solid #70858b;color:#fff;border-radius:7px;padding:10px 14px;cursor:pointer;pointer-events:auto}
+button:hover{background:#365660}
+#ajuda{font-size:12px;padding:10px;background:#15242add;border-radius:6px}
+#erro{display:none;position:absolute;top:45%;left:20%;right:20%;padding:16px;background:#5a2530;color:white;white-space:pre-wrap}
+</style>
 </head>
 <body>
-  <div id="canvas-container"></div>
-  <div class="ui-overlay">
-    <div class="ui-panel">
-      <h3>Morro Acima — Suburbano V2</h3>
-      <p>Quarteirão experimental: 10×10 células, ruas, casas 1-3 andares, comércio, garagens, árvores, calçada.</p>
-      <div class="metrics" id="metrics">Carregando...</div>
-    </div>
-  </div>
-  <div class="controls">
-    <div class="ctrl-row">
-      <button class="btn" id="reloadBtn">Gerar Novo</button>
-      <button class="btn" id="toggleStats">Stats</button>
-      <span class="info" id="fpsInfo">FPS: —</span>
-    </div>
-  </div>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "js/lib/three.min.js"
+<div id="visual"></div>
+<div id="hud">
+<h1>Morro Acima — Quarteirão Suburbano V2</h1>
+<p>Experiência isolada: rua residencial carioca, 12 edifícios, 2 lojas, garagens, árvores de calçada e postes. Nada é escrito nos saves.</p>
+<div id="metricas">A iniciar cena...</div>
+</div>
+<div id="rodape">
+<button id="variacao">Gerar nova variação</button>
+<button id="camera">Repor câmara</button>
+<span id="ajuda">Arrastar: rodar · Roda: zoom · Vista livre do quarteirão</span>
+</div>
+<div id="erro"></div>
+<!-- Three.js local da mesma versão que o jogo utiliza; é um script clássico, NÃO um módulo ES. -->
+<script src="js/lib/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const status=document.getElementById('metricas');
+const painel=document.getElementById('visual');
+const erro=document.getElementById('erro');
+try {
+  if(typeof THREE==='undefined')throw new Error('Three.js local não carregou: js/lib/three.min.js');
+  const cena=new THREE.Scene();
+  cena.background=new THREE.Color('#a5b8bd');
+  const camera=new THREE.PerspectiveCamera(48,1,.05,100);
+  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  painel.appendChild(renderer.domElement);
+  cena.add(new THREE.HemisphereLight(0xfff1dd,0x53645c,1.02));
+  const sol=new THREE.DirectionalLight(0xffe7c5,1.18);
+  sol.position.set(-4,11,7);cena.add(sol);
+  const foco=new THREE.Vector3(0,.65,0);
+  let raio=15,azimute=.60,inclinacao=.88;
+  function repor(){raio=15;azimute=.60;inclinacao=.88;}
+  function redimensionar(){
+    const w=Math.max(1,painel.clientWidth),h=Math.max(1,painel.clientHeight);
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize',redimensionar);redimensionar();
+  let anterior=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{
+    anterior=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);
+  });
+  renderer.domElement.addEventListener('pointermove',e=>{
+    if(!anterior)return;
+    azimute-=(e.clientX-anterior[0])*.008;
+    inclinacao=Math.min(1.48,Math.max(.15,inclinacao-(e.clientY-anterior[1])*.008));
+    anterior=[e.clientX,e.clientY];
+  });
+  renderer.domElement.addEventListener('pointerup',()=>anterior=null);
+  renderer.domElement.addEventListener('pointercancel',()=>anterior=null);
+  renderer.domElement.addEventListener('wheel',e=>{
+    e.preventDefault();raio=Math.min(28,Math.max(5,raio*Math.exp(e.deltaY*.001)));
+  },{passive:false});
+  document.getElementById('camera').onclick=repor;
+  const grupo=new THREE.Group();cena.add(grupo);
+  const geo={
+    caixa:new THREE.BoxGeometry(1,1,1),
+    copa:new THREE.IcosahedronGeometry(.5,1),
+    tronco:new THREE.CylinderGeometry(.5,.65,1,6),
+    telhado:new THREE.ConeGeometry(1,1,4),
+    globo:new THREE.SphereGeometry(.5,8,6)
+  };
+  const materiais=new Map();
+  function material(cor,brilha=false){
+    const k=cor+'-'+brilha;
+    if(!materiais.has(k)){
+      materiais.set(k,new THREE.MeshStandardMaterial({
+        color:cor,roughness:brilha?.4:.94,
+        emissive:brilha?new THREE.Color(cor):new THREE.Color(0x000000),
+        emissiveIntensity:brilha?.25:0
+      }));
+    }
+    return materiais.get(k);
+  }
+  // A instância é agrupada por geometria e material. O código é apenas de
+  // apresentação; nenhuma construção é adicionada ao estado do jogo.
+  const buckets=new Map();
+  function peça(tipo,cor,x,y,z,w,h,d,rot=0,brilha=false){
+    const chave=tipo+'|'+cor+'|'+brilha;
+    if(!buckets.has(chave))buckets.set(chave,[]);
+    buckets.get(chave).push({x,y,z,w,h,d,rot});
+  }
+  const elementosAvulsos=[];
+  function avulso(o){grupo.add(o);elementosAvulsos.push(o);}
+  function finalizarInstancias(){
+    const v=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+    const m=new THREE.Matrix4(),eixo=new THREE.Vector3(0,1,0);
+    for(const [chave,lista] of buckets){
+      const [tipo,cor,em]=chave.split('|');
+      const inst=new THREE.InstancedMesh(geo[tipo],material(cor,em==='true'),lista.length);
+      lista.forEach((a,i)=>{
+        v.set(a.x,a.y,a.z);s.set(a.w,a.h,a.d);
+        q.setFromAxisAngle(eixo,a.rot||0);
+        inst.setMatrixAt(i,m.compose(v,q,s));
+      });
+      inst.instanceMatrix.needsUpdate=true;
+      inst.frustumCulled=false;
+      grupo.add(inst);
+    }
+    buckets.clear();
+  }
+  function rng(semente){
+    let v=semente>>>0;
+    return function(){v=(Math.imul(1664525,v)+1013904223)>>>0;return v/4294967296;};
+  }
+  const cores=['#d8bf91','#b7c6aa','#c0a5a2','#d9bf80','#98bac1','#bda9c3','#c3b8a0','#cb9d86'];
+  const lojas=[{nome:'PADARIA',cor:'#a8462e'},{nome:'MERCEARIA',cor:'#256e53'}];
+  function letreiro(txt,cor,x,y,z,rot){
+    const c=document.createElement('canvas');c.width=256;c.height=64;
+    const ct=c.getContext('2d');
+    ct.fillStyle=cor;ct.fillRect(0,0,c.width,c.height);
+    ct.fillStyle='#f7f1e6';ct.font='bold 30px system-ui';
+    ct.textAlign='center';ct.textBaseline='middle';ct.fillText(txt,128,32);
+    const tex=new THREE.CanvasTexture(c);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.86,.19),
+      new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+    face.position.set(x,y,z);face.rotation.y=rot;
+    avulso(face);
+  }
+  function casa(x,z,and,cor,frente,comercio,garagem,estilo,numero,r){
+    const h=and*.52;
+    peça('caixa',cor,x,h/2,z,1.06,h,1.18);
+    peça('caixa','#756f67',x,.045,z,1.1,.09,1.23); // fundação baixa
+    const cobertura=estilo===0?'#b5a99a':estilo===1?'#8c8174':'#a79d8c';
+    peça('caixa',cobertura,x,h+.035,z,1.13,.07,1.24);
+    if(estilo!==1){
+      peça('caixa',cor,x,h+.11,z-.54,1.14,.15,.08);
+      peça('caixa',cor,x,h+.11,z+.54,1.14,.15,.08);
+    }else{
+      // telha piramidal baixa, vista do alto
+      peça('telhado','#93634a',x,h+.15,z,.87,.24,.87,Math.PI/4);
+    }
+    // frente = -1 para a fileira norte (+z) e +1 para a sul (-z).
+    const fachada=z-frente*.60,ang=frente===1?0:Math.PI;
+    const portaCor=comercio?'#5a5d5e':'#594a40';
+    const px=x-.28;
+    peça('caixa',portaCor,px,.195,fachada,comercio?.48:.20,.39,.032);
+    if(comercio){
+      peça('caixa','#a69b89',x,.37,fachada,.89,.018,.048);
+      peça('caixa','#666a69',x+.23,.19,fachada,.27,.32,.035);
+      const l=lojas[comercio-1];
+      letreiro(l.nome,l.cor,x,.47,fachada+frente*.012,ang);
+      peça('caixa',l.cor,x,.54,fachada+frente*.15,.99,.04,.32);
+    }else{
+      peça('caixa','#435b60',x+.21,.31,fachada,.24,.24,.035);
+      peça('caixa','#e8e5de',x+.21,.31,fachada+.016*frente,.015,.28,.045);
+    }
+    for(let nivel=1;nivel<and;nivel++){
+      peça('caixa','#465f63',x-.24,nivel*.52+.26,fachada,.26,.24,.034);
+      peça('caixa','#465f63',x+.22,nivel*.52+.26,fachada,.26,.24,.034);
+      peça('caixa','#ede8d7',x-.24,nivel*.52+.26,fachada+.018*frente,.014,.26,.042);
+      peça('caixa','#ede8d7',x+.22,nivel*.52+.26,fachada+.018*frente,.014,.26,.042);
+      if(nivel===1&&r()<.48){
+        peça('caixa','#8c8c82',x,nivel*.52+.065,fachada+frente*.12,.84,.035,.20);
+        for(const ox of [-.34,-.11,.11,.34])
+          peça('caixa','#6b675b',x+ox,nivel*.52+.14,fachada+frente*.19,.016,.17,.02);
+      }
+    }
+    if(garagem&&!comercio){
+      peça('caixa','#776f65',x+.31,.175,fachada,.36,.35,.038);
+      for(let k=0;k<5;k++)
+        peça('caixa','#9b9181',x+.31,.05+k*.055,fachada+.022*frente,.36,.006,.043);
+    }
+    if(numero%3===0)peça('caixa','#9b7964',x-.52,h*.7,z+.06,.05,.28,.23);
+  }
+  function arvore(x,z,r){
+    const troncoH=.56+r()*.24;
+    peça('tronco','#76573e',x,troncoH/2,z,.09,troncoH,.09);
+    const cor=r()<.25?'#766c3d':'#4e694e';
+    peça('copa',cor,x,troncoH+.25,z,.78,.55,.74);
+    peça('copa','#5f7851',x-.13,troncoH+.46,z+.08,.55,.32,.54);
+  }
+  function poste(x,z){
+    peça('tronco','#8e8c82',x,1.14,z,.055,2.28,.055);
+    peça('caixa','#656e6c',x+.18,2.23,z,.39,.035,.04);
+    peça('globo','#eee0b3',x+.39,2.18,z,.13,.10,.13,0,true);
+  }
+  function fio(x1,z1,x2,z2,h,cor,sag){
+    const lista=[];
+    for(let k=0;k<=20;k++){
+      const t=k/20;
+      lista.push(new THREE.Vector3(x1+(x2-x1)*t,h-sag*4*t*(1-t),z1+(z2-z1)*t));
+    }
+    avulso(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lista),
+       new THREE.LineBasicMaterial({color:cor})));
+  }
+  let seed=20261102,qtdeCasas=0,qtdeLojas=0;
+  function limpar(){
+    grupo.traverse(o=>{
+      if(o.isInstancedMesh)o.dispose();
+      if(o.isMesh&&!o.isInstancedMesh){
+        if(o.geometry.dispose&&o.geometry!==geo.caixa&&o.geometry!==geo.copa&&o.geometry!==geo.tronco&&o.geometry!==geo.telhado&&o.geometry!==geo.globo)o.geometry.dispose();
+        if(o.material&&o.material.map)o.material.map.dispose();
+        if(o.material&&o.material.map)o.material.dispose();
+      }
+      if(o.isLine){o.geometry.dispose();o.material.dispose();}
+    });
+    grupo.clear();buckets.clear();elementosAvulsos.length=0;
+  }
+  function gerar(){
+    limpar();const r=rng(seed);
+    qtdeCasas=0;qtdeLojas=0;
+    // Terreno e via: quarteirão residencial atravessado por rua asfaltada.
+    peça('caixa','#807d69',0,-.11,0,10,.18,8.6);
+    peça('caixa','#555956',0,.004,0,10.0,.015,1.55);
+    for(const lado of [-1,1]){
+      peça('caixa','#a39e8f',0,.020,lado*1.025,10,.055,.49);
+      peça('caixa','#7b766e',0,.037,lado*.784,10,.026,.030);
+      // calçadas remendadas, mas contínuas.
+      for(let n=0;n<15;n++){
+        const x=-4.7+n*.64;
+        if(r()<.46)peça('caixa','#8f8b80',x,.052,lado*(.87+r()*.26),.17,.003,.11);
+      }
+    }
+    for(let k=0;k<19;k++)peça('caixa','#b5aa89',-4.75+k*.52,.018,0,.23,.004,.022);
+    // 12 construções em duas fileiras, frente para a rua.
+    const coords=[-3.52,-2.11,-.70,.70,2.11,3.52];
+    for(const lado of [-1,1]){
+      for(let n=0;n<coords.length;n++){
+        const x=coords[n]+(r()-.5)*.07,z=lado*1.87;
+        let pisos=n===2&&lado===1?3:1+Math.floor(r()*2.3);
+        pisos=Math.min(3,Math.max(1,pisos));
+        const cor=cores[Math.floor(r()*cores.length)];
+        const comercio=(lado===-1&&n===1)?1:(lado===1&&n===4)?2:0;
+        const garagem=!comercio&&r()<.32;
+        casa(x,z,pisos,cor,lado,comercio,garagem,Math.floor(r()*3),n,r);
+        qtdeCasas++;if(comercio)qtdeLojas++;
+      }
+    }
+    // Árvores entre lotes, sem tapar as portas das lojas.
+    for(const [x,z] of [[-4.30,-1.02],[-.05,-1.02],[3.86,-1.02],[-2.87,1.02],[1.40,1.02],[4.32,1.02]])arvore(x,z,r);
+    for(const [x,z] of [[-4.50,.93],[4.49,.93]])poste(x,z);
+    for(const dz of [-.05,0,.07]){
+      fio(-4.50,.93+dz,4.49,.93+dz,2.14+dz,'#30373a',.18);
+    }
+    // Travessia de pedestres na extremidade oeste.
+    for(let k=0;k<6;k++)peça('caixa','#d4ccad',-4.28,.020,-.54+k*.21,.32,.004,.12);
+    finalizarInstancias();
+  }
+  document.getElementById('variacao').onclick=()=>{seed++;gerar();};
+  gerar();
+  let ultimo=performance.now(),quadros=0,fps=0;
+  function desenhar(agora){
+    requestAnimationFrame(desenhar);
+    camera.position.set(foco.x+raio*Math.sin(inclinacao)*Math.sin(azimute),
+      foco.y+raio*Math.cos(inclinacao),
+      foco.z+raio*Math.sin(inclinacao)*Math.cos(azimute));
+    camera.lookAt(foco);renderer.render(cena,camera);
+    quadros++;
+    if(agora-ultimo>=900){
+      fps=Math.round(quadros*1000/(agora-ultimo));
+      ultimo=agora;quadros=0;
+      const inf=renderer.info.render;
+      status.textContent='Edifícios: '+qtdeCasas+' · Lojas: '+qtdeLojas+
+        '\nFPS observado: '+fps+
+        '\nDraw calls reais: '+inf.calls+
+        '\nTriângulos renderizados: '+inf.triangles.toLocaleString('pt-BR')+
+        '\nSemente: '+seed+
+        '\nBaixa complexidade · Sem alterações à simulação';
     }
   }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-    
-    // --- Cores do projeto ---
-    const CORES_PINTURA = [
-      new THREE.Color('#fdd835'), // amarelo
-      new THREE.Color('#c8e6c9'), // verde claro
-      new THREE.Color('#90caf9'), // azul claro
-      new THREE.Color('#ffe0b2'), // laranja claro
-      new THREE.Color('#fb8c00'), // laranja forte
-      new THREE.Color('#ab47bc'), // roxo
-    ];
-    
-    const CORES_SOBRADO = [
-      new THREE.Color('#f5f0e2'),
-      new THREE.Color('#e8e4da'),
-    ];
-    
-    // --- Configurações ---
-    const GRID_SIZE = 10;
-    const CELL_SIZE = 1.0;
-    
-    // --- Elementos DOM ---
-    const container = document.getElementById('canvas-container');
-    const canvas = document.createElement('canvas');
-    container.appendChild(canvas);
-    const metricsDiv = document.getElementById('metrics');
-    const fpsSpan = document.getElementById('fpsInfo');
-    const reloadBtn = document.getElementById('reloadBtn');
-    const toggleStatsBtn = document.getElementById('toggleStats');
-    
-    // --- Cena ---
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x11111f);
-    
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(15, 12, 20);
-    camera.lookAt(0, 0, 0);
-    
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.shadowMap.enabled = true;
-    
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.maxPolarAngle = Math.PI / 2.1;
-    controls.minPolarAngle = Math.PI / 3.5;
-    controls.maxDistance = 40;
-    controls.minDistance = 8;
-    
-    // Luz
-    scene.add(new THREE.AmbientLight(0x2a2a3a, 0.6));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(10, 15, 8);
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    scene.add(dirLight);
-    scene.add(new THREE.DirectionalLight(0xffffff, 0.3, position:[-10, 5, -8]));
-    
-    // Contadores
-    let drawCallCount = 0;
-    let triangleCount = 0;
-    let fps = 0;
-    let frameCount = 0;
-    let lastTime = performance.now();
-    let meshes = [];
-    
-    // --- Texturas canvas (simuladas) ---
-    function makeTexture(width, height, fn) {
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const g = canvas.getContext('2d');
-      fn(g, width, height);
-      return new THREE.CanvasTexture(canvas);
-    }
-    
-    const rebocoTex = makeTexture(256, 128, (g, w, h) => {
-      g.fillStyle = '#f2efe8';
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 100; i++) {
-        const x = Math.random() * w, y = Math.random() * h;
-        g.fillStyle = 'rgba(0,0,0,0.02)';
-        g.fillRect(x, y, 1, 1);
-      }
-      g.fillStyle = '#e9e4d8';
-      g.fillRect(20, 20, w - 40, h - 40);
-    });
-    
-    // --- Criar casa ---
-    function criarCasa(x, z, altura, cor, temLoja, temGaragem) {
-      const color = new THREE.Color(cor);
-      const house = [];
-      
-      // Corpo principal
-      const corpo = new THREE.Mesh(
-        new THREE.BoxGeometry(1, altura, 1),
-        new THREE.MeshStandardMaterial({ 
-          color: cor,
-          roughness: 0.7,
-          flatShading: true
-        })
-      );
-      corpo.position.set(x, altura / 2, z);
-      corpo.castShadow = true;
-      corpo.receiveShadow = true;
-      scene.add(corpo);
-      house.push(corpo);
-      
-      // Toldo/letreiro se tem loja
-      if (temLoja && altura >= 2) {
-        const toldo = new THREE.Mesh(
-          new THREE.BoxGeometry(1.2, 0.3, 1.2),
-          new THREE.MeshStandardMaterial({ color: 0xfff0a5, roughness: 0.9 })
-        );
-        toldo.position.set(x, altura + 0.1, z);
-        toldo.castShadow = true;
-        scene.add(toldo);
-        house.push(toldo);
-      }
-      
-      // Garage (lado -z da casa, 40% das vezes)
-      if (temGaragem) {
-        const garage = new THREE.Mesh(
-          new THREE.BoxGeometry(0.5, altura * 0.8, 0.5),
-          new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.8 })
-        );
-        garage.position.set(x - 0.35, altura * 0.4, z + 0.6);
-        garage.castShadow = true;
-        scene.add(garage);
-        house.push(garage);
-      }
-      
-      // Varanda com grade (30% chance)
-      if (altura >= 2 && Math.random() < 0.3) {
-        const grade = new THREE.Mesh(
-          new THREE.BoxGeometry(0.3, altura * 0.6, 0.1),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 })
-        );
-        grade.position.set(x + 0.55, altura / 2, z);
-        grade.castShadow = true;
-        scene.add(grade);
-        house.push(grade);
-      }
-      
-      // Árvore em lotes vazios (chamada separada)
-      house.userData = { tipo: 'house', altura, temLoja, temGaragem, cor };
-      return house;
-    }
-    
-    // --- Gerar quarteirão ---
-    function gerarQuarteirao() {
-      // Remover meshes anteriores
-      meshes.forEach(m => scene.remove(m));
-      meshes = [];
-      drawCallCount = 0;
-      triangleCount = 0;
-      frameCount = 0;
-      lastTime = performance.now();
-      
-      // Padrão determinístico por célula
-      for (let i = 0; i < GRID_SIZE; i++) {
-        for (let j = 0; j < GRID_SIZE; j++) {
-          const idx = (i * GRID_SIZE + j) * 1000 + 42;
-          const tipo = idx % 10;
-          
-          let altura = 1;
-          let corIndex = 0;
-          let temLoja = false;
-          let temGaragem = false;
-          
-          if (tipo === 0 || tipo === 1) {
-            // Casa 1 andar platibanda
-            altura = 1;
-            corIndex = idx % CORES_PINTURA.length;
-            temLoja = idx % 5 !== 0;
-            temGaragem = (i % 2 === 0 && idx % 4 !== 0);
-          } else if (tipo === 2 || tipo === 3) {
-            // Sobrado 2 andares
-            altura = 2;
-            corIndex = 2;
-            temLoja = idx % 3 !== 0;
-            temGaragem = i % 3 !== 0;
-          } else if (tipo === 4 || tipo === 5) {
-            // Predinho 3 andares (VC estilo)
-            altura = 3;
-            corIndex = 4; // laranja
-            temLoja = true;
-            temGaragem = idx % 6 !== 2;
-          } else if (tipo === 6) {
-            // Lote vazio - árvore
-            const treeHeight = 2 + Math.random() * 1;
-            const tree = new THREE.Mesh(
-              new THREE.ConeGeometry(0.25, treeHeight, 8),
-              new THREE.MeshStandardMaterial({ color: '#5b3b22' })
-            );
-            tree.position.set(
-              (i - GRID_SIZE/2 + 0.5) * CELL_SIZE,
-              0.1,
-              (j - GRID_SIZE/2 + 0.5) * CELL_SIZE
-            );
-            tree.castShadow = true;
-            tree.receiveShadow = true;
-            scene.add(tree);
-            meshes.push(tree);
-            continue;
-          } else {
-            // Casa 1 andar comum
-            altura = 1;
-            corIndex = 1;
-            temLoja = idx % 4 !== 1;
-            temGaragem = i % 2 === 0;
-          }
-          
-          // Cor
-          const cor = CORES_PINTURA[corIndex];
-          if (altura >= 2) cor = new THREE.Color(0xe0e0e0);
-          
-          // Posição
-          const x = (i - GRID_SIZE/2 + 0.5) * CELL_SIZE;
-          const z = (j - GRID_SIZE/2 + 0.5) * CELL_SIZE;
-          
-          // Se tem loja, garantir altura mínima 2
-          if (temLoja && altura <= 1) altura = 2;
-          
-          const house = criarCasa(x, z, altura, cor, temLoja, temGaragem);
-          meshes.push(...house);
-        }
-      }
-      
-      // Postes a cada ~3 quadros
-      for (let p = 0; p < 8; p++) {
-        const px = (Math.random() * GRID_SIZE - GRID_SIZE/2 + 0.5) * CELL_SIZE;
-        const pz = (Math.random() * GRID_SIZE - GRID_SIZE/2 + 0.5) * CELL_SIZE;
-        const poste = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.12, 3, 8),
-          new THREE.MeshStandardMaterial({ color: '#8b8b8b' })
-        );
-        poste.position.set(px, 1.5, pz);
-        poste.castShadow = true;
-        scene.add(poste);
-        
-        const lamp = new THREE.Mesh(
-          new THREE.SphereGeometry(0.15, 8, 8),
-          new THREE.MeshStandardMaterial({ color: 0xfff, emissive: 0xfff, emissiveIntensity: 0.5 })
-        );
-        lamp.position.set(px, 3.2, pz);
-        scene.add(lamp);
-        meshes.push(poste, lamp);
-      }
-      
-      // Calçada simplificada - losangos ao longo ruas
-      for (let s = 0; s < 30; s++) {
-        const sx = (Math.random() * (GRID_SIZE - 2) - 1) * CELL_SIZE;
-        const sz = (Math.random() * (GRID_SIZE - 2) - 1) * CELL_SIZE;
-        const sq = new THREE.Mesh(
-          new THREE.PlaneGeometry(CELL_SIZE * 0.8, CELL_SIZE * 0.8),
-          new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.9 })
-        );
-        sq.position.set(sx, 0.01, sz);
-        sq.rotation.z = Math.random() * Math.PI / 4;
-        sq.scale.set(0.7 + Math.random() * 0.4, 1, 0.7 + Math.random() * 0.4);
-        sq.castShadow = true;
-        scene.add(sq);
-        meshes.push(sq);
-      }
-      
-      return { meshCount: meshes.length };
-    }
-    
-    // --- Animação ---
-    function animate() {
-      requestAnimationFrame(animate);
-      
-      const now = performance.now();
-      fps = Math.round(1000 / (now - lastTime));
-      lastTime = now;
-      frameCount++;
-      
-      controls.update();
-      
-      renderer.clear();
-      renderer.render(scene, camera);
-    }
-    
-    // --- Eventos ---
-    reloadBtn.addEventListener('click', () => {
-      const stats = gerarQuarteirao();
-      const ativos = stats.meshCount;
-      const triangs = Math.floor(ativos * 36); // cada box 36 triângulos
-      const calls = Math.ceil(ativos / 20); // aproximadamente 20 meshes por lote visual
-      document.getElementById('metrics').innerHTML = `
-        <strong>Meshes ativos:</strong> ${ativos}<br>
-        <strong>Triângulos estimados:</strong> ~${triangs}<br>
-        <strong>Chamadas de desenho estimadas:</strong> ~${calls}<br>
-        <strong>FPS:</strong> ${fps}<br>
-        <span class="info">Clique "Gerar Novo" para novo quarteirão. Use botão Orbit para mover. F11 para tela cheia.</span>
-      `;
-      fpsSpan.textContent = `FPS: ${fps}`;
-    });
-    
-    toggleStatsBtn.addEventListener('click', () => {
-      metricsDiv.style.display = metricsDiv.style.display === 'none' ? 'block' : 'none';
-    });
-    
-    // --- Inicialização ---
-    animate();
-    
-    // Gerar primeiro quarteirão após carga
-    setTimeout(() => {
-      const stats = gerarQuarteirao();
-      const ativos = stats.meshCount;
-      const triangs = Math.floor(ativos * 36);
-      const calls = Math.ceil(ativos / 20);
-      document.getElementById('metrics').innerHTML = `
-        <strong>Meshes ativos:</strong> ${ativos}<br>
-        <strong>Triângulos estimados:</strong> ~${triangs}<br>
-        <strong>Chamadas de desenho estimadas:</strong> ~${calls}<br>
-        <strong>FPS:</strong> ${fps}<br>
-        <span class="info">Clique "Gerar Novo" para novo quarteirão. Use botão Orbit para mover. F11 para tela cheia.</span>
-      `;
-      fpsSpan.textContent = `FPS: ${fps}`;
-    }, 500);
-    
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
+  requestAnimationFrame(desenhar);
+}catch(e){
+  erro.style.display='block';erro.textContent='Erro ao iniciar a cena:\n'+(e.stack||e);
+  console.error('Subúrbio V2',e);
+}
+})();
+</script>
 </body>
 </html>
