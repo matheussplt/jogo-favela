@@ -153,7 +153,7 @@ try {
       peça('telhado','#93634a',x,h+.15,z,.87,.24,.87,Math.PI/4);
     }
     // frente = -1 para a fileira norte (+z) e +1 para a sul (-z).
-    const fachada=z-frente*.60,ang=frente===1?0:Math.PI;
+    const fachada=z-frente*.60,ang=frente===1?Math.PI:0;
     const portaCor=comercio?'#5a5d5e':'#594a40';
     const px=x-.28;
     peça('caixa',portaCor,px,.195,fachada,comercio?.48:.20,.39,.032);
@@ -209,7 +209,7 @@ try {
   let seed=20261102,qtdeCasas=0,qtdeLojas=0;
   function limpar(){
     grupo.traverse(o=>{
-      if(o.isInstancedMesh)o.dispose();
+      if(o.isInstancedMesh&&typeof o.dispose==='function')o.dispose();
       if(o.isMesh&&!o.isInstancedMesh){
         if(o.geometry.dispose&&o.geometry!==geo.caixa&&o.geometry!==geo.copa&&o.geometry!==geo.tronco&&o.geometry!==geo.telhado&&o.geometry!==geo.globo)o.geometry.dispose();
         if(o.material&&o.material.map)o.material.map.dispose();
