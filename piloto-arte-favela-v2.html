@@ -285,7 +285,13 @@ try {
       geo.applyMatrix4(o.matrixWorld);
       const attr=geo.attributes.position;
       for(let i=0;i<attr.count;i++){
-        const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
+        let x=attr.getX(i);const y=attr.getY(i),z=attr.getZ(i);
+        // Abertura da boca do beco: recua somente os muros e os
+        // respetivos coroamentos, sem alterar o piso ou o GLB original.
+        if(r.ficheiro==='beco' &&
+           /^(muro_beco_|coroamento_muro|tubo_drenagem)/.test(o.name)){
+          x=Math.min(r.metros-.65,Math.max(.65,x));
+        }
         const t=Math.max(0,Math.min(1,x/r.metros));
         const lx=x*dist/r.metros,lz=z*.1;
         // Uma base de obra inclina-se regularmente entre as cotas reais;
@@ -337,23 +343,42 @@ try {
     triangulos+=indices.length/3;
   }
   rotas.forEach((r,i)=>faixaPercurso(r,[.202,.108,.101][i],materiaisPercurso[i]));
-  // Fazer as junções com geometria no terreno em vez de círculos planos
-  // suspensos que destoavam do conjunto em vista elevada.
-  for(const j of [1,2]){
-    const [x,z]=pontos[j],y=alturas[j],p=[],ind=[],N=12,raioJ=j===1?.132:.112;
-    p.push(x,y+.004,z);
-    for(let k=0;k<=N;k++){
-      const a=2*Math.PI*k/N;
-      const vx=x+Math.cos(a)*raioJ,vz=z+Math.sin(a)*raioJ;
-      p.push(vx,altitude(vx,vz)+.005,vz);
-      if(k)ind.push(0,k,k+1);
+  // A boca da rua e a entrada da escada exigem um patamar que faça
+  // a curva (sem discos planos que atravessam o relevo).
+  // A fita Bezier sobrepõe apenas a ponta das duas peças do Lote D.
+  const materialEmenda=new THREE.MeshStandardMaterial({
+    color:'#8b8578',roughness:1,side:THREE.DoubleSide
+  });
+  function curvaJuncao(j){
+    const centro=pontos[j],anterior=pontos[j-1],proximo=pontos[j+1];
+    const unit=(a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+      return [dx/l,dz/l];};
+    const ent=unit(anterior,centro),sai=unit(centro,proximo);
+    const p0=[centro[0]-ent[0]*.14,centro[1]-ent[1]*.14];
+    const p1=centro,p2=[centro[0]+sai[0]*.13,centro[1]+sai[1]*.13];
+    const h0=altitude(p0[0],p0[1]),h2=altitude(p2[0],p2[1]);
+    const vertices=[],indices=[],n=14;
+    for(let i=0;i<=n;i++){
+      const t=i/n,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;
+      const x=a*p0[0]+b*p1[0]+c*p2[0];
+      const z=a*p0[1]+b*p1[1]+c*p2[1];
+      const vx=2*(1-t)*(p1[0]-p0[0])+2*t*(p2[0]-p1[0]);
+      const vz=2*(1-t)*(p1[1]-p0[1])+2*t*(p2[1]-p1[1]);
+      const vl=Math.hypot(vx,vz),nx=-vz/vl,nz=vx/vl;
+      const largura=j===1 ? (.16*(1-t)+.088*t) : (.088*(1-t)+.092*t);
+      const h=h0+(h2-h0)*t+.022;
+      for(const side of [-1,1])vertices.push(x+side*nx*largura,h,z+side*nz*largura);
+    }
+    for(let i=0;i<n;i++){
+      const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);
     }
     const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-    g.setIndex(ind);g.computeVertexNormals();
-    faixasPercurso.add(new THREE.Mesh(g,materiaisPercurso[j]));
-    triangulos+=ind.length/3;
+    g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    g.setIndex(indices);g.computeVertexNormals();
+    faixasPercurso.add(new THREE.Mesh(g,materialEmenda));
+    triangulos+=indices.length/3;
   }
+  curvaJuncao(1);curvaJuncao(2);
 
   rotas.forEach(r=>carregar('ferramentas/glb/loteD_infraestrutura/'+r.ficheiro+'.glb',
     modelo=>adaptarModelo(modelo,r)));
