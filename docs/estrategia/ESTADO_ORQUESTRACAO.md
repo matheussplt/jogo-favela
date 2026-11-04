@@ -35,7 +35,7 @@
 - [x] Dono aprova visão, papéis, regras, separação de projetos e fase documental.
 - [x] Consultar documentação central da `teste-nuvem` apenas em leitura.
 - [x] Registar objetivo e estado numa branch **do jogo**.
-- [ ] Confirmar integração documental na `main` do jogo e comunicar links.
+- [x] Criar PR de documentação do jogo (**#10**); verificar no GitHub o estado de integração do PR antes de assumir que está na `main`.
 - [ ] Na próxima sessão, inventariar **só leitura** a arquitetura aplicável e comparar com a branch/tarefa ativa do jogo.
 - [ ] Apresentar desenho mínimo de canal/worker isolado, mapa de permissões, controlo de concorrência, custos e rollback.
 - [ ] Solicitar validação específica **antes** de mexer na infraestrutura global ou instalar serviços.
