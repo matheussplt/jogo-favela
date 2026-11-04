@@ -1,5 +1,7 @@
 # Objetivo estratégico — Orquestração autónoma do Favela City
 
+> **Continuidade posterior — PR #11:** o pedido direto ao Codex autoriza preparar a operação e integrar desenvolvimento validado no jogo. A preparação limitada (instruções, adaptador de texto e CI) está em [`../ORQUESTRACAO_AGENTES.md`](../ORQUESTRACAO_AGENTES.md). Não houve instalação de serviços, alterações globais, shell remoto ou ligação à Bridge de outro projeto. As restrições de fase documental abaixo registam a etapa anterior; a autonomia de execução do modelo com ferramentas continua por implementar/provar.
+
 **Decisão do dono:** aprovada em 04/11/2026.  
 **Estado:** objetivo e plano aprovados; execução técnica **ainda não autorizada nesta etapa**.  
 **Repositório de trabalho:** `matheussplt/jogo-favela`.  

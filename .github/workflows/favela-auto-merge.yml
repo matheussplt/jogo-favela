@@ -1,0 +1,43 @@
+name: favela-auto-merge
+on:
+  workflow_run:
+    workflows: [favela-validate]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+concurrency:
+  group: favela-auto-merge
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Só executa código da main; nunca faz checkout do PR ou de artefactos do CI.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { elegivel, REPOSITORIO } = require(process.env.GITHUB_WORKSPACE + '/ferramentas/orquestracao/politica.cjs');
+            if (`${context.repo.owner}/${context.repo.repo}` !== REPOSITORIO) throw new Error('Repo incorreto');
+            const args = { owner: context.repo.owner, repo: context.repo.repo };
+            const prs = await github.paginate(github.rest.pulls.list, { ...args, state: 'open', base: 'main', per_page: 100 });
+            for (const item of prs) {
+              const { data: pr } = await github.rest.pulls.get({ ...args, pull_number: item.number });
+              const { data: main } = await github.rest.repos.getBranch({ ...args, branch: 'main' });
+              const { data: runs } = await github.rest.actions.listWorkflowRuns({ ...args, workflow_id: 'favela-validate.yml', head_sha: pr.head.sha, event: 'pull_request', per_page: 100 });
+              const run = runs.workflow_runs[0];
+              if (!run) continue;
+              const files = await github.paginate(github.rest.pulls.listFiles, { ...args, pull_number: pr.number, per_page: 100 });
+              const motivos = elegivel({ pr, run, mainSha: main.commit.sha, files });
+              if (motivos.length) { core.info(`#${pr.number}: ${motivos.join('; ')}`); continue; }
+              // GitHub respeita as proteções; sha impede integrar um HEAD diferente.
+              const { data } = await github.rest.pulls.merge({ ...args, pull_number: pr.number, sha: pr.head.sha, merge_method: 'squash' });
+              core.info(`#${pr.number}: merged=${data.merged}; sha=${data.sha}`);
+            }

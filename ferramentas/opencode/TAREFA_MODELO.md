@@ -1,5 +1,7 @@
 # Modelo de tarefa para o OpenCode
 
+> **04/11/2026:** o guião abaixo é histórico para um executor com ferramentas previamente verificadas. Para o adaptador Nemotron atual usar `tarefa-texto.exemplo.json` e `node ferramentas/orquestracao/executor.cjs ask <pedido.json>`. Apenas texto, sem leitura automática do repo nem execução dos comandos abaixo. Ler `docs/ORQUESTRACAO_AGENTES.md`; Codex ou Opus coordena.
+
 > O Claude preenche, grava como `testes/saida/opencode/<data>-<assunto>.md` e corre:
 > `opencode run "Lê e executa testes/saida/opencode/<data>-<assunto>.md"`
 > (confirmar a sintaxe na versão instalada). O dono não precisa mexer aqui.

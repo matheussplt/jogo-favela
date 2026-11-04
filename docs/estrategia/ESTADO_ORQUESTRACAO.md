@@ -1,5 +1,7 @@
 # Estado operacional — orquestração Favela City
 
+> **Atualização posterior nesta sessão — PR #11:** a preparação operacional está em [`../ORQUESTRACAO_AGENTES.md`](../ORQUESTRACAO_AGENTES.md). Foram criados adaptador de texto isolado e CI/guardas no jogo, sem alterações globais. 13 testes da política e smoke desktop (fonte + arquivo único, simulação curta e save) passaram localmente. OpenCode 2.2.5 existe nesta máquina, mas o perfil não carregou por falha de ativação de plugins; chamada Nemotron aqui não comprovada. As fases e pendências abaixo são o registo anterior. Nenhuma tarefa Blender foi executada.
+
 **Atualizado:** 04/11/2026  
 **Missão:** [Objetivo aprovado](OBJETIVO_ORQUESTRACAO_AUTONOMA.md)  
 **Fase:** A — reconhecimento/documentação  

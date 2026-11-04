@@ -7,6 +7,8 @@ Você é o prefeito; facções e a Polícia Federal complicam a vida. Tom de **s
 
 > Projeto **independente do DAP**: não usar código, dados ou configurações daquele projeto aqui.
 
+Coordenação Codex/Opus, executor opcional Nemotron e merges de desenvolvimento: [`docs/ORQUESTRACAO_AGENTES.md`](docs/ORQUESTRACAO_AGENTES.md). Instruções persistentes em `AGENTS.md`; não é preciso voltar a explicar o protocolo em cada chat.
+
 ## Estado atual
 
 - **Versão:** v0.8.7, jogável de ponta a ponta (economia, facções, licitações, serviços, indústria, monumentos, orla, mapa de calor, saves).
@@ -57,7 +59,7 @@ Nenhuma é necessária para jogar. Só para os testes (todas opcionais, sem segr
 ## Versão jogável
 
 Link do Claude (Artifact, conta do dono): <https://claude.ai/artifact/FimikBjEQZRGjsMAkam87U>.
-**Fazer push não publica nada**: não há workflow nem deploy automático neste repositório (detalhes em [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md#publicação)).
+**Fazer push não publica o jogo**: os workflows de orquestração validam PRs e integram desenvolvimento elegível; não fazem deploy do link jogável (detalhes em [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md#publicação)).
 
 ## Mapa dos documentos
 

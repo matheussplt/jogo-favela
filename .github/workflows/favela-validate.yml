@@ -1,0 +1,39 @@
+name: favela-validate
+run-name: favela:${{ github.event.pull_request.base.sha }}
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: favela-validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: node ferramentas/orquestracao/validar.cjs
+      - run: node --test testes/orquestracao.test.cjs
+      - name: Sintaxe Python e arquivo único
+        run: |
+          python -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'),filename=str(p)) for p in pathlib.Path('.').rglob('*.py')]"
+          python testes/publicar.py
+      - name: Preparar navegador de teste
+        run: |
+          npm install --prefix "$RUNNER_TEMP/favela-browser" playwright@1.58.2
+          "$RUNNER_TEMP/favela-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Smoke desktop com assertions
+        env:
+          PLAYWRIGHT: ${{ runner.temp }}/favela-browser/node_modules/playwright
+        run: node testes/orquestracao-smoke.cjs
