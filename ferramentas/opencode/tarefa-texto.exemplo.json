@@ -1,0 +1,8 @@
+{
+  "project": "favela-city",
+  "id": "favela-revisao-exemplo",
+  "type": "text_review",
+  "objective": "Rever a clareza desta instrução operacional; não executar comandos.",
+  "context": "O coordenador envia objetivo e trechos mínimos do jogo; o executor sugere; o coordenador aplica, testa e revê.",
+  "max_seconds": 120
+}

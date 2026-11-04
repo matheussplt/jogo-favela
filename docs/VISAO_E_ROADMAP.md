@@ -1,5 +1,7 @@
 # Visão e Roadmap — Morro Acima
 
+> Operação aprovada em 04/11/2026: Codex ou Opus coordena com Nemotron opcional e merges de desenvolvimento após testes/revisão, exclusivamente no jogo. Ver [`ORQUESTRACAO_AGENTES.md`](ORQUESTRACAO_AGENTES.md). Esta preparação não inicia as tarefas de arte/Blender nem muda prioridades de produto.
+
 Duas partes bem separadas: **(A) o que o dono já decidiu** (fonte: `CLAUDE.md` e `PROXIMA_SESSAO.md`, com a sessão em que foi dito) e
 **(B) sugestões** de quem escreveu este documento (**NÃO aprovadas**: precisam do OK do dono antes de virarem trabalho).
 Estado atual do código e como rodar: [`HANDOFF_CODEX.md`](HANDOFF_CODEX.md).

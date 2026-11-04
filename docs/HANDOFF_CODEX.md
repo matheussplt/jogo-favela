@@ -1,5 +1,16 @@
 # Handoff para o Codex — Morro Acima
 
+## Operação atual — 04/11/2026
+
+Foi preparada a coordenação Codex/Opus → executor opcional OpenCode/Nemotron, documentada em [`ORQUESTRACAO_AGENTES.md`](ORQUESTRACAO_AGENTES.md). Ler essa secção operacional antes dos estados históricos abaixo.
+
+- Base desta preparação: `main` em `f6f3b34`, sem PRs abertos no início. Branch: `codex/orquestracao-favela`.
+- O pedido atual autoriza commits, pushes e merges automáticos **só** em `matheussplt/jogo-favela`. Substitui a antiga exigência de clique do dono para cada merge. Publicar o jogo é ação separada.
+- O coordenador revê/prova; o modelo sugere. Adaptador inicial: somente tarefas em texto, perfil próprio sem ferramentas, diretório e sessão independentes. Não existe fila remota/worker Favela instalado por esta preparação.
+- Foram criados validação de PR, política de merge, testes da política e smoke desktop com assertions (jogo normal/arquivo único, cidade de teste, simulação curta e save). Estes não substituem testes de arte/GPU/economia conforme o diff.
+- A tarefa Blender de 01/11 continua como histórico delimitado; não foi executada nem foi autorizada por arranque automático. Nenhum código do jogo ou GLB foi alterado nesta preparação.
+- O estado real das verificações e os passos de retoma estão em `ORQUESTRACAO_AGENTES.md`; os resultados do CI e SHA final ficam no PR desta branch. Não assumir que notas antigas de ausência de CI continuam atuais após a integração.
+
 > Escrito para quem abre o repositório sem ter visto a conversa. Leia **README.md → este arquivo → AGENTS.md → VISAO_E_ROADMAP.md**.
 > `CLAUDE.md` (108 KB) é o diário técnico; consulte por assunto.
 

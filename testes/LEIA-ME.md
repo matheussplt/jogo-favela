@@ -1,5 +1,7 @@
 # Testes do Morro Acima
 
+Validação operacional (04/11/2026): `node ferramentas/orquestracao/validar.cjs` e `node --test testes/orquestracao.test.cjs`. Depois de `python testes/publicar.py`, `PLAYWRIGHT=<caminho> node testes/orquestracao-smoke.cjs` confere início normal, cidade de teste, três dias e save no fonte e no arquivo único, apenas desktop/clássico. Tem assertions e falha com código de saída diferente de zero. A validação completa do jogo depende do assunto alterado; não inferir GPU/3D nem qualidade visual a partir deste smoke.
+
 Testes automáticos com **Playwright** (já instalado no ambiente do Claude em `/opt/node22/lib/node_modules/playwright`;
 em outro lugar: `PLAYWRIGHT=/caminho/do/playwright node testes/x.js`). O Chromium roda em modo software
 (`--enable-unsafe-swiftshader --use-angle=swiftshader`), então medidas de velocidade servem só para COMPARAR versões.
