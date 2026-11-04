@@ -4,6 +4,8 @@ Jogo de construir cidade numa favela do Rio, em HTML + JavaScript puro + three.j
 Comece por: [`README.md`](README.md) → [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md) → [`docs/VISAO_E_ROADMAP.md`](docs/VISAO_E_ROADMAP.md).
 Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por assunto; não precisa ler inteiro).
 
+> **NOVO OBJETIVO ESTRATÉGICO APROVADO (04/11/2026) — orquestração autónoma do Favela City.** Antes de propor mudanças na infraestrutura ou na comunicação entre agentes, ler [`docs/estrategia/OBJETIVO_ORQUESTRACAO_AUTONOMA.md`](docs/estrategia/OBJETIVO_ORQUESTRACAO_AUTONOMA.md) e [`docs/estrategia/ESTADO_ORQUESTRACAO.md`](docs/estrategia/ESTADO_ORQUESTRACAO.md). **Nesta fase só documentação; sem alterações globais.** `matheussplt/teste-nuvem` é estritamente leitura; escrita e futuros merges automatizados só em `matheussplt/jogo-favela` após validações. Não substituir a tarefa operacional corrente do OpenCode.
+
 > **OpenCode: a tua tarefa de agora está em [`ferramentas/opencode/TAREFA_ATUAL.md`](ferramentas/opencode/TAREFA_ATUAL.md).** Lê-a primeiro e faz só o que lá está.
 
 ## Regras de ouro
