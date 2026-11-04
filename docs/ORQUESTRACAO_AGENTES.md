@@ -93,7 +93,9 @@ Para reverter: PR focado que reverte o commit squash e volta a correr os checks.
 
 - 04/11/2026: pasta local deste chat verificada; estava vazia, foi clonado **apenas o jogo**. Main inicial `f6f3b34`; nenhum PR aberto no início. Git e GitHub autenticados; Node v24.22.1 e Python 3.15.2 presentes. CI usa Node 22.
 - OpenCode `v2.2.5` e help de `run` lidos nesta máquina. Isso não identifica automaticamente o equipamento como Dell/Samsung nem prova acesso remoto a qualquer outro PC.
-- Probe Nemotron, testes locais e integração: consultar o registo final no PR/relatório; só promover a funcional após observar os resultados reais. Não transferir provas antigas da referência para esta máquina.
+- Validação local: 13 testes da política passaram; sintaxe JS/JSON, geração do arquivo único e smoke desktop no fonte e arquivo único passaram (início, cidade de teste, três dias e save). Sem teste de arte, GPU ou 3D nesta preparação.
+- Probe Nemotron falhou antes da inferência: `debug agents` devolveu `Location plugins did not finish activating`; nova tentativa standalone terminou com CLI exit 1. Perfil/modelo nesta máquina não comprovados. Não houve alteração de configuração global para contornar. Continuar no coordenador.
+- Integração e CI: PR #11. A main avançou para `dfd692a` durante a preparação; os registos estratégicos do PR #10 foram preservados e ligados a este estado. Não transferir provas antigas da referência para esta máquina.
 
 ## Fontes de aprendizagem (leitura, snapshot imutável)
 
