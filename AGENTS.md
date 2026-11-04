@@ -4,17 +4,17 @@ Jogo de construir cidade numa favela do Rio, em HTML + JavaScript puro + three.j
 Comece por: [`README.md`](README.md) → [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md) → [`docs/VISAO_E_ROADMAP.md`](docs/VISAO_E_ROADMAP.md).
 Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por assunto; não precisa ler inteiro).
 
-> **OpenCode: a tua tarefa de agora está em [`ferramentas/opencode/TAREFA_ATUAL.md`](ferramentas/opencode/TAREFA_ATUAL.md).** Lê-a primeiro e faz só o que lá está.
+> **Operação atual (04/11/2026):** ler [`docs/ORQUESTRACAO_AGENTES.md`](docs/ORQUESTRACAO_AGENTES.md). Codex ou Opus coordena, OpenCode/Nemotron é executor opcional. `TAREFA_ATUAL.md` é uma tarefa anterior de Blender, não uma ordem de arranque automático.
 
 ## Regras de ouro
 
-- **Agentes (decisão do dono, 2026-10-31):** o Codex só está disponível até **19/11/2026** (assinatura não renovada): não planear trabalho que dependa dele. O **OpenCode** pode executar tarefas escritas pelo Claude, numa branch `opencode/<assunto>` (ver [`docs/PLANO_DELL_OPENCODE_BLENDER.md`](docs/PLANO_DELL_OPENCODE_BLENDER.md)).
+- **Agentes (decisão atual, 04/11/2026):** Codex também pode coordenar este projeto com autonomia de desenvolvimento, commits, pushes e merges após testes/revisão. Opus pode assumir com o mesmo protocolo, sem depender da continuidade da assinatura Codex. A nota de disponibilidade até 19/11 é histórica, não impede esta tarefa.
 
 - **Foco só no NAVEGADOR DE COMPUTADOR (decisão do dono, 2026-10-29).** A versão para celular está **parada**: não gastar tempo,
   testes nem código novo com celular/toque/layout pequeno. Não quebrar de propósito o que já existe, mas não corrigir nem testar
   celular (ex.: `cel3d.js`, `cl-t21.js`, janelas `cel*` do `menus.js`). Só retomar se o dono pedir.
 
-- **Projeto independente do DAP.** Não importar código, dados, configurações, nomes ou documentos do projeto DAP.
+- **Projeto independente do DAP.** `matheussplt/teste-nuvem` só pode ser lido para aprendizagem: zero alterações, commits, PRs, issues, pushes, merges ou tarefas na sua Bridge. Adaptar princípios sem copiar código, dados, configurações, sessões ou documentos operacionais. Único destino de escrita GitHub: `matheussplt/jogo-favela`. Confirmar caminho e URLs fetch/push antes de escrever; não assumir acesso a outro computador.
 - **Núcleo separado da tela.** `config`, `mapa`, `simulacao`, `economia`, `faccoes`, `prefeitura`, `save` não podem
   depender de `document`, `window`, `canvas`, `ui`, `camera`, `g3` nem de three.js. A tela só lê `estado` e chama ações do núcleo.
 - **Continuar em three.js/WebGL.** Não migrar de engine. Nada de imagem de fundo fingindo cenário: tudo renderizado.
@@ -43,10 +43,10 @@ Qualidade nos testes: `QUALIDADE=baixa` (padrão); Alta/Ultra são lentas demais
   Mudou o formato do `estado`? Mantenha saves antigos abrindo (`js/save.js`, teste `testes/migra.js`) e acrescente campos com valor padrão.
 - **Assets:** não há imagens no jogo (tudo é gerado por código). `referencias/` guarda fotos para consulta (não são carregadas pelo jogo);
   fotos novas entram com licença/fonte no `referencias/CATALOGO.md`. Não commitar `dist/` nem `testes/saida/`.
-- **Desempenho:** 3D roda no celular. Antes de acrescentar detalhe, pense em instancing/LOD e nas qualidades (`QUALIDADES` em `js/visual3d.js`).
+- **Desempenho desktop:** antes de acrescentar detalhe, pense em instancing/LOD e nas qualidades (`QUALIDADES` em `js/visual3d.js`).
   Meça chamadas de desenho/triângulos com `node testes/ciclo.js` e compare antes/depois. Nada de laços pesados por quadro.
 - **Interface:** painéis ficam dentro da janela, nunca tapam o mapa inteiro, e rodinha/clique/toque sobre eles não chegam ao mapa
-  (ver `isolarPaineisDoMapa` em `js/interface.js`). Teste em 1366×555, 1366×768, tablet e celular (`testes/menus.js`).
+  (ver `isolarPaineisDoMapa` em `js/interface.js`). Teste em 1366×555 e 1366×768 (`testes/menus.js`, selecionar janelas PC).
 - Arquivos grandes (`CLAUDE.md`, `js/desenho3d.js`, `js/modelos3d.js`): leia só a parte necessária (busque por nome de função).
 
 ## Branches e coordenação (Claude e Codex)
@@ -58,7 +58,9 @@ Qualidade nos testes: `QUALIDADE=baixa` (padrão); Alta/Ultra são lentas demais
 - Antes de editar, `git fetch` e veja o que a outra branch mudou. **Arquivos de alto conflito:** `js/interface.js`, `estilo.css`,
   `js/config.js`, `js/modelos3d.js`, `js/desenho3d.js`, `CLAUDE.md`. Se precisar mexer neles, avise no PR/descrição
   e mantenha o diff pequeno; prefira commits pequenos e frequentes.
-- Mudanças em PRs separados por assunto. **Merge e publicação só com ordem do dono.**
+- Mudanças em PRs separados por assunto. **Merges de desenvolvimento já autorizados pelo dono em 04/11/2026:** coordenador revê o diff, executa os testes apropriados, corrige falhas e integra o SHA exato sem pedir cliques rotineiros. Pipeline automático exige a política de `docs/ORQUESTRACAO_AGENTES.md`. Alterações à própria governação/CI exigem revisão específica do coordenador, que pode integrar usando a autorização atual. Nunca desativar guardas para passar. Publicação do link jogável continua separada e só ocorre quando pedida.
+- Delegar só quando compensar: objetivo, base SHA, ficheiros permitidos, testes, prazo e entrega delimitados; um responsável por ficheiro de alto conflito. Nemotron é opcional, não toma decisões de produto nem faz a revisão final. O adaptador atual é apenas texto, sem ferramentas; Codex/Opus aplica e testa propostas. Inferência NVIDIA é remota, mesmo com CLI local.
+- Falhou ligação/modelo? Registar limite e continuar com as ferramentas disponíveis. Não inventar uma execução local, não usar a Bridge de outro projeto e não criar serviço/worker por pressuposto.
 - Ao terminar: atualize `docs/HANDOFF_CODEX.md` (estado, o que mudou, testes feitos / não feitos) e `docs/VISAO_E_ROADMAP.md` se algo foi decidido.
 - Diga com clareza o que foi **testado** e o que ficou **por verificar**.
 

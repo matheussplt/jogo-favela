@@ -1,5 +1,7 @@
 # TAREFA ATUAL DO OPENCODE — biblioteca de casas: 4 e 5 pisos
 
+> **Estado em 04/11/2026:** tarefa histórica, não iniciar automaticamente. A preparação atual é [`../../docs/ORQUESTRACAO_AGENTES.md`](../../docs/ORQUESTRACAO_AGENTES.md). O coordenador escolhe uma tarefa explicitamente e confirma capacidades antes de a delegar. O adaptador Nemotron inicial só recebe texto e não tem ferramentas para executar este guião Blender.
+
 > Escrita pelo Claude em 01/11/2026, a pedido do dono. **OpenCode: faz SÓ o que está aqui, pela ordem.**
 > Se algo não bater certo (comando falha, ficheiro não existe), **para e escreve isso no relatório**: não inventes outro caminho.
 > Fala português nos ficheiros e comentários (como o resto do repositório).
