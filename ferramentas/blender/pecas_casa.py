@@ -438,9 +438,9 @@ def luz_e_ceu(tarde=False):
     cena.world = bpy.data.worlds.new('ceu'); cena.world.use_nodes = True
     fundo = cena.world.node_tree.nodes['Background']
     if tarde:
-        sol.data.energy = 4.2; sol.data.color = (1.0, 0.68, 0.42); sol.data.angle = math.radians(2)
-        sol.rotation_euler = (math.radians(72), 0, math.radians(-60))
-        fundo.inputs['Color'].default_value = (0.78, 0.62, 0.52, 1); fundo.inputs['Strength'].default_value = 0.55
+        sol.data.energy = 6.0; sol.data.color = (1.0, 0.74, 0.5); sol.data.angle = math.radians(1)
+        sol.rotation_euler = (math.radians(70), 0, math.radians(35))
+        fundo.inputs['Color'].default_value = (0.42, 0.58, 0.85, 1); fundo.inputs['Strength'].default_value = 0.35
     else:
         sol.data.energy = 3.8; sol.rotation_euler = (math.radians(48), 0, math.radians(-35))
         fundo.inputs['Color'].default_value = (0.6, 0.7, 0.85, 1)
