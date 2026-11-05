@@ -380,6 +380,46 @@ def tanque(c, x, y, z):
     c.caixa(x - 0.03, x + 0.03, y + 0.2, y + 0.26, z + 0.85, z + 1.1, 'cores', CINZA_FERRO)
 
 
+def escada_lances(c, xe0, y_ini, y_fim, z_topo, z_base=0.0, larg=1.05, degraus=7, patamar=0.85):
+    """Escada externa de PRÉDIO DE ALUGUEL: lances retos de concreto em ZIGUEZAGUE dentro de uma faixa estreita do lote
+    (2 larguras em x), um patamar de meia-volta em cada ponta e corrimão de ferro no lado de fora. Sobe de z_base até z_topo
+    em meias-voltas de 1,5 m (1 lance por meia-volta) — como a escada que serve cada andar alugado de uma casa de vila.
+    y_ini = ponta do fundo, y_fim = ponta da frente; a escada ocupa xe0..xe0+2*larg em x."""
+    n = max(2, int(round((z_topo - z_base) / (ANDAR / 2))))
+    alt = (z_topo - z_base) / n
+    yb, yf = y_ini + patamar, y_fim - patamar          # os patamares ficam nas duas pontas
+    dc = (yf - yb) / degraus
+    for i in range(n):
+        x0 = xe0 + (larg if i % 2 else 0.0)
+        x1 = x0 + larg
+        z0 = z_base + i * alt
+        d = -1 if i % 2 == 0 else 1                    # par: sobe para o fundo; ímpar: volta para a frente
+        y_ini_l = yf if d < 0 else yb
+        for k in range(degraus):
+            ya = y_ini_l + d * k * dc
+            yy0, yy1 = sorted((ya, ya + d * dc))
+            c.caixa(x0, x1, yy0 - 0.01, yy1 + 0.01, z0 + k * alt / degraus, z0 + (k + 1) * alt / degraus, 'concreto',
+                    escala_uv=1.0, faces=['cima', '-y', '+x', '-x'])
+        # laje inclinada por baixo do lance (fecha o vão; é o que se vê de baixo)
+        y_end = y_ini_l + d * (yf - yb)
+        for vs in ([(x0, y_ini_l, z0 - 0.12), (x1, y_ini_l, z0 - 0.12), (x1, y_end, z0 + alt - 0.12), (x0, y_end, z0 + alt - 0.12)],
+                   [(x0, y_end, z0 + alt - 0.12), (x1, y_end, z0 + alt - 0.12), (x1, y_ini_l, z0 - 0.12), (x0, y_ini_l, z0 - 0.12)]):
+            c.quad(vs, [(0, 0), (1.2, 0), (1.2, 1), (0, 1)], 'concreto')
+        # patamar de meia-volta na ponta (liga as duas faixas; fica na ponta da frente ou do fundo)
+        yp = y_ini if d < 0 else yf
+        c.caixa(xe0, xe0 + 2 * larg, yp, yp + patamar, z0 + alt - 0.18, z0 + alt, 'concreto', escala_uv=1.0,
+                faces=['cima', '-y', '+y', '+x', '-x'])
+        # corrimão: montantes de ferro + barra inclinada (quad fino, dos 2 lados)
+        for k in range(0, degraus, 3):
+            y = y_ini_l + d * k * dc
+            c.caixa(x1 - 0.05, x1 - 0.01, min(y, y + 0.04), max(y, y + 0.04), z0 + k * alt / degraus,
+                    z0 + k * alt / degraus + 0.9, 'cores', CINZA_FERRO, faces=['-y', '+y', '-x', '+x'])
+        xr = x1 - 0.03
+        for vs in ([(xr, y_ini_l, z0 + 0.9), (xr, y_end, z0 + alt + 0.9), (xr, y_end, z0 + alt + 0.94), (xr, y_ini_l, z0 + 0.94)],
+                   [(xr, y_end, z0 + alt + 0.9), (xr, y_ini_l, z0 + 0.9), (xr, y_ini_l, z0 + 0.94), (xr, y_end, z0 + alt + 0.94)]):
+            c.quad(vs, [(0, 0), (4, 0), (4, 0.1), (0, 0.1)], 'cores', CINZA_FERRO)
+
+
 # ---------------- prévia e exportação ----------------
 def luz_e_ceu():
     cena = bpy.context.scene

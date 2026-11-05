@@ -13,7 +13,9 @@ const PERFIL = '.opencode/agents/favela-oficina.md';
 const MARCADOR = '  # REGRAS_DA_TAREFA';
 const CAMPOS = ['project', 'id', 'type', 'objective', 'context', 'allowed_files', 'max_seconds', 'blender_scripts', 'max_cycles', 'retomar'];
 // Um glob não pode abranger nenhum destes caminhos, mesmo sem os nomear.
-const AMOSTRAS_PROTEGIDAS = ['.git/config', '.github/workflows/a.yml', '.opencode/agents/a.md', 'ferramentas/orquestracao/a.cjs', 'ferramentas/opencode/a.md', 'testes/a.js', 'js/lib/a.js', 'AGENTS.md', 'CLAUDE.md', 'docs/AGENTS.md', 'package.json', '.env', 'docs/ORQUESTRACAO_AGENTES.md'];
+const AMOSTRAS_PROTEGIDAS = ['.git/config', '.github/workflows/a.yml', '.opencode/agents/a.md', 'ferramentas/orquestracao/a.cjs', 'ferramentas/opencode/a.md', 'testes/a.js', 'js/lib/a.js', 'AGENTS.md', 'CLAUDE.md', 'docs/AGENTS.md', 'package.json', '.env', 'docs/ORQUESTRACAO_AGENTES.md', 'ferramentas/blender/kit_oficina.py', 'ferramentas/blender/pecas_casa.py', 'ferramentas/blender/texturas/a.png'];
+// Código de confiança que o script do executor usa: tem de estar igual ao da main antes de o Blender correr.
+const KIT_CONFIAVEL = ['ferramentas/blender/kit_oficina.py', 'ferramentas/blender/pecas_casa.py', 'ferramentas/blender/texturas', 'ferramentas/orquestracao/arranque_blender.py'];
 const REFERENCIAS_FINAIS = ['referencia_01_direcao_cinematica.webp', 'referencia_02_board_gui.webp', 'referencia_04_detalhe_rua_poly_pro_favela.webp', 'referencia_05_salto_visual_board.webp'].map(f => `docs/arte/referencias_mood/${f}`);
 const REFERENCIAS_NO_PC = ['morro-acima-referencia-01-direcao-cinematica (1).webp', 'morro-acima-referencia-02-board-gui (1).webp', 'IMG_1394.png', 'IMG_1393.jpeg'];
 
@@ -139,12 +141,14 @@ function correrOficina(arquivo) {
     const verificacao = verificarScripts(python, destino, [...new Set([...scripts, ...tocadosPy.filter(n => /^ferramentas\/blender\//.test(n))])].filter(s => fs.existsSync(path.join(destino, s))));
     if (pyFora.length) { verificacao.ok = false; verificacao.problemas = [...(verificacao.problemas || []), ...pyFora.map(f => ({ ficheiro: f, linha: 0, regra: '.py fora de ferramentas/blender/' }))]; }
     if (scripts.some(s => !fs.existsSync(path.join(destino, s)))) { verificacao.ok = false; verificacao.problemas = [...(verificacao.problemas || []), { ficheiro: '-', linha: 0, regra: 'script pedido não existe' }]; }
+    const kitMexido = git(['status', '--porcelain', '-uall', '--', ...KIT_CONFIAVEL], destino);
+    if (kitMexido) { verificacao.ok = false; verificacao.problemas = [...(verificacao.problemas || []), { ficheiro: '-', linha: 0, regra: 'o kit de confiança foi alterado: não edites kit_oficina.py, pecas_casa.py nem texturas/' }]; }
     ciclo.verificacao = verificacao;
     if (!verificacao.ok) { retorno = { verificacao: verificacao.problemas }; continue; }
     ciclo.blender = []; retorno = null;
     for (const s of scripts) {
       const t = Date.now();
-      const b = spawnSync(blender, ['--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1', '--python', s], { cwd: destino, env: ambienteLimpo(process.env), encoding: 'utf8', timeout: restante(), maxBuffer: 1 << 26, windowsHide: true });
+      const b = spawnSync(blender, ['--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1', '--python', path.join(destino, 'ferramentas/orquestracao/arranque_blender.py'), '--python', s], { cwd: destino, env: ambienteLimpo(process.env), encoding: 'utf8', timeout: restante(), maxBuffer: 1 << 26, windowsHide: true });
       ciclo.blender.push({ script: s, saida: b.status, segundos: Math.round((Date.now() - t) / 1000), log: achatarTexto(b.stdout + '\n' + b.stderr, 1500) });
       if (b.status !== 0) { retorno = { script: s, log: achatarTexto(b.stdout + '\n' + b.stderr, 2500) }; break; }
     }

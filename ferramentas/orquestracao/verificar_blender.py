@@ -18,6 +18,13 @@ ATRIBUTOS_PROIBIDOS = {'os', 'sys', 'subprocess', 'socket', 'shutil', 'urllib', 
 JSON_PERMITIDO = {'load', 'loads', 'dump', 'dumps'}
 OS_PATH_PERMITIDO = {'join', 'dirname', 'basename', 'splitext', 'exists', 'isfile', 'isdir'}
 METODOS_SEM_POSICIONAL = {'save_render'}
+# o kit de confiança: o executor só pode fazer `from kit_oficina import <nomes desta lista>` (igual a PUBLICO no kit)
+KIT = 'kit_oficina'
+KIT_PUBLICO = {'ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC', 'ROUPAS', 'PINTADAS_FAVELA',
+               'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
+               'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
+               'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar'}
+CONFIAVEIS = {KIT, 'pecas_casa'}
 
 
 def caminho_literal_seguro(texto):
@@ -95,6 +102,8 @@ def verificar(arquivo, vistos, problemas):
                         mau(no, f'import {a.name} com outro nome')
                 elif a.name in IMPORTS:
                     pass
+                elif a.name in CONFIAVEIS:
+                    mau(no, f'use "from {KIT} import ..." (só os nomes públicos do kit)')
                 elif local(a.name):
                     verificar(os.path.join(pasta, a.name + '.py'), vistos, problemas)
                 else:
@@ -115,6 +124,12 @@ def verificar(arquivo, vistos, problemas):
             elif modulo in IMPORTS - {'os.path', 'json'} and '*' not in nomes:
                 if modulo == 'bpy' and set(nomes) & ATRIBUTOS_PROIBIDOS:
                     mau(no, 'from bpy com módulo proibido')
+            elif modulo == KIT and '*' not in nomes and all(a.asname is None for a in no.names):
+                fora = sorted(set(nomes) - KIT_PUBLICO)
+                if fora:
+                    mau(no, f'nomes que o kit não oferece: {", ".join(fora)}')
+            elif modulo in CONFIAVEIS:
+                mau(no, f'import do kit só com "from {KIT} import <nomes públicos>", sem * nem "as"')
             elif local(modulo) and '*' not in nomes:
                 verificar(os.path.join(pasta, modulo + '.py'), vistos, problemas)
             else:
