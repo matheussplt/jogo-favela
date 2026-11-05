@@ -178,6 +178,15 @@ def verificar(arquivo, vistos, problemas):
             if isinstance(no.func, ast.Attribute) and no.func.attr in METODOS_SEM_POSICIONAL and no.args:
                 mau(no, f'{no.func.attr} só com filepath= escrito no script')
 
+    # nomes do kit usados sem import: dizer TODOS de uma vez (senão o Blender pára num NameError por ciclo)
+    importados = {a.asname or a.name for n in ast.walk(arvore) if isinstance(n, ast.ImportFrom) for a in n.names}
+    definidos = {n.name for n in ast.walk(arvore) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    definidos |= {t.id for n in ast.walk(arvore) if isinstance(n, (ast.Assign, ast.For, ast.comprehension)) for t in ast.walk(n.targets[0] if isinstance(n, ast.Assign) else n.target) if isinstance(t, ast.Name)}
+    usados = {n.id for n in ast.walk(arvore) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    faltam = sorted((usados & KIT_PUBLICO) - importados - definidos)
+    if faltam:
+        problemas.append({'ficheiro': nome, 'linha': 1, 'regra': f'nomes do kit usados sem import: acrescenta-os a "from {KIT} import ...": {", ".join(faltam)}'})
+
 
 def principal(arquivos):
     problemas = []

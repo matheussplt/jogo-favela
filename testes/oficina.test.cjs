@@ -121,3 +121,9 @@ test('allowed_files não pode abranger o kit de confiança', () => {
   for (const g of ['ferramentas/blender/kit_oficina.py', 'ferramentas/blender/pecas_casa.py', 'ferramentas/blender/*', 'ferramentas/blender/texturas/*']) assert.throws(() => validarOficina({ ...base, allowed_files: [g] }), g);
   validarOficina({ ...base, allowed_files: ['ferramentas/blender/oficina_casa.py', 'ferramentas/glb/oficina/*'] });
 });
+
+test('verificador lista de uma vez os nomes do kit usados sem import', { skip: !PYTHON }, () => {
+  const r = verificar('from kit_oficina import Casa, salvar\nc = Casa()\nmureta(c, 0, 1, 0, 1, 3)\ncaixa_dagua(c, 0, 0, 3)\nsalvar(c.objeto("casa_x"), "casa_x")\n');
+  assert.equal(r.ok, false);
+  assert.match(r.problemas.map(p => p.regra).join(' '), /caixa_dagua, mureta/);
+});
