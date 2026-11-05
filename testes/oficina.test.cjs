@@ -55,8 +55,18 @@ for i in range(3):
 with open('ferramentas/glb/novos/x.json', 'w', encoding='utf-8') as f:
     f.write('{}')
 `,
+  `from kit_oficina import Casa, mats, volume, telha, caixa_dagua, ar_condicionado, limpar_cena, salvar
+import random
+limpar_cena()
+mats(dict(tijolo='#d9c0b0', reboco='#b0a898', pintada='#c9ad80', laje='#9d978c', concreto='#c9c5bb'))
+c = Casa()
+t = volume(c, dict(x0=-3.5, x1=3.5, y0=-4.0, y1=4.0, andares=2, acab=['pintada', 'pintada']), 0.3)
+caixa_dagua(c, t[1] - 0.8, t[3] - 0.8, t[4])
+salvar(c.objeto('casa_suburbio_01'), 'casa_suburbio_01')
+`,
 ];
 const MAUS = [
+  'import kit_oficina', 'from kit_oficina import exportar', 'from kit_oficina import previa', 'from kit_oficina import *', 'from kit_oficina import salvar as s', 'from pecas_casa import Casa', 'import pecas_casa',
   'import subprocess', 'import socket', 'import urllib.request', 'import requests', 'import http.client', 'import shutil', 'import pathlib', 'import ctypes',
   'from subprocess import run', "import os\nos.system('x')", "import os\nos.remove('x')", "import os\nos.popen('x')", 'import os\nx = os', 'import os as o', 'from os import system',
   'from os.path import os', "import os\nos.path.os.system('x')", "import sys\nsys.modules['os']", 'import sys\nx = sys', 'from sys import modules',
@@ -98,4 +108,16 @@ test('verificador diz a linha e a mensagem do erro de sintaxe', { skip: !PYTHON 
   assert.equal(r.ok, false);
   assert.equal(r.problemas[0].linha, 3);
   assert.match(r.problemas[0].regra, /erro de sintaxe: .*def f\(:/);
+});
+
+test('lista pública do kit é a mesma no kit e no verificador', () => {
+  const lista = texto => new Set([...texto.match(/(?:PUBLICO|KIT_PUBLICO) = [\[{]([\s\S]*?)[\]}]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]));
+  const kit = lista(fs.readFileSync(path.join(__dirname, '../ferramentas/blender/kit_oficina.py'), 'utf8'));
+  const verif = lista(fs.readFileSync(path.join(__dirname, '../ferramentas/orquestracao/verificar_blender.py'), 'utf8'));
+  assert.deepEqual([...kit].sort(), [...verif].sort());
+});
+test('allowed_files não pode abranger o kit de confiança', () => {
+  const base = { project: 'favela-city', id: 'favela-kit-001', type: 'workshop', objective: 'x', context: 'y', max_seconds: 600 };
+  for (const g of ['ferramentas/blender/kit_oficina.py', 'ferramentas/blender/pecas_casa.py', 'ferramentas/blender/*', 'ferramentas/blender/texturas/*']) assert.throws(() => validarOficina({ ...base, allowed_files: [g] }), g);
+  validarOficina({ ...base, allowed_files: ['ferramentas/blender/oficina_casa.py', 'ferramentas/glb/oficina/*'] });
 });
