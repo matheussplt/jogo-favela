@@ -4,6 +4,7 @@
 # e o adaptador recusa correr o Blender se mudarem. Os caminhos de saída são decididos AQUI, nunca pelo script.
 import math
 import os
+import random
 import re
 
 import bpy
@@ -24,7 +25,7 @@ PUBLICO = ['ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC'
            'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
            'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio']
 
-ASFALTO = (0.17, 0.17, 0.18)
+ASFALTO = (0.2, 0.2, 0.21)
 CALCADA = (0.55, 0.53, 0.5)
 MEIO_FIO = (0.7, 0.68, 0.64)
 FAIXA = (0.75, 0.62, 0.15)
@@ -37,15 +38,23 @@ def rua(c, x0, x1, y0, y1, calcada=2.0):
     meio-fio claro e faixa amarela tracejada no meio. Precisa de mats(...) já chamado. Devolve (y_calcada_baixo, y_calcada_cima):
     o y da beira de dentro de cada calçada (onde pões os postes)."""
     ya, yb = y0 + calcada, y1 - calcada
-    c.caixa(x0, x1, ya, yb, -0.05, 0.0, 'cores', ASFALTO, faces=('cima',))
+    c.caixa(x0, x1, ya, yb, -0.05, 0.02, 'cores', ASFALTO, faces=('cima',))
     for (a, b) in ((y0, ya), (yb, y1)):
         c.caixa(x0, x1, a, b, 0.0, 0.15, 'cores', CALCADA, faces=('cima',))
     c.caixa(x0, x1, ya - 0.15, ya, 0.0, 0.16, 'cores', MEIO_FIO, faces=('cima', '+y'))
     c.caixa(x0, x1, yb, yb + 0.15, 0.0, 0.16, 'cores', MEIO_FIO, faces=('cima', '-y'))
     ym, x = (ya + yb) / 2, x0 + 0.5
-    while x + 2.0 <= x1:
-        c.caixa(x, x + 2.0, ym - 0.06, ym + 0.06, 0.0, 0.006, 'cores', FAIXA, faces=('cima',))
+    r = random.Random(int(x0 * 7 + y0 * 13))
+    while x + 2.0 <= x1:                               # faixa amarela gasta: tracejado irregular e desbotado
+        if r.random() > 0.2:
+            f = r.uniform(0.55, 1.0)
+            cor = tuple(ASFALTO[i] + (FAIXA[i] - ASFALTO[i]) * f for i in range(3))
+            c.caixa(x, x + r.uniform(1.2, 2.0), ym - 0.06, ym + 0.06, 0.0, 0.03, 'cores', cor, faces=('cima',))
         x += 4.0
+    for n in range(int((x1 - x0) * (yb - ya) / 12)):   # remendos de asfalto (mais escuros e mais claros) e manchas de óleo
+        px, py = r.uniform(x0, x1 - 1.5), r.uniform(ya, yb - 1.0)
+        w, h, k = r.uniform(0.6, 2.4), r.uniform(0.4, 1.4), r.choice((0.75, 0.85, 1.25, 1.4))
+        c.caixa(px, min(px + w, x1), py, min(py + h, yb), 0.0, 0.022 + n * 0.0015, 'cores', tuple(v * k for v in ASFALTO), faces=('cima',))
     return ya - 0.4, yb + 0.4
 
 
@@ -89,15 +98,16 @@ def limpar_cena():
         bpy.data.objects.remove(o, do_unlink=True)
 
 
-def salvar(ob, nome, previa_png=True, cam_loc=(21, -24, 17), cam_rot=(62, 0, 41), lente=38):
+def salvar(ob, nome, previa_png=True, cam_loc=(21, -24, 17), cam_rot=(62, 0, 41), lente=38, tarde=True):
     """Exporta o objeto para ferramentas/glb/oficina/<nome>.glb e (opcional) faz o render <nome>.png.
-    nome: só letras minúsculas, algarismos e _ (3 a 40). Devolve o nº de triângulos e imprime-o."""
+    nome: só letras minúsculas, algarismos e _ (3 a 40). tarde=True (padrão): luz de fim de tarde das referências.
+    Devolve o nº de triângulos e imprime-o."""
     if not re.fullmatch(r'[a-z0-9_]{3,40}', nome or ''):
         raise ValueError('nome inválido para salvar: use a-z, 0-9 e _')
     os.makedirs(SAIDA, exist_ok=True)
     tri = triangulos(ob)
     exportar(os.path.join(SAIDA, nome + '.glb'), so_selecionado=ob)
     if previa_png:
-        previa(os.path.join(SAIDA, nome + '.png'), cam_loc=cam_loc, cam_rot=cam_rot, lente=lente, res=(1280, 720), amostras=24)
+        previa(os.path.join(SAIDA, nome + '.png'), cam_loc=cam_loc, cam_rot=cam_rot, lente=lente, res=(1280, 720), amostras=24, tarde=tarde)
     print('OFICINA_RESULTADO', nome, 'triangulos', tri)
     return tri
