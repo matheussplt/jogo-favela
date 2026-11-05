@@ -430,24 +430,31 @@ def escada_lances(c, xe0, y_ini, y_fim, z_topo, z_base=0.0, larg=1.05, degraus=7
 
 
 # ---------------- prévia e exportação ----------------
-def luz_e_ceu():
+def luz_e_ceu(tarde=False):
+    """tarde=True: sol baixo e alaranjado de fim de tarde (sombras compridas), céu quente; senão luz neutra de meio-dia."""
     cena = bpy.context.scene
     sol = bpy.data.objects.new('sol', bpy.data.lights.new('sol', 'SUN'))
-    sol.data.energy = 3.8; sol.rotation_euler = (math.radians(48), 0, math.radians(-35))
     cena.collection.objects.link(sol)
     cena.world = bpy.data.worlds.new('ceu'); cena.world.use_nodes = True
-    cena.world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.6, 0.7, 0.85, 1)
+    fundo = cena.world.node_tree.nodes['Background']
+    if tarde:
+        sol.data.energy = 4.2; sol.data.color = (1.0, 0.68, 0.42); sol.data.angle = math.radians(2)
+        sol.rotation_euler = (math.radians(72), 0, math.radians(-60))
+        fundo.inputs['Color'].default_value = (0.78, 0.62, 0.52, 1); fundo.inputs['Strength'].default_value = 0.55
+    else:
+        sol.data.energy = 3.8; sol.rotation_euler = (math.radians(48), 0, math.radians(-35))
+        fundo.inputs['Color'].default_value = (0.6, 0.7, 0.85, 1)
     return sol
 
 
-def previa(caminho, cam_loc=(17, -19, 14), cam_rot=(62, 0, 42), lente=40, chao=60, res=(1200, 900), amostras=48):
+def previa(caminho, cam_loc=(17, -19, 14), cam_rot=(62, 0, 42), lente=40, chao=60, res=(1200, 900), amostras=48, tarde=False):
     cena = bpy.context.scene
     bpy.ops.mesh.primitive_plane_add(size=chao, location=(0, 0, 0))
     pl = bpy.context.active_object
     m = bpy.data.materials.new('chao'); m.use_nodes = True
     m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.32, 0.31, 0.29, 1)
     pl.data.materials.append(m)
-    sol = luz_e_ceu()
+    sol = luz_e_ceu(tarde)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     cena.collection.objects.link(cam); cena.camera = cam
     cam.location = cam_loc; cam.rotation_euler = tuple(math.radians(a) for a in cam_rot); cam.data.lens = lente
