@@ -11,7 +11,7 @@ const modelo = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
 const saida = path.join(raiz, 'testes/saida/favela-executor');
 const PERFIL = '.opencode/agents/favela-oficina.md';
 const MARCADOR = '  # REGRAS_DA_TAREFA';
-const CAMPOS = ['project', 'id', 'type', 'objective', 'context', 'allowed_files', 'max_seconds', 'blender_scripts', 'max_cycles'];
+const CAMPOS = ['project', 'id', 'type', 'objective', 'context', 'allowed_files', 'max_seconds', 'blender_scripts', 'max_cycles', 'retomar'];
 // Um glob não pode abranger nenhum destes caminhos, mesmo sem os nomear.
 const AMOSTRAS_PROTEGIDAS = ['.git/config', '.github/workflows/a.yml', '.opencode/agents/a.md', 'ferramentas/orquestracao/a.cjs', 'ferramentas/opencode/a.md', 'testes/a.js', 'js/lib/a.js', 'AGENTS.md', 'CLAUDE.md', 'docs/AGENTS.md', 'package.json', '.env', 'docs/ORQUESTRACAO_AGENTES.md'];
 const REFERENCIAS_FINAIS = ['referencia_01_direcao_cinematica.webp', 'referencia_02_board_gui.webp', 'referencia_04_detalhe_rua_poly_pro_favela.webp', 'referencia_05_salto_visual_board.webp'].map(f => `docs/arte/referencias_mood/${f}`);
@@ -36,6 +36,7 @@ function validarOficina(t) {
   if (!Array.isArray(scripts) || scripts.some(s => typeof s !== 'string' || !/^ferramentas\/blender\/[\w-]+\.py$/.test(s))) throw new Error('blender_scripts inválido.');
   const ciclos = t.max_cycles ?? 1;
   if (!Number.isInteger(ciclos) || ciclos < 1 || ciclos > 5) throw new Error('max_cycles deve estar entre 1 e 5.');
+  if (t.retomar !== undefined && typeof t.retomar !== 'boolean') throw new Error('retomar tem de ser true ou false.');
   return t;
 }
 function regrasDaTarefa(globs) {
@@ -85,10 +86,18 @@ function correrOficina(arquivo) {
   const scripts = tarefa.blender_scripts ?? [];
   if (scripts.length && !fs.existsSync(blender)) throw new Error('Blender ausente.');
   const destino = path.join(os.homedir(), 'favela-oficina', tarefa.id);
-  if (fs.existsSync(destino)) throw new Error('Worktree da tarefa já existe; o coordenador tem de a rever e remover.');
-  git(['fetch', 'origin', 'main']);
-  const base = git(['rev-parse', 'origin/main']);
-  git(['worktree', 'add', '-q', '-b', `opencode/${tarefa.id}`, destino, base]);
+  let base;
+  if (tarefa.retomar) {
+    // Retomar: a mesma worktree e branch de uma tentativa anterior, sem commits novos.
+    if (!fs.existsSync(destino)) throw new Error('Nada para retomar: a worktree da tarefa não existe.');
+    if (git(['rev-parse', '--abbrev-ref', 'HEAD'], destino) !== `opencode/${tarefa.id}`) throw new Error('A worktree a retomar não está na branch da tarefa.');
+    base = git(['rev-parse', 'HEAD'], destino);
+  } else {
+    if (fs.existsSync(destino)) throw new Error('Worktree da tarefa já existe; o coordenador tem de a rever e remover (ou usar retomar: true).');
+    git(['fetch', 'origin', 'main']);
+    base = git(['rev-parse', 'origin/main']);
+    git(['worktree', 'add', '-q', '-b', `opencode/${tarefa.id}`, destino, base]);
+  }
   const caminhoPerfil = path.join(destino, PERFIL);
   fs.mkdirSync(path.dirname(caminhoPerfil), { recursive: true });
   const perfil = montarPerfil(fs.readFileSync(path.join(raiz, PERFIL), 'utf8'), tarefa.allowed_files);
@@ -110,7 +119,11 @@ function correrOficina(arquivo) {
   // O primeiro arranque do OpenCode a frio pode falhar: repetir uma vez.
   for (let n = 1; n <= (tarefa.max_cycles ?? 1) && Date.now() < limite; n++) {
     const ciclo = { n, inicio: new Date().toISOString() };
-    const pedido = JSON.stringify(retorno ? { ciclo: n, erro_do_ciclo_anterior: retorno, instrucao: 'Corrige só estes problemas no mesmo ficheiro, relendo-o inteiro depois de editar. Não tentes correr blender, python nem outros comandos: o adaptador verifica e corre no fim. Não digas que está validado: só o relatório do adaptador conta.' } : { objetivo: tarefa.objective, contexto: tarefa.context, allowed_files: tarefa.allowed_files, blender_scripts: scripts });
+    // Ao retomar, o 1.º ciclo só verifica e corre o Blender, para o modelo receber o erro atual.
+    const soVerificar = tarefa.retomar && n === 1 && scripts.length;
+    if (soVerificar) { ciclo.so_verificou = true; relatorio.ciclos.push(ciclo); }
+    else {
+    const pedido = JSON.stringify(retorno ? { ciclo: n, ...(sessao ? {} : { objetivo: tarefa.objective, contexto: tarefa.context, allowed_files: tarefa.allowed_files, blender_scripts: scripts }), erro_do_ciclo_anterior: retorno, instrucao: 'Corrige só estes problemas no mesmo ficheiro, relendo-o inteiro depois de editar. Não tentes correr blender, python nem outros comandos: o adaptador verifica e corre no fim. Não digas que está validado: só o relatório do adaptador conta.' } : { objetivo: tarefa.objective, contexto: tarefa.context, allowed_files: tarefa.allowed_files, blender_scripts: scripts });
     const args = ['run', '--standalone', '--format', 'json', '--agent', 'favela-oficina', '--model', modelo, ...(sessao ? ['--session', sessao] : []), pedido];
     let r = correrCli(args);
     if (/did not finish activating/.test(r.saida)) { ciclo.repetiu_arranque = true; r = correrCli(args); }
@@ -119,6 +132,7 @@ function correrOficina(arquivo) {
     Object.assign(ciclo, { saida_cli: r.status, expirou: r.expirou, ferramentas: eventos.ferramentas, resposta: eventos.resposta, segundos_modelo: Math.round((Date.now() - new Date(ciclo.inicio)) / 1000) });
     relatorio.ciclos.push(ciclo);
     if (r.status !== 0 || r.expirou) { relatorio.problemas.push(r.expirou ? 'modelo: tempo esgotado' : `modelo: CLI exit ${r.status}`); break; }
+    }
     if (!scripts.length) break;
     const tocadosPy = git(['status', '--porcelain', '-uall'], destino).split('\n').filter(Boolean).map(l => l.slice(3).trim().replace(/^"|"$/g, '')).filter(n => /\.py$/i.test(n));
     const pyFora = tocadosPy.filter(n => !/^ferramentas\/blender\//.test(n));

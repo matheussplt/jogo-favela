@@ -11,7 +11,7 @@ const tarefa = { project: 'favela-city', id: 'favela-oficina-001', type: 'worksh
 test('oficina aceita o contrato e rejeita tipo, tempo, campo a mais e scripts fora do sítio', () => {
   validarOficina(tarefa);
   validarOficina({ ...tarefa, blender_scripts: ['ferramentas/blender/casa_nova.py'], max_cycles: 5, max_seconds: 1800 });
-  for (const diff of [{ project: 'outro' }, { type: 'text_review' }, { type: 'shell' }, { command: 'git push' }, { max_seconds: 1801 }, { max_seconds: 10 }, { max_cycles: 6 }, { max_cycles: 0 }, { allowed_files: [] }, { context: 'x'.repeat(6001) }, { blender_scripts: ['../fora.py'] }, { blender_scripts: ['testes/a.py'] }]) {
+  for (const diff of [{ project: 'outro' }, { type: 'text_review' }, { type: 'shell' }, { command: 'git push' }, { max_seconds: 1801 }, { max_seconds: 10 }, { max_cycles: 6 }, { retomar: 'sim' }, { max_cycles: 0 }, { allowed_files: [] }, { context: 'x'.repeat(6001) }, { blender_scripts: ['../fora.py'] }, { blender_scripts: ['testes/a.py'] }]) {
     assert.throws(() => validarOficina({ ...tarefa, ...diff }), undefined, JSON.stringify(diff));
   }
 });

@@ -61,7 +61,7 @@ Resultados locais incluem ID, instante UTC, versão, modelo e resposta, sob a pa
 
 Aqui o Nemotron edita ficheiros, e o adaptador corre o Blender. Loop:
 
-1. O coordenador escreve a tarefa `type: "workshop"`: `project`, `id`, `objective`, `context`, `allowed_files` (globs sem caminhos protegidos), `max_seconds` (60–1800) e, opcionalmente, `blender_scripts` e `max_cycles` (1–5).
+1. O coordenador escreve a tarefa `type: "workshop"`: `project`, `id`, `objective`, `context`, `allowed_files` (globs sem caminhos protegidos), `max_seconds` (60–1800) e, opcionalmente, `blender_scripts` e `max_cycles` (1–5). Com `retomar: true` reaproveita a worktree e a branch de uma tentativa falhada (sem commits): o 1.º ciclo só verifica e corre o Blender, e o erro atual vai para o modelo.
 2. `node ferramentas/orquestracao/executor.cjs oficina tarefa.json` cria a worktree em `%USERPROFILE%\favela-oficina\<id>`, na branch `opencode/<id>`, a partir de `origin/main`, com o perfil `favela-oficina` e as regras de edição da tarefa. Se o OpenCode falhar a frio, repete o arranque uma vez.
 3. O Nemotron trabalha na worktree. Depois, o adaptador verifica os `.py` (`verificar_blender.py`) e corre o Blender. Se a verificação ou o Blender falharem, devolve o erro ao modelo (com linha e mensagem, no caso de erro de sintaxe), até `max_cycles` e dentro de `max_seconds`. A resposta do modelo ("validado") não conta: só o relatório do adaptador.
 4. O relatório fica em `testes/saida/favela-executor/`: tempos, ferramentas usadas, `git diff --stat` e ficheiros tocados. Ficheiro fora de `allowed_files`, caminho protegido, commit na worktree ou perfil alterado = `failed`.
