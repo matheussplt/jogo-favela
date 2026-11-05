@@ -10,8 +10,8 @@ const { validarOficina, montarPerfil, dentroDe, ambienteLimpo, MARCADOR } = requ
 const tarefa = { project: 'favela-city', id: 'favela-oficina-001', type: 'workshop', objective: 'Criar script', context: 'Trecho', allowed_files: ['ferramentas/blender/casa_nova.py', 'ferramentas/glb/novos/*'], max_seconds: 600 };
 test('oficina aceita o contrato e rejeita tipo, tempo, campo a mais e scripts fora do sítio', () => {
   validarOficina(tarefa);
-  validarOficina({ ...tarefa, blender_scripts: ['ferramentas/blender/casa_nova.py'], max_cycles: 3, max_seconds: 1800 });
-  for (const diff of [{ project: 'outro' }, { type: 'text_review' }, { type: 'shell' }, { command: 'git push' }, { max_seconds: 1801 }, { max_seconds: 10 }, { max_cycles: 4 }, { max_cycles: 0 }, { allowed_files: [] }, { context: 'x'.repeat(6001) }, { blender_scripts: ['../fora.py'] }, { blender_scripts: ['testes/a.py'] }]) {
+  validarOficina({ ...tarefa, blender_scripts: ['ferramentas/blender/casa_nova.py'], max_cycles: 5, max_seconds: 1800 });
+  for (const diff of [{ project: 'outro' }, { type: 'text_review' }, { type: 'shell' }, { command: 'git push' }, { max_seconds: 1801 }, { max_seconds: 10 }, { max_cycles: 6 }, { max_cycles: 0 }, { allowed_files: [] }, { context: 'x'.repeat(6001) }, { blender_scripts: ['../fora.py'] }, { blender_scripts: ['testes/a.py'] }]) {
     assert.throws(() => validarOficina({ ...tarefa, ...diff }), undefined, JSON.stringify(diff));
   }
 });
@@ -91,4 +91,11 @@ test('verificador segue módulos vizinhos e nunca executa o código', { skip: !P
   assert.equal(r.ok, false);
   assert.ok(!fs.existsSync(marca));
   fs.rmSync(pasta, { recursive: true, force: true });
+});
+
+test('verificador diz a linha e a mensagem do erro de sintaxe', { skip: !PYTHON }, () => {
+  const r = verificar('import bpy\nx = 1\ndef f(:\n    pass\n');
+  assert.equal(r.ok, false);
+  assert.equal(r.problemas[0].linha, 3);
+  assert.match(r.problemas[0].regra, /erro de sintaxe: .*def f\(:/);
 });

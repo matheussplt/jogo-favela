@@ -61,9 +61,9 @@ Resultados locais incluem ID, instante UTC, versão, modelo e resposta, sob a pa
 
 Aqui o Nemotron edita ficheiros, e o adaptador corre o Blender. Loop:
 
-1. O coordenador escreve a tarefa `type: "workshop"`: `project`, `id`, `objective`, `context`, `allowed_files` (globs sem caminhos protegidos), `max_seconds` (60–1800) e, opcionalmente, `blender_scripts` e `max_cycles` (1–3).
+1. O coordenador escreve a tarefa `type: "workshop"`: `project`, `id`, `objective`, `context`, `allowed_files` (globs sem caminhos protegidos), `max_seconds` (60–1800) e, opcionalmente, `blender_scripts` e `max_cycles` (1–5).
 2. `node ferramentas/orquestracao/executor.cjs oficina tarefa.json` cria a worktree em `%USERPROFILE%\favela-oficina\<id>`, na branch `opencode/<id>`, a partir de `origin/main`, com o perfil `favela-oficina` e as regras de edição da tarefa. Se o OpenCode falhar a frio, repete o arranque uma vez.
-3. O Nemotron trabalha na worktree. Depois, o adaptador verifica os `.py` (`verificar_blender.py`) e corre o Blender. Se a verificação ou o Blender falharem, devolve o erro ao modelo, até `max_cycles` e dentro de `max_seconds`.
+3. O Nemotron trabalha na worktree. Depois, o adaptador verifica os `.py` (`verificar_blender.py`) e corre o Blender. Se a verificação ou o Blender falharem, devolve o erro ao modelo (com linha e mensagem, no caso de erro de sintaxe), até `max_cycles` e dentro de `max_seconds`. A resposta do modelo ("validado") não conta: só o relatório do adaptador.
 4. O relatório fica em `testes/saida/favela-executor/`: tempos, ferramentas usadas, `git diff --stat` e ficheiros tocados. Ficheiro fora de `allowed_files`, caminho protegido, commit na worktree ou perfil alterado = `failed`.
 5. O coordenador revê o diff e corre os testes, faz commit e PR, e remove a worktree. O adaptador nunca faz commit nem push.
 6. **Validação visual:** o Opus revê só o visual, comparando screenshots com as 4 imagens finais (`referencia_01`, `_02`, `_04` e `_05` em `docs/arte/referencias_mood/` da branch `opencode/piloto-arte-favela-v2`; neste PC, os 4 ficheiros não seguidos de `referencias/` no clone `ClaudePC\jogo-favela`). `status: ok` não é aprovação artística.
