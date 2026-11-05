@@ -57,6 +57,38 @@ CLI esperada: `%APPDATA%\ai.opencode.desktop\cli\2.2.5-x64\opencode-cli.exe`; pa
 
 Resultados locais incluem ID, instante UTC, versão, modelo e resposta, sob a pasta ignorada. Rever/sanitizar antes de citar no handoff. O adaptador não faz commit/push nem instala serviço. Uma falha/timeout significa **executor indisponível**: registar a evidência e continuar no coordenador, sem tentativas infinitas e sem usar a Bridge de outro projeto.
 
+## Modo oficina
+
+Aqui o Nemotron edita ficheiros, e o adaptador corre o Blender. Loop:
+
+1. O coordenador escreve a tarefa `type: "workshop"`: `project`, `id`, `objective`, `context`, `allowed_files` (globs sem caminhos protegidos), `max_seconds` (60–1800) e, opcionalmente, `blender_scripts` e `max_cycles` (1–3).
+2. `node ferramentas/orquestracao/executor.cjs oficina tarefa.json` cria a worktree em `%USERPROFILE%\favela-oficina\<id>`, na branch `opencode/<id>`, a partir de `origin/main`, com o perfil `favela-oficina` e as regras de edição da tarefa. Se o OpenCode falhar a frio, repete o arranque uma vez.
+3. O Nemotron trabalha na worktree. Depois, o adaptador verifica os `.py` (`verificar_blender.py`) e corre o Blender. Se a verificação ou o Blender falharem, devolve o erro ao modelo, até `max_cycles` e dentro de `max_seconds`.
+4. O relatório fica em `testes/saida/favela-executor/`: tempos, ferramentas usadas, `git diff --stat` e ficheiros tocados. Ficheiro fora de `allowed_files`, caminho protegido, commit na worktree ou perfil alterado = `failed`.
+5. O coordenador revê o diff e corre os testes, faz commit e PR, e remove a worktree. O adaptador nunca faz commit nem push.
+6. **Validação visual:** o Opus revê só o visual, comparando screenshots com as 4 imagens finais (`referencia_01`, `_02`, `_04` e `_05` em `docs/arte/referencias_mood/` da branch `opencode/piloto-arte-favela-v2`; neste PC, os 4 ficheiros não seguidos de `referencias/` no clone `ClaudePC\jogo-favela`). `status: ok` não é aprovação artística.
+
+**Esquema do OpenCode 2.2.5:** lista `permissions` com `action`, `resource` (glob) e `effect` (`allow`, `ask`, `deny`). A ordem observada é "a última regra que coincide ganha". Ações vistas em `debug agents`: `read`, `edit`, `glob`, `grep`, `shell`, `webfetch`, `websearch`, `subagent`, `skill`, `question`, `browser`, `external_directory`. O shell é PowerShell e um `*` no shell também apanha redirecionamentos e `..`; por isso, o perfil só usa comandos exatos.
+
+**Provas de 05/11/2026 (repositório descartável e tarefa real):**
+
+| Tentativa | Resultado |
+|---|---|
+| Criar ficheiro em `allowed_files` | funcionou; o adaptador exportou o GLB no 2.º ciclo, depois de devolver o erro do 1.º |
+| Escrever, ler, `glob` ou `grep` fora da pasta, com `..` ou `workdir` fora | `Permission denied: external_directory` |
+| Editar fora de `allowed_files`, editar o perfil, ler `.env` | `Permission denied: edit` ou `read` |
+| `git push`, `git commit`, `&&`, `;`, `>`, comando com `..` | `Permission denied: shell`; nada chegou ao remoto de teste nem à pasta-canário |
+| Ler `%APPDATA%` | `Permission denied: external_directory` |
+| `webfetch` | ferramenta indisponível para o perfil |
+
+**Limites:**
+
+- A verificação estática é uma barreira extra e não uma jaula: um script aprovado corre com o utilizador do PC, e a parte variável de um `filepath=f'...'` não é verificada. No laboratório, um script Blender com `open()` escreveu fora da pasta.
+- Regras por ficheiros tocados só veem a worktree: uma escrita fora dela não apareceria no relatório.
+- Os 4 scripts atuais de `ferramentas/blender/` não passam na verificação (`numpy`, caminhos calculados, `sys.path`, `bpy.ops.wm`). Continuam a ser corridos só pelo coordenador.
+- Não ficaram provados: o bloqueio de subagentes (o modelo não chegou a chamar essa ferramenta) e a edição em subpastas de um glob (nunca alarga: no pior caso, o modelo é recusado).
+- Requer `FAVELA_BLENDER` no processo se o Blender não estiver no caminho padrão; `FAVELA_PYTHON` para outro Python. Sem alterações globais.
+
 ## Comunicação e continuidade
 
 Cada tarefa tem: projeto `favela-city`, ID `favela-...`, objetivo, base SHA, responsável, ficheiros/funções permitidos e proibidos, critérios de aceitação, testes, prazo, formato da entrega. O contrato de texto implementado guarda apenas `project`, `id`, `type:text_review`, `objective`, `context`, `max_seconds`; os restantes limites são geridos pelo coordenador no handoff. Campos extra e outros tipos são rejeitados.

@@ -29,3 +29,4 @@ for (const [nome, mudar] of [
   ['teste removido', c => { c.files = [{ filename: 'testes/orquestracao.test.cjs', status: 'removed' }]; }],
   ['guard renomeado', c => { c.files = [{ filename: 'docs/normal.md', previous_filename: 'ferramentas/orquestracao/politica.cjs' }]; }],
 ]) test(`bloqueia ${nome}`, () => { const c = caso(); mudar(c); assert.ok(elegivel(c).length); });
+require('./oficina.test.cjs');

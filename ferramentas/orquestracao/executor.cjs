@@ -1,4 +1,5 @@
 // Adaptador opcional de TEXTO. Nunca dá shell, Git ou acesso aos ficheiros ao modelo.
+// O comando `oficina` é à parte (oficina.cjs), com perfil e worktree próprios.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -41,7 +42,8 @@ function validarTarefa(t) {
 }
 function main() {
   const [comando, arquivo] = process.argv.slice(2);
-  if (!['doctor', 'probe', 'ask'].includes(comando)) throw new Error('Uso: node ferramentas/orquestracao/executor.cjs doctor|probe|ask [tarefa.json]');
+  if (comando === 'oficina') { require('./oficina.cjs').correrOficina(arquivo); return; }
+  if (!['doctor', 'probe', 'ask'].includes(comando)) throw new Error('Uso: node ferramentas/orquestracao/executor.cjs doctor|probe|ask|oficina [tarefa.json]');
   // Validar antes de contactar o fornecedor ou preparar qualquer sessão.
   const tarefa = comando === 'ask' ? validarTarefa(JSON.parse(fs.readFileSync(arquivo, 'utf8'))) : null;
   const info = preparar();
