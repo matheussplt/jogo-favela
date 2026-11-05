@@ -58,7 +58,7 @@ bairros novos jogáveis (orla, Centro com porto e VLT); separar o núcleo da tel
 
 Implementar: (1) barra superior que caiba com valores maiores; (2) diagnóstico prioritário no painel da casa selecionada, muito clean, com detalhes opcionais e sem multiplicar marcadores nas casas atingidas; (3) variação das silhuetas dos conjuntos da favela, pelo ciclo de arte e sem mexer nas mecânicas.
 
-Estado: **implementado em 2026-10-30, aguardando revisão/merge** (ver `HANDOFF_CODEX.md`: barra de cima, diagnóstico da casa e silhuetas da favela). Prompt e critérios: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). O item visual 10 da tabela B fica substituído por este escopo limitado; não significa aprovação de cada exemplo antigo (como piscininhas).
+Estado: **implementado em 2026-10-30 e integrado na `main`** pelos PRs #3 (`f19a1e8`) e #4 (`5ba563b`); confirmado em 04/11/2026 na main `e47db81` (ver `HANDOFF_CODEX.md`: barra de cima, diagnóstico da casa e silhuetas da favela). Prompt e critérios: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). O item visual 10 da tabela B fica substituído por este escopo limitado; não significa aprovação de cada exemplo antigo (como piscininhas).
 
 As propostas 4 e 5 da análise do Codex (tutorial e minimapa) **não foram aprovadas nesta etapa**. As ideias históricas abaixo não autorizam a sua implementação. A proposta de diagnóstico não inclui um painel global de serviços.
 

@@ -11,6 +11,27 @@ Foi preparada a coordenação Codex/Opus → executor opcional OpenCode/Nemotron
 - A tarefa Blender de 01/11 continua como histórico delimitado; não foi executada nem foi autorizada por arranque automático. Nenhum código do jogo ou GLB foi alterado nesta preparação.
 - O estado real das verificações e os passos de retoma estão em `ORQUESTRACAO_AGENTES.md`; os resultados do CI e SHA final ficam no PR desta branch. Não assumir que notas antigas de ausência de CI continuam atuais após a integração.
 
+## Opus na cloud — 05/11/2026: capacidades e regressão base da v0.8.7
+
+Sessão Claude Code (Opus) na cloud, coordenando. Só documentação; **nenhum código do jogo, GLB, simulação, economia ou save mudou.** Nada no `teste-nuvem`/Bridge DAP. Sem publicação do link jogável.
+
+**O que uma sessão cloud com este repo consegue (verificado nesta sessão):**
+- Clonar, criar branch, commit, push, abrir PR e usar a API REST do GitHub só em `matheussplt/jogo-favela` (GraphQL do `gh` é recusado; usar `gh api repos/...`).
+- Correr o jogo e os testes Playwright/Chromium em modo software (sem GPU): Node 22, Playwright em `/opt/node22/lib/node_modules/playwright`, Python 3.
+- Ler (com permissão do dono, pasta a pasta) ficheiros do PC dele quando o app desktop está ligado. Isto é leitura de ficheiros, não shell no Windows.
+- **Não consegue:** correr comandos no Windows, OpenCode ou Nemotron; medir FPS/GPU real; testar Alta/Ultra com valor.
+- **Cuidado prático:** o contentor pode reiniciar quando a sessão fica parada e perde processos em segundo plano. Testes longos: correr em primeiro plano, um de cada vez (ex.: `JANELA=pc1366x555`).
+
+**Regressão contra a main `e47db81` (worktree limpo, Chromium software, Baixa, desktop):**
+- Passaram à 1.ª: `validar.cjs`, 13 testes `orquestracao.test.cjs`, `publicar.py`, smoke (fonte + arquivo único: início, cidade de teste, 3 dias, save), `servicos2`, `mapa6`, `modoteste`, `cl-clique` (`ok 3599, erro 1` = o erro antigo conhecido), `teste`, `teste3`, `teste4`, `teste6`, `teste8`, `teste10`.
+- Passaram com mais tempo: `c3d` (`clique ok 81, erro 0`, `[]`), `migra` (`[]`, `celular ok []`), `emb3d` (`pc 3D: true []`), `barra` (4 janelas, `FALHAS: []`), `diagnostico` e `menus` (janela `pc1366x555`, `FALHAS: []`, `erros []`). Na 1.ª tentativa falharam só por tempo (foto/carregamento > 30 s ou limite de 400 s do meu script), como já descrito para o `c3d` em 30/10. Usei um `-r` externo que sobe o timeout padrão do Playwright para 180 s, **sem alterar os testes**.
+- Não corridos: mobile (`cel3d`, `cl-t21`, `cl-t22`; mobile parado), `diagnostico`/`menus` nas outras janelas, testes de fotos (ciclo, silhuetas...), GPU real.
+- Conclusão: base limpa — nenhuma regressão encontrada na v0.8.7 em `e47db81`.
+
+**Branches no remoto ainda não integradas nem revistas (não iniciar sem pedido):** `experimental/lote-suburbio-v2` (`5ad6d24`, demo HTML do subúrbio V2), `opencode/piloto-arte-favela-v2` (`7b74f2a`, documentos de arte V2 + script Blender) e `opencode/biblioteca-4-5-pisos` (`d2326b9`). A pasta local do dono `C:\Users\Matheus\ClaudePC\jogo-favela` está na branch `experimental/lote-suburbio-v2`, com ficheiros soltos não versionados (`RESUMO_MISSAO_V2.md`, `PUSH_CONFIRMATION.md`, páginas HTML de preview). Só foi lida; não foi alterada.
+
+**Próximo passo:** o dono joga a v0.8.7 15–20 min e dá 5 pontos que incomodam → próxima tarefa. Diagnóstico do Nemotron só numa sessão no PC.
+
 > Escrito para quem abre o repositório sem ter visto a conversa. Leia **README.md → este arquivo → AGENTS.md → VISAO_E_ROADMAP.md**.
 > `CLAUDE.md` (108 KB) é o diário técnico; consulte por assunto.
 
@@ -20,14 +41,14 @@ Foi preparada a coordenação Codex/Opus → executor opcional OpenCode/Nemotron
 
 - O PR #2 já integrou o jogo na `main` em `541af442020a8b3aeaa13d5a0243a5d76f5e5865`, com conteúdo idêntico ao merge `35d4312` avaliado. O aviso antigo de que a main só tem README deixou de se aplicar.
 - O dono aprovou três melhorias: barra superior que caiba com valores maiores; diagnóstico da casa selecionada muito clean; variação de silhuetas dos conjuntos da favela. Tutorial e minimapa **não aprovados nesta etapa**.
-- Prompt completo, evidências, critérios de aceitação e validação: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). Estado: implementado pelo Claude em 2026-10-30 (secção abaixo); aguarda revisão/merge.
+- Prompt completo, evidências, critérios de aceitação e validação: [`PROMPT_CLAUDE_MELHORIAS.md`](PROMPT_CLAUDE_MELHORIAS.md). Estado: implementado pelo Claude em 2026-10-30 (secção abaixo); **já integrado na main** pelos PRs #3 e #4 (confirmado em 04/11/2026).
 - Branch deste registo: `codex/plano-melhorias-claude`, baseada na main `541af44`. Consultar o PR/`git log` para o commit final e confirmar atualizações posteriores antes de editar.
 - A análise anterior do Codex não alterou código: executou início normal e Testar tudo (3D/Baixa), inspecionou casa e calor de esgoto (clássico), conferiu gravação/leitura, menus em 1366×555 e rodinha pontual. Sem erros JS nas sessões de inspeção. Capturas locais em `testes/saida/` não versionadas.
 - Defeito confirmado: barra superior na cidade de teste mede ~1436 px numa janela de 1366; Novo começa em x≈1373, fora da janela. Diagnóstico de evolução já existe, mas fica abaixo de muitos detalhes. Silhuetas repetidas são uma avaliação visual, não ausência de variantes.
 - Limites: sem campanha completa, suíte integral, GPU real, Alta/Ultra ou Firefox/Safari. Mobile parado. Um passo de rodinha do teste falhou com espera curta; a confirmação com espera maior passou. Detalhes no prompt.
 - Esta atualização altera apenas documentação; não houve novos testes do jogo nesta tarefa, merge ou publicação. A pedido do dono, decisões e contexto relevante passam a ser registados no GitHub para ambos os agentes.
 
-## Atualização do Claude — 2026-10-30: as três melhorias aprovadas estão implementadas (aguardam revisão/merge)
+## Atualização do Claude — 2026-10-30: as três melhorias aprovadas estão implementadas (integradas na main pelos PRs #3/#4; o texto abaixo é o registo da época)
 
 **Base e coordenação.** Trabalho feito sobre `codex/plano-melhorias-claude` @ `99f5818` (PR #3, ainda aberto; a `main` estava em `541af44`). Branch do Claude: `claude/melhorias-pr3`, PR para `codex/plano-melhorias-claude` (assim o diff mostra só o código; ao integrar o PR #3 na `main`, este vem a seguir). Não havia outro trabalho do Codex em curso (único PR aberto: #3; branches `claude/*` antigas já integradas). **Não houve merge nem publicação** do jogo; o link do Artifact continua na versão anterior.
 Commits (um por assunto): `a93baad` barra · `ea936c9` diagnóstico da casa · `27662e5` silhuetas · mais o commit de documentação. Arquivos de maior conflito tocados: `js/interface.js`, `estilo.css`, `js/modelos3d.js` (e `js/economia.js` só com um refactor sem mudança de comportamento).
