@@ -51,7 +51,7 @@ print(os.path.join('a', 'b'), json.dumps({}))
 `,
   `import bpy
 for i in range(3):
-    bpy.ops.export_scene.gltf(filepath=f'ferramentas/glb/novos/c_{i}.glb')
+    bpy.ops.export_scene.gltf(filepath=f'ferramentas/glb/novos/c_{i:02d}.glb')
 with open('ferramentas/glb/novos/x.json', 'w', encoding='utf-8') as f:
     f.write('{}')
 `,
@@ -64,6 +64,7 @@ const MAUS = [
   "open('/etc/passwd')", "open('C:/x.txt')", "open('../x.txt')", 'open(nome)', "f = open\nf('x')", "open('a', opener=x)",
   "import bpy\nbpy.ops.wm.url_open(url='x')", "import bpy\nbpy.utils.execfile('x')", 'import bpy\nbpy.app.driver_namespace', "import bpy\nbpy.data.texts['a'].as_module()", "import bpy\nbpy.ops.script.python_file_run(filepath='a.py')", 'from bpy import utils',
   "import bpy\nbpy.ops.export_scene.gltf(filepath='C:/fora.glb')", "import bpy\nbpy.ops.export_scene.gltf(filepath='../fora.glb')", 'import bpy\nbpy.ops.export_scene.gltf(filepath=destino)', "import bpy\nbpy.ops.export_scene.gltf(**{'filepath':'x'})",
+  "x = '../../segredo'\nopen(f'saida/{x}', 'w')", "import bpy\nbpy.ops.export_scene.gltf(filepath=f'ferramentas/glb/{nome}.glb')", "import bpy\nbpy.ops.export_scene.gltf(filepath=f'ferramentas/glb/{nome!s:d}.glb')", "import bpy\nbpy.ops.export_scene.gltf(filepath=f'ferramentas/glb/{nome:s}.glb')",
   "import bpy\nbpy.context.scene.render.filepath = '/tmp/a'", 'import bpy\nbpy.context.scene.render.filepath = destino', "import json\njson.codecs.open('x')", "import random\nrandom._os.system('x')", 'sintaxe errada(',
 ];
 const PYTHON = process.env.FAVELA_PYTHON || ['python3', 'python'].find(p => spawnSync(p, ['--version']).status === 0);

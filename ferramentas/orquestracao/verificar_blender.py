@@ -24,13 +24,23 @@ def caminho_literal_seguro(texto):
     return not (os.path.isabs(texto) or re.match(r'^[A-Za-z]:|^[\\/~]', texto) or re.search(r'(^|[\\/])\.\.($|[\\/])', texto))
 
 
+def formato_inteiro(v):
+    spec = v.format_spec
+    if v.conversion != -1 or not isinstance(spec, ast.JoinedStr) or len(spec.values) != 1 or not isinstance(spec.values[0], ast.Constant):
+        return False
+    return re.fullmatch(r'0?\d*[dxXob]', str(spec.values[0].value)) is not None
+
+
 def caminho_seguro(no):
     if isinstance(no, ast.Constant):
         return isinstance(no.value, str) and caminho_literal_seguro(no.value)
     if isinstance(no, ast.JoinedStr):
         # o começo tem de ser texto relativo; a parte variável não pode ser verificada aqui
+        # cada parte variável só pode ser um número inteiro ({i:02d}): um texto com ".." daria erro de formato
         partes = [p for p in no.values if isinstance(p, ast.Constant)]
-        return bool(no.values) and isinstance(no.values[0], ast.Constant) and all(caminho_literal_seguro(str(p.value)) for p in partes)
+        variaveis = [p for p in no.values if isinstance(p, ast.FormattedValue)]
+        return (bool(no.values) and isinstance(no.values[0], ast.Constant) and all(caminho_literal_seguro(str(p.value)) for p in partes)
+                and all(formato_inteiro(v) for v in variaveis))
     if isinstance(no, ast.Call) and cadeia(no.func) == 'os.path.join' and not no.keywords:
         return bool(no.args) and all(caminho_seguro(a) for a in no.args)
     return False

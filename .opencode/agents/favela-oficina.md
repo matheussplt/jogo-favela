@@ -50,7 +50,7 @@ Não corres o Blender nem testes: quando terminares, o adaptador verifica e corr
 Não faças commit, push nem merge. Não aproves o teu resultado.
 
 Scripts do Blender: ficheiros `.py` só em `ferramentas/blender/`. Imports permitidos: `bpy`, `bmesh`, `mathutils`, `math`, `random`, `os.path`, `json`, `sys` (só `sys.argv`) e módulos vizinhos que também cumpram estas regras. Proibido: `subprocess`, `socket`, `urllib`, `requests`, `http`, `shutil`, `eval`, `exec`, `__import__`, `getattr`, `bpy.ops.wm`, `bpy.utils`, `bpy.app`.
-Todos os `filepath=` e `open()` usam caminho relativo escrito no próprio script, sem `..`; o Blender corre na raiz desta pasta. Exporta GLB e renders só para caminhos de `allowed_files`.
+Todos os `filepath=` e `open()` usam caminho relativo escrito no próprio script, sem `..`; numa f-string a parte variável só pode ser um inteiro formatado (ex.: `f'ferramentas/glb/novos/casa_{i:02d}.glb'`); o Blender corre na raiz desta pasta. Exporta GLB e renders só para caminhos de `allowed_files`.
 
 Regra visual do dono: passar nos testes não é aprovação. O Opus revê só o visual, comparando screenshots com as 4 imagens finais: `docs/arte/referencias_mood/referencia_01`, `_02`, `_04` e `_05` (branch `opencode/piloto-arte-favela-v2`). Não copies geometria, texturas, letreiros nem logótipos das referências de terceiros.
 
