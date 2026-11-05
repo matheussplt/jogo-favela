@@ -35,7 +35,7 @@ function validarOficina(t) {
   const scripts = t.blender_scripts ?? [];
   if (!Array.isArray(scripts) || scripts.some(s => typeof s !== 'string' || !/^ferramentas\/blender\/[\w-]+\.py$/.test(s))) throw new Error('blender_scripts inválido.');
   const ciclos = t.max_cycles ?? 1;
-  if (!Number.isInteger(ciclos) || ciclos < 1 || ciclos > 3) throw new Error('max_cycles deve estar entre 1 e 3.');
+  if (!Number.isInteger(ciclos) || ciclos < 1 || ciclos > 5) throw new Error('max_cycles deve estar entre 1 e 5.');
   return t;
 }
 function regrasDaTarefa(globs) {
@@ -110,7 +110,7 @@ function correrOficina(arquivo) {
   // O primeiro arranque do OpenCode a frio pode falhar: repetir uma vez.
   for (let n = 1; n <= (tarefa.max_cycles ?? 1) && Date.now() < limite; n++) {
     const ciclo = { n, inicio: new Date().toISOString() };
-    const pedido = JSON.stringify(retorno ? { ciclo: n, erro_do_ciclo_anterior: retorno } : { objetivo: tarefa.objective, contexto: tarefa.context, allowed_files: tarefa.allowed_files, blender_scripts: scripts });
+    const pedido = JSON.stringify(retorno ? { ciclo: n, erro_do_ciclo_anterior: retorno, instrucao: 'Corrige só estes problemas no mesmo ficheiro, relendo-o inteiro depois de editar. Não tentes correr blender, python nem outros comandos: o adaptador verifica e corre no fim. Não digas que está validado: só o relatório do adaptador conta.' } : { objetivo: tarefa.objective, contexto: tarefa.context, allowed_files: tarefa.allowed_files, blender_scripts: scripts });
     const args = ['run', '--standalone', '--format', 'json', '--agent', 'favela-oficina', '--model', modelo, ...(sessao ? ['--session', sessao] : []), pedido];
     let r = correrCli(args);
     if (/did not finish activating/.test(r.saida)) { ciclo.repetiu_arranque = true; r = correrCli(args); }

@@ -71,7 +71,11 @@ def verificar(arquivo, vistos, problemas):
     try:
         with open(arquivo, encoding='utf-8') as f:
             arvore = ast.parse(f.read())
-    except (OSError, SyntaxError, ValueError) as erro:
+    except SyntaxError as erro:
+        # linha, coluna e o texto da linha: sem isto o executor não sabe o que corrigir
+        problemas.append({'ficheiro': nome, 'linha': erro.lineno or 0, 'regra': f'erro de sintaxe: {erro.msg} (coluna {erro.offset or 0}): {(erro.text or "").strip()[:160]}'})
+        return
+    except (OSError, ValueError) as erro:
         mau(None, 'não foi possível ler: ' + type(erro).__name__)
         return
 
