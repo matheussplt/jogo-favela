@@ -125,6 +125,10 @@ class Casa:
 
     def parede(self, a, b, z0, mat, linha, desloc=0.0, altura=ANDAR):
         """Parede de UM andar com o atlas do jogo: a → b no chão (sentido anti-horário visto de cima = face para fora)."""
+        if isinstance(linha, bool) or not isinstance(linha, int) or not 0 <= linha < LINHAS_ATLAS:
+            raise TypeError(f'KIT: a linha do atlas da parede tem de ser UM número inteiro de 0 a {LINHAS_ATLAS - 1} '
+                            f'(recebi {linha!r}). Em volume(), "frente" e "lado" são listas com UM número por piso (ex.: [3, 0, 0]); '
+                            f'"fundo" e "lado_esq" aceitam um número ou uma lista assim; nunca listas dentro da lista.')
         (ax, ay), (bx, by) = a, b
         comp = math.hypot(bx - ax, by - ay)
         v0 = (LINHAS_ATLAS - 1 - linha) / LINHAS_ATLAS
@@ -163,6 +167,11 @@ class Casa:
 
 
 # ---------------- peças ----------------
+def por_piso(v, i):
+    """Aceita um número (vale para todos os pisos) ou uma lista com um número por piso."""
+    return (v[i] if i < len(v) else v[-1]) if isinstance(v, (list, tuple)) else v
+
+
 def volume(c, V, frente_desloc):
     """Um volume de casa: andares de parede com o atlas, borda de laje saliente em cada piso, pilares de concreto nas quinas.
     V: x0, x1, y0, y1, andares, acab (lista por piso: tijolo | reboco | pintada | pintada2)
@@ -191,8 +200,8 @@ def volume(c, V, frente_desloc):
             break
         c.parede((X0, yy0), (X1, yy0), z, mat, frente, frente_desloc + i * 0.13)          # −y (frente)
         c.parede((X1, yy0), (X1, y1), z, mat, lado, 0.2 + i * 0.31)                       # +x
-        c.parede((X1, y1), (X0, y1), z, mat, V.get('fundo', 2), 0.1)                      # +y (fundo, quase cego)
-        c.parede((X0, y1), (X0, yy0), z, mat, V.get('lado_esq', 2), 0.4)                  # −x
+        c.parede((X1, y1), (X0, y1), z, mat, por_piso(V.get('fundo', 2), i), 0.1)         # +y (fundo, quase cego)
+        c.parede((X0, y1), (X0, yy0), z, mat, por_piso(V.get('lado_esq', 2), i), 0.4)     # −x
         c.caixa(X0 - 0.08, X1 + 0.08, yy0 - 0.08, y1 + 0.08, z + ANDAR - BANDA, z + ANDAR, 'laje', escala_uv=1.5,
                 faces=['-y', '+y', '-x', '+x', 'baixo'] + (['cima'] if ult or (V.get('aberto') and i == n - 2) else []))   # o topo só na laje de cobertura
         if mat == 'tijolo':
