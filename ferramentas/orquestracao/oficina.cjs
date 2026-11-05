@@ -82,7 +82,7 @@ function correrOficina(arquivo) {
   const tarefa = validarOficina(JSON.parse(fs.readFileSync(arquivo, 'utf8')));
   const git = (args, cwd = raiz) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   for (const sentido of [[], ['--push']]) git(['remote', 'get-url', ...sentido, '--all', 'origin']).split('\n').forEach(validarRemote);
-  const cli = process.env.FAVELA_OPENCODE_CLI || path.join(process.env.APPDATA || '', 'ai.opencode.desktop/cli/2.2.5-x64/opencode-cli.exe');
+  const cli = require('./opencode-cli.cjs').caminhoOpencodeCli();
   const blender = process.env.FAVELA_BLENDER || 'C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe';
   if (!fs.existsSync(cli)) throw new Error('OpenCode ausente.');
   const scripts = tarefa.blender_scripts ?? [];

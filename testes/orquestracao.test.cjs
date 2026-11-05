@@ -29,4 +29,14 @@ for (const [nome, mudar] of [
   ['teste removido', c => { c.files = [{ filename: 'testes/orquestracao.test.cjs', status: 'removed' }]; }],
   ['guard renomeado', c => { c.files = [{ filename: 'docs/normal.md', previous_filename: 'ferramentas/orquestracao/politica.cjs' }]; }],
 ]) test(`bloqueia ${nome}`, () => { const c = caso(); mudar(c); assert.ok(elegivel(c).length); });
+test('CLI do OpenCode: variável manda, depois APPDATA, depois instalação em LOCALAPPDATA', () => {
+  const { caminhoOpencodeCli } = require('../ferramentas/orquestracao/opencode-cli.cjs');
+  const env = { APPDATA: 'C:\\A', LOCALAPPDATA: 'C:\\L' };
+  const antigo = 'C:\\A\\ai.opencode.desktop\\cli\\2.2.5-x64\\opencode-cli.exe';
+  const novo = 'C:\\L\\Programs\\ai.opencode.desktop\\resources\\opencode-cli.exe';
+  assert.equal(caminhoOpencodeCli({ ...env, FAVELA_OPENCODE_CLI: 'C:\\x.exe' }, () => false), 'C:\\x.exe');
+  assert.equal(caminhoOpencodeCli(env, () => true), antigo);
+  assert.equal(caminhoOpencodeCli(env, c => c === novo), novo);
+  assert.equal(caminhoOpencodeCli(env, () => false), antigo);
+});
 require('./oficina.test.cjs');
