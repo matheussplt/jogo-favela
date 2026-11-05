@@ -68,3 +68,17 @@ A galeria `galeria_v2.html` e os GLBs dos lotes A/B/C são *provas de implementa
 Estas três ilustrações SVG foram produzidas originalmente como documentação interna do projeto, não foram copiadas de modelos 3D ou imagens de terceiros. **Little Favelas** e **Poly Pro Favela** são inspirações externas mencionadas apenas como orientação de linguagem visual; não copiar assets, texturas, sinais, personagens ou imagens dos respetivos criadores.
 
 Aprovação estética e integração no jogo principal continuam dependentes de avaliação. Não fazer merge na `main` nem publicar externamente o projeto sem decisão do proprietário.
+
+## 7. Referências de imagem finais (`referencias_mood/`) — confirmadas em 05/11/2026
+
+O proprietário reenviou e confirmou estas imagens como **alvo estético final permanente**. As 01 e 02 enviadas são idênticas (mesmo MD5) às já versionadas; 04 e 05 foram acrescentadas nesta data.
+
+| Ficheiro | O que mostra | Usar para |
+| --- | --- | --- |
+| [`referencia_01_direcao_cinematica.webp`](referencias_mood/referencia_01_direcao_cinematica.webp) | Cena cinematográfica do morro | Luz, calor, profundidade |
+| [`referencia_02_board_gui.webp`](referencias_mood/referencia_02_board_gui.webp) | Composição da cidade com interface | Leitura urbana em câmara de city-builder |
+| [`referencia_03_estilo_cinematico.webp`](referencias_mood/referencia_03_estilo_cinematico.webp) | Estilo e paleta | Paleta, formas simples com detalhe selecionado |
+| [`referencia_04_detalhe_rua_poly_pro_favela.webp`](referencias_mood/referencia_04_detalhe_rua_poly_pro_favela.webp) | **Captura de terceiros (Poly Pro Favela)**: rua com fachadas reboco/tijolo, fios, ar-condicionado, grafite, comércio de calçada, moto e carro | Densidade de detalhe ao nível da rua (Lote A/D/E) |
+| [`referencia_05_salto_visual_board.webp`](referencias_mood/referencia_05_salto_visual_board.webp) | Board "O salto visual" (captura de conversa): edifícios modulares, detalhes urbanos, iluminação, biblioteca de assets | Lista dos quatro eixos de melhoria |
+
+**Regras:** a 04 (e as miniaturas da 05) contêm imagens de terceiros e são só inspiração interna: **não copiar** geometria, texturas, letreiros, logótipos ("POLY PRO", "The Bakery Shop") nem grafites; não usar como textura nem publicar fora do repo privado. Cada validação artística compara o resultado (screenshot no mesmo ângulo) com pelo menos uma destas imagens.
