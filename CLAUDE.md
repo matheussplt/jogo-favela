@@ -95,6 +95,9 @@ A regra antiga "só formas no canvas 2D, sem imagens" **foi tirada**. Agora o jo
 (biblioteca guardada em `js/lib/three.min.js`, licença MIT em `js/lib/LICENSE-three.txt`). O desenho 2D antigo
 continua como **modo clássico** (botão 🧊/🗺️ na barra de cima; também é usado sozinho se o navegador não tiver WebGL).
 
+### Objetivo visual permanente (dono, 2026-11-06): `referencias/16-META-favela-na-encosta-fim-de-tarde.png`
+Favela em encosta vista do alto, colorida e densa, com luz de fim de tarde. Serve para composição, cor, luz e relevo; a arquitetura e a vegetação continuam a ser conferidas em foto real (ficha em `referencias/CATALOGO.md`).
+
 ### Meta final (sessão 21 — dono): `referencias/12-META-FINAL-copacabana-santa-marta-centro-corcovado-e-UI.jpg`
 Quatro prints de "Metrópole Carioca" no estilo Cities: Skylines, **fiéis à geografia e ao mapa do Rio**:
 1. **Praia de Copacabana:** mar azul-esverdeado com ondas e lanchas, areia com gente e barracas, calçadão, Av. Atlântica com
