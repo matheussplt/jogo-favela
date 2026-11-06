@@ -53,8 +53,8 @@ def rua(c, x0, x1, y0, y1, calcada=2.0):
         x += 4.0
     for n in range(int((x1 - x0) * (yb - ya) / 12)):   # remendos de asfalto (mais escuros e mais claros) e manchas de óleo
         px, py = r.uniform(x0, x1 - 1.5), r.uniform(ya, yb - 1.0)
-        w, h, k = r.uniform(0.6, 2.4), r.uniform(0.4, 1.4), r.choice((0.75, 0.85, 1.25, 1.4))
-        c.caixa(px, min(px + w, x1), py, min(py + h, yb), 0.0, 0.022 + n * 0.0015, 'cores', tuple(v * k for v in ASFALTO), faces=('cima',))
+        w, h, k = r.uniform(0.5, 1.6), r.uniform(0.3, 0.9), r.choice((0.88, 0.93, 1.08, 1.14))   # tom perto do asfalto: não parecer placa solta
+        c.caixa(px, min(px + w, x1), py, min(py + h, yb), 0.0, 0.0205 + n * 0.0004, 'cores', tuple(v * k for v in ASFALTO), faces=('cima',))
     return ya - 0.4, yb + 0.4
 
 
