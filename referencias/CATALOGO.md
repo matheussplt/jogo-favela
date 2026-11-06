@@ -463,6 +463,20 @@ ficam no scratchpad (só para olhar); para guardar no repositório, só com lice
   contrário ao beco e a meia-água cai para ele — nunca cobre a viela. Valores no `HANDOFF_CODEX.md`. **Falta:** foto real específica
   de telhado/recuo (esta etapa usou só as fotos já no catálogo) e `Inferido` ainda sem confirmação.
 
+## 16 — META (dono, 06/11/2026): favela na encosta, vista alta, fim de tarde
+
+`referencias/16-META-favela-na-encosta-vista-alta-fim-de-tarde.jpg` (imagem gerada por IA, mandada pelo dono como "nova referência
+do objetivo"). Serve para **composição, cor e clima** (regra 1 da direção de arte), não para inventar arquitetura.
+- **Observado:** vista de cima, em diagonal, de uma favela que sobe uma encosta seca; casas de 2–5 andares coladas, muito tijolo e
+  laranja, algumas pintadas de verde e amarelo fortes; telhados de telha ondulada cinza (fibrocimento) quase sempre, poucas lajes;
+  andares em balanço com varandas; muros e escadas entre os blocos; pedra clara exposta e capim seco na encosta; quadra
+  poliesportiva em baixo à esquerda; torre de transmissão e linha de alta tensão; 2 palmeiras; sol baixo e quente da esquerda,
+  sombras compridas; céu limpo azul-claro.
+- **Inferido:** clima de fim de tarde seco (inverno). A encosta seca e as montanhas são mais de outro lugar do que do Rio
+  (no Rio a encosta é mata verde ou granito): conferir em foto real antes de copiar o terreno.
+- **Decisão artística:** usar como alvo de **luz** (sol baixo e quente, sombras longas), de **densidade** (casas coladas, alturas
+  variadas, telha ondulada) e de **paleta** (tijolo, laranja, verde, amarelo); manter o verde da mata atlântica do Rio no terreno.
+
 ## Assets de fora (entram no jogo)
 
 Nenhum até agora: texturas e modelos são gerados pelo próprio jogo (canvas + three.js). Biblioteca: three.js (MIT, `js/lib/LICENSE-three.txt`).
