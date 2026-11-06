@@ -440,7 +440,7 @@ def luz_e_ceu(tarde=False):
     if tarde:
         sol.data.energy = 6.0; sol.data.color = (1.0, 0.74, 0.5); sol.data.angle = math.radians(1)
         sol.rotation_euler = (math.radians(74), 0, math.radians(-28))
-        fundo.inputs['Color'].default_value = (0.42, 0.58, 0.85, 1); fundo.inputs['Strength'].default_value = 0.35
+        fundo.inputs['Color'].default_value = (0.66, 0.7, 0.8, 1); fundo.inputs['Strength'].default_value = 0.45   # céu de fim de tarde: azul claro meio enevoado (não frio)
     else:
         sol.data.energy = 3.8; sol.rotation_euler = (math.radians(48), 0, math.radians(-35))
         fundo.inputs['Color'].default_value = (0.6, 0.7, 0.85, 1)
