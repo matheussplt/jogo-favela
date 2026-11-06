@@ -53,7 +53,7 @@ node ferramentas/orquestracao/executor.cjs ask ferramentas/opencode/tarefa-texto
 
 O perfil é copiado para `testes/saida/favela-executor/.opencode/agents/`, ignorado pelo Git. A chamada usa `run --standalone`, agente `favela-executor`, modelo explícito, sem `--continue`, `--session`, `--server` ou aprovação automática. As flags de herança de Claude/skills/plugins ficam desativadas só no subprocesso; não se alteram definições globais ou serviços existentes. Esta pasta **não é uma sandbox do Windows**. O perfil nega todas as ferramentas; o adaptador não fornece ficheiros do repo automaticamente. A eficácia de todas as negações ainda requer teste específico antes de ampliar capacidades.
 
-CLI esperada: `%APPDATA%\ai.opencode.desktop\cli\2.2.5-x64\opencode-cli.exe`; para outro binário verificado usar `FAVELA_OPENCODE_CLI` no processo. Outra versão falha fechada até adaptação e teste; não inventar `--pure` (não existe nesta instalação).
+CLI procurada por esta ordem: `FAVELA_OPENCODE_CLI` no processo (para outro binário verificado; se estiver errada, falha sem procurar noutro sítio), `%APPDATA%\ai.opencode.desktop\cli\2.2.5-x64\opencode-cli.exe` e `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe` (instalação no Dell). Outra versão falha fechada até adaptação e teste; não inventar `--pure` (não existe nesta instalação).
 
 Resultados locais incluem ID, instante UTC, versão, modelo e resposta, sob a pasta ignorada. Rever/sanitizar antes de citar no handoff. O adaptador não faz commit/push nem instala serviço. Uma falha/timeout significa **executor indisponível**: registar a evidência e continuar no coordenador, sem tentativas infinitas e sem usar a Bridge de outro projeto.
 

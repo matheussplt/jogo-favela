@@ -4,10 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { validarRemote } = require('./politica.cjs');
+const { caminhoOpencodeCli } = require('./opencode-cli.cjs');
 const raiz = path.resolve(__dirname, '../..');
 const modelo = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
 const pasta = path.join(raiz, 'testes/saida/favela-executor');
-const cli = process.env.FAVELA_OPENCODE_CLI || path.join(process.env.APPDATA || '', 'ai.opencode.desktop/cli/2.2.5-x64/opencode-cli.exe');
+const cli = caminhoOpencodeCli();
 const env = { ...process.env };
 for (const chave of ['OPENCODE_DISABLE_CLAUDE_CODE', 'OPENCODE_DISABLE_CLAUDE_CODE_PROMPT', 'OPENCODE_DISABLE_CLAUDE_CODE_SKILLS', 'OPENCODE_DISABLE_EXTERNAL_SKILLS', 'OPENCODE_DISABLE_DEFAULT_PLUGINS']) env[chave] = '1';
 // Não ligar ao serviço/sessão que estiver aberto, incluindo sessões de outros projetos.

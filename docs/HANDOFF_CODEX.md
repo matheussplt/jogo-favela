@@ -1,5 +1,9 @@
 # Handoff para o Codex — Morro Acima
 
+## Dell — 06/11/2026: caminho do OpenCode
+
+No Dell, o OpenCode Desktop instala a CLI em `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\`. O `executor.cjs` e o `oficina.cjs` agora também procuram aí (`ferramentas/orquestracao/opencode-cli.cjs`). Por verificar no Dell: login do fornecedor e `probe` (chamada real ao modelo).
+
 ## Operação atual — 04/11/2026
 
 Foi preparada a coordenação Codex/Opus → executor opcional OpenCode/Nemotron, documentada em [`ORQUESTRACAO_AGENTES.md`](ORQUESTRACAO_AGENTES.md). Ler essa secção operacional antes dos estados históricos abaixo.

@@ -1292,6 +1292,10 @@ function casaSuburbio3d(t, o) {
   const platibanda = nivel === 1 && sorte(80) < 0.4;
   const condo = ehCondominio3d(t);
   if (ehBotecoDeEsquina3d(t)) { botecoDeEsquina3d(externo, t, o, nivel); return externo; }
+  // TESTE: algumas casas simples/sobrados viram o modelo feito no Blender pelo kit da oficina (js/modelos-glb.js)
+  const glb = !condo && typeof usaCasaGlb3d === 'function' ? usaCasaGlb3d(t, o) : null;
+  const casaB = glb && casaGlb3d(glb);
+  if (casaB) { g.add(casaB); return externo; }
   if (condo) {
     // ===== CONDOMÍNIO (fotos: Encantos da Zona Norte, Ritmo de Pilares, Primor Carioca, Bosque das Amendoeiras, Rio Mar) =====
     // Observado: blocos de parede lisa clara com FAIXAS VERTICAIS mais escuras emoldurando colunas de janelas, janelas
