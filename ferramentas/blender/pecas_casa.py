@@ -440,7 +440,12 @@ def luz_e_ceu(tarde=False):
     if tarde:
         sol.data.energy = 6.0; sol.data.color = (1.0, 0.74, 0.5); sol.data.angle = math.radians(1)
         sol.rotation_euler = (math.radians(74), 0, math.radians(-28))
-        fundo.inputs['Color'].default_value = (0.66, 0.7, 0.8, 1); fundo.inputs['Strength'].default_value = 0.45   # céu de fim de tarde: azul claro meio enevoado (não frio)
+        # céu azul de verdade (ref. IMG_1394): textura de céu física; a luz dela também clareia as sombras (enchimento)
+        ceu = cena.world.node_tree.nodes.new('ShaderNodeTexSky'); ceu.sky_type = 'NISHITA'
+        ceu.sun_elevation = math.radians(16); ceu.sun_rotation = math.radians(-28 + 180); ceu.sun_disc = False
+        ceu.air_density = 1.0; ceu.dust_density = 0.4
+        cena.world.node_tree.links.new(ceu.outputs['Color'], fundo.inputs['Color'])
+        fundo.inputs['Strength'].default_value = 0.35
     else:
         sol.data.energy = 3.8; sol.rotation_euler = (math.radians(48), 0, math.radians(-35))
         fundo.inputs['Color'].default_value = (0.6, 0.7, 0.85, 1)
