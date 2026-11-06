@@ -23,7 +23,7 @@ SAIDA = os.path.join(RAIZ, 'ferramentas', 'glb', 'oficina')
 PUBLICO = ['ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC', 'ROUPAS', 'PINTADAS_FAVELA',
            'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
            'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
-           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio']
+           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados']
 
 ASFALTO = (0.2, 0.2, 0.21)
 CALCADA = (0.55, 0.53, 0.5)
@@ -90,6 +90,106 @@ def fio(c, a, b, barriga=0.35, grossura=0.025, cor=PRETO_FIO, pedacos=10):
         lado2 = [(p[0] - ox, p[1] - oy, p[2] + g), (q[0] - ox, q[1] - oy, q[2] + g), (q[0] - ox, q[1] - oy, q[2] - g), (p[0] - ox, p[1] - oy, p[2] - g)]
         for vs in (cima, baixo, lado1, lado2):
             c.quad(vs, [(0, 0)] * 4, 'cores', cor)
+
+
+# ---------------- vida na rua: peças prontas (não reinventar em cada tarefa) ----------------
+PELES = [(0.87, 0.68, 0.53), (0.72, 0.5, 0.36), (0.55, 0.36, 0.24), (0.38, 0.24, 0.16)]
+CORES_CARRO = [(0.8, 0.8, 0.78), (0.15, 0.15, 0.16), (0.55, 0.06, 0.06), (0.62, 0.62, 0.64), (0.12, 0.25, 0.5), (0.85, 0.7, 0.12)]
+
+
+def _caixa_girada(c, x, y, eixo):
+    """caixa em coordenadas locais (frente = +x); eixo='y' gira 90 graus (frente = +y)."""
+    def b(a0, a1, b0, b1, z0, z1, cor):
+        if eixo == 'y':
+            c.caixa(x - b1, x - b0, y + a0, y + a1, z0, z1, 'cores', cor)
+        else:
+            c.caixa(x + a0, x + a1, y + b0, y + b1, z0, z1, 'cores', cor)
+    return b
+
+
+def pessoa(c, x, y, z=0.15, semente=0, sentado=False):
+    """Pessoa de 1,7 m (ou sentada, 1,3 m) de pé em (x, y) com os pés em z (0.15 = em cima da calçada).
+    Roupa, pele e cabelo sorteados pela semente. Precisa de mats(...) já chamado."""
+    r = random.Random(semente)
+    pele, roupa = r.choice(PELES), r.choice(ROUPAS)
+    calca = r.choice([(0.18, 0.24, 0.4), (0.12, 0.12, 0.13), (0.45, 0.4, 0.32), pele])
+    if sentado:
+        c.caixa(x - 0.2, x + 0.2, y - 0.15, y + 0.3, z + 0.42, z + 0.55, 'cores', calca)       # coxas
+        c.caixa(x - 0.2, x + 0.2, y + 0.18, y + 0.3, z, z + 0.45, 'cores', calca)             # pernas
+        t0 = z + 0.55
+    else:
+        for dx in (-0.11, 0.03):
+            c.caixa(x + dx, x + dx + 0.09, y - 0.07, y + 0.07, z, z + 0.85, 'cores', calca)
+        t0 = z + 0.85
+    c.caixa(x - 0.2, x + 0.2, y - 0.11, y + 0.11, t0, t0 + 0.55, 'cores', roupa)               # tronco
+    for dx in (-0.27, 0.2):
+        c.caixa(x + dx, x + dx + 0.07, y - 0.05, y + 0.05, t0 + 0.05, t0 + 0.52, 'cores', pele)  # braços
+    c.cilindro(x, y, t0 + 0.55, 0.06, 0.07, pele, lados=6)                                     # pescoço
+    c.cilindro(x, y, t0 + 0.6, 0.11, 0.22, pele, lados=8)                                       # cabeça
+    c.cilindro(x, y + 0.01, t0 + 0.75, 0.12, 0.09, r.choice([(0.08, 0.06, 0.05), (0.2, 0.13, 0.08), (0.05, 0.05, 0.05)]), lados=8)
+
+
+def carro(c, x, y, z=0.0, cor=None, eixo='x', semente=0):
+    """Carro popular (4,0 x 1,7 m) com o centro em (x, y), rodas no chão z (0.0 = asfalto). eixo='x' ao longo da rua."""
+    r = random.Random(semente)
+    cor = cor or r.choice(CORES_CARRO)
+    b = _caixa_girada(c, x, y, eixo)
+    vidro, pneu = (0.08, 0.1, 0.12), (0.05, 0.05, 0.05)
+    for a in (-1.35, 1.0):
+        for lb in (-0.88, 0.63):
+            b(a, a + 0.6, lb, lb + 0.25, z, z + 0.6, pneu)                     # rodas
+    b(-2.0, 2.0, -0.85, 0.85, z + 0.3, z + 0.85, cor)                          # carroceria
+    b(-1.0, 0.9, -0.78, 0.78, z + 0.85, z + 1.35, vidro)                        # vidros
+    b(-0.95, 0.85, -0.8, 0.8, z + 1.33, z + 1.42, cor)                          # teto
+    b(1.98, 2.03, -0.75, -0.45, z + 0.6, z + 0.75, (0.95, 0.95, 0.85))          # faróis
+    b(1.98, 2.03, 0.45, 0.75, z + 0.6, z + 0.75, (0.95, 0.95, 0.85))
+    b(-2.03, -1.98, -0.75, -0.5, z + 0.62, z + 0.76, (0.7, 0.05, 0.05))         # lanternas
+    b(-2.03, -1.98, 0.5, 0.75, z + 0.62, z + 0.76, (0.7, 0.05, 0.05))
+
+
+def mota(c, x, y, z=0.0, cor=None, eixo='x', semente=0):
+    """Mota de 2,0 m (tipo CG) com o centro em (x, y), rodas no chão z. Rodas = discos em pé (não caixas largas)."""
+    r = random.Random(semente)
+    cor = cor or r.choice([(0.7, 0.05, 0.05), (0.1, 0.1, 0.12), (0.12, 0.25, 0.55), (0.85, 0.85, 0.85)])
+    b = _caixa_girada(c, x, y, eixo)
+    pneu, metal = (0.04, 0.04, 0.04), (0.55, 0.56, 0.58)
+    for a in (-0.95, 0.65):
+        b(a, a + 0.3, -0.05, 0.05, z + 0.12, z + 0.48, pneu)                   # roda (perfil)
+        b(a + 0.05, a + 0.25, -0.05, 0.05, z, z + 0.6, pneu)
+    b(-0.6, 0.6, -0.1, 0.1, z + 0.45, z + 0.62, metal)                          # quadro
+    b(-0.15, 0.4, -0.16, 0.16, z + 0.6, z + 0.85, cor)                          # tanque
+    b(-0.75, -0.1, -0.15, 0.15, z + 0.72, z + 0.82, (0.06, 0.06, 0.06))         # banco
+    b(0.62, 0.7, -0.05, 0.05, z + 0.4, z + 1.05, metal)                         # garfo
+    b(0.6, 0.68, -0.38, 0.38, z + 1.0, z + 1.05, metal)                         # guidão
+
+
+def mesa_plastico(c, x, y, z=0.15, cor=(0.92, 0.92, 0.9), cadeiras=4, gente=0, semente=0):
+    """Mesa de plástico de bar (0,7 m) com até 4 cadeiras em volta e `gente` pessoas sentadas. z = 0.15 na calçada."""
+    for dx, dy in ((-0.3, -0.3), (0.26, -0.3), (-0.3, 0.26), (0.26, 0.26)):
+        c.caixa(x + dx, x + dx + 0.04, y + dy, y + dy + 0.04, z, z + 0.7, 'cores', cor)
+    c.caixa(x - 0.36, x + 0.36, y - 0.36, y + 0.36, z + 0.7, z + 0.74, 'cores', cor)
+    lugares = [(0, -0.65, 0), (0, 0.65, 1), (-0.65, 0, 2), (0.65, 0, 3)][:cadeiras]
+    for k, (dx, dy, lado) in enumerate(lugares):
+        cx, cy = x + dx, y + dy
+        c.caixa(cx - 0.22, cx + 0.22, cy - 0.22, cy + 0.22, z + 0.42, z + 0.46, 'cores', cor)      # assento
+        ox, oy = [(0, -0.22), (0, 0.22), (-0.22, 0), (0.22, 0)][lado]
+        if lado < 2:
+            c.caixa(cx - 0.22, cx + 0.22, cy + oy - 0.02, cy + oy + 0.02, z + 0.46, z + 0.85, 'cores', cor)
+        else:
+            c.caixa(cx + ox - 0.02, cx + ox + 0.02, cy - 0.22, cy + 0.22, z + 0.46, z + 0.85, 'cores', cor)
+        for lx in (-0.2, 0.17):
+            for ly in (-0.2, 0.17):
+                c.caixa(cx + lx, cx + lx + 0.03, cy + ly, cy + ly + 0.03, z, z + 0.42, 'cores', cor)
+        if k < gente:
+            pessoa(c, cx, cy, z, semente=semente + k, sentado=True)
+
+
+def engradados(c, x, y, z=0.15, n=4, cor=(0.75, 0.1, 0.08)):
+    """Pilha de `n` engradados de cerveja (0,4 x 0,3 x 0,3 m) encostada em (x, y), a partir de z."""
+    for i in range(n):
+        dz, dx = z + (i % 3) * 0.3, (i // 3) * 0.42
+        c.caixa(x + dx, x + dx + 0.4, y, y + 0.3, dz, dz + 0.29, 'cores', cor)
+        c.caixa(x + dx + 0.03, x + dx + 0.37, y + 0.03, y + 0.27, dz + 0.29, dz + 0.3, 'cores', (0.35, 0.25, 0.08))
 
 
 def limpar_cena():
