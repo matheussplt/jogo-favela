@@ -23,7 +23,7 @@ SAIDA = os.path.join(RAIZ, 'ferramentas', 'glb', 'oficina')
 PUBLICO = ['ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC', 'ROUPAS', 'PINTADAS_FAVELA',
            'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
            'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
-           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens', 'modelo', 'MODELOS_VIDA']
+           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens', 'modelo', 'MODELOS_VIDA', 'terreno']
 
 ASFALTO = (0.2, 0.2, 0.21)
 CALCADA = (0.55, 0.53, 0.5)
@@ -378,3 +378,63 @@ def salvar(ob, nome, previa_png=True, cam_loc=(21, -24, 17), cam_rot=(62, 0, 41)
         previa(os.path.join(SAIDA, nome + '.png'), cam_loc=cam_loc, cam_rot=cam_rot, lente=lente, res=(1280, 720), amostras=24, tarde=tarde)
     print('OFICINA_RESULTADO', nome, 'triangulos', tri)
     return tri
+
+# ---------------- terreno liso (encosta, morro, serra) ----------------
+RELVA = (0.24, 0.40, 0.15)
+CAPIM_SECO = (0.58, 0.52, 0.30)
+TERRA = (0.50, 0.36, 0.22)
+GRANITO = (0.62, 0.59, 0.55)
+
+
+def terreno(c, altura, x0, x1, y0, y1, passo=1.0, semente=0, rocha=1.1, seco=0.45):
+    """Chão LISO de encosta: vértices ligados e sombreado suave (sem facetas nem degraus).
+    altura = função altura(x, y) -> z em metros (ex.: def alt(x, y): return 0.35 * max(0, y) + 2 * math.sin(x / 9)).
+    Pinta sozinho pela inclinação: plano = relva, médio (> seco) = capim seco e terra, muito inclinado (> rocha) = granito claro.
+    PAREDÃO DE PEDRA: faça a altura subir depressa (ex.: +10 m em 6 m) — fica granito sozinho.
+    passo = tamanho de cada quadrado (1.0 perto; 2.0 para serra ao longe). Vai para o mesmo objeto (material 'cores')."""
+    nx, ny = max(1, int(round((x1 - x0) / passo))), max(1, int(round((y1 - y0) / passo)))
+    if nx * ny > 60000:
+        raise ValueError('KIT: terreno grande demais (%d quadrados); aumente o passo' % (nx * ny))
+    r = random.Random(semente)
+    grade = {}
+
+    def ruido(x, y, cel):                                   # manchas suaves (value noise), sem listras
+        gx, gy = math.floor(x / cel), math.floor(y / cel)
+        fx, fy = x / cel - gx, y / cel - gy
+        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        def v(a, b):
+            k = (a, b, cel)
+            if k not in grade: grade[k] = r.random()
+            return grade[k]
+        return (v(gx, gy) * (1 - fx) * (1 - fy) + v(gx + 1, gy) * fx * (1 - fy)
+                + v(gx, gy + 1) * (1 - fx) * fy + v(gx + 1, gy + 1) * fx * fy)
+    mi = c.slots.index('cores')
+    vs, cores = {}, {}
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
+            z = altura(x, y)
+            gx = (altura(x + 0.5, y) - altura(x - 0.5, y))
+            gy = (altura(x, y + 0.5) - altura(x, y - 0.5))
+            inc = math.hypot(gx, gy)                       # 1.0 = 45 graus
+            ru = 0.7 * ruido(x, y, 9.0) + 0.3 * ruido(x, y, 3.0)
+            def suave(a, b, v):
+                t = max(0.0, min(1.0, (v - a) / (b - a)))
+                return t * t * (3 - 2 * t)
+            mix = lambda p, q, t: tuple(a + (b - a) * t for a, b in zip(p, q))
+            verde = mix(RELVA, CAPIM_SECO, 0.45 * ru)
+            seca = mix(CAPIM_SECO, TERRA, suave(0.35, 0.75, ruido(x, y, 4.0)))
+            pedra = tuple(v * (0.72 + 0.32 * ruido(x, y, 1.6)) for v in GRANITO)   # veios escuros na rocha
+            cor = mix(verde, seca, suave(seco - 0.2, seco + 0.25, inc + 0.4 * (ru - 0.5)))
+            cor = mix(cor, pedra, suave(rocha - 0.25, rocha + 0.2, inc + 0.3 * (ru - 0.5)))
+            vs[i, j] = c.bm.verts.new((x, y, z))
+            cores[i, j] = cor
+    for i in range(nx):
+        for j in range(ny):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            f = c.bm.faces.new([vs[k] for k in q])
+            f.material_index = mi
+            f.smooth = True
+            for l, k in zip(f.loops, q):
+                l[c.uv].uv = (0, 0)
+                l[c.col] = (*cores[k], 1)

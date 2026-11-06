@@ -262,16 +262,40 @@ def ferros(c, x, y, z, h=1.1):
                 z, z + h + random.uniform(-0.2, 0.2), 'cores', CINZA_FERRO, faces=['-y', '+y', '-x', '+x'])
 
 
-def telha(c, X0, X1, Y0, Y1, Z, alto, baixo, mat='amianto', beiral=(0.3, 0.1, 0.45), pedras=4, cai='+y', pontaletes=True):
+def _telha_ondulada(c, vs, mat, w, d, ondas, passo=0.3):
+    """Topo da telha com ondas de verdade (cristas a descer o telhado), vértices ligados e sombreado suave."""
+    (ax, ay, az), (bx_, by, bz), (cx, cy, cz), (dx, dy, dz) = vs
+    n = max(2, int(round(math.hypot(bx_ - ax, by - ay) / (passo / 2))))
+    linha = []
+    for i in range(n + 1):
+        f = i / n
+        sobe = ondas if i % 2 == 0 else -ondas
+        a = (ax + (bx_ - ax) * f, ay + (by - ay) * f, az + (bz - az) * f + sobe)
+        b = (dx + (cx - dx) * f, dy + (cy - dy) * f, dz + (cz - dz) * f + sobe)
+        linha.append((c.bm.verts.new(a), c.bm.verts.new(b), f))
+    for (a0, b0, f0), (a1, b1, f1) in zip(linha, linha[1:]):
+        fc = c.bm.faces.new([a0, a1, b1, b0])
+        fc.material_index = c.slots.index(mat)
+        fc.smooth = True
+        for l, uv in zip(fc.loops, [(f0 * w, 0), (f1 * w, 0), (f1 * w, d), (f0 * w, d)]):
+            l[c.uv].uv = uv
+            l[c.col] = (1, 1, 1, 1)
+
+
+def telha(c, X0, X1, Y0, Y1, Z, alto, baixo, mat='amianto', beiral=(0.3, 0.1, 0.45), pedras=4, cai='+y', pontaletes=True, ondas=0.0):
     """Telhado de meia-água (fibrocimento ou zinco) por cima de uma laje ou de paredes: cai para trás (+y) ou para a frente (−y).
-    alto/baixo = altura (absoluta) das duas beiradas. Pedras/tijolos em cima para o vento não levar."""
+    alto/baixo = altura (absoluta) das duas beiradas. Pedras/tijolos em cima para o vento não levar.
+    ondas = altura da ondulação em metros (0 = liso; 0.05 = telha ondulada que se vê de longe, como na ref 16)."""
     bx, b0, b1 = beiral
     if cai == '+y':
         vs = [(X0 - bx, Y0 - b0, alto), (X1 + bx, Y0 - b0, alto), (X1 + bx, Y1 + b1, baixo), (X0 - bx, Y1 + b1, baixo)]
     else:
         vs = [(X0 - bx, Y0 - b1, baixo), (X1 + bx, Y0 - b1, baixo), (X1 + bx, Y1 + b0, alto), (X0 - bx, Y1 + b0, alto)]
     w, d = X1 - X0, (Y1 - Y0) * 0.48
-    c.quad(vs, [(0, 0), (w, 0), (w, d), (0, d)], mat)
+    if ondas > 0:
+        _telha_ondulada(c, vs, mat, w, d, min(float(ondas), 0.15))
+    else:
+        c.quad(vs, [(0, 0), (w, 0), (w, d), (0, d)], mat)
     c.quad([(x, y, z - 0.03) for (x, y, z) in vs[::-1]], [(0, 0), (0, d), (w, d), (w, 0)], mat)   # por baixo, 3 cm abaixo
     if pontaletes:
         yp = Y0 + 0.16 if cai == '+y' else Y1 - 0.16
@@ -284,12 +308,12 @@ def telha(c, X0, X1, Y0, Y1, Z, alto, baixo, mat='amianto', beiral=(0.3, 0.1, 0.
         c.caixa(x - 0.18, x + 0.18, y - 0.1, y + 0.1, zt, zt + 0.12, 'concreto')
 
 
-def cobertura_leve(c, X0, X1, Y0, Y1, Z, h=2.3, mat='zinco', queda=0.35):
+def cobertura_leve(c, X0, X1, Y0, Y1, Z, h=2.3, mat='zinco', queda=0.35, ondas=0.0):
     """Área coberta na laje (churrasco, tanque): telha leve sobre canos de ferro, sem paredes."""
     for x in (X0, X1):
         for y in (Y0, Y1):
             c.caixa(x - 0.04, x + 0.04, y - 0.04, y + 0.04, Z, Z + h - (queda if y == Y1 else 0), 'cores', CINZA_FERRO, faces=['-y', '+y', '-x', '+x'])
-    telha(c, X0, X1, Y0, Y1, Z, Z + h, Z + h - queda, mat=mat, beiral=(0.15, 0.15, 0.2), pedras=2, pontaletes=False)
+    telha(c, X0, X1, Y0, Y1, Z, Z + h, Z + h - queda, mat=mat, beiral=(0.15, 0.15, 0.2), pedras=2, pontaletes=False, ondas=ondas)
 
 
 def varal(c, xa, xb, y, z, altura=1.8):
