@@ -438,12 +438,12 @@ def luz_e_ceu(tarde=False):
     cena.world = bpy.data.worlds.new('ceu'); cena.world.use_nodes = True
     fundo = cena.world.node_tree.nodes['Background']
     if tarde:
-        sol.data.energy = 6.0; sol.data.color = (1.0, 0.74, 0.5); sol.data.angle = math.radians(1)
+        sol.data.energy = 7.5; sol.data.color = (1.0, 0.66, 0.4); sol.data.angle = math.radians(1)
         sol.rotation_euler = (math.radians(74), 0, math.radians(-28))
         # céu azul de verdade (ref. IMG_1394): textura de céu física; a luz dela também clareia as sombras (enchimento)
         ceu = cena.world.node_tree.nodes.new('ShaderNodeTexSky'); ceu.sky_type = 'NISHITA'
-        ceu.sun_elevation = math.radians(16); ceu.sun_rotation = math.radians(-28 + 180); ceu.sun_disc = False
-        ceu.air_density = 1.0; ceu.dust_density = 0.4
+        ceu.sun_elevation = math.radians(9); ceu.sun_rotation = math.radians(-28 + 180); ceu.sun_disc = False
+        ceu.air_density = 1.0; ceu.dust_density = 1.0   # sol baixo e dourado com neblina ao longe (ref. 16)
         cena.world.node_tree.links.new(ceu.outputs['Color'], fundo.inputs['Color'])
         fundo.inputs['Strength'].default_value = 0.35
     else:
