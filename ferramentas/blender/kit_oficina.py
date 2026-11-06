@@ -23,7 +23,7 @@ SAIDA = os.path.join(RAIZ, 'ferramentas', 'glb', 'oficina')
 PUBLICO = ['ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC', 'ROUPAS', 'PINTADAS_FAVELA',
            'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
            'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
-           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados']
+           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens']
 
 ASFALTO = (0.2, 0.2, 0.21)
 CALCADA = (0.55, 0.53, 0.5)
@@ -107,7 +107,7 @@ def _caixa_girada(c, x, y, eixo):
     return b
 
 
-def pessoa(c, x, y, z=0.15, semente=0, sentado=False):
+def pessoa(c, x, y, z=0.15, semente=0, sentado=False, andando=False):
     """Pessoa de 1,7 m (ou sentada, 1,3 m) de pé em (x, y) com os pés em z (0.15 = em cima da calçada).
     Roupa, pele e cabelo sorteados pela semente. Precisa de mats(...) já chamado."""
     r = random.Random(semente)
@@ -118,12 +118,13 @@ def pessoa(c, x, y, z=0.15, semente=0, sentado=False):
         c.caixa(x - 0.2, x + 0.2, y + 0.18, y + 0.3, z, z + 0.45, 'cores', calca)             # pernas
         t0 = z + 0.55
     else:
-        for dx in (-0.11, 0.03):
-            c.caixa(x + dx, x + dx + 0.09, y - 0.07, y + 0.07, z, z + 0.85, 'cores', calca)
+        passo = 0.16 if andando else 0.0                     # a andar: uma perna à frente, a outra atrás
+        for dx, dy in ((-0.11, -passo), (0.03, passo)):
+            c.caixa(x + dx, x + dx + 0.09, y + dy - 0.07, y + dy + 0.07, z, z + 0.85, 'cores', calca)
         t0 = z + 0.85
     c.caixa(x - 0.2, x + 0.2, y - 0.11, y + 0.11, t0, t0 + 0.55, 'cores', roupa)               # tronco
-    for dx in (-0.27, 0.2):
-        c.caixa(x + dx, x + dx + 0.07, y - 0.05, y + 0.05, t0 + 0.05, t0 + 0.52, 'cores', pele)  # braços
+    for dx, dy in ((-0.27, 0.12 if andando else 0), (0.2, -0.12 if andando else 0)):
+        c.caixa(x + dx, x + dx + 0.07, y + dy - 0.05, y + dy + 0.05, t0 + 0.05, t0 + 0.52, 'cores', pele)  # braços
     c.cilindro(x, y, t0 + 0.55, 0.06, 0.07, pele, lados=6)                                     # pescoço
     c.cilindro(x, y, t0 + 0.6, 0.11, 0.22, pele, lados=8)                                       # cabeça
     c.cilindro(x, y + 0.01, t0 + 0.75, 0.12, 0.09, r.choice([(0.08, 0.06, 0.05), (0.2, 0.13, 0.08), (0.05, 0.05, 0.05)]), lados=8)
@@ -190,6 +191,115 @@ def engradados(c, x, y, z=0.15, n=4, cor=(0.75, 0.1, 0.08)):
         dz, dx = z + (i % 3) * 0.3, (i // 3) * 0.42
         c.caixa(x + dx, x + dx + 0.4, y, y + 0.3, dz, dz + 0.29, 'cores', cor)
         c.caixa(x + dx + 0.03, x + dx + 0.37, y + 0.03, y + 0.27, dz + 0.29, dz + 0.3, 'cores', (0.35, 0.25, 0.08))
+
+
+# ---------------- letreiros e grafites (letras de verdade, sem fonte externa) ----------------
+# letra 5 x 7 em "pixels" (# = tinta). Acentos são tirados (Á -> A, Ç -> C).
+_F = {
+ 'A': ' ### #   ##   #######   ##   ##   #',
+ 'B': '#### #   ##   ##### #   ##   ##### ',
+ 'C': ' ### #   ##    #    #    #   # ### ',
+ 'D': '#### #   ##   ##   ##   ##   ##### ',
+ 'E': '######    #    #### #    #    #####',
+ 'F': '######    #    #### #    #    #    ',
+ 'G': ' ### #   ##    # ####   ##   # ### ',
+ 'H': '#   ##   ##   #######   ##   ##   #',
+ 'I': ' ###   #    #    #    #    #   ### ',
+ 'J': '  ###   #    #    #    # #  #  ##  ',
+ 'K': '#   ##  # # #  ##   # #  #  # #   #',
+ 'L': '#    #    #    #    #    #    #####',
+ 'M': '#   ### ### # ## # ##   ##   ##   #',
+ 'N': '#   ###  ## # ##  ###   ##   ##   #',
+ 'O': ' ### #   ##   ##   ##   ##   # ### ',
+ 'P': '#### #   ##   ##### #    #    #    ',
+ 'Q': ' ### #   ##   ##   ## # ##  #  ## #',
+ 'R': '#### #   ##   ##### # #  #  # #   #',
+ 'S': ' #####    #     ###     #    ##### ',
+ 'T': '#####  #    #    #    #    #    #  ',
+ 'U': '#   ##   ##   ##   ##   ##   # ### ',
+ 'V': '#   ##   ##   ##   ##   # # #   #  ',
+ 'W': '#   ##   ##   ## # ## # ## # # # # ',
+ 'X': '#   ##   # # #   #   # # #   ##   #',
+ 'Y': '#   ##   # # #   #    #    #    #  ',
+ 'Z': '#####    #   #   #   #   #    #####',
+ '0': ' ### #   ##  ### # ###  ##   # ### ',
+ '1': '  #   ##    #    #    #    #   ### ',
+ '2': ' ### #   #    #   #   #   #   #####',
+ '3': '#####   #   #     #     ##   # ### ',
+ '4': '   #   ##  # # #  # #####   #    # ',
+ '5': '######    ####     #    ##   # ### ',
+ '6': '  ##  #   #    #### #   ##   # ### ',
+ '7': '#####    #   #   #   #    #    #   ',
+ '8': ' ### #   ##   # ### #   ##   # ### ',
+ '9': ' ### #   ##   # ####    #   #  ##  ',
+ '!': '  #    #    #    #    #         #  ',
+ '-': '                ###                ',
+ '.': '                                #  ',
+ "'": '  #    #                           ',
+ '&': ' ##  #  # # #   #   # # ##  #  ## #',
+}
+_ACENTOS = str.maketrans('ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç', 'AAAAEEIOOOUCaaaaeeiooouc')
+
+
+def _letras(c, texto, x0, y, z0, px, cor, face='-y', jitter=0.0, semente=0, contorno=None):
+    """Desenha o texto com letras de 5 x 7 quadradinhos de lado `px`, a começar em x0 (base em z0), na face `face`
+    ('-y' = parede virada para -y, letras saem 1 cm para fora). Devolve a largura usada."""
+    r = random.Random(semente)
+    x = x0
+    sinal = -1 if face == '-y' else 1
+    for ch in texto.translate(_ACENTOS).upper():
+        g = _F.get(ch)
+        if g is None:
+            x += 4 * px
+            continue
+        g = g.ljust(35)
+        dz = r.uniform(-jitter, jitter) * 7 * px
+        for i, k in enumerate(g[:35]):
+            if k != '#':
+                continue
+            col, lin = i % 5, i // 5
+            a, b = x + col * px, z0 + dz + (6 - lin) * px
+            if contorno is not None:
+                c.caixa(a - px * 0.35, a + px * 1.35, y + sinal * 0.006 - 0.003, y + sinal * 0.006 + 0.003, b - px * 0.35, b + px * 1.35,
+                        'cores', contorno, faces=(face,))
+            j = px * 0.12 * r.random() if jitter else 0
+            c.caixa(a - j, a + px + j, y + sinal * 0.012 - 0.003, y + sinal * 0.012 + 0.003, b - j, b + px + j, 'cores', cor, faces=(face,))
+        x += 6 * px
+    return x - x0
+
+
+def letreiro(c, x0, x1, y, z0, z1, texto, fundo=(0.95, 0.8, 0.15), cor_letra=(0.7, 0.08, 0.05), face='-y', faixa=None):
+    """Placa pintada de loja/bar presa na fachada (de x0 a x1, de z0 a z1, na parede y), com o TEXTO em letras de
+    verdade, centrado. `faixa` = cor de uma faixa fina em baixo (opcional). Ex.: letreiro(c, 1, 5, 0, 3.0, 3.6, 'BAR DO ZE')."""
+    sinal = -1 if face == '-y' else 1
+    c.caixa(x0, x1, min(y, y + sinal * 0.05), max(y, y + sinal * 0.05), z0, z1, 'cores', fundo)
+    yf = y + sinal * 0.05
+    if faixa:
+        c.caixa(x0, x1, yf + sinal * 0.004 - 0.002, yf + sinal * 0.004 + 0.002, z0 + 0.03, z0 + 0.09, 'cores', faixa, faces=(face,))
+    n = max(1, len(texto))
+    px = min((x1 - x0) * 0.9 / (6 * n), (z1 - z0) * 0.7 / 7)
+    larg = 6 * n * px - px
+    _letras(c, texto, (x0 + x1) / 2 - larg / 2, yf, (z0 + z1) / 2 - 3.5 * px, px, cor_letra, face)
+
+
+def grafite(c, x0, y, z0, texto, altura=0.7, cor=None, contorno=(0.05, 0.05, 0.05), face='-y', semente=0):
+    """Pichação/grafite de spray na parede: letras tortas (sobem e descem), com contorno escuro.
+    altura = altura das letras em metros. Ex.: grafite(c, 2, 0, 0.6, 'MENGAO', cor=(0.8, 0.05, 0.05))."""
+    r = random.Random(semente)
+    cor = cor or r.choice([(0.85, 0.1, 0.1), (0.1, 0.35, 0.8), (0.95, 0.75, 0.1), (0.1, 0.6, 0.25), (0.92, 0.92, 0.9), (0.6, 0.15, 0.6)])
+    return _letras(c, texto, x0, y, z0, altura / 7, cor, face, jitter=0.06, semente=semente, contorno=contorno)
+
+
+def nuvens(c, n=6, distancia=140, semente=3):
+    """Nuvens baixas e achatadas ao longe (atrás das casas), para o céu não ficar liso. Ficam no mesmo objeto."""
+    r = random.Random(semente)
+    for k in range(n):
+        ang = math.radians(r.uniform(40, 140))
+        cx, cy, cz = math.cos(ang) * distancia, math.sin(ang) * distancia, r.uniform(25, 45)
+        for _ in range(4):
+            dx, dz = r.uniform(-12, 12), r.uniform(-2, 3)
+            rr = r.uniform(5, 10)
+            c.caixa(cx + dx - rr, cx + dx + rr, cy - rr * 0.5, cy + rr * 0.5, cz + dz, cz + dz + rr * 0.45, 'cores', (0.97, 0.97, 0.98))
 
 
 def limpar_cena():
