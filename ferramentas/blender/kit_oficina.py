@@ -202,6 +202,8 @@ def salvar(ob, nome, previa_png=True, cam_loc=(21, -24, 17), cam_rot=(62, 0, 41)
     """Exporta o objeto para ferramentas/glb/oficina/<nome>.glb e (opcional) faz o render <nome>.png.
     nome: só letras minúsculas, algarismos e _ (3 a 40). tarde=True (padrão): luz de fim de tarde das referências.
     Devolve o nº de triângulos e imprime-o."""
+    for sobra in [o for o in bpy.data.objects if o.name in ('Cube', 'Camera', 'Light') and o is not ob]:
+        bpy.data.objects.remove(sobra, do_unlink=True)   # o cubo/câmara/luz de fábrica do Blender (a "caixa branca")
     if not re.fullmatch(r'[a-z0-9_]{3,40}', nome or ''):
         raise ValueError('nome inválido para salvar: use a-z, 0-9 e _')
     os.makedirs(SAIDA, exist_ok=True)
