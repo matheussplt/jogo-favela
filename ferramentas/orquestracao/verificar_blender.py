@@ -24,7 +24,7 @@ KIT_PUBLICO = {'ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO
                'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
                'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
                'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar',
-               'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens'}
+               'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens', 'modelo', 'MODELOS_VIDA'}
 CONFIAVEIS = {KIT, 'pecas_casa'}
 
 

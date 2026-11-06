@@ -23,7 +23,7 @@ SAIDA = os.path.join(RAIZ, 'ferramentas', 'glb', 'oficina')
 PUBLICO = ['ANDAR', 'BANDA', 'CINZA_FERRO', 'AZUL_CAIXA', 'MADEIRA', 'BRANCO_AC', 'ROUPAS', 'PINTADAS_FAVELA',
            'CINZAS_FAVELA', 'CORES_LAJE', 'Casa', 'mats', 'volume', 'mureta', 'esqueleto', 'caixa_dagua',
            'caixa_no_suporte', 'ferros', 'telha', 'cobertura_leve', 'varal', 'bandeira', 'ar_condicionado', 'varanda',
-           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens']
+           'escada_externa', 'pilotis', 'churrasqueira', 'tanque', 'escada_lances', 'triangulos', 'limpar_cena', 'salvar', 'rua', 'poste', 'fio', 'pessoa', 'carro', 'mota', 'mesa_plastico', 'engradados', 'letreiro', 'grafite', 'nuvens', 'modelo', 'MODELOS_VIDA']
 
 ASFALTO = (0.2, 0.2, 0.21)
 CALCADA = (0.55, 0.53, 0.5)
@@ -300,6 +300,60 @@ def nuvens(c, n=6, distancia=140, semente=3):
             dx, dz = r.uniform(-12, 12), r.uniform(-2, 3)
             rr = r.uniform(5, 10)
             c.caixa(cx + dx - rr, cx + dx + rr, cy - rr * 0.5, cy + rr * 0.5, cz + dz, cz + dz + rr * 0.45, 'cores', (0.97, 0.97, 0.98))
+# ---------------- modelos prontos da biblioteca (pessoas e veículos aprovados pelo dono) ----------------
+VIDA = os.path.join(RAIZ, 'ferramentas', 'glb', 'vida')
+MODELOS_VIDA = ('adulta', 'jovem', 'trabalhador', 'comerciante', 'moto', 'hatchback', 'sedan', 'carrinha')
+_IMPORTADOS = []
+
+
+def modelo(nome, x, y, z=0.0, giro=0.0, escala=1.0):
+    """Põe um modelo pronto da biblioteca na cena: pessoas 'adulta', 'jovem', 'trabalhador', 'comerciante' e veículos
+    'moto', 'hatchback', 'sedan', 'carrinha' (tamanho real, em metros). (x, y, z) = onde fica o pé/as rodas
+    (z = 0.15 em cima da calçada, 0.0 no asfalto). giro em graus à volta do eixo vertical (0 = de frente para -y,
+    para a câmara; 90 = de frente para +x). Entra no mesmo .glb quando se chama salvar()."""
+    if nome not in MODELOS_VIDA:
+        raise ValueError('KIT: modelo desconhecido %r; use um de %s' % (nome, ', '.join(MODELOS_VIDA)))
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(VIDA, nome + '.glb'))
+    novos = [o for o in bpy.data.objects if o not in antes]
+    raizes = [o for o in novos if o.parent is None]
+    for r in raizes:
+        r.location = (r.location[0] * escala + x, r.location[1] * escala + y, r.location[2] * escala + z)
+        r.rotation_mode = 'XYZ'
+        r.rotation_euler[2] += math.radians(giro)
+        r.scale = tuple(v * escala for v in r.scale)
+    _IMPORTADOS.extend(novos)
+
+
+def _juntar_importados(ob):
+    """Cola os modelos da biblioteca dentro do objeto principal (para exportar um .glb só)."""
+    vivos = [o for o in _IMPORTADOS if o.name in bpy.data.objects]
+    _IMPORTADOS.clear()
+    if not vivos:
+        return
+    bpy.context.view_layer.update()
+    malhas = []
+    for o in vivos:
+        if o.type == 'MESH':
+            m = o.matrix_world.copy()
+            o.parent = None
+            o.data = o.data.copy()
+            o.data.transform(m)
+            o.matrix_world = m.__class__.Identity(4)
+            malhas.append(o)
+    for o in vivos:
+        if o.type != 'MESH':
+            bpy.data.objects.remove(o, do_unlink=True)
+    if not malhas:
+        return
+    ob.data.transform(ob.matrix_world)
+    ob.matrix_world = ob.matrix_world.__class__.Identity(4)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in malhas:
+        o.select_set(True)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
 
 
 def limpar_cena():
@@ -316,6 +370,7 @@ def salvar(ob, nome, previa_png=True, cam_loc=(21, -24, 17), cam_rot=(62, 0, 41)
         bpy.data.objects.remove(sobra, do_unlink=True)   # o cubo/câmara/luz de fábrica do Blender (a "caixa branca")
     if not re.fullmatch(r'[a-z0-9_]{3,40}', nome or ''):
         raise ValueError('nome inválido para salvar: use a-z, 0-9 e _')
+    _juntar_importados(ob)
     os.makedirs(SAIDA, exist_ok=True)
     tri = triangulos(ob)
     exportar(os.path.join(SAIDA, nome + '.glb'), so_selecionado=ob)
