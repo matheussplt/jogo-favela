@@ -308,7 +308,8 @@ function calcularResumo() {
   despesa += custoUrbano;
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
   iptu = Math.round(iptu);
-  const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda) + iptu;
+  const impostoEmprego = CONFIG.equilibrio.ativo ? CONFIG.equilibrio.impostoEmprego : 1;
+  const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda * impostoEmprego) + iptu;
   renda += impostos + rendaComercio + rendaIndustria + rendaTurismo;
   let acordos = 0;
   for (const zonaId of Object.keys(estado.acordos)) acordos += rendaDoAcordo(zonaId);

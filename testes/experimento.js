@@ -63,7 +63,7 @@ const ESTRATEGIAS = ['equilibrada', 'so-casas', 'vertical'];
               if (alvo) fez = tenta(tipo, alvo);
             }
           }
-          if (!fez && !so && !vert && estado.dinheiro > 2500) {
+          if (!fez && !so && estado.dinheiro > 2500) {
             for (const tipo of ['ete', 'escola', 'bombeiros', 'delegacia', 'elevatoria', 'estacao', 'galpao', 'fabrica', 'praca']) {
               const ja = estado.tiles.filter(t => t.obra && t.obra.tipo === tipo).length;
               if (ja >= 1 + Math.floor(cs.length / 40)) continue;
@@ -96,6 +96,7 @@ const ESTRATEGIAS = ['equilibrada', 'so-casas', 'vertical'];
       const popAlta = fav.filter(t => t.obra.nivel >= 3).reduce((s, t) => s + t.obra.moradores, 0);
       return {
         dinheiro: Math.round(estado.dinheiro), minDinheiro: Math.round(minDinheiro), saldoDia: r.saldo, custoUrbano: r.custoUrbano || 0,
+        casas: cs.length,
         pop: r.populacao, sat: r.satisfacao, emprego: economia.trabalhadores ? Math.round(100 * economia.empregados / economia.trabalhadores) : 0,
         objetivo: estado.objetivo, diasNegativos, desceram, subidasPagas,
         favelaAltaPct: popFav ? Math.round(100 * popAlta / popFav) : 0, semAguaPorLimite: cs.filter(t => t.faltaAgua).length,
