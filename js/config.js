@@ -33,6 +33,19 @@ const CONFIG = {
   chanceCrescerDia: 0.08, // casa cheia que pode subir de nível: 8% por dia de subir sozinha
   diasParaDecair: 5,    // casa acima do que a renda aguenta: depois de 5 dias desce um nível
 
+  // EXPERIMENTO (branch claude/experimento-economia-vertical, nov/2026): economia com pressão e
+  // crescer para cima com consequências. ativo: false = jogo igual à v0.8.7 (para comparar).
+  equilibrio: {
+    ativo: true,
+    custoPorMorador: 2.4,   // lixo, posto de saúde, iluminação: R$ por morador/dia numa cidade grande...
+    custoCheioCom: 500,     // ...que vai subindo até 500 moradores (cidade pequena custa pouco)
+    baseSatisfacao: 40,     // era 50
+    desempregoForte: -18,   // emprego < 35% (era -10)
+    desempregoMedio: -6,    // emprego entre 35% e 55%
+    moradoresPorCaixa: 45,  // cada caixa d'água abastece até 45 moradores (antes: sem limite)
+    fogoPorAndar: 0.6,      // casa alta da favela pega fogo mais (gato, botijão, fiação)
+  },
+
   // VALOR DO TERRENO (v0.8): perto da favela é barato, longe é valorizado (0 a 100)
   valorTerreno: {
     baseFavela: 8,       // na favela o terreno vale pouco (e nunca passa de maxFavela)

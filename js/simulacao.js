@@ -46,7 +46,7 @@ function recalcular() {
   versaoCalculo++;
   const tiles = estado.tiles;
   for (const t of tiles) {
-    t.conectado = false; t.acesso = false; t.agua = false; t.satisfacao = 0;
+    t.conectado = false; t.acesso = false; t.agua = false; t.faltaAgua = false; t.satisfacao = 0;
     t.comercioPerto = {}; // tipo de loja → quantas lojas desse tipo atendem esta casa
     t.beleza = 0; t.iluminado = false;
     t.esgoto = false; t.escola = 0; t.policia = 0; t.cabine = false; t.bombeiro = false; t.poluicao = 0;
@@ -96,9 +96,17 @@ function recalcular() {
       if (def.concorrencia && distancia(v, l) <= 4 && v.obra.tipo !== 'supermercado') v.shoppingPerto = true;
     }
   }
+  const sobra = aguaComLimite() ? new Map(caixas.map(c => [c, CONFIG.equilibrio.moradoresPorCaixa])) : null;
   for (const t of tiles) {
     if (!t.obra || t.obra.tipo !== 'casa') continue;
     t.agua = noSuburbio(t) || caixas.some(c => distancia(c, t) <= OBRAS.caixa.raio);
+    // experimento: a caixa d'água tem limite; casa alta gasta mais água (quem chega primeiro na fila é a mais perto)
+    if (sobra && t.agua && !noSuburbio(t)) {
+      const gasto = Math.max(1, t.obra.moradores);
+      const c = caixas.filter(c => distancia(c, t) <= OBRAS.caixa.raio && sobra.get(c) >= gasto)
+        .sort((a, b) => distancia(a, t) - distancia(b, t))[0];
+      if (c) sobra.set(c, sobra.get(c) - gasto); else { t.agua = false; t.faltaAgua = true; }
+    }
     for (const l of lojas) {
       if (distancia(l, t) <= OBRAS[l.obra.tipo].raio) {
         t.comercioPerto[l.obra.tipo] = (t.comercioPerto[l.obra.tipo] || 0) + 1;
@@ -216,9 +224,10 @@ function bonusComercio(t) {
 // O que deixa os moradores de uma casa felizes (ou não). Aparece no painel.
 function fatoresSatisfacao(t) {
   if (!t.acesso) return [{ texto: 'Sem acesso à rua', valor: 0 }];
-  const f = [{ texto: 'Base', valor: 50 }];
+  const eq = CONFIG.equilibrio.ativo ? CONFIG.equilibrio : null;
+  const f = [{ texto: 'Base', valor: eq ? eq.baseSatisfacao : 50 }];
   if (noSuburbio(t)) f.push({ texto: 'Água da rede', valor: 30 });
-  else f.push(t.agua ? { texto: 'Tem água', valor: 30 } : { texto: 'Sem água', valor: 0 });
+  else f.push(t.agua ? { texto: 'Tem água', valor: 30 } : { texto: t.faltaAgua ? "Caixa d'água não dá conta (gente demais)" : 'Sem água', valor: 0 });
   const tiposPerto = Object.keys(t.comercioPerto).length;
   if (tiposPerto) f.push({ texto: `Comércio perto (${tiposPerto} tipo${tiposPerto > 1 ? 's' : ''})`, valor: bonusComercio(t) });
   if (t.beleza) f.push({ texto: 'Praças e árvores', valor: t.beleza });
@@ -231,7 +240,8 @@ function fatoresSatisfacao(t) {
   if (t.cabine) f.push({ texto: 'Abordagem da PM', valor: -2 });
   if (t.poluicao) f.push({ texto: 'Fumaça e barulho da indústria', valor: t.poluicao });
   if (t.obra.fogo) f.push({ texto: 'Incêndio!', valor: -20 });
-  if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: -10 });
+  if (t.trabalhadores && t.empregoPct < 0.35) f.push({ texto: 'Desemprego', valor: eq ? eq.desempregoForte : -10 });
+  else if (eq && t.trabalhadores && t.empregoPct < 0.55) f.push({ texto: 'Pouco emprego', valor: eq.desempregoMedio });
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
@@ -246,6 +256,14 @@ function fatoresSatisfacao(t) {
   if (zonaEmTiroteio(t.zona)) f.push({ texto: 'Tiroteio!', valor: -25 });
   if (zonaEmOperacao(t.zona)) f.push({ texto: 'Operação policial', valor: -15 });
   return f;
+}
+
+// experimento (CONFIG.equilibrio): helpers
+function aguaComLimite() { return CONFIG.equilibrio.ativo; }
+function custoUrbanoDe(populacao) {
+  const eq = CONFIG.equilibrio;
+  if (!eq.ativo) return 0;
+  return Math.round(populacao * eq.custoPorMorador * Math.min(1, populacao / eq.custoCheioCom));
 }
 
 function contar(condicao) {
@@ -285,6 +303,9 @@ function calcularResumo() {
   }
   // manutenção das ruas novas feitas pelo prefeito
   despesa += Math.round(contar(ehRuaNova) * OBRAS.rua.manutencao);
+  // experimento: a cidade custa por morador (lixo, saúde, luz), mais caro quanto maior ela é
+  const custoUrbano = custoUrbanoDe(populacao);
+  despesa += custoUrbano;
   // Arrecadação: um pouco por morador + parte da renda das famílias (quem tem emprego paga mais)
   iptu = Math.round(iptu);
   const impostos = Math.round(populacao * CONFIG.impostoPorMorador + economia.rendaFamilias * CONFIG.impostoSobreRenda) + iptu;
@@ -305,6 +326,7 @@ function calcularResumo() {
     impostos,
     iptu,
     despesa,
+    custoUrbano,
     saldo: renda - despesa, // (o dinheiro dos acordos entra à parte, em atualizarPrefeitura)
   };
 }
@@ -789,7 +811,8 @@ function incendios() {
   const alvos = estado.tiles.filter(t => t.obra && t.acesso && !t.obra.fogo &&
     (t.obra.tipo === 'casa' || ehComercio(t.obra.tipo) || ehIndustria(t.obra.tipo)));
   if (!alvos.length || Math.random() >= Math.min(0.2, alvos.length * 0.003)) return;
-  const peso = t => t.obra.tipo === 'casa' ? (t.area === 'favela' ? (t.obra.nivel === 0 ? 3 : 2) : 1) : t.obra.tipo === 'fabrica' ? 2 : 1;
+  const alta = t => CONFIG.equilibrio.ativo && t.area === 'favela' ? Math.max(0, t.obra.nivel - 2) * CONFIG.equilibrio.fogoPorAndar * 2 : 0;
+  const peso = t => t.obra.tipo === 'casa' ? (t.area === 'favela' ? (t.obra.nivel === 0 ? 3 : 2) + alta(t) : 1) : t.obra.tipo === 'fabrica' ? 2 : 1;
   let sorte = Math.random() * alvos.reduce((s, t) => s + peso(t), 0);
   let t = alvos[0];
   for (const a of alvos) { sorte -= peso(a); if (sorte <= 0) { t = a; break; } }
@@ -805,6 +828,15 @@ function incendios() {
   if (o.tipo === 'casa') {
     if (o.nivel > nivelMinimo(t)) o.nivel--;
     o.moradores = Math.max(0, Math.min(o.moradores - 2, capacidadeDe(t)));
+    // experimento: casa alta e colada na favela passa o fogo para a vizinha (sem bombeiro)
+    if (CONFIG.equilibrio.ativo && t.area === 'favela' && o.nivel >= 2) {
+      const viz = vizinhos4(t).find(v => v.obra && v.obra.tipo === 'casa' && !v.obra.fogo && !v.bombeiro);
+      if (viz) {
+        viz.obra.fogo = 2;
+        if (viz.obra.nivel > nivelMinimo(viz)) viz.obra.nivel--;
+        viz.obra.moradores = Math.max(0, Math.min(viz.obra.moradores - 2, capacidadeDe(viz)));
+      }
+    }
   }
   avisar(`🔥 Incêndio ${lugar}! Sem bombeiro perto, o fogo destruiu parte da construção. Construa um quartel de bombeiros.`, 'erro');
   noticiar(t.area === 'favela'
