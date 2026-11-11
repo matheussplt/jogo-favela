@@ -38,6 +38,7 @@ Se o Playwright não estiver instalado, usar o mesmo de antes: `set PLAYWRIGHT=.
    mkdir docs\arte\ciclos\N
    cd docs\arte\ciclos\N
    set FOTO=jpg
+   set QUALIDADE=media
    node ..\..\..\..\testes\ciclo.js c morro,favela,suburbio,horizonte
    cd ..\..\..\..
    ```
@@ -53,7 +54,7 @@ Se o Playwright não estiver instalado, usar o mesmo de antes: `set PLAYWRIGHT=.
 ## Regras de paragem (obrigatórias)
 - Máximo **6 ciclos por sessão**.
 - Parar se a nota do Claude **não subir em 3 ciclos seguidos**.
-- Parar se as chamadas de desenho de qualquer vista subirem **mais de 10%** em relação ao ciclo 00.
+- Parar se as chamadas de desenho de qualquer vista subirem **mais de 10%** em relação à base (desde o ciclo 03: a pasta `03/antes`, em qualidade Média).
 - Parar e avisar o dono se algum teste falhar duas vezes.
 - Nunca fazer merge, nunca mexer na `main`, nunca apagar ciclos antigos.
 
