@@ -36,7 +36,7 @@ const CONFIG = {
   // EXPERIMENTO (branch claude/experimento-economia-vertical, nov/2026): economia com pressão e
   // crescer para cima com consequências. ativo: false = jogo igual à v0.8.7 (para comparar).
   equilibrio: {
-    ativo: true,
+    ativo: false,   // false = Tranquilo (padrão), true = Desafio (botões na janela de início)
     custoPorMorador: 3.3,   // lixo, posto de saúde, iluminação: R$ por morador/dia numa cidade grande...
     custoCheioCom: 500,     // ...que vai subindo até 500 moradores (cidade pequena custa pouco)
     baseSatisfacao: 50,     // 50 = como no jogo atual (com 40 o robô não construía no arranque)
@@ -417,3 +417,6 @@ const CLUBES = {
   botafogo:   { nome: 'Botafogo',   apelido: 'Fogão (alvinegro)',    cores: ['#111111', '#ffffff'],            padrao: 'vertical',
                 pixos: ['FOGÃO', 'BFR 1904', 'GLORIOSO'] },
 };
+
+// Experimento: modo Tranquilo (jogo da v0.8.7) ou Desafio (CONFIG.equilibrio), guardado neste navegador
+try { const d = localStorage.getItem('morro-acima-dificuldade'); if (d) CONFIG.equilibrio.ativo = d === 'desafio'; } catch (e) {}
