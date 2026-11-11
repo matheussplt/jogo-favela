@@ -1056,7 +1056,26 @@ function casaFavela3d(t, o) {
   return g;
 }
 
-const CORES_PREDIO = ['#e8e2d6', '#e6cfb0', '#d9b48f', '#cfd8d6', '#e3c9a0', '#c9b8a8', '#d4a98a', '#e6dccb', '#bfc9c4', '#e0b98c'];
+const CORES_PREDIO = ['#e8e2d6', '#e6cfb0', '#d9b48f', '#cfd8d6', '#e3c9a0', '#c9b8a8', '#d4a98a', '#e6dccb', '#bfc9c4', '#e0b98c',
+  // (ciclo 04) tons desbotados do subúrbio gasta do tempo: salmão queimado, verde-água gasto, cinza esverdeado
+  '#dcbfae', '#b9cbc4', '#c2c0b4'];
+// (ciclo 04) topo do prédio: cada um diferente. Parte das lajes leva manta asfáltica escura, a casa de máquinas muda de
+// tamanho e de canto, e alguns têm um telhadinho (fibrocimento ou telha) sobre metade do topo. Só material partilhado.
+function topoDePredio3d(sem, w, d) {
+  const g = new THREE.Group(), r = k => rnd(sem, k);
+  if (r(1) < 0.5) {
+    const mw = w * (0.45 + r(2) * 0.5), md = d * (0.45 + r(3) * 0.5);
+    g.add(pos(bloco(mw, 0.014, md, matTex('laje', '#3f3d3a')), (r(4) - 0.5) * (w - mw), 0.007, (r(5) - 0.5) * (d - md)));
+  }
+  const t = r(6);
+  if (t < 0.28) {
+    const mw = w * 0.62, md2 = d * 0.62, tel = telhado3d(mw, md2, 0.05 + r(12) * 0.04, t < 0.1 ? 'telha' : 'amianto');
+    tel.position.set((r(13) - 0.5) * (w - mw), 0.03, (r(14) - 0.5) * (d - md2)); g.add(tel);
+  }
+  const cw = 0.16 + r(7) * 0.12, cd = 0.14 + r(8) * 0.1, ch = 0.08 + r(9) * 0.12;
+  g.add(pos(caixa3d(cw, ch, cd, matFachada('reboco', '#d6d1c6'), matTex('laje')), (r(10) - 0.5) * (w - cw), 0.001, (r(11) - 0.5) * (d - cd)));
+  return g;
+}
 // (sessão 23, fotos de Valqueire, Inhaúma, Irajá e Vicente de Carvalho — catálogo) muro do subúrbio pintado de cor desbotada
 // (verde-água, azul, amarelo, rosa, cinza), com mofo e barro embaixo e pichação; o lado da casa que dá para a rua
 const CORES_MURO_SUB = ['#8fbcb0', '#7fa7c9', '#d9c27a', '#d7a7a0', '#b9b5aa', '#e3dccb', '#a9c48f', '#c9b9d6'];
@@ -1484,6 +1503,8 @@ function casaSuburbio3d(t, o) {
       for (const x of [-W / 2 + 0.02, 0, W / 2 - 0.02]) g.add(pos(bloco(0.03, ANDAR3D - 0.025, 0.03, matCor('#efe9dc')), x, ANDAR3D * k + 0.025, 0.455));
     }
     g.add(pos(bloco(W + 0.02, 0.05, d + 0.02, matTex('laje')), 0, ANDAR3D * 3, zc));                 // laje com platibanda
+    // (ciclo 04) metade desses prediozinhos tem manta asfáltica num canto da laje (topo deixa de ser todo liso e claro)
+    if (sorte(77) < 0.5) g.add(pos(bloco(W * 0.5, 0.014, d * 0.42, matTex('laje', '#3f3d3a')), W * 0.1, ANDAR3D * 3 + 0.055, zc - d * 0.12));
     g.add(pos(bloco(W + 0.02, 0.06, 0.025, matCor('#efe9dc')), 0, ANDAR3D * 3 + 0.05, 0.47));
     g.add(pos(caixaDaguaSorteada(sorte, 910, 1.2), -0.25, ANDAR3D * 3 + 0.05, -0.2));
     g.add(pos(caixaDaguaSorteada(sorte, 920, 1.1), 0.05, ANDAR3D * 3 + 0.05, -0.25));
@@ -1511,7 +1532,8 @@ function casaSuburbio3d(t, o) {
     }
     const topoT = ANDAR3D * and;
     g.add(pos(bloco(wT + 0.02, 0.05, dT + 0.02, matTex('laje')), 0, topoT, zcT));
-    g.add(pos(caixa3d(0.3, 0.18, 0.24, matFachada('reboco', '#d6d1c6'), matTex('laje')), -0.15, topoT + 0.05, -0.15));
+    // (ciclo 04) topo variado em vez da mesma laje lisa com a mesma casinha de máquinas
+    g.add(pos(topoDePredio3d(o.var, wT, dT), 0, topoT + 0.05, zcT));
     g.add(pos(caixaDaguaSorteada(sorte, 930, 1.1), 0.2, topoT + 0.05, -0.1));
     arCondicionado3d(g, o.var + 5, wT, dT - 0.1, 1, and, zcT - 0.05);
     g.add(toldoLoja3d(0.4, ['#c62828', '#1e5bb8', '#2e7d32', '#f2a33a'][o.var % 4], ANDAR3D * 0.72, 0.47));
@@ -1523,7 +1545,7 @@ function casaSuburbio3d(t, o) {
     g.add(caixa3d(s, ANDAR3D, s, nivel === 4 ? matTex('vidro') : matCor('#4a4a48')));
     // (sessão 22) prédio com portaria: tons reais da Tijuca e da Vila da Penha (bege, salmão, amarelo-claro, cinza-azulado,
     // pastilha terracota) e alguns brancos — antes eram 3 quase-brancos e o subúrbio virava um "mar de caixas brancas"
-    const pc = nivel === 4 ? CORES_PREDIO[o.var % CORES_PREDIO.length] : cor;
+    const pc = CORES_PREDIO[o.var % CORES_PREDIO.length];
     // (sessão 23) 3 acabamentos: pastilha (a de sempre), reboco pintado e tijolinho aparente (este ignora a cor)
     const acab = Math.floor(rnd(o.var, 71) * 3);
     const texP = ['predio', 'predioReboco', 'predioTijolinho'][acab];
@@ -1540,8 +1562,8 @@ function casaSuburbio3d(t, o) {
     }
     const topo = ANDAR3D * andares;
     g.add(pos(bloco(s + 0.02, 0.04, s + 0.02, matTex('laje')), 0, topo, 0));
-    // casa de máquinas com a caixa d'água de concreto
-    g.add(pos(caixa3d(0.24, 0.16, 0.22, matFachada('reboco', '#d6d1c6'), matTex('laje')), -0.15, topo + 0.04, -0.12));
+    // (ciclo 04) topo variado (manta asfáltica, casa de máquinas de tamanhos/cantos diferentes, telhadinho em alguns)
+    g.add(pos(topoDePredio3d(o.var + 7, s, s), 0, topo + 0.04, 0));
     g.add(pos(caixaDaguaSorteada(sorte, 940, 1.1), 0.18, topo + 0.04, 0.12));
     if (nivel === 4) g.add(pos(bloco(0.12, 0.12, 0.12, matTex('vidro')), -0.38, 0, 0.36)); // guarita
     // (sessão 23, foto 07) grade de ferro em cima do muro do prédio (todo prédio do subúrbio tem)
