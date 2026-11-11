@@ -523,7 +523,9 @@ function texturaFavelaLonge() {
     const r = sorte3(301);
     g.fillStyle = '#4a433b'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
     // (sessão 23) mais tijolo e laje cinza, menos bege claro (o tapete rosado da favela de longe)
-    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a35a3a', '#9c5236', '#b36a48', '#8a7f74', '#a9a397', '#874c34'];
+    // (ciclo 02) e, de longe, o topo da favela é sobretudo CINZA (laje e fibrocimento): antes 4 dos 9 tons eram tijolo
+    // laranja e a encosta distante virava um tapete laranja — o tijolo fica só como acento, em alguns quadrantes
+    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a9a397', '#87847c', '#96938b', '#b0ada5', '#8a7f74', '#a35a3a'];
     for (let i = 0; i < 1400; i++) {
       const x = r() * w, y = r() * h, s1 = 4 + r() * 7, s2 = 4 + r() * 7;
       g.fillStyle = cores[Math.floor(r() * cores.length)];

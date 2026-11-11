@@ -374,9 +374,11 @@ function texturasFavela() {
   });
   texturaCanvas('favelaTijolo', W, H, (g) => {
     const r = sorte3(83);
-    g.fillStyle = '#8f7462'; g.fillRect(0, 0, W, H);
+    // (ciclo 02) tijolo da favela mais SUJO (marrom-acinzentado) em vez de laranja vivo: de longe e de cima o tijolo
+    // à mostra pintava o morro de laranja. Continua lendo-se como tijolo, mas o topo fica cinza-concreto.
+    g.fillStyle = '#847a70'; g.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += 8) for (let x = (y / 8) % 2 ? -10 : 0; x < W; x += 20) {
-      const v = r(); g.fillStyle = `rgb(${150 + v * 42},${82 + v * 26},${58 + v * 18})`; g.fillRect(x + 1, y + 1, 18, 6);
+      const v = r(); g.fillStyle = `rgb(${140 + v * 32},${94 + v * 20},${80 + v * 16})`; g.fillRect(x + 1, y + 1, 18, 6);
     }
     for (let i = 0; i < 30; i++) {
       const x = r() * W, y = r() * H, lw = 6 + r() * 20, lh = 20 + r() * 60;
@@ -430,9 +432,12 @@ function texturasFavela() {
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 62, w, 3);                                // emenda das placas
   });
   texturaCanvas('zinco', 128, 128, (g, w, h) => {
-    ondulada(g, w, h, '#a98f78', '#6d5a4a');
+    // (ciclo 02) antes o zinco era marrom e, de cima, pintava o topo da favela de laranja. Zinco velho é CINZA;
+    // o laranja vem só das manchas de ferrugem onde a chapa furou.
+    ondulada(g, w, h, '#93948e', '#616360');
     const r = sorte3(85);
-    for (let i = 0; i < 18; i++) { g.fillStyle = r() < 0.6 ? 'rgba(150,70,30,0.35)' : 'rgba(170,175,175,0.3)'; g.fillRect(r() * w, r() * h, 6 + r() * 24, 6 + r() * 20); }
+    for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(150,70,30,0.45)'; g.fillRect(r() * w, r() * h, 6 + r() * 22, 5 + r() * 16); }
+    for (let i = 0; i < 12; i++) { g.fillStyle = r() < 0.5 ? 'rgba(185,188,180,0.35)' : 'rgba(70,72,68,0.3)'; g.fillRect(r() * w, r() * h, 4 + r() * 18, 4 + r() * 22); }
   });
 }
 function matFachadaFavela(tijolo, cor) {
@@ -828,6 +833,8 @@ const LADO_FAVELA = 0.97;
 // lajes de concreto de vários tons (novas, encardidas, com manta) e tijolo de tons diferentes (olaria, queimado, sujo)
 // (sessão 23, foto 10) laje de concreto cinza encardida (de cima a favela é cinza), algumas com manta asfáltica escura
 const CORES_LAJE = ['#a29f98', '#94918a', '#b1aea6', '#878580', '#9d978c', '#7c7a76', '#6a6966'];
+// (ciclo 02) cinza mais escuro de concreto manchado para a FAVELA: de cima, a laje lia-se quase branca e o topo não ficava cinza
+const CORES_LAJE_FAVELA = ['#8f8c84', '#7a7871', '#9b988f', '#6f6d68', '#87847b', '#66655f', '#585751'];
 const TONS_TIJOLO = ['#e8d6cb', '#d9c0b0', '#cdb4a4', '#f0e2d8'];
 // (sessão 21) favela da serra e de longe: reboco sem pintura e as casas pintadas (como no Santa Marta)
 const CINZAS_FAVELA = ['#a29d93', '#9b968c', '#b0a898', '#8f8a82', '#b9b3a7'];
@@ -862,7 +869,7 @@ function casaFavela3d(t, o) {
     const andares = k === 0 ? def.andares : Math.max(1, Math.min(5, def.andares + (sorte(410) < 0.45 ? -1 : sorte(411) < 0.8 ? 0 : 1)));
     const w = pw * L - 0.018, d = pd * L - 0.018, cx = px * L, cz = pz * L;
     const oPeca = { var: o.var + k * 101, nivel: o.nivel };
-    const corLaje = CORES_LAJE[Math.floor(sorte(462) * CORES_LAJE.length)];
+    const corLaje = CORES_LAJE_FAVELA[Math.floor(sorte(462) * CORES_LAJE_FAVELA.length)];
     // (silhueta, melhoria C) em ~1/3 das casinhas altas o último andar RECUA e sobra um terraço na frente (a laje do andar de
     // baixo); a cobertura (telhado/laje/caixas) fica em cima da parte recuada. Determinístico por casa (mesmo `var`), só desenho.
     const recuo = andares >= 2 && w > 0.34 && d > 0.34 && sorte(720) < 0.5;
@@ -916,7 +923,7 @@ function casaFavela3d(t, o) {
       const lado = sorte(472) < 0.5 ? 1 : -1, andar = andares > 1 && sorte(473) < 0.5 ? 1 : 0;
       decal3d(g, texturaPixoClube(c, Math.floor(sorte(474) * 4)), Math.min(0.34, d * 0.9), 0.13, cx + lado * (w / 2 + 0.004), andar * ANDAR3D + 0.07, cz, lado * Math.PI / 2);
     }
-    const ehTelha = o.nivel === 1 || sorte(440) < 0.55;   // (sessão 21: mais telha de amianto e de zinco, como no Santa Marta)
+    const ehTelha = o.nivel <= 2 ? sorte(440) < 0.45 : sorte(440) < 0.55;   // (sessão 21: mais telha de amianto e de zinco, como no Santa Marta)
     // (silhueta, melhoria C) quartinho na laje: o puxadinho de 1 cômodo que a família levanta em cima da casa (foto 10: blocos
     // menores sobre as lajes). Só em laje (não em telhado) e sem churrasco ao lado; as caixas d'água vão para a frente da laje.
     const quarto = !ehTelha && o.nivel >= 2 && wt > 0.38 && dt > 0.38 && sorte(730) < 0.3;
@@ -927,7 +934,7 @@ function casaFavela3d(t, o) {
       // (silhueta, melhoria C) a cobertura varia: 45% duas águas (cumeeira no lado maior ou, em 30%, cruzada), 30% meia-água
       // inclinada com empena atrás, o resto a telha plana levemente inclinada de antes. Telha ondulada de amianto (a mais comum), zinco
       // enferrujado ou, de vez em quando, telha de barro (foto 10: laranja entre o cinza).
-      const texT = sorte(441) < 0.3 ? 'zinco' : sorte(726) < 0.14 ? 'telha' : 'amianto';
+      const texT = sorte(441) < 0.3 ? 'zinco' : sorte(726) < 0.06 ? 'telha' : 'amianto';
       const formaT = sorte(725);
       if (formaT < 0.45 && Math.min(wt, dt) > 0.28) {
         const lado = (wt >= dt) !== (sorte(727) < 0.3), vao = lado ? dt : wt;
@@ -1826,7 +1833,7 @@ function escadaria3d(t) {
     const r = rnd(sem, c.k + 50);
     const tij = r < 0.45;
     const corC = tij ? TONS_TIJOLO[c.k % TONS_TIJOLO.length] : r < 0.7 ? CINZAS_FAVELA[Math.floor(rnd(sem, c.k + 61) * CINZAS_FAVELA.length)] : PINTADAS_FAVELA[Math.floor(rnd(sem, c.k + 60) * PINTADAS_FAVELA.length)];
-    const fachada = matFachadaFavela(tij, corC), corLaje = CORES_LAJE[c.k % CORES_LAJE.length];
+    const fachada = matFachadaFavela(tij, corC), corLaje = CORES_LAJE_FAVELA[c.k % CORES_LAJE_FAVELA.length];
     const altura = (alto - baixo) + andares * ANDAR3D + 0.02;
     const cx = (xa + xb) / 2, cz = (za + zb) / 2;
     const n0 = g.children.length;
