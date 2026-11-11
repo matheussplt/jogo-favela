@@ -1362,21 +1362,30 @@ function atualizarCamera3d() {
 }
 
 // Luz da hora do dia: sol nasce, fica dourado à tarde, noite azulada
+// (ciclo 03) quanto o sol já está "de tarde": 0 no meio-dia e de noite, 1 por volta das 17h30.
+// Serve para a luz de fim de tarde mexer só nessa hora (as outras horas ficam como estavam).
+function forcaTarde3d(hora, luz) {
+  const t = Math.max(0, Math.min(1, (hora - 14) / 3.5));
+  return luz == null ? t : t * Math.max(0, Math.min(1, luz * 3));
+}
 function atualizarLuz3d(hora) {
   const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
   const ang = ((hora - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
   const alt = Math.max(0.12, Math.sin(ang)) * 0.9;
+  const tarde = forcaTarde3d(hora, luz);
   // o sol vem do lado esquerdo da tela (como no desenho clássico) e um pouco de frente
-  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, alt * 1.4 + 0.25, 0.55 + 0.3 * Math.cos(ang)).normalize();
+  // (ciclo 03) de tarde o sol DESCE: fica mais de lado e as sombras compridas atravessam as ruas e os becos
+  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, Math.max(0.12, alt * 1.4 + 0.25 - 0.68 * tarde), 0.55 + 0.3 * Math.cos(ang)).normalize();
   const a = g3.alvo3 || new THREE.Vector3(10, 0, 10);
   g3.sol.position.copy(a).addScaledVector(dir, 120);
   g3.sol.target.position.copy(a);
-  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print)
-  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb36b'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6)));
+  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print); e de tarde o dourado é explícito
+  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb065'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6), tarde * 0.72));
   g3.sol.color.copy(corSol);
   g3.sol.intensity = 0.12 + 2.5 * luz;
   g3.hemi.intensity = 0.3 + 0.45 * luz;   // luz do céu: deixa a sombra azulada, não preta
-  g3.hemi.color.set(luz > 0.3 ? '#cfe3ff' : '#6f84c8');
+  // (ciclo 03) a sombra fica mais AZUL justamente quando o sol está dourado: contraste quente/frio
+  g3.hemi.color.set(luz > 0.3 ? misturar('#cfe3ff', '#a6c4ff', tarde) : '#6f84c8');
   if (luz < 0.35) {
     // de noite, a lua: luz azulada vinda do alto (para a cidade não sumir no escuro)
     const lua = 1 - luz / 0.35;
@@ -1392,7 +1401,7 @@ function atualizarLuz3d(hora) {
   u.sol.value.copy(dir);
   u.corSol.value.copy(corSol).multiplyScalar(luz);
   const tardeNevoa = Math.max(0, Math.min(1, (hora - 14) / 3));
-  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', tardeNevoa * 0.5), '#e9a878', crep * 0.5));
+  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', Math.min(1, tardeNevoa * (0.5 + 0.2 * tarde))), '#e9a878', crep * 0.5));
   g3.renderer.toneMappingExposure = 0.85 + 0.05 * luz;
   g3.luz = luz;
   if (typeof atualizarAtmosfera3d === 'function') atualizarAtmosfera3d(hora, dir, corSol, luz, crep);
