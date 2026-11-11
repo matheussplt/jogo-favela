@@ -420,7 +420,9 @@ function texturasFavela() {
     for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, escuro); gr.addColorStop(0.5, claro); gr.addColorStop(1, escuro); g.fillStyle = gr; g.fillRect(x, 0, 8, h); }
   };
   texturaCanvas('amianto', 128, 128, (g, w, h) => {
-    ondulada(g, w, h, '#c3c1ba', '#8e8c86');
+    // (ciclo 06) fibrocimento velho é cinza-médio, não branco: o telhado de amianto claro era o que deixava o topo da favela
+    // com cara de neve na vista de cima (refs. 10 e 16)
+    ondulada(g, w, h, '#a7a59d', '#75736d');
     const r = sorte3(84);
     // sujeira escorrendo pelas ondas e pontinhos de líquen (sem "bolinhas" grandes)
     for (let i = 0; i < 22; i++) {

@@ -717,7 +717,7 @@ function corDoChao3d(t) {
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') {
-    if (t.enfeite === 'favela') return '#8c7a62';
+    if (t.enfeite === 'favela') return '#6f5e44';
     const mata = misturar('#2f4f29', '#3d6232', n);
     // (sessão 23) serra dos arredores: fora da mancha de mata é capim (igual à serra de longe)
     return t.tipo === 'serra' && manchaMataLonge(t.x + 0.5, t.y + 0.5) < MATA_LIMITE ? misturar(mata, '#687a42', 0.6) : mata;
@@ -725,9 +725,12 @@ function corDoChao3d(t) {
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
   // (sessão 23, foto 11) beco de cimento cinza e encardido; em volta das casas, cimento com terra
-  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#77756f', '#86837b', n); // beco cimentado
-  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a7166', '#878075', n); // cimento e terra em volta das casas
-  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#6a5c4b', '#776853', n); // lote vazio no meio da favela: terra batida, sem grama
+  // (ciclo 06) o chão da favela parecia NEVE: os mesmos cinzas claros de antes, vistos de cima com o sol da tarde e a luz do
+  // céu, estouravam para o branco. Terra batida avermelhada/castanha, cimento escuro sujo e mato seco, como nas refs. 10 e 16.
+  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#4f4d48', '#5d5b53', n); // beco cimentado
+  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#5d5142', '#6b6152', n); // cimento e terra em volta das casas
+  if (t.area === 'favela' && achatado(t)) return misturar(misturar('#654a37', '#735b45', n), '#5a5c3c', n * 0.45); // patamar: terra batida com mato seco
+  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#654a37', '#735b45', n); // lote vazio no meio da favela: terra batida, sem grama
   // (sessão 23, fotos 04–08) no subúrbio quase não tem gramado: o lote com árvore é terreno de capim seco e terra
   if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar(misturar('#6e8048', '#7f9152', n), '#8f805c', 0.5 + 0.3 * ruido(t.y, t.x))
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado
