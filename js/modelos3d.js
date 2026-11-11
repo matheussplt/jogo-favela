@@ -2309,6 +2309,11 @@ function mesclarGrupo3d(grupo) {
     if (b.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
     const m = new THREE.Mesh(g, mat);
     m.castShadow = true; m.receiveShadow = true;
+    // (ciclo 05, desempenho) peça PEQUENA ou chapa fina (caixa d'água, antena, ar-condicionado, vaso, decalque de picho)
+    // não entra no passe de sombra: a esta distância a sombra dela não se vê, e cada peça dessas custa uma chamada por moldura
+    g.computeBoundingBox();
+    const tam = new THREE.Vector3(); g.boundingBox.getSize(tam);
+    if (Math.hypot(tam.x, tam.y, tam.z) <= 0.26 || Math.min(tam.x, tam.y, tam.z) <= 0.05) m.castShadow = false;
     novo.add(m);
   }
   return novo;
@@ -2356,6 +2361,8 @@ function sincronizarObras3d() {
     }
     if (t.obra.tipo === 'escadaria') base = 0;
     const grupo = mesclarGrupo3d(bruto);
+    // (ciclo 05, desempenho) a escadaria do beco fica espremida entre as casas: a sombra dela não se vê a esta distância
+    if (t.obra.tipo === 'escadaria') grupo.traverse(o => { if (o.isMesh) o.castShadow = false; });
     grupo.position.set(t.x + 0.5, base, t.y + 0.5);
     grupo.userData.tile = t;
     // altura do topo (para os avisos ficarem em cima)
