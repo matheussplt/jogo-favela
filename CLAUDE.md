@@ -2,6 +2,8 @@
 
 > **Atualização operacional 04/11/2026:** [`docs/ORQUESTRACAO_AGENTES.md`](docs/ORQUESTRACAO_AGENTES.md) e `AGENTS.md` prevalecem sobre notas antigas de coordenação/merge. Codex ou Opus coordena; Nemotron é opcional e subordinado. Merges de desenvolvimento no jogo estão autorizados após testes e revisão. `teste-nuvem` é exclusivamente referência de leitura; nunca escrever nele nem usar a sua Bridge para o jogo. Não confundir execução da CLI local com inferência local do modelo NVIDIA.
 
+> **DeepSeek pela API (12/11/2026):** a partir da nuvem, chamar `python3 ferramentas/deepseek/deepseek.py` (ver [`ferramentas/deepseek/README.md`](ferramentas/deepseek/README.md)). Modelagem e trabalho braçal vão sempre para o DeepSeek; o Claude revê. Só código e textos do jogo, nunca dados do DAP.
+
 > **▶️ SESSÃO NOVA? Leia primeiro o [`README.md`](README.md), o [`AGENTS.md`](AGENTS.md) e o [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md)**
 > (estado, arquitetura, próximo passo); o diário da última sessão de arte está em [`PROXIMA_SESSAO.md`](PROXIMA_SESSAO.md). Testes automáticos em [`testes/`](testes/LEIA-ME.md); fotos de referência do dono em `referencias/`.
 
