@@ -18,6 +18,7 @@
 | 13-print-v086-canal... | jogo v0.8.6 | erro: a água do canal não passava por baixo da rua | print de erro |
 | 14-print-v086-passarela... | jogo v0.8.6 | erro: passarela da estação solta no ar | print de erro |
 | 15-passarela-de-madureira-1974-e-2019 | passarela da estação de Madureira (página "Madureira Ontem & Hoje", mandada pelo dono) | ver ficha abaixo | foto |
+| 16-META-favela-na-encosta-fim-de-tarde.png | Sem lugar identificado (imagem enviada pelo dono em 2026-11-06 como objetivo visual permanente) | **Observado:** vista alta sobre favela em encosta, casas de 2–5 andares coladas em patamares, cores fortes (amarelo, laranja, verde, tijolo), telhas onduladas grandes, varandas, escadas, quadra, palmeiras, torres de transmissão, rocha clara e capim seco, luz dourada de fim de tarde e neblina ao longe. **Inferido:** parece imagem gerada por IA; a montanha seca e os pinheiros não parecem do Rio. **Decisão artística:** seguir composição, densidade, cor, luz e relevo; conferir arquitetura e vegetação em foto real da Zona Norte | composição e clima |
 
 ## Fichas por elemento
 
