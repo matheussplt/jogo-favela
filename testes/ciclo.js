@@ -2,7 +2,7 @@
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
 // Vistas: balanco (puxadinho sobre o beco), laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
-//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal, praca, pedraloja, orla, orlaperto, praia, praia2, praiaQuina, mar, marLonge, cargueiro (olhando para o mar, com um cargueiro passando)
+//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), miolo (miolo residencial, longe das avenidas), horizonte, estacao, canal, praca, pedraloja, orla, orlaperto, praia, praia2, praiaQuina, mar, marLonge, cargueiro (olhando para o mar, com um cargueiro passando)
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const pre = process.argv[2] || 'ciclo';
@@ -26,6 +26,7 @@ const VISTAS = {
   degraus: [7.5, 12.5, 20, Math.PI / 2 + 0.15, 2, 10],
   suburbio: [21.5, 19.5, 2.4, Math.PI / 4 + 0.5, 8, 9],
   rua: [18.5, 21, 6, Math.PI / 2 + 0.4, 0, 9],
+  miolo: [21, 21, 3.4, Math.PI / 4 + 0.15, 10, 16],   // (V3) miolo residencial do subúrbio, longe das avenidas, vista oblíqua
   predio: [22.5, 18.5, 7, Math.PI / 4 + 0.2, 0, 10],
   horizonte: [14, 20, 0.75, Math.PI / 4 + 0.35, -4, 16.8],
   longe: [2, -2, 1.1, Math.PI / 4 - 0.5, -6, 15],
