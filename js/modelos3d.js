@@ -1170,8 +1170,17 @@ function predioDaOrla3d(g, t, o, nivel) {
 
 const CORES_CONDO = [['#ecebe7', '#8e9194'], ['#e3e1dc', '#6f6a66'], ['#ead9d4', '#b58e80'], ['#e6dfd0', '#a08a6e'], ['#dfe3e2', '#7d8a80']];
 function quarteiraoCondo3d(x, y) { return Math.abs(Math.floor(x / 4) * 7919 + Math.floor(y / 4) * 104729) + 11; }
+// V3 lote 1 — ALTURA POR BAIRRO (Vila da Penha, Vicente de Carvalho): prédio alto só na beira das avenidas e do trem;
+// no miolo do bairro a mesma casa é desenhada mais baixa. true = liga; false = volta ao desenho de antes.
+const ALTURA_POR_BAIRRO = true;
+// corredores onde prédios altos podem aparecer: avenidas, linha do trem e um prédio solto por quarteirão
+function corredor3d(t) {
+  return Math.abs(t.x - 15) <= 1 || Math.abs(t.y - 15) <= 1 ||
+    (t.y >= 24 && t.y <= 27) ||
+    rnd(quarteiraoCondo3d(t.x, t.y), 7) < 0.15;
+}
 function ehCondominio3d(q) {
-  return !!(q && q.obra && q.obra.tipo === 'casa' && q.obra.nivel >= 3 && q.area !== 'favela' && noSuburbio(q) && !naOrla(q) && rnd(quarteiraoCondo3d(q.x, q.y), 3) < 0.25);
+  return !!(q && q.obra && q.obra.tipo === 'casa' && q.obra.nivel >= 3 && q.area !== 'favela' && noSuburbio(q) && !naOrla(q) && rnd(quarteiraoCondo3d(q.x, q.y), 3) < 0.25 && (!ALTURA_POR_BAIRRO || corredor3d(q)));
 }
 // a portaria fica no 1º lote do condomínio (menor x, depois menor y) que encosta numa rua
 function portariaDoCondo3d(t) {
@@ -1277,6 +1286,8 @@ function casaSuburbio3d(t, o) {
   if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
+  // altura por bairro: só no desenho; o.nivel não muda
+  if (ALTURA_POR_BAIRRO && !corredor3d(t) && !ehCondominio3d(t)) { if (nivel === 4) nivel = 3; else if (nivel === 3 && sorte(76) < 0.5) nivel = 2; }
   // (sessão 23, ciclo das casas — fotos de Vila da Penha, Irajá, Valqueire e Vicente de Carvalho, catálogo)
   // O que mudou: antes cada casa era uma caixa SOLTA no meio do lote com muro em volta (cara de subúrbio americano).
   // Nas fotos as casas são COLADAS nas divisas, a fachada fica perto da calçada (recuo curto com muro baixo e portão),
