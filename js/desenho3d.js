@@ -523,7 +523,9 @@ function texturaFavelaLonge() {
     const r = sorte3(301);
     g.fillStyle = '#4a433b'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
     // (sessão 23) mais tijolo e laje cinza, menos bege claro (o tapete rosado da favela de longe)
-    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a35a3a', '#9c5236', '#b36a48', '#8a7f74', '#a9a397', '#874c34'];
+    // (ciclo 02) e, de longe, o topo da favela é sobretudo CINZA (laje e fibrocimento): antes 4 dos 9 tons eram tijolo
+    // laranja e a encosta distante virava um tapete laranja — o tijolo fica só como acento, em alguns quadrantes
+    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a9a397', '#87847c', '#96938b', '#b0ada5', '#8a7f74', '#a35a3a'];
     for (let i = 0; i < 1400; i++) {
       const x = r() * w, y = r() * h, s1 = 4 + r() * 7, s2 = 4 + r() * 7;
       g.fillStyle = cores[Math.floor(r() * cores.length)];
@@ -715,7 +717,7 @@ function corDoChao3d(t) {
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') {
-    if (t.enfeite === 'favela') return '#8c7a62';
+    if (t.enfeite === 'favela') return '#6f5e44';
     const mata = misturar('#2f4f29', '#3d6232', n);
     // (sessão 23) serra dos arredores: fora da mancha de mata é capim (igual à serra de longe)
     return t.tipo === 'serra' && manchaMataLonge(t.x + 0.5, t.y + 0.5) < MATA_LIMITE ? misturar(mata, '#687a42', 0.6) : mata;
@@ -723,9 +725,12 @@ function corDoChao3d(t) {
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
   // (sessão 23, foto 11) beco de cimento cinza e encardido; em volta das casas, cimento com terra
-  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#77756f', '#86837b', n); // beco cimentado
-  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a7166', '#878075', n); // cimento e terra em volta das casas
-  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#6a5c4b', '#776853', n); // lote vazio no meio da favela: terra batida, sem grama
+  // (ciclo 06) o chão da favela parecia NEVE: os mesmos cinzas claros de antes, vistos de cima com o sol da tarde e a luz do
+  // céu, estouravam para o branco. Terra batida avermelhada/castanha, cimento escuro sujo e mato seco, como nas refs. 10 e 16.
+  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#4f4d48', '#5d5b53', n); // beco cimentado
+  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#5d5142', '#6b6152', n); // cimento e terra em volta das casas
+  if (t.area === 'favela' && achatado(t)) return misturar(misturar('#654a37', '#735b45', n), '#5a5c3c', n * 0.45); // patamar: terra batida com mato seco
+  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#654a37', '#735b45', n); // lote vazio no meio da favela: terra batida, sem grama
   // (sessão 23, fotos 04–08) no subúrbio quase não tem gramado: o lote com árvore é terreno de capim seco e terra
   if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar(misturar('#6e8048', '#7f9152', n), '#8f805c', 0.5 + 0.3 * ruido(t.y, t.x))
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado
@@ -1360,21 +1365,30 @@ function atualizarCamera3d() {
 }
 
 // Luz da hora do dia: sol nasce, fica dourado à tarde, noite azulada
+// (ciclo 03) quanto o sol já está "de tarde": 0 no meio-dia e de noite, 1 por volta das 17h30.
+// Serve para a luz de fim de tarde mexer só nessa hora (as outras horas ficam como estavam).
+function forcaTarde3d(hora, luz) {
+  const t = Math.max(0, Math.min(1, (hora - 14) / 3.5));
+  return luz == null ? t : t * Math.max(0, Math.min(1, luz * 3));
+}
 function atualizarLuz3d(hora) {
   const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
   const ang = ((hora - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
   const alt = Math.max(0.12, Math.sin(ang)) * 0.9;
+  const tarde = forcaTarde3d(hora, luz);
   // o sol vem do lado esquerdo da tela (como no desenho clássico) e um pouco de frente
-  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, alt * 1.4 + 0.25, 0.55 + 0.3 * Math.cos(ang)).normalize();
+  // (ciclo 03) de tarde o sol DESCE: fica mais de lado e as sombras compridas atravessam as ruas e os becos
+  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, Math.max(0.12, alt * 1.4 + 0.25 - 0.68 * tarde), 0.55 + 0.3 * Math.cos(ang)).normalize();
   const a = g3.alvo3 || new THREE.Vector3(10, 0, 10);
   g3.sol.position.copy(a).addScaledVector(dir, 120);
   g3.sol.target.position.copy(a);
-  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print)
-  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb36b'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6)));
+  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print); e de tarde o dourado é explícito
+  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb065'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6), tarde * 0.72));
   g3.sol.color.copy(corSol);
   g3.sol.intensity = 0.12 + 2.5 * luz;
   g3.hemi.intensity = 0.3 + 0.45 * luz;   // luz do céu: deixa a sombra azulada, não preta
-  g3.hemi.color.set(luz > 0.3 ? '#cfe3ff' : '#6f84c8');
+  // (ciclo 03) a sombra fica mais AZUL justamente quando o sol está dourado: contraste quente/frio
+  g3.hemi.color.set(luz > 0.3 ? misturar('#cfe3ff', '#a6c4ff', tarde) : '#6f84c8');
   if (luz < 0.35) {
     // de noite, a lua: luz azulada vinda do alto (para a cidade não sumir no escuro)
     const lua = 1 - luz / 0.35;
@@ -1390,7 +1404,7 @@ function atualizarLuz3d(hora) {
   u.sol.value.copy(dir);
   u.corSol.value.copy(corSol).multiplyScalar(luz);
   const tardeNevoa = Math.max(0, Math.min(1, (hora - 14) / 3));
-  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', tardeNevoa * 0.5), '#e9a878', crep * 0.5));
+  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', Math.min(1, tardeNevoa * (0.5 + 0.2 * tarde))), '#e9a878', crep * 0.5));
   g3.renderer.toneMappingExposure = 0.85 + 0.05 * luz;
   g3.luz = luz;
   if (typeof atualizarAtmosfera3d === 'function') atualizarAtmosfera3d(hora, dir, corSol, luz, crep);

@@ -2,11 +2,15 @@
 // para comparar ANTES e DEPOIS de cada mudança visual.
 // Uso (de uma pasta de saída):  node /caminho/jogo-favela/testes/ciclo.js PREFIXO [vista1,vista2...]
 // Vistas: balanco (puxadinho sobre o beco), laje (casa com churrasco), trem (mira num vagão), palmeira (mira numa palmeira de rua), gente (mira numa pessoa), entrada (pé do morro, onde os becos encostam na rua), beco (favela ao nível do beco), favela (de perto, de lado), cima (favela vista de cima, como a foto 10),
-//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), horizonte, estacao, canal, praca, pedraloja, orla, orlaperto, praia, praia2, praiaQuina, mar, marLonge, cargueiro (olhando para o mar, com um cargueiro passando)
+//         morro (o morro inteiro, ângulo do jogo), suburbio (rua do subúrbio), miolo (miolo residencial, longe das avenidas), horizonte, estacao, canal, praca, pedraloja, orla, orlaperto, praia, praia2, praiaQuina, mar, marLonge, cargueiro (olhando para o mar, com um cargueiro passando)
 const { JOGO, QUALIDADE_TESTE } = require('./caminhos');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const pre = process.argv[2] || 'ciclo';
 const so = process.argv[3] ? process.argv[3].split(',') : null;
+// FOTO=jpg grava JPEG (leve, para pôr no repositório no loop de arte); padrão PNG
+const EXT = process.env.FOTO === 'jpg' ? 'jpg' : 'png';
+const QUAL = EXT === 'jpg' ? { quality: 78 } : {};
+const chamadasPorVista = {};
 const VISTAS = {
   beco: [7.5, 8.5, 7, Math.PI / 4 + 0.4, -2, 10],
   entrada: [7.5, 14.6, 6, Math.PI / 2 + 0.35, 2, 10],
@@ -22,6 +26,7 @@ const VISTAS = {
   degraus: [7.5, 12.5, 20, Math.PI / 2 + 0.15, 2, 10],
   suburbio: [21.5, 19.5, 2.4, Math.PI / 4 + 0.5, 8, 9],
   rua: [18.5, 21, 6, Math.PI / 2 + 0.4, 0, 9],
+  miolo: [21, 21, 3.4, Math.PI / 4 + 0.15, 10, 16],   // (V3) miolo residencial do subúrbio, longe das avenidas, vista oblíqua
   predio: [22.5, 18.5, 7, Math.PI / 4 + 0.2, 0, 10],
   horizonte: [14, 20, 0.75, Math.PI / 4 + 0.35, -4, 16.8],
   longe: [2, -2, 1.1, Math.PI / 4 - 0.5, -6, 15],
@@ -59,7 +64,8 @@ const VISTAS = {
     if (nome === 'cargueiro') await page.evaluate(() => { if (g3.cargueiros) g3.cargueiros[0].atraso = 280 - performance.now() / 1000; });
     await page.evaluate(([x, z, zoom, giro, incl, hora]) => { g3.alvo = { x, z }; camera.zoom = zoom; g3.giro = g3.giroAlvo = giro; g3.inclinacaoExtra = incl; estado.hora = hora; }, [x, z, zoom, giro, incl, hora]);
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-${nome}.png` });
+    await page.screenshot({ path: `${pre}-${nome}.${EXT}`, ...QUAL });
+    chamadasPorVista[nome] = await page.evaluate(() => ({ chamadas: g3.renderer.info.render.calls, triangulos: g3.renderer.info.render.triangles }));
   }
   // vista "gente": a câmera mira numa pessoa de verdade do trânsito (a 1ª na calçada do subúrbio)
   if (!so || so.includes('gente')) {
@@ -72,7 +78,7 @@ const VISTAS = {
       estado.velocidade = 0;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-gente.png` });
+    await page.screenshot({ path: `${pre}-gente.${EXT}`, ...QUAL });
   }
   // vista "balanco": mira numa casa da favela com puxadinho em balanço sobre o beco, olhando de dentro do beco
   if (!so || so.includes('balanco')) {
@@ -91,7 +97,7 @@ const VISTAS = {
       g3.giro = g3.giroAlvo = Math.atan2(dz, dx) + 0.6; g3.inclinacaoExtra = 14; estado.hora = 11;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-balanco.png` });
+    await page.screenshot({ path: `${pre}-balanco.${EXT}`, ...QUAL });
   }
   // vista "loja": loja de rua do subúrbio vista da rua (de frente)
   if (!so || so.includes('loja')) {
@@ -102,7 +108,7 @@ const VISTAS = {
       g3.giro = g3.giroAlvo = Math.atan2(Math.cos(giro), Math.sin(giro)) + 0.45; g3.inclinacaoExtra = 2; estado.hora = 10;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-loja.png` });
+    await page.screenshot({ path: `${pre}-loja.${EXT}`, ...QUAL });
   }
   // vista "poste": mira numa luminária de rua (braço curvo), de lado
   if (!so || so.includes('poste')) {
@@ -114,7 +120,7 @@ const VISTAS = {
       g3.alvo = { x: v.x, z: v.z }; camera.zoom = 8; g3.giro = g3.giroAlvo = 0.4; g3.inclinacaoExtra = 4; estado.hora = 11;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-poste.png` });
+    await page.screenshot({ path: `${pre}-poste.${EXT}`, ...QUAL });
   }
   // vista "platibanda": casa antiga de platibanda do subúrbio (mesmo sorteio de casaSuburbio3d), de frente, da rua
   if (!so || so.includes('platibanda')) {
@@ -125,7 +131,7 @@ const VISTAS = {
       g3.giro = g3.giroAlvo = Math.atan2(Math.cos(giro), Math.sin(giro)) + 0.5; g3.inclinacaoExtra = 2; estado.hora = 10;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-platibanda.png` });
+    await page.screenshot({ path: `${pre}-platibanda.${EXT}`, ...QUAL });
   }
   // vista "laje": mira numa casa da favela que tem churrasco na laje (mesmo sorteio de casaFavela3d)
   if (!so || so.includes('laje')) {
@@ -134,7 +140,7 @@ const VISTAS = {
       g3.alvo = { x: t.x + 0.5, z: t.y + 0.5 }; camera.zoom = 9; g3.giro = g3.giroAlvo = Math.PI / 4 + 0.3; g3.inclinacaoExtra = 30; estado.hora = 16;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-laje.png` });
+    await page.screenshot({ path: `${pre}-laje.${EXT}`, ...QUAL });
   }
   // vista "trem": mira no 1º vagão que estiver dentro do mapa (deixa o tempo andar até o trem aparecer)
   if (!so || so.includes('trem')) {
@@ -143,7 +149,7 @@ const VISTAS = {
       for (let i = 0; i < v.count; i++) { v.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.x > 3 && p.x < 33) { window.__trem = { x: p.x, z: p.z }; return true; } } return false; }, null, { timeout: 120000 });
     await page.evaluate(() => { estado.velocidade = 0; g3.alvo = { x: window.__trem.x, z: window.__trem.z }; camera.zoom = 6; g3.giro = g3.giroAlvo = Math.PI / 2 + 0.25; g3.inclinacaoExtra = 34; });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-trem.png` });
+    await page.screenshot({ path: `${pre}-trem.${EXT}`, ...QUAL });
   }
   // vista "palmeira": mira numa palmeira de rua de verdade (a 1ª instância da copa)
   if (!so || so.includes('palmeira')) {
@@ -155,10 +161,11 @@ const VISTAS = {
       g3.alvo = { x: v.x, z: v.z }; camera.zoom = 7; g3.giro = g3.giroAlvo = Math.PI / 4 + 0.2; g3.inclinacaoExtra = 8; estado.hora = 10;
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-palmeira.png` });
+    await page.screenshot({ path: `${pre}-palmeira.${EXT}`, ...QUAL });
   }
   const info = await page.evaluate(() => ({ chamadas: g3.renderer.info.render.calls, triangulos: g3.renderer.info.render.triangles }));
   console.log('ultimo quadro:', JSON.stringify(info));
+  console.log('por vista:', JSON.stringify(chamadasPorVista));
   console.log('erros', erros.slice(0, 5));
   await browser.close();
 })();

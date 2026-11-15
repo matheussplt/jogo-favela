@@ -1,5 +1,23 @@
 # Handoff para o Codex — Morro Acima
 
+## DeepSeek no PC — 15/11/2026: ciclo 09 (V3 lote 3) sem o Claude
+
+O Claude ficou sem créditos; o dono autorizou o DeepSeek a continuar o loop sozinho, no PC, a partir da branch
+`arte/loop-grafico` @ `9797b94` (ciclo 08). Commit `e0557b2`.
+
+- **Feito:** `js/modelos3d.js` — `VEGETACAO_NA_FAVELA` (árvore de quintal na fresta entre dois lotes, 34% dos lotes do morro, copa
+  acima dos telhados) e `GRANITO_NO_TOPO` (no alto do morro, 45% dos quadrados de mata perdem as árvores e ganham lajes de granito).
+  Nenhuma mudança em simulação, economia, saves, interface ou config.
+- **Medido:** chamadas de desenho +3 no pior caso (favela 2437→2440, morro 4292→4295, horizonte 6784→6787; +0,1%); triângulos +0,2%.
+  Cidade "Testar tudo" tem **0 lotes vazios** no morro (215/215 com obra) — é por isso que a árvore vai para a fresta, e não para um quintal.
+- **Testes feitos:** `node ferramentas/orquestracao/validar.cjs` (303 ficheiros, ok), `testes/orquestracao-smoke.cjs` (fonte e arquivo
+  único: início, cidade de teste, 3 dias e save OK), `node --check` em todos os `js/*.js`, fotos `testes/ciclo.js` nas 5 vistas
+  (qualidade Baixa; **o PC demora ~1 min a carregar e a foto estoura os 30 s do teste original** — usar uma cópia com timeout maior).
+- **Não verificado:** GPU real, Alta/Ultra, celular (parado por decisão do dono), revisão independente (não houve Claude).
+- **Limite honesto:** o ganho lê-se na vista `morro`; na vista `favela` (de perto) as copas ficam ao nível dos telhados. O próximo
+  lote do plano V3 é o §6/P1-a (transição avenida → lojas → praça → becos), e a maior diferença que resta com as fotos continua
+  a ser o **chão/platôs claros** e a **silhueta das casas** — ver `docs/arte/V3_IDENTIDADE_CARIOCA.md`.
+
 ## Dell — 06/11/2026: caminho do OpenCode
 
 No Dell, o OpenCode Desktop instala a CLI em `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\`. O `executor.cjs` e o `oficina.cjs` agora também procuram aí (`ferramentas/orquestracao/opencode-cli.cjs`). Por verificar no Dell: login do fornecedor e `probe` (chamada real ao modelo).

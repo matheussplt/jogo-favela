@@ -198,19 +198,22 @@ const NEVOA_FRIA = 0.35, COR_NEVOA_FRIA = new THREE.Color('#aebdc6');
 function atualizarAtmosfera3d(hora, dirSol, corSol, luz, crep) {
   const nevoa = g3.cena.fog;
   const dist = g3.dist || 30;
+  // (ciclo 03) força do fim de tarde (0 = meio-dia/noite): só nessa hora a névoa esquenta e engrossa
+  const tarde = typeof forcaTarde3d === 'function' ? forcaTarde3d(hora, luz) : 0;
   // ar de longe azulado (como a serra na foto de referência): de dia a névoa puxa para um cinza-azulado;
-  // o dourado fica na luz do sol e no céu perto do horizonte
+  // o dourado fica na luz do sol e no céu perto do horizonte — de tarde o azul cede lugar ao dourado
   const frio = g3.nevoaFria != null ? g3.nevoaFria : NEVOA_FRIA;
-  if (frio > 0) nevoa.color.lerp(COR_NEVOA_FRIA, frio * luz);
+  if (frio > 0) nevoa.color.lerp(COR_NEVOA_FRIA, frio * luz * (1 - 0.65 * tarde));
   // a névoa começa perto do que se olha e vai até bem longe (dá para ver a cidade até as montanhas)
-  nevoa.near = dist * 0.45;
-  nevoa.far = dist * 4.2 + 120;
+  // (ciclo 03) de tarde ela é mais FORTE: o morro de trás fica mais claro e menos saturado que o da frente
+  nevoa.near = dist * (0.45 - 0.13 * tarde);
+  nevoa.far = dist * (4.2 - 0.9 * tarde) + 120;
   const u = g3.ceu.material.uniforms;
   u.horizonte.value.copy(nevoa.color);             // céu e névoa se encontram sem emenda
   u.tempo.value = (estado.dia * 24 + hora) * 30;
   u.corNuvem.value.set(misturar(misturar('#33405e', '#fff8ee', luz), '#ffd2a6', crep * 0.6));
   u.sombraNuvem.value.set(misturar(misturar('#1b2238', '#b9b6c0', luz), '#c58f82', crep * 0.5));
-  for (const m of g3.montanhas || []) m.material.color.copy(m.userData.cor).multiplyScalar(0.35 + 0.65 * luz).lerp(nevoa.color, m.userData.mistura);
+  for (const m of g3.montanhas || []) m.material.color.copy(m.userData.cor).multiplyScalar(0.35 + 0.65 * luz).lerp(nevoa.color, Math.min(1, m.userData.mistura * (1 + 0.35 * tarde)));
   // cidade até o horizonte e floresta (só refazem quando a qualidade ou as áreas compradas mudam)
   montarCidadeLonge3d();
   montarMataLonge3d();
