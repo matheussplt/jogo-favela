@@ -48,7 +48,7 @@ const FOTOS = (process.env.FOTOS || 'comercio').split(',');
         const lista = sub.querySelector('.sub-lista') || sub;
         const r = sub.getBoundingClientRect(), b = document.getElementById('barra-ferramentas').getBoundingClientRect();
         const topo = document.getElementById('barra-topo').getBoundingClientRect();
-        const botoes = [...sub.querySelectorAll('.ferramenta')];
+        const botoes = [...sub.querySelectorAll('.ferramenta')].filter(b => !b.hidden); // só a aba aberta conta
         const W = innerWidth, H = innerHeight;
         const dentro = r.left >= -0.5 && r.right <= W + 0.5 && r.top >= topo.bottom - 0.5 && r.bottom <= H + 0.5;
         const acimaDaBarra = r.bottom <= b.top + 0.5; // o painel não pode ficar por baixo da barra de baixo
@@ -97,8 +97,10 @@ const FOTOS = (process.env.FOTOS || 'comercio').split(',');
         await page.waitForTimeout(150);
         const b = await cam();
         const rolou = await page.evaluate(() => { const l = document.querySelector('.sub-lista'); return l.scrollTop + l.scrollLeft; });
+        const rolavel = await page.evaluate(() => { const l = document.querySelector('.sub-lista'); return l.scrollHeight > l.clientHeight + 2 || l.scrollWidth > l.clientWidth + 2; });
         ok(`${j.nome}: roda no painel não mexe no zoom/câmera`, a.z === b.z && a.x === b.x && a.y === b.y, JSON.stringify([a.z, b.z]));
-        if (!j.toque) ok(`${j.nome}: roda no painel rola a lista`, rolou > 0, 'scroll=' + rolou);
+        // O catálogo V4 agrupa as 13 opções em abas e cabe inteiro no desktop; se um grupo transbordar, a roda rola a lista.
+        if (!j.toque) ok(`${j.nome}: roda no painel rola a lista quando ela transborda`, rolavel ? rolou > 0 : rolou === 0, `scroll=${rolou} rolavel=${rolavel}`);
         // 2) clique numa folga do painel (cabeçalho) não constrói nada nem mexe no mapa
         await page.evaluate(() => { ui.ferramenta = 'casa'; });
         const c0 = await cam();
@@ -110,18 +112,18 @@ const FOTOS = (process.env.FOTOS || 'comercio').split(',');
         // 3) clicar numa opção seleciona (e não constrói)
         await page.evaluate(() => { subBarraGrupo = null; escolherFerramenta('comercio'); });
         await page.waitForTimeout(150);
-        const alvo = await page.evaluate(() => { const r = document.querySelector('#sub-ferramentas .ferramenta[data-id="padaria"]'); r.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const q = r.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+        const alvo = await page.evaluate(() => { const r = document.querySelector('#sub-ferramentas .ferramenta[data-id="mercadinho"]'); r.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const q = r.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
         const o0 = await cam();
         await page.mouse.click(alvo.x, alvo.y);
         await page.waitForTimeout(150);
         const o1 = await cam();
-        ok(`${j.nome}: clicar numa opção a seleciona`, o1.f === 'padaria' && o0.obras === o1.obras, o1.f);
+        ok(`${j.nome}: clicar numa opção a seleciona`, o1.f === 'mercadinho' && o0.obras === o1.obras, o1.f);
         // 4) recolher / abrir pelo botão do painel
         await page.click('.sub-recolher');
         const rec = await page.evaluate(() => ({ r: document.getElementById('sub-ferramentas').classList.contains('recolhida'), h: Math.round(document.getElementById('sub-ferramentas').getBoundingClientRect().height), vis: getComputedStyle(document.querySelector('.sub-lista')).display }));
         ok(`${j.nome}: recolher esconde a lista`, rec.r && rec.vis === 'none' && rec.h < 60, JSON.stringify(rec));
         const fer = (await cam()).f;
-        ok(`${j.nome}: recolher mantém a ferramenta escolhida`, fer === 'padaria', fer);
+        ok(`${j.nome}: recolher mantém a ferramenta escolhida`, fer === 'mercadinho', fer);
         await page.click('.sub-recolher');
         const abr = await page.evaluate(() => getComputedStyle(document.querySelector('.sub-lista')).display !== 'none');
         ok(`${j.nome}: "Mostrar" reabre a lista`, abr);

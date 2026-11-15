@@ -1,5 +1,29 @@
 # Handoff para o Codex — Morro Acima
 
+## DeepSeek — 15/11/2026: UI V4, redesign da barra de construção (PR draft)
+
+**Missão:** redesign só de interface da barra inferior e do catálogo contextual, na linha do Cities: Skylines 1.
+**Branch:** `deepseek/redesign-barra-construcao` · **Base:** `arte/loop-grafico` @ `708d470` (PR #39) ·
+**Commit de código principal:** `adbb8dc` (+ acabamento `e976b79`, `80e5d37`, `8fdfe25`) · **PR:** `#41` (draft, depende do #39).
+
+- **Documentação completa (ler primeiro):** [`docs/ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md`](ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md)
+  — diagnóstico, arquitetura, estados, contrato de seletores, decisões, testes, limitações, manutenção e capturas.
+- **O que mudou:** barra full-width de 62 px (66 px ≥1600), 13 ícones SVG traçados (sem emojis), 3 separadores,
+  linha âmbar fina no ativo; catálogo contextual compacto (562×156 em 1366×555) com abas de Comércio
+  (Básico/Alimentação/Varejo/Serviços), cartas de 104 px com miniatura do jogo, nome, preço e requisito;
+  recolhido vira uma pílula de 38 px com ferramenta ativa + preço + “Mostrar”.
+- **Preservado:** `ui.ferramenta`, `ui.escolhaGrupo`, `ui.abaGrupo`, `subBarraGrupo`, `.recolhida`/`.escondido`,
+  `alternarSubBarra`, `escolherFerramenta`, `montarSubBarra`, `isolarPaineisDoMapa`, `--barra-h`; atalhos, construção,
+  demolição, Olhar, bloqueios, dinheiro, saves e eventos do mapa. **Não houve recolha automática nova.**
+- **Testes:** `ui-barra.js` novo — 1366×555, 1366×768 e 1920×1080 com `FALHAS: []`/`erros []`, incluindo construir e
+  demolir com clique real e o painel recolhido; `menus.js` nas 7 janelas — `FALHAS: []`; `barra.js` — `FALHAS: []`;
+  arquivo único (`publicar.py` + `ALVO=dist`) — OK; `orquestracao-smoke` — OK; `modoteste` — `erros []`.
+  `c3d` funcional à parte: 81/0, escadaria construída, 3D↔clássico OK (o teste completo com fotos estoura os 30 s do
+  screenshot no software, já conhecido).
+- **Limites:** sem GPU real/FPS; 1920×1080 “depois” em modo clássico; móvel parado (o `menus.js` móvel passou);
+  PR em draft para revisão independente. **Não integrar antes do #39.**
+- **Capturas:** `docs/ui/evidencias/antes/` e `docs/ui/evidencias/depois/` (1366×555, 1366×768, 1920×1080 + recortes).
+
 ## DeepSeek no PC — 15/11/2026: ciclo 09 (V3 lote 3) sem o Claude
 
 O Claude ficou sem créditos; o dono autorizou o DeepSeek a continuar o loop sozinho, no PC, a partir da branch
