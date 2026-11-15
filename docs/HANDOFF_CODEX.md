@@ -4,7 +4,7 @@
 
 **Missão:** redesign só de interface da barra inferior e do catálogo contextual, na linha do Cities: Skylines 1.
 **Branch:** `deepseek/redesign-barra-construcao` · **Base:** `arte/loop-grafico` @ `708d470` (PR #39) ·
-**Commits de código:** `adbb8dc` + `e976b79` + `80e5d37` · **PR:** `#41` (draft, depende do #39).
+**Commit de código principal:** `adbb8dc` (+ acabamento `e976b79`, `80e5d37`, `8fdfe25`) · **PR:** `#41` (draft, depende do #39).
 
 - **Documentação completa (ler primeiro):** [`docs/ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md`](ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md)
   — diagnóstico, arquitetura, estados, contrato de seletores, decisões, testes, limitações, manutenção e capturas.
