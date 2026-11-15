@@ -4,7 +4,7 @@
 **Projeto:** Morro Acima / Favela City (v0.8.7)
 **Autor:** DeepSeek Harness (`lead`), a pedido do dono
 **Branch:** `deepseek/redesign-barra-construcao`
-**Commit de código:** `adbb8dc` — “UI V4: barra de construção compacta e catálogo contextual com abas”
+**Commits de código:** `adbb8dc` — “UI V4: barra de construção compacta e catálogo contextual com abas” · `e976b79` — limpeza de uma regra CSS duplicada
 **Base:** `arte/loop-grafico` @ `708d470` (PR #39, draft)
 **PR:** `#41` (draft, base `arte/loop-grafico`)
 
@@ -266,7 +266,7 @@ node ../barra.js barra
 - Base: `arte/loop-grafico` @ `708d470` — PR #39 (draft, “não fazer merge”).
 - `main` equivalente para a UI: `81ff870` (os ficheiros `js/interface.js`, `estilo.css`, `index.html` são idênticos).
 - Branch: `deepseek/redesign-barra-construcao`.
-- Commit de código: `adbb8dc`.
+- Commit de código: `adbb8dc` (UI) e `e976b79` (limpeza CSS).
 - Commit de documentação/evidências: `1f8e203`.
 - PR: `#41` (draft, base `arte/loop-grafico`; depende do #39).
 
