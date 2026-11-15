@@ -6,7 +6,7 @@
 **Branch:** `deepseek/redesign-barra-construcao`
 **Commit de código:** `adbb8dc` — “UI V4: barra de construção compacta e catálogo contextual com abas”
 **Base:** `arte/loop-grafico` @ `708d470` (PR #39, draft)
-**PR:** `#[preencher]` (draft, base `arte/loop-grafico`)
+**PR:** `#41` (draft, base `arte/loop-grafico`)
 
 > **Dependência explícita:** o print de referência e a cidade das capturas correspondem à versão de arte do PR #39
 > (`arte/loop-grafico`). O PR desta interface deve ser revisto contra essa base e **não deve ser integrado antes do #39**.
@@ -267,8 +267,8 @@ node ../barra.js barra
 - `main` equivalente para a UI: `81ff870` (os ficheiros `js/interface.js`, `estilo.css`, `index.html` são idênticos).
 - Branch: `deepseek/redesign-barra-construcao`.
 - Commit de código: `adbb8dc`.
-- Commit de documentação/evidências: `[preencher]`.
-- PR: `#[preencher]` (draft, base `arte/loop-grafico`; depende do #39).
+- Commit de documentação/evidências: `1f8e203`.
+- PR: `#41` (draft, base `arte/loop-grafico`; depende do #39).
 
 ### Evidências (antes → depois)
 
