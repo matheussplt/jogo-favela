@@ -74,22 +74,50 @@ body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo
 #painel-info .motivo { font-size: 12px; color: #ffb3a7; }
 #painel-info .fechar { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #b0a898; font-size: 16px; }
 
-/* ----- Barra de ferramentas ----- */
+/* ----- Barra de construção (V4, referência Cities: Skylines) -----
+   Barra horizontal encostada ao fundo, fosca, com ícones traçados e pouca altura.
+   A marcação ativa é uma linha fina; não há cartões, brilhos nem contornos amarelos grossos. */
 #barra-ferramentas {
-  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 6px; padding: 8px; z-index: 5;
-  background: rgba(26, 22, 30, 0.88); border-radius: 14px; border-bottom: 3px solid #c4673d;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; align-items: stretch; justify-content: center;
+  min-height: 62px; padding: 5px 12px 6px;
+  background: rgba(19, 20, 23, 0.95);
+  border-top: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 -4px 18px rgba(0,0,0,0.28);
 }
-.ferramenta {
-  width: 78px; padding: 4px 2px 6px; border-radius: 10px; border: 2px solid transparent;
-  background: rgba(255,255,255,0.07); color: #f4f1ea; text-align: center;
+#barra-ferramentas .ferramenta {
+  position: relative; flex: 0 0 auto;
+  width: 58px; height: 50px; padding: 3px 2px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 0; border-radius: 3px; background: transparent;
+  color: #a8a399; text-align: center;
 }
-.ferramenta:hover { background: rgba(255,255,255,0.16); }
-.ferramenta.ativa { border-color: #f2c94c; background: rgba(242, 201, 76, 0.18); }
-.ferramenta canvas { display: block; margin: 0 auto; width: 56px; height: 46px; }
-.ferramenta .icone-texto { display: block; font-size: 28px; height: 46px; line-height: 46px; }
-.ferramenta .nome { font-size: 12px; font-weight: 600; line-height: 1.1; }
-.ferramenta .preco { font-size: 11px; color: #b8e0a0; }
+#barra-ferramentas .ferramenta:hover { background: rgba(255,255,255,0.06); color: #ece8df; }
+#barra-ferramentas .ferramenta:focus-visible { outline: 1px solid #d6a84b; outline-offset: -2px; }
+#barra-ferramentas .ferramenta.ativa { background: rgba(214,168,75,0.12); color: #f4f0e6; }
+#barra-ferramentas .ferramenta.ativa::after {
+  content: ''; position: absolute; left: 7px; right: 7px; bottom: -5px; height: 2px;
+  background: #d6a84b; border-radius: 1px;
+}
+#barra-ferramentas .icone-svg { width: 23px; height: 23px; display: block; }
+#barra-ferramentas .nome { font-size: 10.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+#barra-ferramentas .ferramenta.grupo::before {
+  content: ''; position: absolute; top: 7px; right: 7px;
+  border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 4px solid currentColor;
+  opacity: 0.45;
+}
+#barra-ferramentas .separador {
+  flex: 0 0 1px; align-self: center; width: 1px; height: 26px; margin: 0 6px;
+  background: rgba(255,255,255,0.10);
+}
+.icone-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Ecrãs grandes: a barra cresce um pouco para os ícones não ficarem perdidos. */
+@media (min-width: 1600px) {
+  #barra-ferramentas { min-height: 66px; }
+  #barra-ferramentas .ferramenta { width: 64px; height: 54px; }
+  #barra-ferramentas .icone-svg { width: 25px; height: 25px; }
+  #barra-ferramentas .nome { font-size: 11px; }
+}
 
 /* ----- Mensagens ----- */
 #mensagens { position: fixed; left: 12px; bottom: 120px; width: 340px; display: flex; flex-direction: column; gap: 6px; z-index: 6; pointer-events: none; }
@@ -230,31 +258,76 @@ body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo
 /* Com o painel de informação aberto, a legenda do território vai para o lado dele */
 #painel-info:not(.escondido) ~ #legenda-territorio { right: 304px; }
 
-/* ----- Segunda barra (opções de Comércio / Praças / Serviços...) -----
-   Painel com cabeçalho + lista que rola por dentro. A altura máxima deixa sempre uma boa parte do mapa
-   à vista (40% da janela, no máximo 330px); o botão "Recolher" esconde a lista de vez. */
+/* ----- Catálogo contextual (Comércio / Praças / Serviços...) -----
+   Painel compacto acima da barra: cabeçalho com abas quando existem, cartas pequenas e altura limitada.
+   O mapa continua à vista; "Recolher" esconde a lista e deixa só a ferramenta ativa no cabeçalho. */
 #sub-ferramentas {
-  position: fixed; bottom: calc(var(--barra-h, 119px) + 18px); left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; gap: 4px; padding: 6px; z-index: 5;
-  width: max-content; max-width: calc(100vw - 24px); max-height: min(40vh, 330px); /* a largura vem das colunas da lista (--colunas, em interface.js) */
-  background: rgba(40, 34, 46, 0.94); border-radius: 12px; border-bottom: 3px solid #f2c94c;
+  position: fixed; bottom: calc(var(--barra-h, 62px) + 8px); left: 50%; transform: translateX(-50%);
+  z-index: 5; display: flex; flex-direction: column;
+  width: max-content; max-width: calc(100vw - 24px); max-height: min(46vh, 340px);
+  padding: 8px; background: rgba(31, 33, 37, 0.97);
+  border: 1px solid rgba(255,255,255,0.10); border-radius: 5px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.38);
 }
-#sub-ferramentas .ferramenta { width: 74px; }
-.sub-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 0 2px; font-size: 12px; }
-.sub-titulo { color: #f2c94c; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub-recolher { flex: none; background: rgba(255,255,255,0.12); color: #f4f1ea; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
-.sub-recolher:hover { background: rgba(255,255,255,0.24); }
+.sub-cabecalho { display: flex; align-items: center; gap: 10px; flex: none; min-height: 28px; }
+.sub-titulo-area { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #ece8df; }
+.sub-titulo { font-size: 11.5px; font-weight: 700; letter-spacing: 0.055em; text-transform: uppercase; white-space: nowrap; }
+.icone-grupo { width: 16px; height: 16px; color: #d6a84b; flex: none; }
+.cat-abas { display: flex; align-items: center; gap: 1px; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+.cat-abas::-webkit-scrollbar { display: none; }
+.cat-aba {
+  background: transparent; border: 0; border-bottom: 2px solid transparent;
+  color: #99948a; padding: 5px 7px 4px; font-size: 11px; white-space: nowrap;
+}
+.cat-aba small { margin-left: 4px; color: #777268; font-size: 9.5px; }
+.cat-aba:hover { color: #ece8df; background: rgba(255,255,255,0.045); }
+.cat-aba.ativa { color: #f4f0e6; border-bottom-color: #d6a84b; }
+.sub-recolher {
+  flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto;
+  background: transparent; border: 1px solid rgba(255,255,255,0.14); border-radius: 3px;
+  color: #a8a399; padding: 4px 7px; font-size: 10.5px; line-height: 1;
+}
+.sub-recolher:hover { color: #f4f0e6; border-color: rgba(255,255,255,0.30); }
+.sub-recolher .icone-svg { width: 12px; height: 12px; }
 .sub-lista {
-  display: grid; grid-template-columns: repeat(var(--colunas, 6), 74px); gap: 5px; justify-content: center;
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: grid; grid-template-columns: repeat(var(--colunas, 5), 104px); gap: 6px;
+  justify-content: start; margin-top: 8px; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
 /* sombra no fim da lista: avisa que tem mais opções para rolar */
 #sub-ferramentas.tem-mais::after {
-  content: ''; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 22px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgba(40, 34, 46, 0.96)); border-radius: 0 0 8px 8px;
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 8px; height: 18px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(31,33,37,0), rgba(31,33,37,0.96));
+  border-radius: 0 0 4px 4px;
 }
-#sub-ferramentas.recolhida { max-height: none; }
-#sub-ferramentas.recolhida .sub-lista, #sub-ferramentas.recolhida::after { display: none; }
+#sub-ferramentas.recolhida { max-height: none; padding: 4px 6px; }
+#sub-ferramentas.recolhida .cat-abas,
+#sub-ferramentas.recolhida .sub-lista,
+#sub-ferramentas.recolhida::after { display: none; }
+#sub-ferramentas.recolhida .sub-titulo { text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 600; }
+
+/* Cartas do catálogo: miniatura do jogo + nome + preço + estado (selecionada / bloqueada). */
+#sub-ferramentas .carta[hidden] { display: none; }
+#sub-ferramentas .carta {
+  position: relative; width: 104px; min-height: 102px; padding: 6px 5px 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  background: #26282d; border: 1px solid rgba(255,255,255,0.06); border-radius: 3px;
+  color: #e9e4da; text-align: center;
+}
+#sub-ferramentas .carta:hover { background: #2e3036; border-color: rgba(255,255,255,0.20); }
+#sub-ferramentas .carta:focus-visible { outline: 1px solid #d6a84b; outline-offset: -2px; }
+#sub-ferramentas .carta.ativa { background: #332e24; border-color: #d6a84b; }
+#sub-ferramentas .carta.ativa::after { display: none; }
+#sub-ferramentas .carta canvas { width: 54px; height: 44px; display: block; }
+.carta-nome { font-size: 10.5px; font-weight: 600; line-height: 1.15; }
+.carta-preco { font-size: 10px; color: #a9c69a; white-space: nowrap; }
+#sub-ferramentas .carta.bloqueada { opacity: 0.55; }
+#sub-ferramentas .carta.bloqueada:hover { opacity: 0.8; }
+.carta-requisito { display: flex; align-items: center; gap: 3px; color: #d8a38f; font-size: 9px; line-height: 1; }
+.carta-requisito .icone-svg { width: 9px; height: 9px; }
+.carta-marca { display: none; position: absolute; top: 4px; right: 4px; color: #d6a84b; }
+.carta-marca .icone-svg { width: 11px; height: 11px; }
+#sub-ferramentas .carta.ativa .carta-marca { display: block; }
 
 /* Janelas nunca maiores que o ecrã (com scroll se precisar) */
 .modal-caixa { max-height: 92vh; overflow-y: auto; }
@@ -276,9 +349,8 @@ body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo
 .procura-info { font-size: 11px; color: #b0a898; text-align: center; margin-top: 2px; }
 #painel-info .falta { font-size: 12px; color: #ffcf8a; margin: 4px 0; }
 #painel-info .pronto { font-size: 12px; color: #b8e0a0; margin: 4px 0; }
-/* comércio ainda bloqueado */
-.ferramenta.bloqueada { opacity: 0.45; filter: grayscale(0.8); }
-.ferramenta.bloqueada .preco { color: #ffb3a7; }
+/* Catálogo: cartas bloqueadas (opacidade; sem filtro gráfico para não pesar no 3D) */
+#sub-ferramentas .carta.bloqueada { opacity: 0.55; }
 
 /* ----- Coluna da esquerda encolhida (toque/clique no objetivo) ----- */
 #coluna-esquerda { cursor: pointer; }
@@ -308,21 +380,24 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
   .barra-procura .trilho { height: 26px; width: 12px; }
   .procura-texto { font-size: 11px; }
   #painel-info { top: auto; bottom: 78px; left: 6px; right: 6px; width: auto; max-height: 45vh; font-size: 13px; padding: 10px 12px; }
-  #barra-ferramentas { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; padding: 4px; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  #barra-ferramentas { min-height: 56px; padding: 3px 4px 4px; justify-content: flex-start; gap: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   #barra-ferramentas::-webkit-scrollbar, #sub-ferramentas::-webkit-scrollbar { display: none; }
-  .ferramenta { width: 62px; flex-shrink: 0; padding: 2px 1px 3px; }
-  .ferramenta canvas { width: 44px; height: 36px; }
-  .ferramenta .icone-texto { font-size: 22px; height: 36px; line-height: 36px; }
-  .ferramenta .nome { font-size: 10px; }
-  .ferramenta .preco { font-size: 9px; }
-  #sub-ferramentas { left: 0; right: 0; transform: none; bottom: calc(var(--barra-h, 89px) + 2px); width: auto; max-width: none; max-height: 40vh;
-    border-radius: 0; padding: 4px; }
-  .sub-recolher { padding: 7px 12px; font-size: 13px; } /* alvo de toque maior no celular */
-  .sub-lista { display: flex; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  #barra-ferramentas .ferramenta { width: 52px; height: 46px; padding: 2px 1px; gap: 2px; }
+  #barra-ferramentas .icone-svg { width: 20px; height: 20px; }
+  #barra-ferramentas .nome { font-size: 9.5px; }
+  #barra-ferramentas .separador { height: 22px; margin: 0 3px; }
+  #sub-ferramentas { left: 4px; right: 4px; transform: none; bottom: calc(var(--barra-h, 56px) + 4px); width: auto; max-width: none; max-height: 40vh;
+    border-radius: 4px; padding: 5px; }
+  .sub-cabecalho { gap: 6px; }
+  .sub-titulo { font-size: 10.5px; }
+  .cat-aba { padding: 5px 6px 4px; font-size: 10.5px; }
+  .sub-recolher { padding: 8px 10px; font-size: 12px; min-height: 30px; } /* alvo de toque maior no celular */
+  .sub-lista { display: flex; justify-content: flex-start; gap: 5px; margin-top: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .sub-lista::-webkit-scrollbar { display: none; }
-  #sub-ferramentas .ferramenta { width: 62px; flex-shrink: 0; }
-  #sub-ferramentas.tem-mais::after { left: auto; right: 4px; top: 22px; bottom: 4px; width: 26px; height: auto;
-    background: linear-gradient(to right, transparent, rgba(40, 34, 46, 0.96)); border-radius: 0; }
+  #sub-ferramentas .carta { width: 88px; min-height: 96px; flex: 0 0 auto; }
+  #sub-ferramentas .carta canvas { width: 46px; height: 38px; }
+  #sub-ferramentas.tem-mais::after { left: auto; right: 4px; top: 28px; bottom: 4px; width: 22px; height: auto;
+    background: linear-gradient(to right, rgba(31,33,37,0), rgba(31,33,37,0.96)); border-radius: 0; }
   #mensagens { left: auto; right: 6px; bottom: 150px; width: 55vw; gap: 4px; }
   .mensagem { padding: 5px 8px; font-size: 12px; }
   #legenda-territorio { right: 6px; bottom: auto; top: 68px; width: 190px; font-size: 11px; }
