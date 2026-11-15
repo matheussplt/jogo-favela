@@ -321,10 +321,10 @@ body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo
 #sub-ferramentas .carta canvas { width: 54px; height: 44px; display: block; }
 .carta-nome { font-size: 10.5px; font-weight: 600; line-height: 1.15; }
 .carta-preco { font-size: 10px; color: #a9c69a; white-space: nowrap; }
-#sub-ferramentas .carta.bloqueada { opacity: 0.55; }
-#sub-ferramentas .carta.bloqueada:hover { opacity: 0.8; }
-.carta-requisito { display: flex; align-items: center; gap: 3px; color: #d8a38f; font-size: 9px; line-height: 1; }
-.carta-requisito .icone-svg { width: 9px; height: 9px; }
+#sub-ferramentas .carta.bloqueada { opacity: 0.6; }
+#sub-ferramentas .carta.bloqueada:hover { opacity: 0.82; }
+.carta-requisito { display: flex; align-items: center; gap: 3px; color: #d8a38f; font-size: 9.5px; line-height: 1; }
+.carta-requisito .icone-svg { width: 10px; height: 10px; }
 .carta-marca { display: none; position: absolute; top: 4px; right: 4px; color: #d6a84b; }
 .carta-marca .icone-svg { width: 11px; height: 11px; }
 #sub-ferramentas .carta.ativa .carta-marca { display: block; }
