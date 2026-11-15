@@ -265,6 +265,7 @@ function criarCarta(id, abas) {
 function mostrarAba(grupo, abaId, abas) {
   const sub = $('sub-ferramentas');
   if (!sub || !abas) return;
+  if (!abas.some(a => a.id === abaId)) abaId = abas[0].id;
   const abaAnterior = ui.abaGrupo[grupo.id];
   ui.abaGrupo[grupo.id] = abaId;
   for (const b of sub.querySelectorAll('.cat-aba')) {
