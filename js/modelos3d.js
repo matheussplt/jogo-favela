@@ -2430,7 +2430,7 @@ function sincronizarObras3d() {
 // ---------- A cidade de enfeite em volta (arredores): muitas casas, por isso "instanciadas" (leve) ----------
 
 function montarEnfeite3d() {
-  const listas = { favela: [], tijolo: [], sobrado: [], telhado: [], predio: [], laje: [], caixa: [], arvore: [] };
+  const listas = { favela: [], tijolo: [], sobrado: [], telhado: [], predio: [], laje: [], caixa: [], arvore: [], pedra: [] };
   const r = sorte3(123);
   for (const t of arredores) {
     if (!t.enfeite) continue;
@@ -2490,8 +2490,19 @@ function montarEnfeite3d() {
     }
   }
   const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo');
+  // (V3 lote 3) granito à mostra no alto do morro (como no Juramento): numa mancha do topo a mata abre e ficam lajes de
+  // pedra cinzenta, sem árvores por cima — é o que se vê nas fotos do alto (v3-04/v3-05).
+  const GRANITO_NO_TOPO = true;
   for (const t of estado.tiles) {
     if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1)) continue;   // clareira do mirante do Cristo
+    const sem = t.x * 31 + t.y * 17;
+    if (GRANITO_NO_TOPO && rnd(sem, 12) < 0.45) {
+      for (let i = 0; i < 3; i++) {
+        const fx = 0.2 + rnd(sem, i + 14) * 0.6, fy = 0.2 + rnd(sem, i + 20) * 0.6;
+        listas.pedra.push({ x: t.x + fx, z: t.y + fy, y: alturaNoPonto3d(t, fx, fy) * ALT - 0.02, s: 0.8 + rnd(sem, i + 26) * 0.8, sem: sem + i });
+      }
+      continue;
+    }
     for (let i = 0; i < 3; i++) {
       const fx = 0.15 + r() * 0.7, fy = 0.15 + r() * 0.7;
       listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: 1.2 + r() * 0.5, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
@@ -2560,13 +2571,27 @@ function montarEnfeite3d() {
     });
     for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g3.grupoEnfeite.add(im); }
   }
+  // (V3 lote 3) lajes de granito do alto do morro (instanciadas: uma chamada de desenho)
+  if (listas.pedra.length) {
+    const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), listas.pedra.length);
+    const tons = ['#8d877c', '#7d776d', '#9a948a', '#837c6c'];
+    listas.pedra.forEach((a, i) => {
+      m4.compose(v.set(a.x, a.y, a.z), q.identity(), s.set(a.s * 1.25, a.s * 0.55, a.s));
+      inst.setMatrixAt(i, m4);
+      inst.setColorAt(i, new THREE.Color(tons[a.sem % tons.length]));
+    });
+    inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false; g3.grupoEnfeite.add(inst);
+  }
 }
 
 // ---------- Mato, arbustos e bananeiras no terreno vazio do morro (refeito quando o mapa muda) ----------
 function montarMato3d() {
   if (g3.mato) { g3.cena.remove(g3.mato); g3.mato.traverse(o => o.geometry && o.geometry.dispose()); }
   const g = new THREE.Group();
-  const arbustos = [], bananeiras = [], arvores = [], capins = [], pedras = [];
+  const arbustos = [], bananeiras = [], arvores = [], capins = [], pedras = [], quintais = [];
+  // (V3 lote 3) árvores entre as casas da favela. Na cidade cheia não há lote vazio (medido: 0 de 215), por isso a árvore
+  // nasce na fresta entre dois lotes — como nas fotos (v3-05), onde as árvores passam por cima dos telhados.
+  const VEGETACAO_NA_FAVELA = true;
   // (sessão 22) granito à mostra (como no Juramento): pedras nas encostas íngremes vazias e nas pedras da serra
   const pedrasNo = (t, sem, quantas) => {
     for (let i = 0; i < quantas; i++) {
@@ -2576,8 +2601,14 @@ function montarMato3d() {
   };
   for (const t of arredores) if (t.tipo === 'pedra') pedrasNo(t, t.x * 41 + t.y * 23, 2);
   for (const t of estado.tiles) {
-    if (t.obra || (t.tipo !== 'morro' && t.tipo !== 'suburbio')) continue;
     const sem = t.x * 41 + t.y * 23;
+    if (VEGETACAO_NA_FAVELA && t.tipo === 'morro' && t.obra && t.obra.tipo !== 'escadaria' && !chaoDeGrama(t.obra.tipo) && rnd(sem, 27) < 0.34) {
+      const lado = Math.floor(rnd(sem, 28) * 4);
+      const dx = lado === 0 ? 1 : lado === 1 ? -1 : 0, dy = lado === 2 ? 1 : lado === 3 ? -1 : 0;
+      const fx = 0.5 + dx * 0.485, fy = 0.5 + dy * 0.485;
+      quintais.push({ x: t.x + fx, y: alturaNoPonto3d(t, fx, fy) * ALT, z: t.y + fy, s: 0.9 + rnd(sem, 29) * 0.5, sem });
+    }
+    if (t.obra || (t.tipo !== 'morro' && t.tipo !== 'suburbio')) continue;
     if (t.tipo === 'morro' && !favelaEmVolta(t)) {
       const ing = inclinacao(cantos3d(t));
       if (ing >= 2.6) pedrasNo(t, sem, 1 + Math.floor(rnd(sem, 39) * 3));
@@ -2646,6 +2677,22 @@ function montarMato3d() {
       for (let j = 0; j < 2; j++) {
         const e = a.s * (j ? 0.8 : 1.1);
         m4.compose(v.set(a.x + (j ? 0.09 : -0.04) * a.s, a.y + (0.38 + j * 0.1) * a.s, a.z + (j ? -0.06 : 0.05) * a.s), q, sc.set(e, e * 0.8, e));
+        copa.setMatrixAt(i * 2 + j, m4);
+        copa.setColorAt(i * 2 + j, new THREE.Color(tons[(a.sem + j) % tons.length]));
+      }
+    });
+    for (const im of [tronco, copa]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
+  }
+  if (quintais.length) {
+    // (V3 lote 3) árvore de quintal (mangueira/jaqueira): tronco alto e copa grande, acima dos telhados de 1–3 andares
+    const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.028, 0.55, 5).translate(0, 0.275, 0), matCor('#5b3b22'), quintais.length);
+    const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), quintais.length * 2);
+    const tons = ['#2f6128', '#3e7a33', '#356c2d', '#2c5427'];
+    quintais.forEach((a, i) => {
+      m4.compose(v.set(a.x, a.y, a.z), q.identity(), sc.set(a.s, a.s, a.s)); tronco.setMatrixAt(i, m4);
+      for (let j = 0; j < 2; j++) {
+        const e = a.s * (j ? 0.85 : 1.05);
+        m4.compose(v.set(a.x + (j ? 0.09 : -0.04) * a.s, a.y + (0.56 + j * 0.1) * a.s, a.z + (j ? -0.06 : 0.05) * a.s), q, sc.set(e, e * 0.85, e));
         copa.setMatrixAt(i * 2 + j, m4);
         copa.setColorAt(i * 2 + j, new THREE.Color(tons[(a.sem + j) % tons.length]));
       }
