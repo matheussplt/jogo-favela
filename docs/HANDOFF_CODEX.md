@@ -1,5 +1,9 @@
 # Handoff para o Codex — Morro Acima
 
+## Dell — 20/11/2026: DeepSeek + Blender, protótipo de mercearia
+
+O estado recente da arte está em `arte/loop-grafico` @ `708d470` (ciclo 09; PR #39 em rascunho), ainda fora da `main`. Na branch `codex/deepseek-blender-loop` (PR #42), a mercearia e três prédios Blender para a transição urbana da missão V3 foram integrados no desenho do jogo e comparados na câmara real. Resultado, testes e limites em [`arte/BLENDER_LOOP_2026-11-20.md`](arte/BLENDER_LOOP_2026-11-20.md). A API DeepSeek funciona para pedidos curtos; pedidos de script completo devolveram resposta vazia. O link jogável não foi publicado.
+
 ## DeepSeek no PC — 15/11/2026: ciclo 09 (V3 lote 3) sem o Claude
 
 O Claude ficou sem créditos; o dono autorizou o DeepSeek a continuar o loop sozinho, no PC, a partir da branch

@@ -93,3 +93,5 @@ prédios; nenhuma regressão no smoke test; chamadas ≤ base.
 
 ## 6. Depois do lote 1
 Lote 2 = P0-b (telha cerâmica) · Lote 3 = P0-c (árvores na favela) · depois P1-a (transição). Um lote por ciclo do loop.
+
+**Avanço de 20/11/2026:** o P1-a ganhou um primeiro conjunto de quatro modelos Blender para os lotes de corredor (mercearia e prédios de 3, 5 e 8 pisos), na branch `codex/deepseek-blender-loop` / PR #42. A distribuição foi vista no jogo e manteve o custo abaixo do ciclo 09; ver `BLENDER_LOOP_2026-11-20.md`. Ainda falta compor uma transição espacial clara até à praça/quadra e aos becos: os modelos, por si só, não concluem o P1-a.
