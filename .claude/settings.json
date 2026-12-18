@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/scripts/check.ps1\"",
+            "timeout": 110
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Edit(testes/orquestracao.test.cjs)",
+      "Write(testes/orquestracao.test.cjs)",
+      "Edit(testes/orquestracao-smoke.cjs)",
+      "Write(testes/orquestracao-smoke.cjs)",
+      "Edit(testes/oficina.test.cjs)",
+      "Write(testes/oficina.test.cjs)",
+      "Edit(testes/rodar-todos.sh)",
+      "Write(testes/rodar-todos.sh)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(.claude/hooks/**)",
+      "Write(.claude/hooks/**)",
+      "Edit(scripts/check.ps1)",
+      "Write(scripts/check.ps1)"
+    ]
+  }
+}
