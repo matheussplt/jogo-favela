@@ -524,3 +524,13 @@ Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada para o jogo nem
 - **Decisão artística:** o lado y = 59 da orla é Ipanema/Leblon (`ehOrlaNobre3d`, 4 estilos em `predioNobre3d`); o lado x = 59 continua Copacabana.
   As mansões são raras na avenida de verdade: ficam só no nível 1. Desligar: `ORLA_NOBRE = false`.
 - **Posto:** só vi fotos soltas (cobertura larga com faixa colorida, totem de preços); não mudou.
+
+## Ruas de comércio de Madureira e do Méier (24/12/2026)
+Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada nem guardada). Fontes vistas: O Globo, Extra, Pulsar Imagens, CBN e perfis de Madureira.
+- **Observado (calçadão de Madureira, Estrada do Portela):** tendas de camelô azuis em fila com roupa pendurada em volta; lonas amarelas e brancas
+  listradas; guarda-sol amarelo na carrocinha de comida; pano no chão com mercadoria; cartaz amarelo de preço; cestos brancos de arame e araras na porta;
+  chapa enorme com o nome da loja tapando o 2º andar, com refletores em braço; calçada cheia de gente.
+- **Observado (Rua Dias da Cruz, Méier):** letreiros largos, toldos, banca com guarda-sol colorido, prédios de 4 a 10 andares por cima das lojas.
+- **Inferido:** quanto mais lojas juntas, mais camelôs (as fotos são dos trechos mais cheios).
+- **Decisão artística:** `painelFachada3d` (5 estilos, a cor muda entre vizinhos) em cerca de 1/3 das lojas do asfalto; `geosCamelo3d` (tenda, guarda-sol,
+  carrocinha, arara, canga, cestos) espalhado por `montarVidaDoSuburbio3d`, longe de poste e árvore, só de dia. Nomes de paródia. Desligar os painéis: `PAINEL_GIGANTE = false`.

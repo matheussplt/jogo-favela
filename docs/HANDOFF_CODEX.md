@@ -7,6 +7,8 @@ Junta o PR #42 (arte + Blender), o PR #41 (barra V4) e o PR #38 (Tranquilo/Desaf
 Referências e o que falta conferir em `referencias/CATALOGO.md`.
 2ª parte (mesmo dia): supermercado, shopping, delegacia e posto novos; **parte nobre** (`predioNobre3d`, `casaraoNobre3d`, `ORLA_NOBRE`) no lado y = 59 da orla,
 com calçadão de Ipanema. Delegacia, quartel, CIEP, shopping, supermercado e orla foram depois corrigidos por foto real (ver o catálogo). `prepararModoTeste` (só o "Testar tudo") ganhou a rua de trás em y = 55 e os prédios já prontos; economia do jogo normal intacta.
+3ª parte: **ruas de comércio de Madureira e do Méier**: painéis gigantes no 2º andar (`painelFachada3d`, `PAINEL_GIGANTE`) e camelôs/fregueses instanciados
+(`geosCamelo3d` + `montarVidaDoSuburbio3d`). Peso: +9 chamadas de desenho por vista. No three r149, malhas instanciadas com e sem cor não podem dividir o mesmo material.
 
 ## Dell — 20/11/2026: DeepSeek + Blender, protótipo de mercearia
 

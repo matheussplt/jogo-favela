@@ -2326,6 +2326,7 @@ function postesEFios3d() {
     grupo.add(new THREE.LineSegments(geo, g3.mat.fio));
   }
   // árvores das calçadas: copa redonda (amendoeira, mangueira) ou palmeira
+  g3.obstaculosCalcada = [...postes.map(p => [p[0], p[2]]), ...arvoresRua.map(a => [a.x, a.z])];   // os camelôs não ficam em cima
   const comuns = arvoresRua.filter(a => !a.palmeira), palmeiras = arvoresRua.filter(a => a.palmeira);
   if (!g3.mat.copaRua) {
     g3.mat.troncoRua = new THREE.MeshStandardMaterial({ color: '#5b3b22', roughness: 0.9 });
@@ -2590,6 +2591,36 @@ function montarVidaDoSuburbio3d() {
       }
     }
   }
+  // (dez/2026, fotos do calçadão de Madureira e da Rua Dias da Cruz) RUA DE COMÉRCIO: quanto mais lojas juntas, mais camelô e
+  // mais gente comprando. Cada loja tem 3 vagas na beira da calçada; poste e árvore de rua ficam livres.
+  const camelos = { tenda: [], guarda: [], carroca: [], arara: [], canga: [], cestos: [] }, fregueses = [];
+  const CORES_LONA = { tenda: ['#1f4fa3', '#1f4fa3', '#2b7bd6', '#17387a', '#c62828', '#1f8a70'], guarda: ['#2b7bd6', '#f2c417', '#d8332a', '#1f8a70', '#e86aa6'], carroca: ['#f2c417', '#f2c417', '#d8332a'] };
+  const temLoja = q => q && q.obra && (ehComercio(q.obra.tipo) || ['supermercado', 'shopping', 'estacao', 'largo'].includes(q.obra.tipo));
+  const vagasTomadas = new Set();
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!noSuburbio(t) || !temLoja(t)) continue;
+    let juntas = 0;
+    for (let a = -2; a <= 2; a++) { if (a && temLoja(tileEm(t.x + a, t.y))) juntas++; if (a && temLoja(tileEm(t.x, t.y + a))) juntas++; }
+    const chance = Math.min(0.85, 0.3 + juntas * 0.15);
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!ehRua(v)) continue;
+      const naCalcada = (lado, fora) => { const x = t.x + 0.5 + dx * fora + (dy ? lado : 0), z = t.y + 0.5 + dy * fora + (dx ? lado : 0), q = fora > 0.5 ? v : t; return { x, y: chao(q, x - q.x, z - q.y), z }; };
+      for (let k = 0; k < 3; k++) {
+        if (rnd(o.var, 90 + k) > chance) continue;
+        const p = naCalcada((k - 1) * 0.31, 0.575);
+        if ((g3.obstaculosCalcada || []).some(([ox, oz]) => Math.hypot(ox - p.x, oz - p.z) < 0.17)) continue;
+        const r = rnd(o.var, 94 + k), tipo = r < 0.5 ? 'tenda' : r < 0.66 ? 'guarda' : r < 0.74 ? 'carroca' : r < 0.84 ? 'arara' : r < 0.92 ? 'canga' : 'cestos';
+        const lonas = CORES_LONA[tipo];
+        camelos[tipo].push({ ...p, giro: Math.atan2(dx, dy) + (rnd(o.var, 98 + k) < 0.6 ? Math.PI : 0), cor: lonas ? lonas[Math.floor(rnd(o.var, 102 + k) * lonas.length)] : '#ffffff' });
+        vagasTomadas.add(`${t.x},${t.y},${k}`);
+      }
+      const n = Math.round(chance * 7 * (0.5 + rnd(o.var, 106)));
+      for (let k = 0; k < n; k++) fregueses.push({ ...naCalcada((rnd(o.var, 110 + k) - 0.5) * 0.9, 0.44 + rnd(o.var, 120 + k) * 0.05 + (rnd(o.var, 125 + k) < 0.3 ? 0.22 : 0)), giro: rnd(o.var, 130 + k) * 6.28, sem: o.var * 13 + k });
+      break;
+    }
+  }
   // (sessão 23, fotos de Inhaúma e Valqueire) FRADES na calçada: balizadores de concreto pintados de amarelo e preto (ou
   // cinza) que impedem carro de subir na calçada — nas esquinas e na frente de comércio, posto e galpão
   const frades = [];
@@ -2614,24 +2645,10 @@ function montarVidaDoSuburbio3d() {
       if (!ehRua(v)) continue;
       for (let k = 0; k < 5; k++) {
         const lado = (k - 2) * 0.18;
+        if (vagasTomadas.has(`${t.x},${t.y},${Math.round(lado / 0.31) + 1}`)) continue;
         const x = t.x + 0.5 + dx * 0.62 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.62 + (dx ? lado : 0);
         frades.push({ x, y: chao(v, x - v.x, z - v.y), z, cor: k % 2 ? '#1d1d1d' : '#e3bf2c' });
       }
-      break;
-    }
-  }
-  // (sessão 23, fotos dos calçadões de Bangu e Campo Grande) CAMELÔ na calçada em frente ao comércio do subúrbio: mesa com
-  // mercadoria colorida e a lona azul ou listrada por cima, em 4 pés de ferro (de dia; some de noite com a gente da rua)
-  const camelos = [];
-  for (const t of estado.tiles) {
-    const o = t.obra;
-    if (!o || !noSuburbio(t) || !(ehComercio(o.tipo) || ['supermercado', 'shopping', 'estacao'].includes(o.tipo)) || rnd(o.var, 90) > 0.4) continue;
-    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-      const v = tileEm(t.x + dx, t.y + dy);
-      if (!ehRua(v)) continue;
-      const lado = (rnd(o.var, 91) - 0.5) * 0.5;
-      const x = t.x + 0.5 + dx * 0.66 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.66 + (dx ? lado : 0);
-      camelos.push({ x, y: chao(v, x - v.x, z - v.y), z, giro: Math.atan2(dx, dy), cor: ['#1e5bb8', '#2b7bd6', '#c62828', '#f2c94c', '#2e7d32'][Math.floor(rnd(o.var, 92) * 5)] });
       break;
     }
   }
@@ -2704,12 +2721,22 @@ function montarVidaDoSuburbio3d() {
   const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
   inst(mesa, matCorInst, mesas, true);
   inst(new THREE.CylinderGeometry(0.009, 0.011, 0.05, 6).translate(0, 0.025, 0), matCorInst, frades, true);
-  // camelô: mesa + mercadoria (cinza/colorida pela textura de loja não pesa: só caixas) + 4 pés; lona na cor da cópia
-  const barraca = juntarGeo3d([[new THREE.BoxGeometry(0.16, 0.012, 0.09), 0, 0.045, 0], [new THREE.BoxGeometry(0.14, 0.02, 0.07), 0, 0.06, 0],
-    ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [new THREE.BoxGeometry(0.005, 0.12, 0.005), sx * 0.08, 0.06, sz * 0.045])]);
-  inst(barraca, new THREE.MeshStandardMaterial({ color: '#8a8a86', roughness: 0.8 }), camelos, false);
-  const lona = new THREE.BoxGeometry(0.2, 0.008, 0.13).translate(0, 0.125, 0);
-  inst(lona, matCorInst, camelos, true);
+  // camelôs, araras, cangas e cestos (geometrias em comercio3d.js): uma cópia por vaga; a lona leva a cor da cópia
+  const rua = [];
+  const soDeDia = m => { if (m) rua.push(m); return m; };
+  const gc = g3.geosCamelo || (g3.geosCamelo = geosCamelo3d());
+  const matCamelo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+  const matCamelo2 = matCamelo.clone();   // separado: no three r149 o mesmo material não serve para cópias com e sem cor
+  for (const tipo of ['tenda', 'guarda', 'carroca']) { soDeDia(inst(gc[tipo + 'Base'], matCamelo, camelos[tipo], false)); soDeDia(inst(gc[tipo + 'Lona'], matCamelo2, camelos[tipo], true)); }
+  for (const tipo of ['arara', 'canga', 'cestos']) soDeDia(inst(gc[tipo], matCamelo, camelos[tipo], false));
+  // fregueses parados olhando a mercadoria (roupa comum ou camisa de time, como a gente que anda)
+  if (fregueses.length) {
+    const tronco = juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]);
+    tronco.setAttribute('aCamisa', new THREE.InstancedBufferAttribute(new Float32Array(fregueses.length), 1));
+    const corpos = soDeDia(inst(tronco, matCamisas3d(), fregueses, false)), cor = new THREE.Color();
+    fregueses.forEach((a, i) => { vestir3d(corpos, i, a.sem, cores, cor); a.cor = ['#f0c9a4', '#c68a5c', '#8d5a3a', '#5f3c28'][Math.floor(rnd(a.sem, 7) * 4)]; });
+    soDeDia(inst(geoPeleDaGente3d(), matCamelo2, fregueses, true));
+  }
   // vira-lata caramelo deitado: corpo, cabeça, rabo
   const cao = juntarGeo3d([[new THREE.BoxGeometry(0.06, 0.022, 0.026), 0, 0.011, 0], [new THREE.BoxGeometry(0.024, 0.022, 0.022), 0.038, 0.02, 0.004], [new THREE.BoxGeometry(0.03, 0.006, 0.006), -0.044, 0.008, 0.01, 0, 0.5]]);
   inst(cao, matCorInst, caes, true);
@@ -2719,6 +2746,6 @@ function montarVidaDoSuburbio3d() {
   // saco de lixo amarrado (preto, azul ou de ráfia)
   const saco = juntarGeo3d([[new THREE.IcosahedronGeometry(0.022, 0), 0, 0.02, 0], [new THREE.BoxGeometry(0.008, 0.012, 0.008), 0, 0.044, 0]]);
   inst(saco, new THREE.MeshStandardMaterial({ roughness: 0.45 }), lixo, true);
-  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa || m.geometry === barraca || m.geometry === lona);
+  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa).concat(rua);
   return grupo;
 }
