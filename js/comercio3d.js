@@ -1056,6 +1056,487 @@ function frenteDaLoja3d(g, t, o, fechada) {
 }
 
 
+// Vidro que acende de noite por igual (vitrine, portaria, loja de conveniência)
+function vidroAceso3d(cor) {
+  return material3d('vidro_aceso_' + cor, () => {
+    const m = new THREE.MeshStandardMaterial({ map: g3.tex.vidro, color: cor, roughness: 0.35, emissive: new THREE.Color('#d9b56a').multiplyScalar(0.4), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m);
+    return m;
+  });
+}
+
+function supermercado3d(g, t, o) {
+  // cor da marca sorteada
+  const cores = ['#1f7a3a', '#c62828', '#e65100', '#1565c0'];
+  const corMarca = cores[Math.floor(rnd(o.var, 700) * 4) % 4];
+  const creme = matCor('#f0e6d2');
+  const barro = matCor('#b7a17e');
+  const amarelo = matCor('#ffd600');
+  const vermelho = matCor('#d32f2f');
+  const cinzaCarrinho = matCor('#9aa5aa');
+  const cinzaEscuro = matCor('#6f7a80');
+
+  // paredes e barrado
+  g.add(pos(bloco(0.96, 0.40, 0.65, creme), 0, 0, -0.145));
+  g.add(pos(bloco(0.97, 0.10, 0.66, barro), 0, 0, -0.145));
+
+  // telhado metálico
+  g.add(pos(bloco(0.96, 0.02, 0.59, matTex('metal', '#c9cdd1')), 0, 0.39, -0.17));
+
+  // platibanda e faixa amarela
+  g.add(pos(bloco(0.96, 0.20, 0.06, matCor(corMarca)), 0, 0.39, 0.16));
+  g.add(pos(bloco(0.968, 0.045, 0.068, amarelo), 0, 0.39, 0.16));
+
+  // letreiro grande
+  const placa = placa3d((o.nome || 'SUPERMERCADO').toUpperCase(), corMarca, '#ffffff', 0.8);
+  placa.scale.y = 0.72;
+  g.add(pos(placa, 0, 0.51, 0.199));
+
+  // entrada de vidro, pilares e marquise
+  g.add(pos(bloco(0.40, 0.30, 0.012, vidroAceso3d('#9cc0cc')), 0, 0, 0.19));
+  for (let s = -1; s <= 1; s += 2) {
+    g.add(pos(bloco(0.04, 0.40, 0.06, matCor('#d8cfb8')), s * 0.23, 0, 0.20));
+  }
+  g.add(pos(bloco(0.56, 0.025, 0.14, matCor(corMarca)), 0, 0.33, 0.23));
+
+  // cartazes de oferta (3 de cada lado)
+  for (let lado = -1; lado <= 1; lado += 2) {
+    for (let i = 0; i < 3; i++) {
+      const x = lado * (0.29 + i * 0.07);
+      g.add(pos(bloco(0.055, 0.09, 0.012, amarelo), x, 0.15, 0.19));
+      g.add(pos(bloco(0.047, 0.02, 0.012, vermelho), x, 0.19, 0.194));
+    }
+  }
+
+  // fila de 5 carrinhos encaixados à direita
+  for (let i = 0; i < 5; i++) {
+    const z = 0.24 + i * 0.014;
+    g.add(pos(bloco(0.07, 0.05, 0.06, cinzaCarrinho), 0.40, 0.012, z));
+    g.add(pos(bloco(0.062, 0.012, 0.012, cinzaEscuro), 0.40, 0.073, z - 0.024));
+  }
+
+  // estacionamento de asfalto escuro
+  g.add(pos(bloco(0.96, 0.010, 0.27, matCor('#34383b')), 0, 0.004, 0.335));
+
+  // 5 riscas brancas
+  for (let i = -2; i <= 2; i++) {
+    g.add(pos(bloco(0.012, 0.008, 0.15, matCor('#f5f5f5')), i * 0.22, 0.012, 0.335));
+  }
+
+  // 2 carros simples parados
+  for (let k = 0; k < 2; k++) {
+    const cx = k === 0 ? -0.11 : 0.11;
+    const corCarro = k === 0 ? '#c62828' : '#1565c0';
+    g.add(pos(bloco(0.10, 0.05, 0.20, matCor(corCarro)), cx, 0.012, 0.345));
+    g.add(pos(bloco(0.09, 0.045, 0.11, matCor('#2b2f33')), cx, 0.060, 0.335));
+  }
+
+  // exaustores e caixas de ar-condicionado no telhado
+  const exMat = matCor('#8a9296');
+  for (let i = -1.5; i <= 1.5; i += 1) {
+    g.add(pos(cilindro3d(0.045, 0.06, exMat, 12), i * 0.18, 0.408, -0.27));
+  }
+  for (let s = -1; s <= 1; s += 2) {
+    g.add(pos(bloco(0.10, 0.06, 0.08, matCor('#b0b6ba')), s * 0.38, 0.408, -0.05));
+  }
+
+  // totem alto na esquina da frente esquerda
+  g.add(pos(bloco(0.06, 0.75, 0.06, matCor('#d9d9d9')), -0.44, 0.012, 0.445));
+  g.add(pos(bloco(0.09, 0.09, 0.008, matCor(corMarca)), -0.44, 0.66, 0.483));
+  const circ = cilindro3d(0.035, 0.008, amarelo, 16);
+  circ.rotation.x = Math.PI / 2;
+  g.add(pos(circ, -0.44, 0.705, 0.491));
+}
+
+function shopping3d(g, t, o) {
+  const bege = matCor('#e7dcc6'), areia = matCor('#d8c7a5'), terra = matCor('#b86b4b');
+  // volume principal
+  g.add(pos(bloco(0.96, 0.62, 0.69, bege), 0, 0, -0.125));
+  // painéis verticais salientes (frente e fundo)
+  for (let s = -1; s <= 1; s += 2) g.add(pos(bloco(0.04, 0.36, 0.008, s < 0 ? areia : terra), s * 0.46, 0.24, 0.229));
+  for (let i = 0; i < 4; i++) g.add(pos(bloco(0.08, 0.50, 0.008, i % 2 ? terra : areia), -0.36 + i * 0.24, 0.06, -0.478));
+  // corpo de entrada em vidro
+  g.add(pos(bloco(0.34, 0.80, 0.08, vidroAceso3d('#7fb0bd')), 0, 0, 0.264));
+  // moldura branca grossa
+  const branco = matCor('#ffffff');
+  for (let s = -1; s <= 1; s += 2) g.add(pos(bloco(0.04, 0.80, 0.04, branco), s * 0.19, 0, 0.328));
+  g.add(pos(bloco(0.42, 0.04, 0.04, branco), 0, 0.804, 0.328));
+  // cobertura em arco (meio cilindro deitado)
+  const arco = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.12, 16, 1, false, -Math.PI / 2, Math.PI), branco);
+  arco.rotation.x = -Math.PI / 2;
+  g.add(pos(arco, 0, 0.848, 0.28));
+  // letreiro sobre a entrada
+  g.add(pos(placa3d((o.nome || 'SHOPPING').toUpperCase(), '#c62828', '#ffffff', 0.62), 0, 0.70, 0.36));
+  // vitrines escuras no térreo e marquise
+  const vidroEsc = vidroAceso3d('#5b8290'), marq = matCor('#d9d2c5');
+  for (let s = -1; s <= 1; s += 2) {
+    g.add(pos(bloco(0.25, 0.18, 0.012, vidroEsc), s * 0.345, 0.02, 0.230));
+    g.add(pos(bloco(0.26, 0.025, 0.08, marq), s * 0.345, 0.204, 0.264));
+  }
+  // painéis de propaganda dos dois lados da entrada
+  const cores = ['#e53935', '#1e88e5', '#43a047', '#fdd835'];
+  for (let s = -1; s <= 1; s += 2) for (let p = 0; p < 2; p++) {
+    const x = s * 0.34, y = 0.28 + p * 0.16;
+    g.add(pos(bloco(0.20, 0.12, 0.012, matCor('#ffffff')), x, y, 0.230));
+    for (let j = 0; j < 2; j++) g.add(pos(bloco(0.07, 0.08, 0.008, matCor(cores[(p * 2 + j + (s > 0 ? 1 : 0)) % 4])), x + (j ? 0.045 : -0.045), y, 0.244));
+  }
+  // telhado: claraboia de vidro em 2 águas
+  g.add(pos(telhado3d(0.30, 0.34, 0.10, matTex('vidro', '#8fc7d4')), 0, 0.624, 0.04));
+  // 4 caixas grandes de ar-condicionado
+  const ac = matCor('#8f9498'), posAc = [[-0.36, -0.08], [-0.36, 0.10], [0.36, 0.06], [0.36, 0.16]];
+  for (const p of posAc) g.add(pos(bloco(0.10, 0.06, 0.08, ac), p[0], 0.624, p[1]));
+  // casa de máquinas
+  g.add(pos(bloco(0.16, 0.12, 0.10, matCor('#b0a999')), 0.36, 0.624, -0.10));
+  // estacionamento no terraço ao fundo
+  g.add(pos(bloco(0.92, 0.02, 0.30, matCor('#7a7a7a')), 0, 0.624, -0.32));
+  const mg = matGrade3d('#555555');
+  g.add(pos(planoRep3d(0.92, 0.08, mg, 0.12), 0, 0.688, -0.466));
+  for (let s = -1; s <= 1; s += 2) {
+    const m = planoRep3d(0.30, 0.08, mg, 0.12);
+    m.rotation.y = Math.PI / 2;
+    g.add(pos(m, s * 0.456, 0.688, -0.32));
+  }
+  // 6 vagas pintadas (7 linhas)
+  const linha = matCor('#f2f2f2');
+  for (let i = 0; i < 7; i++) g.add(pos(bloco(0.008, 0.008, 0.24, linha), -0.45 + i * 0.15, 0.648, -0.32));
+  // 3 carros simples nas vagas
+  const vagas = [-0.375, -0.075, 0.225], coresCar = ['#d9d9d9', '#2e6da4', '#8c2f2f'];
+  for (let i = 0; i < 3; i++) {
+    const x = vagas[i];
+    const corpo = bloco(0.2, 0.05, 0.1, matCor(coresCar[i]));
+    corpo.rotation.y = Math.PI / 2;
+    g.add(pos(corpo, x, 0.648, -0.32));
+    const cab = bloco(0.11, 0.045, 0.09, matCor('#2b2b2b'));
+    cab.rotation.y = Math.PI / 2;
+    g.add(pos(cab, x, 0.702, -0.34));
+  }
+  // praça de entrada
+  g.add(pos(bloco(0.96, 0.008, 0.22, matCor('#d8cfbf')), 0, 0.004, 0.36));
+  // 2 palmeiras e 4 frades
+  g.add(pos(arvore3d(o.var * 3 + 1, 0.42), -0.38, 0.016, 0.38));
+  g.add(pos(arvore3d(o.var * 3 + 2, 0.42), 0.38, 0.016, 0.38));
+  for (let i = 0; i < 4; i++) g.add(pos(cilindro3d(0.012, 0.045, matCor('#f2c200'), 8), -0.30 + i * 0.20, 0.016, 0.46));
+  // táxi amarelo com faixa azul
+  const tx = 0.18, tz = 0.36;
+  g.add(pos(bloco(0.2, 0.05, 0.1, matCor('#f2c200')), tx, 0.016, tz));
+  g.add(pos(bloco(0.18, 0.012, 0.108, matCor('#1b4fa0')), tx, 0.036, tz));
+  g.add(pos(bloco(0.11, 0.045, 0.09, matCor('#2b2b2b')), tx - 0.02, 0.070, tz));
+}
+
+function delegacia3d(g,t,o){
+  // materiais
+  const mPilar=matCor('#b8bec4'), mVidro=vidroAceso3d('#8fb0c0'), mVidroEsc=matTex('vidro','#4f7c90'),
+        mCinza=matCor('#cfd4d8'), mAzul=matCor('#1e3f8a'), mAzulEsc=matCor('#14306e'),
+        mMetal=matCor('#9aa4ad'), mConcr=matCor('#b8b8b2'), mBranco=matCor('#f2f2f2'),
+        mPreto=matCor('#111'), mVerm=matCor('#d11'), mMuro=matCor('#8f9498'),
+        mBrasil=matCor('#1e8a3a'), mAmarelo=matCor('#f2c230'), mGrade=matGrade3d('#1e3f8a');
+  // volumes principais
+  g.add(pos(caixa3d(0.84,0.285,0.48,mVidro,mVidro),0,0.015,-0.20));
+  g.add(pos(caixa3d(0.90,0.30,0.52,mCinza,mCinza),0,0.30,-0.20));
+  // pilares metálicos do térreo
+  for(let i=0;i<6;i++) g.add(pos(bloco(0.036,0.30,0.04,mPilar),-0.45+i*0.18,0,0.08));
+  // porta de vidro ao centro
+  g.add(pos(bloco(0.16,0.24,0.012,mVidroEsc),0,0.02,0.052));
+  // janela em fita e brises azuis
+  g.add(pos(bloco(0.82,0.12,0.012,mVidro),0,0.39,0.07));
+  for(let i=0;i<3;i++) g.add(pos(bloco(0.84,0.008,0.008,mAzul),0,0.405+i*0.04,0.084));
+  // faixa azul-escura do topo
+  g.add(pos(bloco(0.92,0.07,0.53,mAzulEsc),0,0.53,-0.195));
+  const p1=placa3d('POLÍCIA CIVIL','#14306e','#ffffff',0.5); p1.scale.y=0.45;
+  g.add(pos(p1,0,0.565,0.076));
+  const p2=placa3d(((o&&o.nome)||'DP').toUpperCase(),'#f2f2f2','#14306e',0.26);
+  p2.scale.y=0.8; g.add(pos(p2,0.23,0.20,0.106));
+  // marquise metálica inclinada e tubos de apoio
+  const marq=bloco(0.44,0.016,0.16,mMetal); marq.rotation.x=0.18;
+  g.add(pos(marq,0,0.315,0.16));
+  for(const sx of [-0.18,0.18]){
+    const tubo=cilindro3d(0.008,0.18,mMetal,6); tubo.rotation.x=0.9;
+    g.add(pos(tubo,sx,0.17,0.10));
+  }
+  // rampa e corrimão
+  const ramp=bloco(0.18,0.012,0.12,mConcr); ramp.rotation.x=0.08;
+  g.add(pos(ramp,0,0.012,0.105));
+  for(const sx of [-0.105,0.105]){
+    g.add(pos(bloco(0.008,0.05,0.008,mPreto),sx,0.012,0.055));
+    g.add(pos(bloco(0.008,0.05,0.008,mPreto),sx,0.012,0.155));
+    g.add(pos(bloco(0.008,0.008,0.12,mPreto),sx,0.062,0.105));
+  }
+  // dois mastros com bandeiras
+  for(let i=0;i<2;i++){
+    const sx=i?0.40:-0.40, fx=sx+(i?-0.04:0.04);
+    g.add(pos(cilindro3d(0.008,0.30,mPilar,6),sx,0,0.12));
+    g.add(pos(bloco(0.08,0.05,0.008,i?mBranco:mBrasil),fx,0.23,0.12));
+    if(i===0){
+      g.add(pos(bloco(0.035,0.022,0.008,mAmarelo),fx,0.243,0.132));
+      g.add(pos(bloco(0.012,0.012,0.008,mAzul),fx,0.248,0.140));
+    } else {
+      g.add(pos(bloco(0.04,0.02,0.008,mAzul),fx,0.245,0.132));
+    }
+  }
+  // antena de rádio e ar-condicionados no telhado
+  g.add(pos(cilindro3d(0.008,0.26,mPilar,6),-0.28,0.60,-0.28));
+  g.add(pos(bloco(0.12,0.008,0.008,mPilar),-0.28,0.70,-0.28));
+  g.add(pos(bloco(0.12,0.008,0.008,mPilar),-0.28,0.78,-0.28));
+  g.add(pos(bloco(0.09,0.05,0.06,mBranco),0.18,0.60,-0.32));
+  g.add(pos(bloco(0.09,0.05,0.06,mBranco),0.30,0.60,-0.32));
+  // calçada/pátio de concreto e 3 vagas pintadas
+  g.add(pos(bloco(0.92,0.008,0.33,mConcr),0,0,0.305));
+  for(let i=0;i<4;i++) g.add(pos(bloco(0.008,0.008,0.24,mBranco),-0.45+i*0.30,0.008,0.30));
+  // função interna da viatura
+  function viatura(x){
+    const v=new THREE.Group();
+    v.add(pos(bloco(0.2,0.05,0.1,mPreto),0,0.012,0));
+    v.add(pos(bloco(0.11,0.045,0.09,mVidroEsc),0,0.062,0));
+    v.add(pos(bloco(0.11,0.008,0.09,mBranco),0,0.107,0));
+    v.add(pos(bloco(0.16,0.012,0.008,mBranco),0,0.032,0.058));
+    v.add(pos(bloco(0.16,0.012,0.008,mBranco),0,0.032,-0.058));
+    v.add(pos(bloco(0.03,0.012,0.03,mVerm),-0.03,0.115,0));
+    v.add(pos(bloco(0.03,0.012,0.03,mAzul),0.03,0.115,0));
+    v.position.set(x,0,0.31); v.rotation.y=-Math.PI/2; g.add(v);
+  }
+  viatura(-0.30); viatura(0.30);
+  // muro baixo e grades azuis
+  g.add(pos(bloco(0.03,0.12,0.54,mMuro),0.47,0,-0.19));
+  const gb=planoRep3d(0.90,0.16,mGrade,0.12); g.add(pos(gb,0,0.08,-0.47));
+  const gl=planoRep3d(0.54,0.16,mGrade,0.12); gl.rotation.y=Math.PI/2;
+  g.add(pos(gl,-0.47,0.08,-0.20));
+}
+
+function posto3d(g,t,o){
+  // cor da marca
+  const marca = ['#f9b000','#1f7a3a','#c62828','#1565c0'][Math.floor(rnd(o.var,720)*4)%4];
+  const mA=matCor(marca), mBranco=matCor('#f7f5ee'), mConcreto=matCor('#b8b2a6'), mEscuro=matCor('#222222'), mAmarelo=matCor('#f9c800'), mVidro=vidroAceso3d('#9bc4d8');
+  // chão de concreto
+  g.add(pos(bloco(0.96,0.008,0.96, matTex('laje','#c6c0b4')),0,-0.002,0));
+  // manchas de óleo
+  for(let i=0;i<3;i++) g.add(pos(cilindro3d(0.035,0.008, matCor('#3a3a3a'),10), -0.22+i*0.18,0.004,0.30-i*0.12));
+  // risca amarela
+  g.add(pos(bloco(0.018,0.008,0.70, mAmarelo),0.12,0.004,0.08));
+  // entrada rebaixada
+  g.add(pos(bloco(0.28,0.012,0.06, matCor('#8a8a8a')),0.12,0.004,0.45));
+  // cobertura
+  g.add(pos(bloco(0.66,0.03,0.46, mBranco),0.12,0.376,0.14));
+  // testeira da marca e lista branca
+  g.add(pos(bloco(0.68,0.075,0.48, mA),0.12,0.325,0.14));
+  g.add(pos(bloco(0.69,0.016,0.49, matCor('#ffffff')),0.12,0.34,0.14));
+  // pilares
+  for(const px of [-0.18,0.42]) g.add(pos(bloco(0.04,0.36,0.04, matCor('#d8d4c8')),px,0,0.14));
+  // luminárias redondas
+  for(let ix=0;ix<3;ix++) for(let iz=0;iz<2;iz++) g.add(pos(cilindro3d(0.022,0.008, matCor('#fff6c8'),12), -0.10+ix*0.22,0.314,0.02+iz*0.24));
+  // ilhas de concreto com bombas
+  for(const ix of [-0.05,0.29]){
+    g.add(pos(bloco(0.06,0.018,0.26, mConcreto), ix,0,0.14));
+    g.add(pos(bloco(0.05,0.11,0.05, mA), ix,0.018,0.14));
+    g.add(pos(bloco(0.03,0.025,0.008, matCor('#e8f4ff')), ix,0.07,0.173));
+    g.add(pos(bloco(0.008,0.06,0.008, mEscuro), ix+0.032,0.04,0.14));
+    for(const dz of [-0.12,0.12]) g.add(pos(bloco(0.024,0.03,0.024, mAmarelo), ix,0.018,0.14+dz));
+  }
+  // loja de conveniência
+  const lx=-0.17, lz=-0.33;
+  g.add(pos(bloco(0.60,0.28,0.26, matCor('#ddd8cc')), lx,0,lz));
+  g.add(pos(bloco(0.52,0.16,0.008, mVidro), lx,0.06,-0.192));
+  g.add(pos(bloco(0.60,0.06,0.02, mA), lx,0.22,-0.186));
+  g.add(pos(placa3d('CONVENIÊNCIA', marca, '#ffffff', 0.36), lx,0.25,-0.170));
+  // box de troca de óleo
+  const bx=0.34, bz=-0.33;
+  g.add(pos(bloco(0.26,0.22,0.22, matCor('#c7c2b8')), bx,0,bz));
+  g.add(pos(bloco(0.18,0.14,0.008, mEscuro), bx,0.04,-0.213));
+  g.add(pos(placa3d('TROCA DE ÓLEO','#ffffff','#1a1a1a',0.22), bx,0.19,-0.205));
+  // totem de preços
+  const tx=-0.42, tz=0.40;
+  g.add(pos(bloco(0.14,0.62,0.04, matCor('#f0f0f0')), tx,0,tz));
+  g.add(pos(bloco(0.14,0.10,0.044, mA), tx,0.52,tz));
+  for(let i=0;i<3;i++){
+    const yy=0.12+i*0.12;
+    g.add(pos(bloco(0.10,0.03,0.008, matCor('#ffffff')), tx,yy,0.428));
+    g.add(pos(bloco(0.022,0.03,0.008, matCor(i%2?'#c62828':'#1f7a3a')), tx-0.035,yy,0.440));
+  }
+  // carro a abastecer
+  const cx=-0.17, cz=0.14;
+  g.add(pos(bloco(0.20,0.05,0.10, matCor('#1565c0')), cx,0.004,cz));
+  g.add(pos(bloco(0.11,0.045,0.09, mEscuro), cx,0.058,cz));
+  // moto
+  g.add(pos(bloco(0.07,0.025,0.03, matCor('#c62828')),0.08,0.004,0.30));
+  g.add(pos(bloco(0.03,0.03,0.02, mEscuro),0.08,0.033,0.30));
+  // calibrador vermelho de ar
+  g.add(pos(bloco(0.04,0.06,0.03, matCor('#c62828')), -0.12,0.004,0.32));
+  g.add(pos(bloco(0.02,0.02,0.008, mEscuro), -0.12,0.04,0.336));
+  // pilhas de pneus
+  for(let i=0;i<3;i++){
+    const px=0.13+i*0.07, pz=-0.12;
+    g.add(pos(cilindro3d(0.03,0.018, matCor('#1b1b1b'),10), px,0.004,pz));
+    g.add(pos(cilindro3d(0.03,0.018, matCor('#1b1b1b'),10), px,0.026,pz));
+  }
+}
+
+// PARTE NOBRE (dez/2026): o lado z da orla é a Ipanema/Leblon do jogo; o lado x continua Copacabana. Só desenho.
+const ORLA_NOBRE = true;   // false volta a orla inteira ao estilo Copacabana
+function ehOrlaNobre3d(t) { return ORLA_NOBRE && naOrla(t) && N - 1 - t.y <= CONFIG.profundidadeOrla; }
+const NOMES_NOBRE=['ED. BRISA DO ARPOADOR','ED. DONA MARIETA','ED. IPANEMA SOL','ED. LEBLON MAR','ED. MARIA AUGUSTA','ED. RAINHA DO MAR','ED. JARDIM DE ALÁ','ED. ATLÂNTICO SUL'];
+// Pano de vidro do chão ao teto: 4 folhas por apartamento, metade com cortina; acende de noite, cada andar a seu modo
+function matNobreVidro3d(variante) {
+  const v = (variante || 0) % 4;
+  return material3d('nobre_vidro' + v, () => {
+    const desenhar = luz => (g, w, h) => {
+      g.fillStyle = luz ? '#000' : '#e9e7e0'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 8; k++) {
+        const x = k * 32 + 2, cortina = [1, 6].includes(k);
+        if (luz) g.fillStyle = k < 4 ? (cortina ? '#ffe6b8' : '#ffcf86') : '#3a2f22';
+        else if (cortina) g.fillStyle = '#d9d3c4';
+        else { const d = g.createLinearGradient(x, 0, x + 28, h); d.addColorStop(0, '#9fc3c6'); d.addColorStop(0.55, '#4d7680'); d.addColorStop(1, '#274049'); g.fillStyle = d; }
+        g.fillRect(x, 14, 28, h - 18);
+      }
+    };
+    const m = new THREE.MeshStandardMaterial({ map: texturaCanvas('nobreVidro', 256, 128, desenhar(false)), roughness: 0.35, emissiveMap: texturaCanvas('nobreVidroNoite', 256, 128, desenhar(true)), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
+    (g3.matNoite = g3.matNoite || []).push(m); janelasVariadas3d(m, v);
+    return m;
+  });
+}
+function caixaNobre3d(w, h, d, mat) {   // uma repetição da textura por andar e por 0,9 de largura
+  const m = bloco(w, h, d, mat), uv = m.geometry.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 0.9, uv.getY(k) * Math.round(h / ANDAR3D));
+  return m;
+}
+function predioNobre3d(g,t,o,nivel){
+  const W=0.94,D=0.62,zC=-0.16,AT=0.36;
+  const and=nivel===2?4:nivel===3?7:10+Math.floor(rnd(o.var,800)*3);
+  const H=ANDAR3D*(and-1),est=Math.floor(rnd(o.var,801)*3);
+  const cor=est===0?'#e4d8c0':est===1?'#f5f4ef':'#cdbfb6';
+  const fachada=matOrla3d(cor,est),mTopo=matCor(cor);
+  const vV=material3d('vidroNobreVerde',()=>new THREE.MeshStandardMaterial({color:'#6fb5a6',roughness:0.1,metalness:0.2,transparent:true,opacity:0.62}));
+  const vF=material3d('vidroNobreFume',()=>new THREE.MeshStandardMaterial({color:'#5a4a3c',roughness:0.1,metalness:0.2,transparent:true,opacity:0.6}));
+  const vG=est===1?vV:vF;
+  // Térreo: pilotis
+  const pilM=matCor('#d8d2c4');
+  for(let i=0;i<4;i++){const px=i<2?-0.35:0.35,pz=i%2===0?-0.42:-0.10;g.add(cilindro3d(0.035,AT,pilM,8).translateX(px).translateZ(pz));}
+  g.add(bloco(W,0.03,D,matCor('#cfc8b8')).translateY(AT-0.035).translateZ(zC));
+  g.add(bloco(0.62,0.30,0.30,vidroAceso3d('#a9c4c8')).translateY(0.02).translateZ(-0.25));
+  g.add(bloco(0.30,0.02,0.05,matCor('#e0d8c0')).translateY(0.30).translateZ(-0.25));
+  g.add(bloco(0.5,0.02,0.28,matCor('#e9e4d8')).translateY(AT-0.01).translateZ(0.28));
+  const nome=NOMES_NOBRE[Math.floor(rnd(o.var,802)*NOMES_NOBRE.length)];
+  const placa=placa3d(nome,'#e9e4d8','#3a3a3a',0.30);placa.position.set(0,AT+0.04,0.44);g.add(placa);
+  // Corpo
+  g.add(caixa3d(W,H,D,fachada,mTopo).translateY(AT).translateZ(zC));
+  // atrás das varandas, porta de correr do chão ao teto com caixilho (a marca do prédio de luxo da orla)
+  const pano=matNobreVidro3d(o.var);
+  if(est>0){
+    g.add(caixaNobre3d(est===1?0.86:0.5,H,0.014,pano).translateY(AT).translateZ(0.154));
+    for(let i=0;i<=and-1;i++)g.add(bloco(0.9,0.05,0.02,mTopo).translateY(AT+i*ANDAR3D-0.05).translateZ(0.158));
+  }
+  // Andares: varandas
+  const vM=matCor('#a8744a'),nA=and-1;
+  for(let i=0;i<nA;i++){
+    const y=AT+i*ANDAR3D;
+    if(est<2){
+      g.add(bloco(0.92,0.022,0.13,mTopo).translateY(y).translateZ(0.215));
+      g.add(bloco(0.92,0.07,0.01,vG).translateY(y+0.022).translateZ(0.272));
+      if(est===1&&i%2===0)g.add(bloco(0.04,0.10,0.01,vM).translateX(i%4===0?-0.30:0.30).translateY(y+0.022).translateZ(0.14));
+      if(est===1&&i%2===1)g.add(bloco(0.04,0.10,0.01,vM).translateY(y+0.022).translateZ(0.14));
+    }else{
+      for(const sx of [-0.35,0.35]){const c=cilindro3d(0.13,0.022,mTopo,16);c.position.set(sx,y,0.215);c.scale.z=0.55;g.add(c);
+        const gc=new THREE.Mesh(new THREE.CylinderGeometry(0.127,0.127,0.07,14,1,true).translate(0,0.035,0),vV);gc.position.set(sx,y+0.022,0.215);gc.scale.z=0.55;g.add(gc);}
+      g.add(bloco(0.44,0.022,0.13,mTopo).translateY(y).translateZ(0.215));
+      g.add(bloco(0.44,0.07,0.01,vV).translateY(y+0.022).translateZ(0.272));
+    }
+    if(i%2===0){
+      const nv=1+Math.floor(rnd(o.var,810+i)*2);
+      for(let v=0;v<nv;v++){const vx=v===0?-0.30:0.30;
+        g.add(cilindro3d(0.025,0.03,matCor('#8a6a4a'),8).translateX(vx).translateY(y+0.022).translateZ(0.24));
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.028,8,6),matCor('#3f7a3a')).translateX(vx).translateY(y+0.075).translateZ(0.24));}
+    }
+  }
+  // Cobertura: penthouse recuada + terraço
+  const yC=AT+H;
+  const cPH=bloco(0.62,0.24,0.36,vidroAceso3d('#9fc0c6'));cPH.position.set(0,yC+0.005,-0.29);g.add(cPH);
+  g.add(bloco(0.72,0.03,0.46,mTopo).translateY(yC+0.249).translateZ(-0.27));   // laje da cobertura avança sobre o terraço
+  for(const [w,d,x,z] of [[0.94,0.02,0,0.14],[0.02,0.60,-0.46,zC],[0.02,0.60,0.46,zC]]) g.add(bloco(w,0.05,d,mTopo).translateX(x).translateY(yC).translateZ(z));
+  g.add(bloco(0.62,0.005,0.26,matCor('#b08452')).translateY(yC+0.005).translateZ(0.02));
+  g.add(bloco(0.36,0.006,0.20,matCor('#ffffff')).translateY(yC+0.011).translateZ(0.05));
+  g.add(bloco(0.30,0.008,0.14,matCor('#3fb8c9')).translateY(yC+0.017).translateZ(0.05));
+  for(const [vx,vz] of [[-0.26,-0.05],[0.26,-0.05],[-0.26,0.10],[0.26,0.10]]){
+    g.add(cilindro3d(0.032,0.04,matCor('#8a6a4a'),8).translateX(vx).translateY(yC+0.011).translateZ(vz));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.038,8,6),matCor('#3f7a3a')).translateX(vx).translateY(yC+0.075).translateZ(vz));
+  }
+  g.add(cilindro3d(0.008,0.12,matCor('#f0f0f0'),8).translateX(0.22).translateY(yC+0.011).translateZ(0.10));
+  g.add(new THREE.Mesh(new THREE.ConeGeometry(0.08,0.05,12),matCor('#ffffff')).translateX(0.22).translateY(yC+0.145).translateZ(0.10));
+  g.add(bloco(0.62,0.07,0.01,vG).translateY(yC+0.011).translateZ(0.15));
+  g.add(bloco(0.24,0.12,0.14,matCor('#b0a898')).translateY(yC+0.283).translateZ(-0.40));
+  // Jardim frente
+  g.add(bloco(0.90,0.005,0.28,matCor('#6f9a4e')).translateY(0.005).translateZ(0.32));
+  g.add(bloco(0.15,0.02,0.22,matCor('#b8b0a0')).translateX(-0.30).translateY(0.015).translateZ(0.32));
+  g.add(bloco(0.20,0.006,0.28,matCor('#d8d0c0')).translateY(0.012).translateZ(0.32));
+  g.add(bloco(0.26,0.01,0.28,matCor('#3a3a3a')).translateX(0.30).translateY(0.012).translateZ(0.32));
+  g.add(bloco(0.26,0.05,0.01,matCor('#2a2a2a')).translateX(0.30).translateY(0.022).translateZ(0.46));
+  for(let p=0;p<3;p++){
+    const px=-0.30+rnd(o.var,820+p)*0.08,pz=0.24+p*0.08;
+    g.add(cilindro3d(0.012,0.06,matCor('#6a5a3a'),6).translateX(px).translateY(0.02).translateZ(pz));
+    g.add(new THREE.Mesh(new THREE.ConeGeometry(0.06,0.09,8),matCor('#3f7a3a')).translateX(px).translateY(0.09).translateZ(pz));
+  }
+  g.add(bloco(0.94,0.06,0.01,matCor('#f0f0f0')).translateY(0.01).translateZ(0.47));
+  g.add(bloco(0.11,0.11,0.11,matCor('#e9e4d8')).translateX(0.42).translateY(0.01).translateZ(0.42));
+  g.add(bloco(0.2,0.04,0.1,matCor('#111111')).translateX(0.30).translateY(0.022).translateZ(0.32));
+  g.add(bloco(0.12,0.03,0.08,matCor('#1a1a1a')).translateX(0.30).translateY(0.062).translateZ(0.32));
+}
+
+function casaraoNobre3d(g,t,o){
+  const add=(m,x,y,z)=>g.add(pos(m,x,y,z));
+  const branco=matCor('#f4f2ec'), pedra=matCor('#a59a88'), madeira=matCor('#8a5a34'), relva=matCor('#6f9a4e');
+  const turq=matCor('#3fb8c9'), borda=matCor('#e6e1d4'), deck=matCor('#b07a4a'), preto=matCor('#111111'), arb=matCor('#4c7d3a'), concreto=matCor('#9a9a94');
+  const vg=material3d('vidroNobreVerde',()=>new THREE.MeshStandardMaterial({color:'#8fc4b8',roughness:0.1,metalness:0.2,transparent:true,opacity:0.5}));
+  // muros laterais, fundos e frente de pedra
+  add(bloco(0.02,0.12,0.92,branco),-0.47,0,-0.01);
+  add(bloco(0.02,0.12,0.92,branco),0.47,0,-0.01);
+  add(bloco(0.96,0.12,0.02,branco),0,0,-0.46);
+  add(bloco(0.14,0.12,0.02,pedra),-0.40,0,0.45);
+  add(bloco(0.16,0.12,0.02,pedra),-0.02,0,0.45);
+  add(bloco(0.32,0.12,0.02,pedra),0.32,0,0.45);
+  // portões
+  add(bloco(0.22,0.10,0.02,madeira),-0.22,0.01,0.45);
+  add(bloco(0.10,0.10,0.02,madeira),0.11,0.01,0.45);
+  // relva
+  add(bloco(0.90,0.008,0.84,relva),0,0,-0.01);
+  // casa: térreo branco com pano de vidro
+  add(bloco(0.70,0.28,0.42,branco),0,0.012,-0.23);
+  add(bloco(0.50,0.20,0.012,vidroAceso3d('#9fc0c6')),-0.03,0.05,-0.010);
+  const mx=[-0.20,-0.07,0.06,0.19];
+  for(let i=0;i<4;i++) add(bloco(0.012,0.20,0.012,madeira),mx[i],0.05,0.006);
+  // piso superior em balanço, caixilhos e brise
+  add(bloco(0.56,0.26,0.40,branco),0.06,0.312,-0.12);
+  add(bloco(0.38,0.18,0.012,vidroAceso3d('#9fc0c6')),0.06,0.355,0.090);
+  const bx=[-0.12,-0.06,0,0.06,0.12,0.18];
+  for(let i=0;i<6;i++) add(bloco(0.012,0.18,0.018,madeira),bx[i],0.355,0.110);
+  add(bloco(0.64,0.02,0.46,branco),0.02,0.292,-0.17);
+  // laje plana e terraço com guarda-corpo de vidro
+  add(bloco(0.64,0.02,0.46,branco),0.06,0.572,-0.10);
+  add(bloco(0.36,0.06,0.012,vg),-0.02,0.596,0.140);
+  // pérgula de madeira
+  add(bloco(0.015,0.10,0.015,madeira),-0.20,0.596,-0.20);
+  add(bloco(0.015,0.10,0.015,madeira),-0.20,0.596,0.05);
+  add(bloco(0.02,0.012,0.30,madeira),-0.20,0.700,-0.075);
+  const pz=[-0.20,-0.14,-0.08,-0.02,0.04];
+  for(let i=0;i<5;i++) add(bloco(0.18,0.012,0.012,madeira),-0.20,0.716,pz[i]);
+  // deck, piscina e borda clara
+  add(bloco(0.44,0.012,0.26,deck),0.12,0.012,0.25);
+  add(bloco(0.22,0.008,0.14,borda),0.16,0.028,0.25);
+  add(bloco(0.16,0.008,0.08,turq),0.16,0.040,0.25);
+  // espreguiçadeiras e guarda-sol branco
+  add(bloco(0.03,0.012,0.10,branco),-0.06,0.028,0.25);
+  add(bloco(0.03,0.012,0.10,branco),-0.01,0.028,0.25);
+  add(cilindro3d(0.008,0.11,madeira,6),0.32,0.028,0.18);
+  add(cilindro3d(0.055,0.015,branco,8),0.32,0.142,0.18);
+  // garagem e carro preto
+  add(bloco(0.24,0.012,0.42,concreto),-0.22,0.012,0.23);
+  add(bloco(0.10,0.03,0.20,preto),-0.22,0.028,0.30);
+  add(bloco(0.09,0.025,0.10,preto),-0.22,0.062,0.32);
+  // palmeiras e arbustos
+  add(arvore3d(o.var*3+1,0.45),-0.42,0.012,0.38);
+  add(arvore3d(o.var*3+2,0.45),0.42,0.012,0.38);
+  add(arvore3d(o.var*3+3,0.45),-0.42,0.012,-0.35);
+  add(cilindro3d(0.025,0.03,arb,6),-0.40,0.012,0.15);
+  add(cilindro3d(0.025,0.03,arb,6),0.40,0.012,0.15);
+  add(cilindro3d(0.025,0.03,arb,6),-0.40,0.012,-0.10);
+}
+
 // Letreiro de ponta a ponta (Méier, Bangu, Madureira): chapa comprida com o nome e, nas pontas, um quadro de outra cor.
 function letreiroLoja3d(texto, fundo, letra, largura, altura, sorte) {
   const estilo = Math.floor((sorte || 0) * 3), chave = 'letreiro_' + texto + fundo + letra + estilo;

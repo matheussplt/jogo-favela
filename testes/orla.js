@@ -9,6 +9,11 @@ const VISTAS = {
   orlaMar: [60.5, 45, 2.4, -0.35, 6, 16.5],        // do mar olhando para o paredão de prédios
   orlaPerto: [59.5, 43, 6, -0.4, 4, 10],
   orlaCima: [57, 45, 2.2, Math.PI / 4, 24, 11],
+  orlaRua: [59.3, 41, 9, -0.9, 0, 10],
+  nobreMar: [42, 60.8, 2.4, Math.PI / 2 + 0.35, 6, 10],
+  nobrePerto: [42, 59.3, 5, Math.PI / 2 + 0.35, 8, 10],
+  nobreCasa: [38, 58.5, 8, Math.PI / 2 + 0.4, 18, 10],
+  nobreNoite: [42, 60.8, 2.4, Math.PI / 2 + 0.35, 6, 20.5],
   orlaNoite: [60.5, 45, 2.4, -0.35, 6, 20.5],
 };
 (async () => {
@@ -17,7 +22,7 @@ const VISTAS = {
   await page.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);
   const erros = []; page.on('pageerror', e => erros.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
   await page.goto(JOGO); await page.waitForTimeout(800);
-  await page.click('#btn-modo-teste'); await page.waitForTimeout(1500);
+  await page.click('#btn-modo-teste', { timeout: 200000 }); await page.waitForTimeout(1500);
   const r = await page.evaluate(() => {
     estado.velocidade = 0;
     for (const id of ['barra-topo', 'jornal', 'coluna-esquerda', 'barra-ferramentas', 'mensagens', 'painel-info']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
@@ -27,6 +32,14 @@ const VISTAS = {
       if (!t || t.tipo !== 'suburbio' || t.obra) continue;
       t.obra = { tipo: 'casa', nivel: [4, 3, 4, 2, 4, 1, 3, 4, 2][i % 9], var: 300 + i * 37, moradores: 2 };
       i++;
+    }
+    // a parte nobre (Ipanema/Leblon): a quadra do lado y = 59
+    let j = 0;
+    for (let x = 30; x <= 52; x++) for (let y = 56; y <= 58; y++) {
+      const t = tileEm(x, y);
+      if (!t || t.tipo !== 'suburbio' || (t.obra && t.obra.tipo !== 'arvore')) continue;
+      t.obra = { tipo: 'casa', nivel: [4, 3, 1, 3, 4, 2, 4, 3, 2, 1][j % 10], var: 410 + j * 29, moradores: 2 };
+      j++;
     }
     recalcular();
     const frente = tileEm(58, 45), atras = tileEm(52, 45), longe = tileEm(40, 45);
@@ -46,7 +59,7 @@ const VISTAS = {
     if (so && !so.includes(nome)) continue;
     await page.evaluate(([x, z, zoom, giro, incl, hora]) => { g3.alvo = { x, z }; camera.zoom = zoom; g3.giro = g3.giroAlvo = giro; g3.inclinacaoExtra = incl; estado.hora = hora; }, [x, z, zoom, giro, incl, hora]);
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${pre}-${nome}.png` });
+    await page.screenshot({ path: `${pre}-${nome}.jpg`, quality: 80 });
   }
   console.log('ultimo quadro:', JSON.stringify(await page.evaluate(() => ({ chamadas: g3.renderer.info.render.calls, triangulos: g3.renderer.info.render.triangles }))));
   console.log('erros', JSON.stringify(erros));

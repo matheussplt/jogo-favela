@@ -962,12 +962,14 @@ const LARGURA_CALCADAO = 0.5;
 function calcadaoDaOrla3d() {
   const g = new THREE.Group();
   const N = CONFIG.tamanhoMapa, L = LARGURA_CALCADAO, topo = 0.03, fundo = -0.6;
-  const piso = [], pisoUv = [], parede = [], mureta = [], lados = [];
+  // (dez/2026) dois calçadões, como na vida real depois do Arpoador: ondas de Copacabana no lado x e o desenho de Ipanema no lado z
+  const pisos = [{ p: [], uv: [], mat: 'pedraOrla' }, { p: [], uv: [], mat: 'pedraIpanema' }], parede = [], mureta = [], lados = [];
   const faixa = (x0, z0, x1, z1, eixoZ) => {
     // piso: u corre ao longo da avenida (repete a cada quadrado), v vai da avenida (0) até o mar (1)
     const P = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
     const uv = P.map(([px, pz]) => eixoZ ? [pz, (px - N) / L] : [px, (pz - N) / L]);
-    for (const i of [0, 2, 1, 0, 3, 2]) { piso.push(P[i][0], topo, P[i][1]); pisoUv.push(uv[i][0], uv[i][1]); }
+    const alvo = pisos[eixoZ ? 0 : 1];
+    for (const i of [0, 2, 1, 0, 3, 2]) { alvo.p.push(P[i][0], topo, P[i][1]); alvo.uv.push(uv[i][0], uv[i][1]); }
   };
   const orla = t => t && t.tipo === 'rua' && !t.ponte;
   for (let k = 0; k < N; k++) {
@@ -990,14 +992,17 @@ function calcadaoDaOrla3d() {
     parede.push([N + L + 0.01, (topo + fundo) / 2, N + L / 2, 0.02, topo - fundo, L + 0.02], [N + L / 2, (topo + fundo) / 2, N + L + 0.01, L + 0.02, topo - fundo, 0.02]);
     mureta.push([N + L - 0.02, topo + 0.025, N + L / 2, 0.04, 0.05, L], [N + L / 2, topo + 0.025, N + L - 0.02, L, 0.05, 0.04]);
   }
-  if (!piso.length) return g;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(piso, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(pisoUv, 2));
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, matPedra3d('pedraOrla'));
-  m.receiveShadow = true;
-  g.add(m);
+  if (!lados.length) return g;
+  for (const { p, uv, mat } of pisos) {
+    if (!p.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, matPedra3d(mat));
+    m.receiveShadow = true;
+    g.add(m);
+  }
   // (praia) o paredão saiu: agora o calçadão desce para a AREIA por um meio-fio baixo de concreto, como em Copacabana
   const meioFio = mureta.map(([x, y, z, sx, sy, sz]) => [new THREE.BoxGeometry(sx, 0.04, sz), x + (sx < 0.1 ? 0.02 : 0), topo - 0.015, z + (sz < 0.1 ? 0.02 : 0), 0, 0, 0]);
   const mf = new THREE.Mesh(juntarGeo3d(meioFio), matCor('#d8d3c6'));

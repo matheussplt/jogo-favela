@@ -7,7 +7,7 @@ const pre = process.argv[2] || 'com', so = process.argv[3] ? process.argv[3].spl
 const G = Math.PI / 2 + 0.35;
 const VISTAS = {
   lojas1: [39.5, 30.6, 6.5, G, 12, 10], lojas2: [44.5, 30.6, 6.5, G, 12, 10], lojas3: [49.5, 30.6, 6.5, G, 12, 10],
-  servicos1: [39.5, 33.6, 6, G, 14, 10], servicos2: [44.5, 33.6, 6, G, 14, 10], escola: [37.6, 33.6, 9, G, 14, 10], escola2: [40.5, 33.6, 9, G, 14, 10], noite: [44.5, 30.6, 5.5, G, 12, 20], geral: [45, 32, 2.6, G, 20, 16],
+  servicos1: [39.5, 33.6, 6, G, 14, 10], servicos2: [44.5, 33.6, 6, G, 14, 10], escola: [37.6, 33.6, 9, G, 14, 10], escola2: [40.5, 33.6, 9, G, 14, 10], posto: [50.5, 33.6, 6.5, G, 16, 10], grandes: [46, 33.6, 6.5, G, 14, 10], dp: [42.5, 33.6, 9, G, 14, 10], mercado: [50.5, 30.6, 9, G, 14, 10], noite: [44.5, 30.6, 5.5, G, 12, 20], geral: [45, 32, 2.6, G, 20, 16],
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
@@ -23,7 +23,8 @@ const VISTAS = {
     for (let x = 36; x <= 53; x++) for (const y of [31, 34]) { const t = tileEm(x, y); if (t && t.tipo !== 'rua') { t.obra = null; t.tipo = 'rua'; t.area = 'asfalto'; } }
     const L = ['padaria', 'farmacia', 'mercadinho', 'acougue', 'roupa', 'celular', 'lanchonete', 'hortifruti', 'salao', 'birosca', 'bebidas', 'padaria', 'farmacia', 'supermercado', 'oficina', 'roupa'];
     L.forEach((tipo, i) => por(37 + i, 30, tipo, 3 + i * 7));
-    ['escola', 'bombeiros', 'ciep', 'escola', 'bombeiros', 'delegacia', 'escola', 'ciep', 'shopping', 'posto'].forEach((tipo, i) => por(37 + i, 33, tipo, 5 + i * 11));
+    ['escola', 'bombeiros', 'ciep', 'escola', 'bombeiros', 'delegacia', 'escola', 'ciep', 'shopping'].forEach((tipo, i) => por(37 + i, 33, tipo, 5 + i * 11));
+    por(49, 33, 'posto', 60); por(51, 33, 'posto', 77);
     // uma escola de cada tipo (o sorteio é pela semente; ver escolaMunicipal3d)
     const quero = [[37, 0, 0.34], [40, 0.34, 0.62], [43, 0.62, 1]];
     for (const [x, de, ate] of quero) { let v = 1; while (!(rnd(v, 601) >= de && rnd(v, 601) < ate)) v++; tileEm(x, 33).obra.var = v; }

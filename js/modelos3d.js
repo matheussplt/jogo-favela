@@ -1308,6 +1308,7 @@ function casaSuburbio3d(t, o) {
   g.rotation.y = giroParaRua3d(t);
   let nivel = Math.min(4, Math.max(1, o.nivel));
   // ORLA: do nível 2 para cima é prédio de frente para o mar; o nível 1 (casarão) usa o sobrado do subúrbio
+  if (ehOrlaNobre3d(t)) { if (nivel >= 2) predioNobre3d(g, t, o, nivel); else casaraoNobre3d(g, t, o); pintarPorVertice3d(g); return externo; }   // js/comercio3d.js
   if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
@@ -1698,7 +1699,7 @@ function loja3d(t, o) {
 const SERVICOS_COM_FRENTE = ['escola', 'ciep', 'bombeiros', 'delegacia', 'cabine'];
 function servico3d(t, o) {
   if (!COMERCIO_ZONA_NORTE || !SERVICOS_COM_FRENTE.includes(o.tipo)) return modeloServico3d(t, o);
-  const novo = { escola: escolaMunicipal3d, ciep: ciep3d, bombeiros: quartelBombeiros3d }[o.tipo];
+  const novo = { escola: escolaMunicipal3d, ciep: ciep3d, bombeiros: quartelBombeiros3d, delegacia: delegacia3d }[o.tipo];
   const externo = new THREE.Group();
   let g = new THREE.Group();
   if (novo) novo(g, t, o); else g = modeloServico3d(t, o);
@@ -1978,6 +1979,14 @@ function escadaria3d(t) {
 
 function especial3d(t, o) {
   const g = new THREE.Group();
+  const grande = COMERCIO_ZONA_NORTE && { supermercado: supermercado3d, shopping: shopping3d, posto: posto3d }[o.tipo];   // js/comercio3d.js
+  if (grande) {
+    const dentro = new THREE.Group();
+    grande(dentro, t, o);
+    dentro.rotation.y = giroParaAcesso3d(t);
+    g.add(dentro);
+    return pintarPorVertice3d(g);
+  }
   switch (o.tipo) {
     case 'caixa': {
       for (const [x, z] of [[-0.15, -0.15], [0.15, -0.15], [0.15, 0.15], [-0.15, 0.15]]) g.add(pos(cilindro3d(0.015, 0.55, matCor('#5f5f5f'), 4), x, 0, z));

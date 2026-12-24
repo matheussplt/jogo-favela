@@ -508,3 +508,12 @@ Madureira, Irajá e Vicente de Carvalho já catalogadas acima.
 - **Decisão artística:** `js/comercio3d.js` = 3 escolas (antiga, cobogó, quadra coberta), CIEP, quartel e 6 prédios de comércio (platibanda em
   degraus, sobrado de veneziana, tijolinho com marquise, laje com 3º andar começado, prédio de pastilha com cobogó, galeria). Uma cor de
   material por vértice (`pintarPorVertice3d`): menos chamadas de desenho que antes. Desligar: `COMERCIO_ZONA_NORTE = false`.
+
+## Supermercado, shopping, delegacia, posto e a parte nobre (24/12/2026)
+- **Sem foto conferida nesta etapa:** o Wikimedia Commons limitou os downloads (erro 429). Por ver: *Avenida Vieira Souto, Ipanema, Rio de Janeiro, maio
+  de 2025 (1).jpg* e *(2).jpg* (categoria "Avenida Vieira Souto"). Tudo o que segue é **Inferido** do conhecimento geral, a conferir.
+- **Lido em texto:** a Vieira Souto é quase toda residencial e, no Leblon, passa a chamar-se Delfim Moreira (Wikipedia, "Avenida Vieira Souto").
+- **Inferido:** prédios de luxo com varandas de ponta a ponta e vidro verde ou fumê, cobertura com piscina, pilotis, jardim e guarita; delegacia do
+  programa Delegacia Legal com estrutura metálica e vidro; viatura preta e branca; táxi amarelo com faixa azul.
+- **Decisão artística:** o lado y = 59 da orla é Ipanema/Leblon (`ehOrlaNobre3d`, calçadão `pedraIpanema`); o lado x = 59 continua Copacabana. 3 estilos
+  de prédio (anos 70, contemporâneo, granito) e a mansão. Desligar: `ORLA_NOBRE = false`. O "Testar tudo" já traz uma amostra (x 38–55, y 54–58).
