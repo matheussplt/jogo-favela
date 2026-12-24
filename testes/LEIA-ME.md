@@ -36,6 +36,7 @@ python3 testes/publicar.py          # gera dist/morro-acima.html (arquivo único
 | `menus.js PREFIXO` | o catálogo de opções (Comércio, com abas Básico/Alimentação/Varejo/Serviços) em várias janelas e o comportamento (rodinha, clique, recolher); `JANELA=pc1366x555` roda só uma | `FALHAS: []` e `erros []` |
 | `ui-barra.js PREFIXO` | redesign da barra de construção: 13 ícones SVG sem emoji, barra compacta, catálogo por abas, seleção, Recolher/Mostrar, construir/demolir com o painel recolhido, bloqueios, dinheiro, Olhar, atalhos, save; `ALVO=dist` testa o arquivo único | `FALHAS: []` e `erros []` |
 | `ciclo.js PREFIXO [vistas]` | fotos fixas da direção de arte (beco, favela, cima, morro, suburbio, horizonte, estacao, canal) sem a interface + chamadas de desenho do último quadro | só fotos e `erros []` |
+| `comercio.js PREFIXO [vistas]` | vitrine do comércio e dos serviços (dez/2026): 16 lojas, 3 tipos de escola, CIEP, bombeiros, de dia e de noite, sempre nos mesmos ângulos | só fotos e `erros []` |
 | `ponte.js` | fotos do canal passando sob as ruas (laje + corrimão azul) e da passarela das estações; confere o clique na laje | `clique na ponte [30,23,"rua",true]` e `erros []` |
 | `favela.js`, `comeco.js`, `close.js`, `carros.js`, `calor.js` | fotos de partes específicas (favela, começo de jogo, becos, subúrbio, mapa de calor) | só fotos |
 | `robo.js [dias]` | robô joga sozinho e imprime a economia a cada 10 dias (para afinar números) | relatório |

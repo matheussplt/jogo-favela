@@ -493,3 +493,18 @@ Desligar: `TEXTURAS_CC0_ATIVAS = false` em `js/desenho3d.js`.
 | telha | clay_roof_tiles_02 | barro escuro (média 142,78,55) |
 | chao | dry_ground_rocks | só luz, média 212 (detalhe do terreno inteiro) |
 - **Decisão artística:** de perto o chão da favela ganha cascalho e terra de verdade; de longe quase não muda. Morros continuam verdes (mata atlântica da Zona Norte), não dourados como a META 16 (que é imagem de IA).
+
+## Comércio, escolas e bombeiros da Zona Norte (24/12/2026)
+Fotos vistas em Wikimedia Commons (só referência; nenhuma foto entra no jogo): *Escola Municipal Barão de Macaúbas.jpg* e *Escola Municipal
+Tiradentes.jpg* (CC BY-SA 3.0); *CBMERJ (4867121647).jpg* e *CBMERJ (5310102619).jpg* (CC BY 2.0). Comércio: fotos do Méier, Bangu,
+Madureira, Irajá e Vicente de Carvalho já catalogadas acima.
+- **Observado:** escolas antigas = corpo simétrico creme, cunhais com faixas de tijolo ou bossagem amarela, janelas altas azul-acinzentadas em
+  arco, platibanda com frontão, muro baixo com gradil. Bombeiros = viaturas vermelhas com faixa amarela, letreiro BOMBEIROS branco.
+  Comércio = letreiro de ponta a ponta, porta de aço, mercadoria na calçada, sobrados colados de cores diferentes, prédio com loja embaixo.
+- **Descrito em texto (sem foto vista):** escolas dos anos 1960 (Francisco Bolonha; avaliação pós-ocupação da FAU/UFRJ na E.M. Albert
+  Schweitzer): telhado cerâmico, concreto e tijolo aparentes, cobogó, pátio coberto.
+- **Inferido (sem foto conferida):** CIEP — molduras de cantos redondos, pilares inclinados no térreo, quadra e biblioteca octogonal, do
+  projeto-tipo de Niemeyer; quartel — prédio vermelho e branco com vãos de garagem em arco e torre de exercício. **Falta conferir em foto real.**
+- **Decisão artística:** `js/comercio3d.js` = 3 escolas (antiga, cobogó, quadra coberta), CIEP, quartel e 6 prédios de comércio (platibanda em
+  degraus, sobrado de veneziana, tijolinho com marquise, laje com 3º andar começado, prédio de pastilha com cobogó, galeria). Uma cor de
+  material por vértice (`pintarPorVertice3d`): menos chamadas de desenho que antes. Desligar: `COMERCIO_ZONA_NORTE = false`.

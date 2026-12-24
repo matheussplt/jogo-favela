@@ -1660,6 +1660,7 @@ function loja3d(t, o) {
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), matPedra3d('pedraCalcada'));
     piso.rotation.x = -Math.PI / 2; piso.position.y = 0.006; piso.receiveShadow = true; g.add(piso);
   }
+  if (COMERCIO_ZONA_NORTE) { lojaZonaNorte3d(g, t, o, fechada); pintarPorVertice3d(g); return externo; }   // js/comercio3d.js
   // vitrine/porta só na FRENTE (+z, virada para a rua); lados e fundo de reboco (antes a loja tinha vitrine nos 4 lados e no teto)
   const terreo = caixa3d(0.72, ANDAR3D * 1.1, 0.66, fechada ? matTex('metal', '#a0a4a8') : matFachada('loja', cor), matTex('laje'));
   const ladoL = matFachada('reboco', cor, true, o.var);
@@ -1693,7 +1694,19 @@ function loja3d(t, o) {
   return externo;
 }
 
+// (dez/2026) serviços com frente de verdade: viram para a rua como as lojas (a fábrica não, por causa da fumaça da chaminé)
+const SERVICOS_COM_FRENTE = ['escola', 'ciep', 'bombeiros', 'delegacia', 'cabine'];
 function servico3d(t, o) {
+  if (!COMERCIO_ZONA_NORTE || !SERVICOS_COM_FRENTE.includes(o.tipo)) return modeloServico3d(t, o);
+  const novo = { escola: escolaMunicipal3d, ciep: ciep3d, bombeiros: quartelBombeiros3d }[o.tipo];
+  const externo = new THREE.Group();
+  let g = new THREE.Group();
+  if (novo) novo(g, t, o); else g = modeloServico3d(t, o);
+  g.rotation.y = giroParaAcesso3d(t);
+  externo.add(g);
+  return pintarPorVertice3d(externo);
+}
+function modeloServico3d(t, o) {
   const g = new THREE.Group();
   const tipo = o.tipo;
   const comPlaca = (txt, fundo, letra, y, l) => { const p = placa3d(txt, fundo, letra, l || 0.6); p.position.set(0, y, 0.45); g.add(p); };
@@ -2367,7 +2380,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) || SERVICOS_COM_FRENTE.includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }

@@ -1,5 +1,11 @@
 # Handoff para o Codex — Morro Acima
 
+## Nuvem — 24/12/2026: comércio, escolas e bombeiros da Zona Norte (branch `claude/artefacto-dezembro`)
+
+Junta o PR #42 (arte + Blender), o PR #41 (barra V4) e o PR #38 (Tranquilo/Desafio); acrescenta texturas CC0 do Poly Haven e `js/comercio3d.js`
+(lojas, escolas, CIEP e quartel; só desenho). Interruptores: `TEXTURAS_CC0_ATIVAS`, `COMERCIO_ZONA_NORTE`. Fotos: `testes/comercio.js`.
+Referências e o que falta conferir em `referencias/CATALOGO.md`. Próximo pedido do dono: parte nobre junto à praia (Ipanema/Leblon).
+
 ## Dell — 20/11/2026: DeepSeek + Blender, protótipo de mercearia
 
 O estado recente da arte está em `arte/loop-grafico` @ `708d470` (ciclo 09; PR #39 em rascunho), ainda fora da `main`. Na branch `codex/deepseek-blender-loop` (PR #42), a mercearia e três prédios Blender para a transição urbana da missão V3 foram integrados no desenho do jogo e comparados na câmara real. Resultado, testes e limites em [`arte/BLENDER_LOOP_2026-11-20.md`](arte/BLENDER_LOOP_2026-11-20.md). A API DeepSeek funciona para pedidos curtos; pedidos de script completo devolveram resposta vazia. O link jogável não foi publicado.
