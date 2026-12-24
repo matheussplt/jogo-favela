@@ -1372,7 +1372,8 @@ function posto3d(g,t,o){
 // PARTE NOBRE (dez/2026): o lado z da orla é a Ipanema/Leblon do jogo; o lado x continua Copacabana. Só desenho.
 const ORLA_NOBRE = true;   // false volta a orla inteira ao estilo Copacabana
 function ehOrlaNobre3d(t) { return ORLA_NOBRE && naOrla(t) && N - 1 - t.y <= CONFIG.profundidadeOrla; }
-const NOMES_NOBRE=['ED. BRISA DO ARPOADOR','ED. DONA MARIETA','ED. IPANEMA SOL','ED. LEBLON MAR','ED. MARIA AUGUSTA','ED. RAINHA DO MAR','ED. JARDIM DE ALÁ','ED. ATLÂNTICO SUL'];
+const NOMES_NOBRE=['ED. BRISA DO ARPOADOR','ED. DONA MARIETA','ED. IPANEMA SOL','ED. LEBLON MAR','ED. MARIA AUGUSTA','ED. RAINHA DO MAR','ED. JARDIM DE ALÁ','ED. ATLÂNTICO SUL',
+  'ED. VENTO LESTE','ED. TATUÍ','ED. DOIS IRMÃOS','ED. BARÃO DO POSTO NOVE','ED. SOLAR DA GAROA','ED. MARESIA','ED. DONA CARLOTA','ED. ILHAS CAGARRAS'];
 // Pano de vidro do chão ao teto: 4 folhas por apartamento, metade com cortina; acende de noite, cada andar a seu modo
 function matNobreVidro3d(variante) {
   const v = (variante || 0) % 4;
@@ -1413,7 +1414,7 @@ function predioNobre3d(g,t,o,nivel){
   g.add(bloco(0.62,0.30,0.30,vidroAceso3d('#a9c4c8')).translateY(0.02).translateZ(-0.25));
   g.add(bloco(0.30,0.02,0.05,matCor('#e0d8c0')).translateY(0.30).translateZ(-0.25));
   g.add(bloco(0.5,0.02,0.28,matCor('#e9e4d8')).translateY(AT-0.01).translateZ(0.28));
-  const nome=NOMES_NOBRE[Math.floor(rnd(o.var,802)*NOMES_NOBRE.length)];
+  const nome=NOMES_NOBRE[(t.x*5+t.y*3)%NOMES_NOBRE.length];   // pelo lugar: 16 lotes seguidos sem repetir nome
   const placa=placa3d(nome,'#e9e4d8','#3a3a3a',0.30);placa.position.set(0,AT+0.04,0.44);g.add(placa);
   // Corpo
   g.add(caixa3d(W,H,D,fachada,mTopo).translateY(AT).translateZ(zC));
