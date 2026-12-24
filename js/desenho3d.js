@@ -33,15 +33,40 @@ function modo3dAtivo() {
 
 // ---------- Texturas geradas (sem baixar nada) ----------
 
+// (dez/2026) fotos CC0 do Poly Haven (ferramentas/texturas/) por cima das texturas desenhadas, só para as que têm foto
+const TEXTURAS_CC0_ATIVAS = true; // false = volta as texturas desenhadas
+
 function texturaCanvas(nome, larg, alt, desenhar, repetir) {
   if (g3.tex[nome]) return g3.tex[nome];
+
+  let L = larg, A = alt, escala = 1, usarFoto = false;
+  if (TEXTURAS_CC0_ATIVAS && typeof TEXTURAS_CC0 !== 'undefined' && TEXTURAS_CC0[nome]) {
+    L = TEXTURAS_CC0[nome].larg;   // usa tamanho da foto (nao mudar depois)
+    A = TEXTURAS_CC0[nome].alt;
+    escala = TEXTURAS_CC0[nome].escala || 1;
+    usarFoto = true;
+  }
+
   const c = document.createElement('canvas');
-  c.width = larg; c.height = alt;
-  desenhar(c.getContext('2d'), larg, alt);
+  c.width = L; c.height = A;
+  const g = c.getContext('2d');
+  desenhar(g, L, A);                // reserva: desenho antigo no tamanho novo
+
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
   if (repetir !== false) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   t.anisotropy = 4;
+
+  if (usarFoto) {
+    if (repetir !== false) { t.repeat.set(escala, escala); }
+    const img = new Image();
+    img.onload = function () {
+      g.drawImage(img, 0, 0, L, A);  // sobrescreve com a foto todo o canvas
+      t.needsUpdate = true;
+    };
+    img.src = TEXTURAS_CC0[nome].src;
+  }
+
   g3.tex[nome] = t;
   return t;
 }

@@ -480,3 +480,16 @@ do objetivo"). Serve para **composição, cor e clima** (regra 1 da direção de
 ## Assets de fora (entram no jogo)
 
 Nenhum até agora: texturas e modelos são gerados pelo próprio jogo (canvas + three.js). Biblioteca: three.js (MIT, `js/lib/LICENSE-three.txt`).
+
+## Texturas CC0 do Poly Haven (dez/2026)
+Licença: CC0 (domínio público, uso comercial e redistribuição livres) — https://polyhaven.com/license
+Ficheiros em `ferramentas/texturas/cc0/` (512 px, tons ajustados aos do jogo), embutidos por `ferramentas/texturas/embutir_texturas.py` → `js/texturas-cc0-dados.js`.
+Desligar: `TEXTURAS_CC0_ATIVAS = false` em `js/desenho3d.js`.
+| Textura do jogo | Asset Poly Haven | Ajuste |
+|---|---|---|
+| amianto | corrugated_iron_02 | cinza médio (média 142,140,133) |
+| zinco | corrugated_iron_02 | cinza acastanhado (ferrugem leve) |
+| ceramica | clay_roof_tiles_02 | só luz, clara e quente (os 4 tons de TONS_TELHA continuam a pintar) |
+| telha | clay_roof_tiles_02 | barro escuro (média 142,78,55) |
+| chao | dry_ground_rocks | só luz, média 212 (detalhe do terreno inteiro) |
+- **Decisão artística:** de perto o chão da favela ganha cascalho e terra de verdade; de longe quase não muda. Morros continuam verdes (mata atlântica da Zona Norte), não dourados como a META 16 (que é imagem de IA).
