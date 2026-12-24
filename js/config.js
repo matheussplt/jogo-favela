@@ -33,6 +33,20 @@ const CONFIG = {
   chanceCrescerDia: 0.08, // casa cheia que pode subir de nível: 8% por dia de subir sozinha
   diasParaDecair: 5,    // casa acima do que a renda aguenta: depois de 5 dias desce um nível
 
+  // EXPERIMENTO (branch claude/experimento-economia-vertical, nov/2026): economia com pressão e
+  // crescer para cima com consequências. ativo: false = jogo igual à v0.8.7 (para comparar).
+  equilibrio: {
+    ativo: false,   // false = Tranquilo (padrão), true = Desafio (botões na janela de início)
+    custoPorMorador: 3.3,   // lixo, posto de saúde, iluminação: R$ por morador/dia numa cidade grande...
+    custoCheioCom: 500,     // ...que vai subindo até 500 moradores (cidade pequena custa pouco)
+    baseSatisfacao: 50,     // 50 = como no jogo atual (com 40 o robô não construía no arranque)
+    desempregoForte: -18,   // emprego < 35% (era -10)
+    desempregoMedio: -6,    // emprego entre 35% e 55%
+    moradoresPorCaixa: 100, // cada caixa d'água abastece até 100 moradores (antes: sem limite)
+    fogoPorAndar: 0.6,      // casa alta da favela pega fogo mais (gato, botijão, fiação)
+    impostoEmprego: 3.0,     // multiplicador do imposto sobre a renda das famílias (1 = 20%, como hoje)
+  },
+
   // VALOR DO TERRENO (v0.8): perto da favela é barato, longe é valorizado (0 a 100)
   valorTerreno: {
     baseFavela: 8,       // na favela o terreno vale pouco (e nunca passa de maxFavela)
@@ -403,3 +417,6 @@ const CLUBES = {
   botafogo:   { nome: 'Botafogo',   apelido: 'Fogão (alvinegro)',    cores: ['#111111', '#ffffff'],            padrao: 'vertical',
                 pixos: ['FOGÃO', 'BFR 1904', 'GLORIOSO'] },
 };
+
+// Experimento: modo Tranquilo (jogo da v0.8.7) ou Desafio (CONFIG.equilibrio), guardado neste navegador
+try { const d = localStorage.getItem('morro-acima-dificuldade'); if (d) CONFIG.equilibrio.ativo = d === 'desafio'; } catch (e) {}

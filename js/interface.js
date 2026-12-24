@@ -632,6 +632,20 @@ function ligarControles() {
   });
   $('btn-fechar-ajuda').addEventListener('click', fecharAjuda);
   $('btn-comecar').addEventListener('click', fecharAjuda);
+  // Experimento: Tranquilo × Desafio (só troca CONFIG.equilibrio.ativo; o save não muda)
+  const marcarDificuldade = () => {
+    $('btn-dif-tranquilo').style.opacity = CONFIG.equilibrio.ativo ? 0.45 : 1;
+    $('btn-dif-desafio').style.opacity = CONFIG.equilibrio.ativo ? 1 : 0.45;
+  };
+  const escolherDificuldade = d => {
+    CONFIG.equilibrio.ativo = d === 'desafio';
+    try { localStorage.setItem('morro-acima-dificuldade', d); } catch (e) {}
+    marcarDificuldade();
+    recalcular();
+  };
+  $('btn-dif-tranquilo').addEventListener('click', () => escolherDificuldade('tranquilo'));
+  $('btn-dif-desafio').addEventListener('click', () => escolherDificuldade('desafio'));
+  marcarDificuldade();
   // 🧪 Testar tudo: jogo novo com a cidade pronta (se já tem um jogo andando, confirma no próprio botão)
   $('btn-modo-teste').addEventListener('click', () => {
     const botao = $('btn-modo-teste');
