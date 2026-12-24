@@ -6,7 +6,7 @@ Junta o PR #42 (arte + Blender), o PR #41 (barra V4) e o PR #38 (Tranquilo/Desaf
 (lojas, escolas, CIEP e quartel; só desenho). Interruptores: `TEXTURAS_CC0_ATIVAS`, `COMERCIO_ZONA_NORTE`. Fotos: `testes/comercio.js`.
 Referências e o que falta conferir em `referencias/CATALOGO.md`.
 2ª parte (mesmo dia): supermercado, shopping, delegacia e posto novos; **parte nobre** (`predioNobre3d`, `casaraoNobre3d`, `ORLA_NOBRE`) no lado y = 59 da orla,
-com calçadão de Ipanema. `prepararModoTeste` (só o "Testar tudo") ganhou a rua de trás em y = 55 e os prédios já prontos; economia do jogo normal intacta.
+com calçadão de Ipanema. Delegacia, quartel, CIEP, shopping, supermercado e orla foram depois corrigidos por foto real (ver o catálogo). `prepararModoTeste` (só o "Testar tudo") ganhou a rua de trás em y = 55 e os prédios já prontos; economia do jogo normal intacta.
 
 ## Dell — 20/11/2026: DeepSeek + Blender, protótipo de mercearia
 

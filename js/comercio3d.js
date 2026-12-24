@@ -202,135 +202,215 @@ function escolaAntiga3d(g, t, o) {
   const los = bloco(0.032, 0.032, 0.012, matCor('#f5d020')); los.rotation.z = Math.PI / 4; add(los, 0.205, 0.289, 0.36);
 }
 
-function ciepFrameGeo(){
-  var W=0.118, H=0.268, hw=0.09, hh=0.185, r=0.034;
-  var s = new THREE.Shape();
-  s.moveTo(-W/2,-H/2);
-  s.lineTo(W/2,-H/2);
-  s.lineTo(W/2,H/2);
-  s.lineTo(-W/2,H/2);
-  s.closePath();
 
-  var hole = new THREE.Path();
-  var x0=-hw/2, y0=-hh/2, x1=hw/2, y1=hh/2;
-  hole.moveTo(x0+r, y0);
-  hole.lineTo(x1-r, y0);
-  hole.absarc(x1-r, y0+r, r, -Math.PI/2, 0, false);
-  hole.lineTo(x1, y1-r);
-  hole.absarc(x1-r, y1-r, r, 0, Math.PI/2, false);
-  hole.lineTo(x0+r, y1);
-  hole.absarc(x0+r, y1-r, r, Math.PI/2, Math.PI, false);
-  hole.lineTo(x0, y0+r);
-  hole.absarc(x0+r, y0+r, r, Math.PI, 3*Math.PI/2, false);
-
-  var pts = hole.getPoints(6).reverse();
-  var h2 = new THREE.Path(pts);
-  s.holes.push(h2);
-
-  return new THREE.ExtrudeGeometry(s, {depth:0.02, bevelEnabled:false, curveSegments:6});
+function ciepVaoGeo3d(w,h,vw,vh,r){
+  function arredondado(p,W,H,R){
+    var hw=W/2, hh=H/2;
+    R=Math.min(R,hw-0.0005,hh-0.0005);
+    p.moveTo(-hw+R,-hh);
+    p.lineTo(hw-R,-hh);
+    p.quadraticCurveTo(hw,-hh,hw,-hh+R);
+    p.lineTo(hw,hh-R);
+    p.quadraticCurveTo(hw,hh,hw-R,hh);
+    p.lineTo(-hw+R,hh);
+    p.quadraticCurveTo(-hw,hh,-hw,hh-R);
+    p.lineTo(-hw,-hh+R);
+    p.quadraticCurveTo(-hw,-hh,-hw+R,-hh);
+    p.closePath();
+  }
+  var sh=new THREE.Shape();
+  sh.moveTo(-w/2,-h/2);
+  sh.lineTo(w/2,-h/2);
+  sh.lineTo(w/2,h/2);
+  sh.lineTo(-w/2,h/2);
+  sh.lineTo(-w/2,-h/2);
+  sh.closePath();
+  var hole=new THREE.Path();
+  arredondado(hole,vw,vh,r);
+  sh.holes.push(hole);
+  var geo=new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:false,curveSegments:10});
+  geo.translate(0,0,-0.015);
+  return geo;
 }
 
-function ciep3d(g, t, o){
-  var matConc = matCor('#cbc5b6');
-  var matConcClaro = matCor('#d6d0c1');
-  var matEscuro = matCor('#3a4650');
-  var matVidro = matTex('vidro', '#86aec6');
+function ciep3d(g,t,o){
+  var mConc=matCor('#cfcabd');
+  var mGlass=vidroAceso3d('#5f7f8c');
+  var mPeit=[matCor('#e3b62c'),matCor('#4f8f4a'),matCor('#3f7fc0')];
+  var mAzul=matCor('#2f6fb5');
+  var mVidroEsc=vidroAceso3d('#1e2a33');
+  var mTelha=matCor('#7a4a3a');
+  var mPath=matCor('#b8b3a8');
+  var mCourt=matCor('#3f7fc0');
+  var mLine=matCor('#f4f4f0');
+  var mParede=matCor('#8f8a7e');
+  var mCaixa=matCor('#9fb0b5');
+  var mRed=matCor('#d94f3d');
 
-  // Laje do térreo / piso superior
-  g.add(pos(bloco(0.97, 0.022, 0.44, matConc), 0, 0.28, -0.20));
-
-  // Núcleo recuado escuro
-  g.add(pos(bloco(0.94, 0.60, 0.30, matEscuro), 0, 0.30, -0.20));
-
-  // Paredes laterais cegas em concreto
-  g.add(pos(bloco(0.03, 0.60, 0.40, matConc), -0.465, 0.30, -0.20));
-  g.add(pos(bloco(0.03, 0.60, 0.40, matConc),  0.465, 0.30, -0.20));
-
-  // Faixa entre os dois andares superiores
-  g.add(pos(bloco(0.96, 0.022, 0.44, matConc), 0, 0.59, -0.20));
-
-  // Laje de cobertura saliente
-  g.add(pos(bloco(0.98, 0.038, 0.44, matConc), 0, 0.898, -0.20));
-
-  g.add(pos(bloco(0.93, 0.006, 0.39, matTex('laje', '#c4bcae')), 0, 0.934, -0.20));
-  // Caixa retangular no topo
-  g.add(pos(bloco(0.30, 0.10, 0.16, matConc), 0.10, 0.932, -0.22));
-
-  // Térreo aberto: parede funda escura
-  g.add(pos(bloco(0.90, 0.27, 0.04, matEscuro), 0, 0.002, -0.385));
-
-  // Pilares em V (2 blocos inclinados), a cada 0.24
-  function pilarV(px, pz){
-    var e = bloco(0.036, 0.29, 0.06, matConcClaro);
-    e.rotation.z = 0.20;
-    pos(e, px - 0.022, 0.005, pz);
-    g.add(e);
-
-    var d = bloco(0.036, 0.29, 0.06, matConcClaro);
-    d.rotation.z = -0.20;
-    pos(d, px + 0.022, 0.005, pz);
-    g.add(d);
-  }
-  var xs = [-0.36, -0.12, 0.12, 0.36];
-  for(var i=0; i<4; i++){
-    pilarV(xs[i], -0.03); // fileira da frente
-    pilarV(xs[i], -0.34); // fileira de trás
+  // painel meio-arredondado para peitoril/glass
+  function painelGeo(vw,vh,r,baixo){
+    var hw=vw/2, hh=vh/2;
+    var s=new THREE.Shape();
+    if(baixo){
+      s.moveTo(-hw+r,-hh);
+      s.lineTo(hw-r,-hh);
+      s.quadraticCurveTo(hw,-hh,hw,-hh+r);
+      s.lineTo(hw,0);
+      s.lineTo(-hw,0);
+      s.lineTo(-hw,-hh+r);
+      s.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
+    }else{
+      s.moveTo(-hw,0);
+      s.lineTo(hw,0);
+      s.lineTo(hw,hh-r);
+      s.quadraticCurveTo(hw,hh,hw-r,hh);
+      s.lineTo(-hw+r,hh);
+      s.quadraticCurveTo(-hw,hh,-hw,hh-r);
+      s.lineTo(-hw,0);
+    }
+    s.closePath();
+    return new THREE.ShapeGeometry(s,10);
   }
 
-  // Faixas de vidro atrás das molduras (frente e fundo)
-  var yv = [0.345, 0.655];
-  for(var f=0; f<2; f++){
-    g.add(pos(bloco(0.93, 0.21, 0.008, matVidro), 0, yv[f], -0.038));
-    g.add(pos(bloco(0.93, 0.21, 0.008, matVidro), 0, yv[f], -0.362));
+  var geoAndar=ciepVaoGeo3d(0.192,0.25,0.15,0.165,0.05);
+  var geoTerreo=ciepVaoGeo3d(0.192,0.27,0.152,0.235,0.06);
+  var geoBaixo=painelGeo(0.15,0.165,0.05,true);
+  var geoCima=painelGeo(0.15,0.165,0.05,false);
+
+  // térreo aberto: frente e fundo
+  for(var i=0;i<5;i++){
+    var mx=-0.384+0.192*i;
+    var mf=new THREE.Mesh(geoTerreo,mConc);
+    pos(mf,mx,0.135,-0.025);
+    g.add(mf);
+    var mb=new THREE.Mesh(geoTerreo,mConc);
+    pos(mb,mx,0.135,-0.415);
+    g.add(mb);
   }
 
-  // Molduras dos 8 vãos por andar, frente e fundo, geometria partilhada
-  var geoFrame = ciepFrameGeo();
-  var ys = [0.452, 0.76];
-  var pitch = 0.118;
-  var x0 = -0.413;
-  for(var a=0; a<2; a++){
-    for(var j=0; j<8; j++){
-      var bx = x0 + j*pitch;
-
-      var mf = new THREE.Mesh(geoFrame, matConc);
-      pos(mf, bx, ys[a], -0.01);
+  // dois andares com vãos, peitoril colorido e vidro
+  for(var f=0;f<2;f++){
+    var base=0.27+f*0.25;
+    var cy=base+0.125;
+    for(var i=0;i<5;i++){
+      var mx=-0.384+0.192*i;
+      var mf=new THREE.Mesh(geoAndar,mConc);
+      pos(mf,mx,cy,-0.025);
       g.add(mf);
-
-      var mb = new THREE.Mesh(geoFrame, matConc);
-      mb.rotation.y = Math.PI;
-      pos(mb, bx, ys[a], -0.39);
+      var mb=new THREE.Mesh(geoAndar,mConc);
+      pos(mb,mx,cy,-0.415);
       g.add(mb);
+
+      var matP=mPeit[(i+f)%3];
+
+      var pBaixoF=new THREE.Mesh(geoBaixo,matP);
+      pos(pBaixoF,mx,cy,-0.03);
+      g.add(pBaixoF);
+      var pCimaF=new THREE.Mesh(geoCima,mGlass);
+      pos(pCimaF,mx,cy,-0.03);
+      g.add(pCimaF);
+
+      var pBaixoB=new THREE.Mesh(geoBaixo,matP);
+      pos(pBaixoB,mx,cy,-0.41);
+      pBaixoB.rotation.y=Math.PI;
+      g.add(pBaixoB);
+      var pCimaB=new THREE.Mesh(geoCima,mGlass);
+      pos(pCimaB,mx,cy,-0.41);
+      pCimaB.rotation.y=Math.PI;
+      g.add(pCimaB);
     }
   }
 
-  // Letreiro CIEP + nome
-  var nome = (o && o.nome) ? String(o.nome) : '';
-  var txt = nome || 'CIEP';   // o nome já vem com 'CIEP' na frente
-  g.add(pos(placa3d(txt, '#d8d4c8', '#1e4f9c', 0.28), 0, 0.24, 0.035));
+  // paredes laterais cegas
+  var swL=bloco(0.03,0.77,0.36,mConc);
+  pos(swL,-0.465,0,-0.22);
+  g.add(swL);
+  var swR=bloco(0.03,0.77,0.36,mConc);
+  pos(swR,0.465,0,-0.22);
+  g.add(swR);
 
-  // Caminho/rampa central
-  g.add(pos(bloco(0.10, 0.008, 0.43, matCor('#cfc9ba')), 0, 0.002, 0.255));
+  // laje de cima e caixa d'água
+  var laje=bloco(0.96,0.03,0.42,mConc);
+  pos(laje,0,0.77,-0.22);
+  g.add(laje);
+  var caixa=cilindro3d(0.08,0.08,mCaixa,16);
+  pos(caixa,0.30,0.804,-0.22);
+  g.add(caixa);
 
-  // Quadra à esquerda, pintada com linhas
-  g.add(pos(bloco(0.26, 0.006, 0.20, matCor('#b5563f')), -0.28, 0.002, 0.30));
-  var matLinha = matCor('#f2efe4');
-  // linhas horizontais (mais altas)
-  g.add(pos(bloco(0.26, 0.008, 0.008, matLinha), -0.28, 0.006, 0.204));
-  g.add(pos(bloco(0.26, 0.008, 0.008, matLinha), -0.28, 0.006, 0.396));
-  // linhas verticais
-  g.add(pos(bloco(0.008, 0.006, 0.20, matLinha), -0.406, 0.006, 0.30));
-  g.add(pos(bloco(0.008, 0.006, 0.20, matLinha), -0.154, 0.006, 0.30));
-  g.add(pos(bloco(0.008, 0.006, 0.20, matLinha), -0.28, 0.006, 0.30));
+  // parede recuada do térreo com mural
+  var paredeRec=bloco(0.30,0.19,0.02,mParede);
+  pos(paredeRec,0,0.004,-0.22);
+  g.add(paredeRec);
+  var muralMats=[mRed,mPeit[0],mPeit[1],mPeit[2]];
+  var muralX=[-0.105,-0.035,0.035,0.105];
+  for(var k=0;k<4;k++){
+    var mb=bloco(0.05,0.12,0.006,muralMats[k]);
+    pos(mb,muralX[k],0.03,-0.203);
+    g.add(mb);
+  }
 
-  // Biblioteca octogonal à direita
-  var bib = cilindro3d(0.15, 0.16, matConc, 8);
-  g.add(pos(bib, 0.28, 0.002, 0.27));
+  // muro azul da frente com portão aberto
+  var muroL=bloco(0.35,0.07,0.03,mAzul);
+  pos(muroL,-0.305,0.004,0.46);
+  g.add(muroL);
+  var muroR=bloco(0.35,0.07,0.03,mAzul);
+  pos(muroR,0.305,0.004,0.46);
+  g.add(muroR);
+  var pl=placa3d((o&&o.nome)||'CIEP','#f4f4f0','#1e4f9c',0.34);
+  pos(pl,-0.305,0.045,0.479);
+  g.add(pl);
 
-  // Telhado cónico octogonal baixo
-  var geoCone = new THREE.ConeGeometry(0.18, 0.07, 8);
-  var cone = new THREE.Mesh(geoCone, matConc);
-  g.add(pos(cone, 0.28, 0.193, 0.27));
+  // caminho central
+  var caminho=bloco(0.10,0.006,0.44,mPath);
+  pos(caminho,0,0.004,0.22);
+  g.add(caminho);
+
+  // quadra à esquerda
+  var quadra=bloco(0.28,0.006,0.24,mCourt);
+  pos(quadra,-0.30,0.004,0.20);
+  g.add(quadra);
+  var lx=[-0.436,-0.164];
+  for(var j=0;j<2;j++){
+    var ln=bloco(0.008,0.004,0.24,mLine);
+    pos(ln,lx[j],0.014,0.20);
+    g.add(ln);
+  }
+  var lz=[0.084,0.316];
+  for(var j=0;j<2;j++){
+    var ln=bloco(0.256,0.004,0.008,mLine);
+    pos(ln,-0.30,0.014,lz[j]);
+    g.add(ln);
+  }
+  var lc=bloco(0.008,0.004,0.216,mLine);
+  pos(lc,-0.30,0.014,0.20);
+  g.add(lc);
+
+  // biblioteca octogonal à direita
+  var bib=cilindro3d(0.13,0.13,mConc,8);
+  pos(bib,0.30,0.004,0.20);
+  bib.rotation.y=-Math.PI/8;
+  g.add(bib);
+  var cone=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.055,8),mTelha);
+  pos(cone,0.30,0.1655,0.20);
+  cone.rotation.y=-Math.PI/8;
+  g.add(cone);
+
+  // janelas escuras da biblioteca
+  var jf=bloco(0.045,0.055,0.006,mVidroEsc);
+  pos(jf,0.30,0.04,0.327);
+  g.add(jf);
+  var jr=bloco(0.045,0.055,0.006,mVidroEsc);
+  pos(jr,0.427,0.04,0.20);
+  jr.rotation.y=Math.PI/2;
+  g.add(jr);
+  var jl=bloco(0.045,0.055,0.006,mVidroEsc);
+  pos(jl,0.173,0.04,0.20);
+  jl.rotation.y=-Math.PI/2;
+  g.add(jl);
+  var jb=bloco(0.045,0.055,0.006,mVidroEsc);
+  pos(jb,0.30,0.04,0.073);
+  jb.rotation.y=Math.PI;
+  g.add(jb);
 }
 
 function caminhaoBombeiro3d(){
@@ -447,6 +527,9 @@ function quartelBombeiros3d(g, t, o){
     add(pos(bloco(0.066, 0.012, 0.008, branco), xc, 0.399, 0.067));
   });
 
+  // pilastras brancas entre os portões
+  [-0.236, -0.044].forEach(xc => add(pos(bloco(0.022, 0.60, 0.02, branco), xc, 0, 0.056)));
+
   // platibanda branca
   add(pos(bloco(0.65, 0.08, 0.53, branco), -0.14, 0.598, -0.20));
 
@@ -458,15 +541,17 @@ function quartelBombeiros3d(g, t, o){
   letreiro.scale.y = 0.45;
   add(pos(letreiro, -0.14, 0.638, 0.070));
 
-  // frontão branco que segura o emblema
-  add(pos(bloco(0.17, 0.12, 0.03, branco), -0.14, 0.67, 0.045));
+  // frontão triangular vermelho de moldura branca (fotos do 14º GBM e do quartel de Madureira), com o emblema no meio
+  const tri = (w, h, d, mat) => { const f = new THREE.Shape(); f.moveTo(-w / 2, 0); f.lineTo(w / 2, 0); f.lineTo(0, h); f.closePath(); return new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: d, bevelEnabled: false }), mat); };
+  add(pos(tri(0.66, 0.20, 0.05, branco), -0.14, 0.676, 0.010));
+  add(pos(tri(0.50, 0.145, 0.012, verm), -0.14, 0.692, 0.060));
   // emblema redondo dourado
   const emb = cilindro3d(0.042, 0.012, ouro, 20);
   emb.rotation.x = Math.PI / 2;
-  add(pos(emb, -0.14, 0.735, 0.062));
+  add(pos(emb, -0.14, 0.742, 0.073));
   const embMiolo = cilindro3d(0.026, 0.008, verm, 16);
   embMiolo.rotation.x = Math.PI / 2;
-  add(pos(embMiolo, -0.14, 0.735, 0.070));
+  add(pos(embMiolo, -0.14, 0.742, 0.082));
 
   // torre de treinamento 0.17 x 1.05 x 0.17
   add(pos(bloco(0.17, 1.05, 0.17, verm), 0.32, 0, -0.32));
@@ -1066,240 +1151,518 @@ function vidroAceso3d(cor) {
 }
 
 function supermercado3d(g, t, o) {
-  // cor da marca sorteada
-  const cores = ['#1f7a3a', '#c62828', '#e65100', '#1565c0'];
-  const corMarca = cores[Math.floor(rnd(o.var, 700) * 4) % 4];
-  const creme = matCor('#f0e6d2');
-  const barro = matCor('#b7a17e');
-  const amarelo = matCor('#ffd600');
-  const vermelho = matCor('#d32f2f');
-  const cinzaCarrinho = matCor('#9aa5aa');
-  const cinzaEscuro = matCor('#6f7a80');
+  var semente = (o && o.var !== undefined) ? o.var : 0;
+  var nome = (o && o.nome) ? o.nome : 'SUPERMERCADO';
+  var add = function(m, x, y, z) { g.add(pos(m, x, y, z)); };
 
-  // paredes e barrado
-  g.add(pos(bloco(0.96, 0.40, 0.65, creme), 0, 0, -0.145));
-  g.add(pos(bloco(0.97, 0.10, 0.66, barro), 0, 0, -0.145));
+  // Cor da chapa metálica sorteada
+  var coresChapa = ['#8fc4e6', '#eef0ee', '#2f63b8', '#f07a2a'];
+  var corChapa = coresChapa[Math.floor(rnd(semente, 700) * 4) % 4];
+  var matChapa = matTex('metal', corChapa);
 
-  // telhado metálico
-  g.add(pos(bloco(0.96, 0.02, 0.59, matTex('metal', '#c9cdd1')), 0, 0.39, -0.17));
+  // Materiais principais
+  var matEstrutura = matCor('#e8e5dc');
+  var matFundo = matCor('#d9d6cc');
+  var matBranco = matCor('#f4f2ec');
+  var matVidro = vidroAceso3d('#a9cbd6');
+  var matGrade = matGrade3d('#f5f5f2');
+  var matTelhado = matTex('metal', '#8b8f8c');
+  var matAmarelo = matCor('#ffd21f');
+  var matVermelho = matCor('#d3202a');
+  var matLaranja = matCor('#f07a2a');
+  var matPreto = matCor('#202020');
+  var matCinza = matCor('#9aa0a4');
+  var matAzul = matCor('#1b4fa0');
+  var matTaxi = matCor('#ffcf2a');
+  var matEscuro = matCor('#1f2a2d');
+  var matMeta = matCor('#7b8181');
 
-  // platibanda e faixa amarela
-  g.add(pos(bloco(0.96, 0.20, 0.06, matCor(corMarca)), 0, 0.39, 0.16));
-  g.add(pos(bloco(0.968, 0.045, 0.068, amarelo), 0, 0.39, 0.16));
+  // Corpo traseiro e térreo recuado
+  add(bloco(0.96, 0.22, 0.50, matFundo), 0, 0, -0.22);
+  add(bloco(0.96, 0.28, 0.60, matEstrutura), 0, 0.22, -0.17);
 
-  // letreiro grande
-  const placa = placa3d((o.nome || 'SUPERMERCADO').toUpperCase(), corMarca, '#ffffff', 0.8);
-  placa.scale.y = 0.72;
-  g.add(pos(placa, 0, 0.51, 0.199));
-
-  // entrada de vidro, pilares e marquise
-  g.add(pos(bloco(0.40, 0.30, 0.012, vidroAceso3d('#9cc0cc')), 0, 0, 0.19));
-  for (let s = -1; s <= 1; s += 2) {
-    g.add(pos(bloco(0.04, 0.40, 0.06, matCor('#d8cfb8')), s * 0.23, 0, 0.20));
-  }
-  g.add(pos(bloco(0.56, 0.025, 0.14, matCor(corMarca)), 0, 0.33, 0.23));
-
-  // cartazes de oferta (3 de cada lado)
-  for (let lado = -1; lado <= 1; lado += 2) {
-    for (let i = 0; i < 3; i++) {
-      const x = lado * (0.29 + i * 0.07);
-      g.add(pos(bloco(0.055, 0.09, 0.012, amarelo), x, 0.15, 0.19));
-      g.add(pos(bloco(0.047, 0.02, 0.012, vermelho), x, 0.19, 0.194));
-    }
+  // Tiras horizontais de chapa na fachada superior
+  for (var i = 0; i < 5; i++) {
+    add(bloco(0.96, 0.06, 0.018, matChapa), 0, 0.22 + i * 0.06, 0.144);
   }
 
-  // fila de 5 carrinhos encaixados à direita
-  for (let i = 0; i < 5; i++) {
-    const z = 0.24 + i * 0.014;
-    g.add(pos(bloco(0.07, 0.05, 0.06, cinzaCarrinho), 0.40, 0.012, z));
-    g.add(pos(bloco(0.062, 0.012, 0.012, cinzaEscuro), 0.40, 0.073, z - 0.024));
+  // Telhado de chapa cinza
+  add(bloco(0.94, 0.02, 0.60, matTelhado), 0, 0.50, -0.17);
+
+  // Exaustores do telhado
+  for (var e = 0; e < 3; e++) {
+    var ex = -0.30 + e * 0.30;
+    add(cilindro3d(0.040, 0.045, matMeta, 10), ex, 0.52, -0.28);
+    add(cilindro3d(0.055, 0.012, matCor('#6d7373'), 10), ex, 0.565, -0.28);
   }
 
-  // estacionamento de asfalto escuro
-  g.add(pos(bloco(0.96, 0.010, 0.27, matCor('#34383b')), 0, 0.004, 0.335));
-
-  // 5 riscas brancas
-  for (let i = -2; i <= 2; i++) {
-    g.add(pos(bloco(0.012, 0.008, 0.15, matCor('#f5f5f5')), i * 0.22, 0.012, 0.335));
+  // Ar-condicionados no telhado
+  for (var a = 0; a < 2; a++) {
+    var ax = (a === 0) ? -0.18 : 0.18;
+    add(bloco(0.10, 0.045, 0.075, matCor('#d8dbd6')), ax, 0.52, -0.02);
+    add(cilindro3d(0.024, 0.008, matCor('#3a3d3d'), 10), ax, 0.565, -0.02);
   }
 
-  // 2 carros simples parados
-  for (let k = 0; k < 2; k++) {
-    const cx = k === 0 ? -0.11 : 0.11;
-    const corCarro = k === 0 ? '#c62828' : '#1565c0';
-    g.add(pos(bloco(0.10, 0.05, 0.20, matCor(corCarro)), cx, 0.012, 0.345));
-    g.add(pos(bloco(0.09, 0.045, 0.11, matCor('#2b2f33')), cx, 0.060, 0.335));
+  // Losango amarelo atrás do letreiro
+  var los = bloco(0.24, 0.24, 0.012, matAmarelo);
+  los.rotation.z = Math.PI / 4;
+  g.add(pos(los, 0.08485, 0.27515, 0.164));
+
+  // Letreiro principal
+  var placa = placa3d(nome.toUpperCase(), '#d3202a', '#ffffff', 0.72);
+  placa.scale.y = 1.0;
+  g.add(pos(placa, 0, 0.36, 0.185));
+
+  // 4 refletores com braços finos acima do letreiro
+  var xsRefl = [-0.30, -0.10, 0.10, 0.30];
+  for (var r = 0; r < 4; r++) {
+    var rx = xsRefl[r];
+    add(bloco(0.008, 0.075, 0.008, matPreto), rx, 0.455, 0.162);
+    add(bloco(0.040, 0.018, 0.020, matCor('#2b2b2b')), rx, 0.525, 0.180);
+    add(bloco(0.030, 0.014, 0.008, matCor('#fff2a8')), rx, 0.529, 0.199);
   }
 
-  // exaustores e caixas de ar-condicionado no telhado
-  const exMat = matCor('#8a9296');
-  for (let i = -1.5; i <= 1.5; i += 1) {
-    g.add(pos(cilindro3d(0.045, 0.06, exMat, 12), i * 0.18, 0.408, -0.27));
-  }
-  for (let s = -1; s <= 1; s += 2) {
-    g.add(pos(bloco(0.10, 0.06, 0.08, matCor('#b0b6ba')), s * 0.38, 0.408, -0.05));
+  // Pilares brancos do térreo recuado
+  var xsPilar = [-0.465, -0.09, 0.09, 0.465];
+  for (var p = 0; p < 4; p++) {
+    add(bloco(0.040, 0.22, 0.080, matBranco), xsPilar[p], 0, 0.11);
   }
 
-  // totem alto na esquina da frente esquerda
-  g.add(pos(bloco(0.06, 0.75, 0.06, matCor('#d9d9d9')), -0.44, 0.012, 0.445));
-  g.add(pos(bloco(0.09, 0.09, 0.008, matCor(corMarca)), -0.44, 0.66, 0.483));
-  const circ = cilindro3d(0.035, 0.008, amarelo, 16);
-  circ.rotation.x = Math.PI / 2;
-  g.add(pos(circ, -0.44, 0.705, 0.491));
+  // Vitrine corrida de vidro aceso
+  add(bloco(0.88, 0.17, 0.010, matVidro), 0, 0.02, 0.095);
+
+  // Entrada escura no meio, atrás do vidro
+  add(bloco(0.14, 0.17, 0.020, matEscuro), 0, 0.015, 0.055);
+
+  // Moldura branca da entrada
+  add(bloco(0.012, 0.18, 0.008, matBranco), -0.07, 0.015, 0.108);
+  add(bloco(0.012, 0.18, 0.008, matBranco), 0.07, 0.015, 0.108);
+  add(bloco(0.14, 0.012, 0.008, matBranco), 0, 0.184, 0.108);
+
+  // Prateleiras coloridas atrás do vidro (6 blocos)
+  var coresPrat = ['#e84a3c', '#f2c230', '#3e9b4f', '#2b6cb0', '#f07a2a', '#7b4bb7'];
+  var xsPrat = [-0.36, -0.24, -0.12, 0.12, 0.24, 0.36];
+  for (var s = 0; s < 6; s++) {
+    add(bloco(0.09, 0.12, 0.030, matCor(coresPrat[s])), xsPrat[s], 0.045, 0.060);
+  }
+
+  // 2 cartazes amarelos de oferta com risca vermelha
+  var xsCartaz = [-0.30, 0.30];
+  for (var c = 0; c < 2; c++) {
+    var cx = xsCartaz[c];
+    add(bloco(0.08, 0.07, 0.008, matCor('#ffe04a')), cx, 0.09, 0.108);
+    add(bloco(0.06, 0.014, 0.008, matVermelho), cx, 0.128, 0.120);
+  }
+
+  // Grade branca baixa e portão central
+  g.add(pos(planoRep3d(0.32, 0.075, matGrade, 0.12), -0.26, 0.055, 0.27));
+  g.add(pos(planoRep3d(0.32, 0.075, matGrade, 0.12), 0.26, 0.055, 0.27));
+
+  var xsPoste = [-0.43, -0.10, 0.10, 0.43];
+  for (var q = 0; q < 4; q++) {
+    add(bloco(0.012, 0.10, 0.012, matBranco), xsPoste[q], 0, 0.27);
+  }
+
+  // Portão central com barras
+  var xsBarra = [-0.06, -0.03, 0, 0.03, 0.06];
+  for (var b = 0; b < 5; b++) {
+    add(bloco(0.008, 0.085, 0.008, matBranco), xsBarra[b], 0.012, 0.27);
+  }
+  add(bloco(0.15, 0.008, 0.008, matBranco), 0, 0.092, 0.27);
+  add(bloco(0.15, 0.008, 0.008, matBranco), 0, 0.022, 0.27);
+
+  // 4 cones/frades laranja e brancos
+  var xsCone = [-0.12, 0.03, 0.16, 0.29];
+  for (var k = 0; k < 4; k++) {
+    var kx = xsCone[k];
+    add(cilindro3d(0.030, 0.012, matLaranja, 8), kx, 0, 0.32);
+    add(cilindro3d(0.022, 0.035, matBranco, 8), kx, 0.012, 0.32);
+    add(cilindro3d(0.015, 0.025, matLaranja, 8), kx, 0.047, 0.32);
+    add(cilindro3d(0.010, 0.015, matBranco, 8), kx, 0.072, 0.32);
+  }
+
+  // Fila de carrinhos cinza de um lado
+  var xsCarr = [-0.42, -0.35, -0.28, -0.21];
+  for (var car = 0; car < 4; car++) {
+    var ccx = xsCarr[car];
+    add(bloco(0.055, 0.036, 0.055, matCinza), ccx, 0.028, 0.315);
+    add(bloco(0.060, 0.008, 0.008, matCinza), ccx, 0.066, 0.286);
+    add(bloco(0.045, 0.008, 0.045, matPreto), ccx, 0.020, 0.315);
+  }
+
+  // 1 moto parada
+  var mx = 0.41, mz = 0.33;
+  add(bloco(0.016, 0.028, 0.016, matPreto), mx, 0, mz - 0.028);
+  add(bloco(0.016, 0.028, 0.016, matPreto), mx, 0, mz + 0.028);
+  add(bloco(0.028, 0.022, 0.050, matCor('#b5332a')), mx, 0.018, mz);
+  add(bloco(0.024, 0.010, 0.032, matPreto), mx, 0.040, mz - 0.005);
+  add(bloco(0.040, 0.008, 0.008, matPreto), mx, 0.062, mz + 0.026);
+  add(bloco(0.008, 0.030, 0.008, matCor('#777777')), mx, 0.028, mz + 0.024);
+
+  // Construtor local de táxis
+  var fazerTaxi = function (tx, tz) {
+    // rodas
+    add(bloco(0.022, 0.016, 0.014, matPreto), tx - 0.065, 0, tz - 0.041);
+    add(bloco(0.022, 0.016, 0.014, matPreto), tx + 0.065, 0, tz - 0.041);
+    add(bloco(0.022, 0.016, 0.014, matPreto), tx - 0.065, 0, tz + 0.041);
+    add(bloco(0.022, 0.016, 0.014, matPreto), tx + 0.065, 0, tz + 0.041);
+
+    // carroceria amarela
+    add(bloco(0.20, 0.030, 0.090, matTaxi), tx, 0.016, tz);
+
+    // cabine escura
+    add(bloco(0.09, 0.020, 0.070, matCor('#344b55')), tx, 0.050, tz);
+
+    // faixa azul no teto
+    add(bloco(0.12, 0.008, 0.050, matAzul), tx, 0.074, tz);
+  };
+
+  // 2 táxis encostados na frente em z 0.42
+  fazerTaxi(-0.26, 0.42);
+  fazerTaxi(0.21, 0.42);
 }
 
 function shopping3d(g, t, o) {
-  const bege = matCor('#e7dcc6'), areia = matCor('#d8c7a5'), terra = matCor('#b86b4b');
-  // volume principal
-  g.add(pos(bloco(0.96, 0.62, 0.69, bege), 0, 0, -0.125));
-  // painéis verticais salientes (frente e fundo)
-  for (let s = -1; s <= 1; s += 2) g.add(pos(bloco(0.04, 0.36, 0.008, s < 0 ? areia : terra), s * 0.46, 0.24, 0.229));
-  for (let i = 0; i < 4; i++) g.add(pos(bloco(0.08, 0.50, 0.008, i % 2 ? terra : areia), -0.36 + i * 0.24, 0.06, -0.478));
-  // corpo de entrada em vidro
-  g.add(pos(bloco(0.34, 0.80, 0.08, vidroAceso3d('#7fb0bd')), 0, 0, 0.264));
-  // moldura branca grossa
-  const branco = matCor('#ffffff');
-  for (let s = -1; s <= 1; s += 2) g.add(pos(bloco(0.04, 0.80, 0.04, branco), s * 0.19, 0, 0.328));
-  g.add(pos(bloco(0.42, 0.04, 0.04, branco), 0, 0.804, 0.328));
-  // cobertura em arco (meio cilindro deitado)
-  const arco = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.12, 16, 1, false, -Math.PI / 2, Math.PI), branco);
-  arco.rotation.x = -Math.PI / 2;
-  g.add(pos(arco, 0, 0.848, 0.28));
-  // letreiro sobre a entrada
-  g.add(pos(placa3d((o.nome || 'SHOPPING').toUpperCase(), '#c62828', '#ffffff', 0.62), 0, 0.70, 0.36));
-  // vitrines escuras no térreo e marquise
-  const vidroEsc = vidroAceso3d('#5b8290'), marq = matCor('#d9d2c5');
-  for (let s = -1; s <= 1; s += 2) {
-    g.add(pos(bloco(0.25, 0.18, 0.012, vidroEsc), s * 0.345, 0.02, 0.230));
-    g.add(pos(bloco(0.26, 0.025, 0.08, marq), s * 0.345, 0.204, 0.264));
-  }
-  // painéis de propaganda dos dois lados da entrada
-  const cores = ['#e53935', '#1e88e5', '#43a047', '#fdd835'];
-  for (let s = -1; s <= 1; s += 2) for (let p = 0; p < 2; p++) {
-    const x = s * 0.34, y = 0.28 + p * 0.16;
-    g.add(pos(bloco(0.20, 0.12, 0.012, matCor('#ffffff')), x, y, 0.230));
-    for (let j = 0; j < 2; j++) g.add(pos(bloco(0.07, 0.08, 0.008, matCor(cores[(p * 2 + j + (s > 0 ? 1 : 0)) % 4])), x + (j ? 0.045 : -0.045), y, 0.244));
-  }
-  // telhado: claraboia de vidro em 2 águas
-  g.add(pos(telhado3d(0.30, 0.34, 0.10, matTex('vidro', '#8fc7d4')), 0, 0.624, 0.04));
-  // 4 caixas grandes de ar-condicionado
-  const ac = matCor('#8f9498'), posAc = [[-0.36, -0.08], [-0.36, 0.10], [0.36, 0.06], [0.36, 0.16]];
-  for (const p of posAc) g.add(pos(bloco(0.10, 0.06, 0.08, ac), p[0], 0.624, p[1]));
-  // casa de máquinas
-  g.add(pos(bloco(0.16, 0.12, 0.10, matCor('#b0a999')), 0.36, 0.624, -0.10));
-  // estacionamento no terraço ao fundo
-  g.add(pos(bloco(0.92, 0.02, 0.30, matCor('#7a7a7a')), 0, 0.624, -0.32));
-  const mg = matGrade3d('#555555');
-  g.add(pos(planoRep3d(0.92, 0.08, mg, 0.12), 0, 0.688, -0.466));
-  for (let s = -1; s <= 1; s += 2) {
-    const m = planoRep3d(0.30, 0.08, mg, 0.12);
-    m.rotation.y = Math.PI / 2;
-    g.add(pos(m, s * 0.456, 0.688, -0.32));
-  }
-  // 6 vagas pintadas (7 linhas)
-  const linha = matCor('#f2f2f2');
-  for (let i = 0; i < 7; i++) g.add(pos(bloco(0.008, 0.008, 0.24, linha), -0.45 + i * 0.15, 0.648, -0.32));
-  // 3 carros simples nas vagas
-  const vagas = [-0.375, -0.075, 0.225], coresCar = ['#d9d9d9', '#2e6da4', '#8c2f2f'];
-  for (let i = 0; i < 3; i++) {
-    const x = vagas[i];
-    const corpo = bloco(0.2, 0.05, 0.1, matCor(coresCar[i]));
-    corpo.rotation.y = Math.PI / 2;
-    g.add(pos(corpo, x, 0.648, -0.32));
-    const cab = bloco(0.11, 0.045, 0.09, matCor('#2b2b2b'));
-    cab.rotation.y = Math.PI / 2;
-    g.add(pos(cab, x, 0.702, -0.34));
-  }
-  // praça de entrada
-  g.add(pos(bloco(0.96, 0.008, 0.22, matCor('#d8cfbf')), 0, 0.004, 0.36));
-  // 2 palmeiras e 4 frades
-  g.add(pos(arvore3d(o.var * 3 + 1, 0.42), -0.38, 0.016, 0.38));
-  g.add(pos(arvore3d(o.var * 3 + 2, 0.42), 0.38, 0.016, 0.38));
-  for (let i = 0; i < 4; i++) g.add(pos(cilindro3d(0.012, 0.045, matCor('#f2c200'), 8), -0.30 + i * 0.20, 0.016, 0.46));
-  // táxi amarelo com faixa azul
-  const tx = 0.18, tz = 0.36;
-  g.add(pos(bloco(0.2, 0.05, 0.1, matCor('#f2c200')), tx, 0.016, tz));
-  g.add(pos(bloco(0.18, 0.012, 0.108, matCor('#1b4fa0')), tx, 0.036, tz));
-  g.add(pos(bloco(0.11, 0.045, 0.09, matCor('#2b2b2b')), tx - 0.02, 0.070, tz));
-}
+  const seed = (o && o.var) || 1;
+  const nome = ((o && o.nome) || 'SHOPPING').toUpperCase();
 
-function delegacia3d(g,t,o){
   // materiais
-  const mPilar=matCor('#b8bec4'), mVidro=vidroAceso3d('#8fb0c0'), mVidroEsc=matTex('vidro','#4f7c90'),
-        mCinza=matCor('#cfd4d8'), mAzul=matCor('#1e3f8a'), mAzulEsc=matCor('#14306e'),
-        mMetal=matCor('#9aa4ad'), mConcr=matCor('#b8b8b2'), mBranco=matCor('#f2f2f2'),
-        mPreto=matCor('#111'), mVerm=matCor('#d11'), mMuro=matCor('#8f9498'),
-        mBrasil=matCor('#1e8a3a'), mAmarelo=matCor('#f2c230'), mGrade=matGrade3d('#1e3f8a');
-  // volumes principais
-  g.add(pos(caixa3d(0.84,0.285,0.48,mVidro,mVidro),0,0.015,-0.20));
-  g.add(pos(caixa3d(0.90,0.30,0.52,mCinza,mCinza),0,0.30,-0.20));
-  // pilares metálicos do térreo
-  for(let i=0;i<6;i++) g.add(pos(bloco(0.036,0.30,0.04,mPilar),-0.45+i*0.18,0,0.08));
-  // porta de vidro ao centro
-  g.add(pos(bloco(0.16,0.24,0.012,mVidroEsc),0,0.02,0.052));
-  // janela em fita e brises azuis
-  g.add(pos(bloco(0.82,0.12,0.012,mVidro),0,0.39,0.07));
-  for(let i=0;i<3;i++) g.add(pos(bloco(0.84,0.008,0.008,mAzul),0,0.405+i*0.04,0.084));
-  // faixa azul-escura do topo
-  g.add(pos(bloco(0.92,0.07,0.53,mAzulEsc),0,0.53,-0.195));
-  const p1=placa3d('POLÍCIA CIVIL','#14306e','#ffffff',0.5); p1.scale.y=0.45;
-  g.add(pos(p1,0,0.565,0.076));
-  const p2=placa3d(((o&&o.nome)||'DP').toUpperCase(),'#f2f2f2','#14306e',0.26);
-  p2.scale.y=0.8; g.add(pos(p2,0.23,0.20,0.106));
-  // marquise metálica inclinada e tubos de apoio
-  const marq=bloco(0.44,0.016,0.16,mMetal); marq.rotation.x=0.18;
-  g.add(pos(marq,0,0.315,0.16));
-  for(const sx of [-0.18,0.18]){
-    const tubo=cilindro3d(0.008,0.18,mMetal,6); tubo.rotation.x=0.9;
-    g.add(pos(tubo,sx,0.17,0.10));
-  }
-  // rampa e corrimão
-  const ramp=bloco(0.18,0.012,0.12,mConcr); ramp.rotation.x=0.08;
-  g.add(pos(ramp,0,0.012,0.105));
-  for(const sx of [-0.105,0.105]){
-    g.add(pos(bloco(0.008,0.05,0.008,mPreto),sx,0.012,0.055));
-    g.add(pos(bloco(0.008,0.05,0.008,mPreto),sx,0.012,0.155));
-    g.add(pos(bloco(0.008,0.008,0.12,mPreto),sx,0.062,0.105));
-  }
-  // dois mastros com bandeiras
-  for(let i=0;i<2;i++){
-    const sx=i?0.40:-0.40, fx=sx+(i?-0.04:0.04);
-    g.add(pos(cilindro3d(0.008,0.30,mPilar,6),sx,0,0.12));
-    g.add(pos(bloco(0.08,0.05,0.008,i?mBranco:mBrasil),fx,0.23,0.12));
-    if(i===0){
-      g.add(pos(bloco(0.035,0.022,0.008,mAmarelo),fx,0.243,0.132));
-      g.add(pos(bloco(0.012,0.012,0.008,mAzul),fx,0.248,0.140));
-    } else {
-      g.add(pos(bloco(0.04,0.02,0.008,mAzul),fx,0.245,0.132));
+  const mCreme  = matCor('#e6dcc4');
+  const mJunta  = matCor('#cbbfa4');
+  const mBranco = matCor('#f2f1ec');
+  const mMetal  = matCor('#e9ece7');
+  const mLaje   = matCor('#9b9b97');
+  const mAsfalto = matCor('#4a4b4d');
+  const mBaseLoja = matCor('#2e4b44');
+  const mSinal  = matCor('#212226');
+
+  // bloco principal, quase cego
+  g.add(pos(bloco(0.96, 0.62, 0.62, mCreme), 0, 0, -0.16));
+
+  // juntas finas horizontais (frente, fundo e laterais)
+  [0.155, 0.31, 0.465].forEach(y => {
+    g.add(pos(bloco(0.96, 0.008, 0.008, mJunta), 0, y, 0.154));
+    g.add(pos(bloco(0.96, 0.008, 0.008, mJunta), 0, y, -0.474));
+    g.add(pos(bloco(0.008, 0.008, 0.62, mJunta), -0.484, y, -0.16));
+    g.add(pos(bloco(0.008, 0.008, 0.62, mJunta), 0.484, y, -0.16));
+  });
+  // juntas verticais
+  [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36].forEach(x => {
+    g.add(pos(bloco(0.008, 0.62, 0.008, mJunta), x, 0, 0.154));
+    g.add(pos(bloco(0.008, 0.62, 0.008, mJunta), x, 0, -0.474));
+  });
+
+  // quina frente direita: base de lojinhas + torre curva de vidro verde
+  const cx = 0.286, cz = 0.15;
+  g.add(pos(cilindro3d(0.20, 0.13, mBaseLoja, 24), cx, 0, cz));
+  g.add(pos(cilindro3d(0.20, 0.46, vidroAceso3d('#b6ecd6'), 24), cx, 0.13, cz));
+  // 4 aneis brancos
+  [0.13, 0.28, 0.43].forEach(y => {
+    g.add(pos(cilindro3d(0.204, 0.014, mBranco, 24), cx, y, cz));
+  });
+  // coroa creme
+  g.add(pos(cilindro3d(0.215, 0.08, mCreme, 24), cx, 0.59, cz));
+
+  // toldos coloridos das lojinhas na base curva
+  [[-0.62, '#d94f3a'], [0, '#e8b230'], [0.62, '#2f8f5b']].forEach(([ang, cor]) => {
+    const aw = bloco(0.11, 0.012, 0.10, matCor(cor));
+    aw.rotation.order = 'YXZ';
+    aw.rotation.set(0.55, ang, 0);
+    const r = 0.222;
+    g.add(pos(aw, cx + r * Math.sin(ang), 0.165, cz + r * Math.cos(ang)));
+  });
+
+  // entrada: porta larga de vidro escuro
+  g.add(pos(bloco(0.40, 0.18, 0.02, matCor('#2b4a43')), -0.22, 0, 0.16));
+  g.add(pos(bloco(0.44, 0.02, 0.024, mBranco), -0.22, 0.18, 0.16));
+  [-0.36, -0.08].forEach(x => {
+    g.add(pos(bloco(0.012, 0.18, 0.012, mBranco), x, 0, 0.176));
+  });
+
+  // tenda branca de lona tensionada (2 aguas)
+  // dois bicos de lona esticada, como na entrada do shopping de verdade
+  [-0.345, -0.095].forEach(x => {
+    const bico = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.13, 4, 1, true, Math.PI / 4), mBranco);
+    bico.scale.z = 0.72;
+    g.add(pos(bico, x, 0.285, 0.245));
+  });
+  // viga da frente e 2 mastros
+  g.add(pos(bloco(0.50, 0.012, 0.012, mBranco), -0.22, 0.212, 0.314));
+  [-0.45, 0.01].forEach(x => {
+    g.add(pos(cilindro3d(0.012, 0.212, mBranco, 8), x, 0.02, 0.318));
+  });
+
+  // 2 paineis de propaganda na fachada
+  [[-0.38, '#c94d38'], [-0.22, '#2a6f9b']].forEach(([x, cor], i) => {
+    g.add(pos(bloco(0.12, 0.16, 0.016, matCor(cor)), x, 0.34, 0.168));
+    g.add(pos(bloco(0.10, 0.02, 0.008, matCor(i ? '#f0cf45' : '#f4e9c8')), x, 0.44, 0.18));
+    g.add(pos(bloco(0.08, 0.012, 0.008, matCor('#f4f2ea')), x, 0.39, 0.18));
+  });
+
+  // treliça de metal branca passando do teto
+  [-0.46, 0.06].forEach(x => {
+    g.add(pos(bloco(0.018, 0.20, 0.018, mMetal), x, 0.62, 0.15));
+  });
+  g.add(pos(bloco(0.54, 0.015, 0.015, mMetal), -0.20, 0.805, 0.15));
+  g.add(pos(bloco(0.54, 0.012, 0.012, mMetal), -0.20, 0.762, 0.15));
+  [-0.33, -0.07].forEach(x => {
+    g.add(pos(bloco(0.012, 0.031, 0.012, mMetal), x, 0.774, 0.15));
+  });
+
+  // letreiro grande
+  const pl = placa3d(nome, '#f4f4f0', '#1d5f8a', 0.56);
+  g.add(pos(pl, -0.20, 0.68, 0.185));
+
+  // laje cinza do topo
+  g.add(pos(bloco(0.90, 0.03, 0.56, mLaje), 0, 0.62, -0.16));
+
+  // claraboia comprida de vidro em 2 aguas
+  const mClar = vidroAceso3d('#89c3cf');
+  const s1 = bloco(0.44, 0.012, 0.13, mClar);
+  s1.rotation.x = 0.45;
+  g.add(pos(s1, -0.12, 0.678, -0.042));
+  const s2 = bloco(0.44, 0.012, 0.13, mClar);
+  s2.rotation.x = -0.45;
+  g.add(pos(s2, -0.12, 0.678, -0.158));
+  g.add(pos(bloco(0.44, 0.012, 0.016, mBranco), -0.12, 0.700, -0.10));
+
+  // 4 caixas de ar-condicionado no topo
+  [-0.38, -0.28, -0.18, -0.08].forEach(x => {
+    g.add(pos(bloco(0.07, 0.045, 0.06, matCor('#b7bbbd')), x, 0.65, 0.07));
+    g.add(pos(cilindro3d(0.022, 0.008, matCor('#6c7173'), 10), x, 0.695, 0.07));
+  });
+
+  // estacionamento no fundo da laje: linhas de vaga + 4 carros
+  [-0.40, -0.20, 0, 0.20, 0.40].forEach(x => {
+    g.add(pos(bloco(0.010, 0.010, 0.20, mBranco), x, 0.65, -0.34));
+  });
+
+  // helper local de carro
+  function carro(x, z, cor, baseY, ry, taxi) {
+    const mCor = matCor(cor);
+    const under = bloco(0.18, 0.016, 0.078, mSinal);
+    const body  = bloco(0.20, 0.042, 0.088, mCor);
+    const cab   = bloco(0.11, 0.032, 0.080, matCor('#2b3a4a'));
+    [under, body, cab].forEach(m => { m.rotation.y = ry || 0; });
+    g.add(pos(under, x, baseY, z));
+    g.add(pos(body, x, baseY + 0.012, z));
+    g.add(pos(cab, x, baseY + 0.052, z));
+    if (taxi) {
+      const faixa = bloco(0.202, 0.012, 0.090, matCor('#1f5fa8'));
+      faixa.rotation.y = ry || 0;
+      g.add(pos(faixa, x, baseY + 0.030, z));
+      const letreiro = bloco(0.03, 0.014, 0.02, mBranco);
+      letreiro.rotation.y = ry || 0;
+      g.add(pos(letreiro, x, baseY + 0.084, z));
     }
   }
-  // antena de rádio e ar-condicionados no telhado
-  g.add(pos(cilindro3d(0.008,0.26,mPilar,6),-0.28,0.60,-0.28));
-  g.add(pos(bloco(0.12,0.008,0.008,mPilar),-0.28,0.70,-0.28));
-  g.add(pos(bloco(0.12,0.008,0.008,mPilar),-0.28,0.78,-0.28));
-  g.add(pos(bloco(0.09,0.05,0.06,mBranco),0.18,0.60,-0.32));
-  g.add(pos(bloco(0.09,0.05,0.06,mBranco),0.30,0.60,-0.32));
-  // calçada/pátio de concreto e 3 vagas pintadas
-  g.add(pos(bloco(0.92,0.008,0.33,mConcr),0,0,0.305));
-  for(let i=0;i<4;i++) g.add(pos(bloco(0.008,0.008,0.24,mBranco),-0.45+i*0.30,0.008,0.30));
-  // função interna da viatura
-  function viatura(x){
-    const v=new THREE.Group();
-    v.add(pos(bloco(0.2,0.05,0.1,mPreto),0,0.012,0));
-    v.add(pos(bloco(0.11,0.045,0.09,mVidroEsc),0,0.062,0));
-    v.add(pos(bloco(0.11,0.008,0.09,mBranco),0,0.107,0));
-    v.add(pos(bloco(0.16,0.012,0.008,mBranco),0,0.032,0.058));
-    v.add(pos(bloco(0.16,0.012,0.008,mBranco),0,0.032,-0.058));
-    v.add(pos(bloco(0.03,0.012,0.03,mVerm),-0.03,0.115,0));
-    v.add(pos(bloco(0.03,0.012,0.03,mAzul),0.03,0.115,0));
-    v.position.set(x,0,0.31); v.rotation.y=-Math.PI/2; g.add(v);
+
+  const coresCarro = ['#c8c8c2', '#36506e', '#a63a30', '#d6cfbf'];
+  [-0.30, -0.10, 0.10, 0.30].forEach((x, i) => {
+    carro(x, -0.34, coresCarro[i], 0.65, Math.PI / 2, false);
+  });
+
+  // calcada clara e rua
+  g.add(pos(caixaRep3d(0.98, 0.02, 0.21, matTex('laje', '#dad4c2'), 0.16), 0, 0, 0.255));
+  g.add(pos(bloco(0.98, 0.015, 0.12, mAsfalto), 0, 0, 0.42));
+  g.add(pos(bloco(0.98, 0.02, 0.008, matCor('#e4e1d6')), 0, 0, 0.364));
+
+  // 2 palmeiras
+  g.add(pos(arvore3d(((rnd(seed, 41) * 900) | 0) + 1, 0.42), -0.28, 0.02, 0.34));
+  g.add(pos(arvore3d(((rnd(seed, 42) * 900) | 0) + 1, 0.42), 0.13, 0.02, 0.34));
+
+  // frades amarelos (balizadores)
+  [-0.44, -0.16, 0.10, 0.42].forEach(x => {
+    g.add(pos(cilindro3d(0.016, 0.055, matCor('#e6c21f'), 8), x, 0.02, 0.345));
+  });
+
+  // taxi amarelo com faixa azul
+  carro(0.30, 0.42, '#f0c419', 0.015, 0, true);
+}
+
+function delegacia3d(g, t, o) {
+  const v = (o && o.var) || 1;
+  const creme = '#efe6cf';
+  const amareloOcre = '#d9a62e';
+
+  // Corpo principal: 2 andares (0.60) + laje (0.02)
+  const corpo = caixa3d(
+    0.92, 0.60, 0.56,
+    matFachada('predioReboco', creme, true, v),
+    matCor(creme)
+  );
+  pos(corpo, 0, 0, -0.18);
+  g.add(corpo);
+
+  // Barrado de granito
+  const base = bloco(0.932, 0.10, 0.572, matCor('#8f8f8a'));
+  pos(base, 0, 0, -0.18);
+  g.add(base);
+
+  // Laje do telhado
+  const matLaje = matTex('laje', '#c4bcae');
+  const laje = bloco(0.94, 0.016, 0.58, matLaje);
+  pos(laje, 0, 0.604, -0.18);
+  g.add(laje);
+
+  // Painel amarelo-ocre revestido como pastilha
+  const matPastilha = matCor(amareloOcre);
+  const painel = bloco(0.44, 0.70, 0.05, matPastilha);
+  pos(painel, 0.21, 0, 0.135);
+  g.add(painel);
+
+  // Letreiro DELEGACIA POLICIAL a 60% da altura do painel
+  const placaDP = placa3d('DELEGACIA POLICIAL', amareloOcre, '#3c3a36', 0.42);
+  pos(placaDP, 0.21, 0.42, 0.164);
+  g.add(placaDP);
+
+  // Pórtico amarelo à esquerda do painel
+  const matAmarelo = matCor(amareloOcre);
+  for (const px of [-0.44, -0.10]) {
+    const pilar = bloco(0.05, 0.646, 0.05, matAmarelo);
+    pos(pilar, px, 0, 0.135);
+    g.add(pilar);
   }
-  viatura(-0.30); viatura(0.30);
-  // muro baixo e grades azuis
-  g.add(pos(bloco(0.03,0.12,0.54,mMuro),0.47,0,-0.19));
-  const gb=planoRep3d(0.90,0.16,mGrade,0.12); g.add(pos(gb,0,0.08,-0.47));
-  const gl=planoRep3d(0.54,0.16,mGrade,0.12); gl.rotation.y=Math.PI/2;
-  g.add(pos(gl,-0.47,0.08,-0.20));
+  const viga = bloco(0.39, 0.05, 0.05, matAmarelo);
+  pos(viga, -0.27, 0.65, 0.135);
+  g.add(viga);
+
+  // Entrada recuada de vidro escuro e janela em fita no 2º andar
+  const matVidro = vidroAceso3d('#5b7f90');
+  const porta = bloco(0.28, 0.26, 0.008, matVidro);
+  pos(porta, -0.27, 0.104, 0.108);
+  g.add(porta);
+
+  const janelaFita = bloco(0.28, 0.12, 0.008, matVidro);
+  pos(janelaFita, -0.27, 0.40, 0.108);
+  g.add(janelaFita);
+
+  // Placa branca com nome da DP e faixa azul por baixo
+  const nome = ((o && o.nome) || 'DP').toUpperCase();
+  const placaNome = placa3d(nome, '#f7f7f5', '#1c1c1c', 0.30);
+  pos(placaNome, -0.27, 0.67, 0.172);
+  g.add(placaNome);
+
+  const faixaAzul = bloco(0.30, 0.014, 0.006, matCor('#1f5fa8'));
+  pos(faixaAzul, -0.27, 0.614, 0.167);
+  g.add(faixaAzul);
+
+  // Pátio de concreto na frente
+  const patio = bloco(0.94, 0.012, 0.34, matLaje);
+  pos(patio, 0, 0.004, 0.31);
+  g.add(patio);
+
+  // Três degraus largos de concreto
+  const matDegrau = matCor('#b9b4aa');
+  const degrausDep = [0.14, 0.10, 0.06];
+  const degrausY = [0.020, 0.050, 0.080];
+  for (let i = 0; i < 3; i++) {
+    const deg = bloco(0.36, 0.026, degrausDep[i], matDegrau);
+    pos(deg, -0.27, degrausY[i], 0.12 + degrausDep[i] / 2);
+    g.add(deg);
+  }
+
+  // Dois arbustos redondos
+  const matArbusto = matCor('#2e6b3a');
+  for (const ax of [-0.42, 0.42]) {
+    const arb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 12, 8),
+      matArbusto
+    );
+    pos(arb, ax, 0.016 + 0.05, 0.42);
+    g.add(arb);
+  }
+
+  // Mastro com bandeira do Brasil
+  const matMastro = matCor('#bdbdbd');
+  const mastro = cilindro3d(0.005, 0.55, matMastro, 8);
+  pos(mastro, 0.44, 0.020, 0.22);
+  g.add(mastro);
+
+  const bandeira = bloco(0.16, 0.10, 0.006, matCor('#1c8f3a'));
+  pos(bandeira, 0.36, 0.43, 0.22);
+  g.add(bandeira);
+
+  const losango = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.065, 0.065),
+    matCor('#f2d21b')
+  );
+  losango.rotation.z = Math.PI / 4;
+  pos(losango, 0.36, 0.48, 0.227);
+  g.add(losango);
+
+  const circulo = new THREE.Mesh(
+    new THREE.CircleGeometry(0.015, 12),
+    matCor('#1b4fa0')
+  );
+  pos(circulo, 0.36, 0.48, 0.231);
+  g.add(circulo);
+
+  // Viaturas no pátio: duas PC pretas e uma PM azul-clara
+  const carrosX = [-0.28, 0, 0.28];
+  const carroZ = 0.37;
+  const carroY = 0.020;
+  const matBranco = matCor('#f2f2f2');
+
+  for (let i = 0; i < 3; i++) {
+    const x = carrosX[i];
+    const isPM = i === 2;
+    const corCarro = isPM ? '#3f9fd8' : '#161616';
+
+    const carro = bloco(0.10, 0.05, 0.20, matCor(corCarro));
+    pos(carro, x, carroY, carroZ);
+    g.add(carro);
+
+    if (!isPM) {
+      // Teto branco
+      const teto = bloco(0.08, 0.008, 0.08, matBranco);
+      pos(teto, x, carroY + 0.054, carroZ);
+      g.add(teto);
+
+      // Portas brancas nas laterais
+      for (const sx of [-1, 1]) {
+        const portaCarro = bloco(0.004, 0.028, 0.08, matBranco);
+        pos(portaCarro, x + sx * 0.056, carroY + 0.006, carroZ);
+        g.add(portaCarro);
+      }
+    } else {
+      // Faixa branca lateral da PM
+      for (const sx of [-1, 1]) {
+        const faixaCarro = bloco(0.004, 0.012, 0.18, matBranco);
+        pos(faixaCarro, x + sx * 0.056, carroY + 0.025, carroZ);
+        g.add(faixaCarro);
+      }
+    }
+
+    // Barra de luz vermelha e azul no teto
+    const luzVerm = bloco(0.03, 0.012, 0.02, matCor('#d62828'));
+    pos(luzVerm, x - 0.017, carroY + 0.066, carroZ);
+    g.add(luzVerm);
+
+    const luzAzul = bloco(0.03, 0.012, 0.02, matCor('#1f5fd0'));
+    pos(luzAzul, x + 0.017, carroY + 0.066, carroZ);
+    g.add(luzAzul);
+  }
+
+  // Dois ar-condicionados nas laterais
+  const matAC = matCor('#d9d9d9');
+  for (const sx of [-1, 1]) {
+    const ac = bloco(0.02, 0.04, 0.10, matAC);
+    pos(ac, sx * 0.474, 0.36, -0.15);
+    g.add(ac);
+  }
+
+  // Antena no telhado
+  const matAntena = matCor('#888888');
+  const haste = cilindro3d(0.005, 0.25, matAntena, 6);
+  pos(haste, 0.32, 0.624, -0.35);
+  g.add(haste);
+
+  for (const ay of [0.78, 0.84]) {
+    const barra = bloco(0.10, 0.008, 0.008, matAntena);
+    pos(barra, 0.32, ay, -0.35);
+    g.add(barra);
+  }
 }
 
 function posto3d(g,t,o){
@@ -1400,13 +1763,16 @@ function caixaNobre3d(w, h, d, mat) {   // uma repetição da textura por andar 
 }
 function predioNobre3d(g,t,o,nivel){
   const W=0.94,D=0.62,zC=-0.16,AT=0.36;
-  const and=nivel===2?4:nivel===3?7:10+Math.floor(rnd(o.var,800)*3);
-  const H=ANDAR3D*(and-1),est=Math.floor(rnd(o.var,801)*3);
-  const cor=est===0?'#e4d8c0':est===1?'#f5f4ef':'#cdbfb6';
-  const fachada=matOrla3d(cor,est),mTopo=matCor(cor);
+  const and=nivel===2?5:nivel===3?7:11+Math.floor(rnd(o.var,800)*4);
+  // Estilos vistos nas fotos da Vieira Souto e da Delfim Moreira (dez/2026): 0 = prédio baixo dos anos 50/60, janela em fita e grelha
+  // de concreto, sem varanda; 1 = branco com parapeito maciço em faixas (o mais comum); 2 = granito escuro com quinas redondas e vidro
+  // fumê; 3 = novo, com varanda funda de teto de madeira, vidro e plantas. Sorteio pelo lugar, para não juntar iguais.
+  const H=ANDAR3D*(and-1),est=(nivel===2?[0,3,0,1]:[1,2,1,3,1,2,3])[(t.x*3+t.y)%(nivel===2?4:7)];
+  const cor=[['#f1ece0','#e2c9a4','#dcdcd6'],['#f5f4ef','#ebe6da','#e3e4e2'],['#8d857b','#6f6a66','#a89c8e'],['#d9cfbf','#cfc8bc','#e6dfd2']][est][Math.floor(rnd(o.var,801)*3)];
+  const fachada=matOrla3d(cor,est%3),mTopo=matCor(cor);
   const vV=material3d('vidroNobreVerde',()=>new THREE.MeshStandardMaterial({color:'#6fb5a6',roughness:0.1,metalness:0.2,transparent:true,opacity:0.62}));
   const vF=material3d('vidroNobreFume',()=>new THREE.MeshStandardMaterial({color:'#5a4a3c',roughness:0.1,metalness:0.2,transparent:true,opacity:0.6}));
-  const vG=est===1?vV:vF;
+  const vG=est===2?vF:vV;
   // Térreo: pilotis
   const pilM=matCor('#d8d2c4');
   for(let i=0;i<4;i++){const px=i<2?-0.35:0.35,pz=i%2===0?-0.42:-0.10;g.add(cilindro3d(0.035,AT,pilM,8).translateX(px).translateZ(pz));}
@@ -1419,33 +1785,35 @@ function predioNobre3d(g,t,o,nivel){
   // Corpo
   g.add(caixa3d(W,H,D,fachada,mTopo).translateY(AT).translateZ(zC));
   // atrás das varandas, porta de correr do chão ao teto com caixilho (a marca do prédio de luxo da orla)
-  const pano=matNobreVidro3d(o.var);
-  if(est>0){
-    g.add(caixaNobre3d(est===1?0.86:0.5,H,0.014,pano).translateY(AT).translateZ(0.154));
-    for(let i=0;i<=and-1;i++)g.add(bloco(0.9,0.05,0.02,mTopo).translateY(AT+i*ANDAR3D-0.05).translateZ(0.158));
-  }
-  // Andares: varandas
-  const vM=matCor('#a8744a'),nA=and-1;
-  for(let i=0;i<nA;i++){
-    const y=AT+i*ANDAR3D;
-    if(est<2){
-      g.add(bloco(0.92,0.022,0.13,mTopo).translateY(y).translateZ(0.215));
-      g.add(bloco(0.92,0.07,0.01,vG).translateY(y+0.022).translateZ(0.272));
-      if(est===1&&i%2===0)g.add(bloco(0.04,0.10,0.01,vM).translateX(i%4===0?-0.30:0.30).translateY(y+0.022).translateZ(0.14));
-      if(est===1&&i%2===1)g.add(bloco(0.04,0.10,0.01,vM).translateY(y+0.022).translateZ(0.14));
-    }else{
-      for(const sx of [-0.35,0.35]){const c=cilindro3d(0.13,0.022,mTopo,16);c.position.set(sx,y,0.215);c.scale.z=0.55;g.add(c);
-        const gc=new THREE.Mesh(new THREE.CylinderGeometry(0.127,0.127,0.07,14,1,true).translate(0,0.035,0),vV);gc.position.set(sx,y+0.022,0.215);gc.scale.z=0.55;g.add(gc);}
-      g.add(bloco(0.44,0.022,0.13,mTopo).translateY(y).translateZ(0.215));
-      g.add(bloco(0.44,0.07,0.01,vV).translateY(y+0.022).translateZ(0.272));
+  const pano=matNobreVidro3d(o.var),nA=and-1;
+  g.add(caixaNobre3d(0.88,H,0.014,pano).translateY(AT).translateZ(0.154));
+  if(est===2)g.add(bloco(0.88,H,0.004,vF).translateY(AT).translateZ(0.166));   // vidro fumê por cima
+  const madeira=matCor('#a9713f'),folha=matCor('#3f7a3a'),folha2=matCor('#5c8f45');
+  for(let i=0;i<=nA;i++){
+    const y=AT+i*ANDAR3D,ultimo=i===nA;
+    if(est===0){   // grelha: laje fina, peitoril baixo e montantes
+      g.add(bloco(W,ultimo?0.05:0.085,0.05,mTopo).translateY(y-(ultimo?0.05:0.012)).translateZ(0.172));
+      continue;
     }
-    if(i%2===0){
-      const nv=1+Math.floor(rnd(o.var,810+i)*2);
-      for(let v=0;v<nv;v++){const vx=v===0?-0.30:0.30;
-        g.add(cilindro3d(0.025,0.03,matCor('#8a6a4a'),8).translateX(vx).translateY(y+0.022).translateZ(0.24));
-        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.028,8,6),matCor('#3f7a3a')).translateX(vx).translateY(y+0.075).translateZ(0.24));}
+    if(ultimo){g.add(bloco(0.94,0.05,0.10,mTopo).translateY(y-0.05).translateZ(0.19));continue;}
+    if(est===1){   // faixa branca maciça de ponta a ponta
+      g.add(bloco(0.94,0.022,0.14,mTopo).translateY(y).translateZ(0.215));
+      g.add(bloco(0.94,0.082,0.016,mTopo).translateY(y+0.022).translateZ(0.277));
+      for(const sx of [-0.462,0.462])g.add(bloco(0.016,0.082,0.12,mTopo).translateX(sx).translateY(y+0.022).translateZ(0.215));
+    }else if(est===2){   // faixa de granito que faz a curva na quina
+      g.add(bloco(0.70,0.10,0.14,mTopo).translateY(y-0.008).translateZ(0.215));
+      for(const sx of [-0.35,0.35]){const c=cilindro3d(0.12,0.10,mTopo,14);c.position.set(sx,y-0.008,0.165);g.add(c);}
+      g.add(bloco(0.70,0.03,0.008,vF).translateY(y+0.092).translateZ(0.278));
+    }else{   // varanda funda com teto de madeira, vidro e jardineira
+      g.add(bloco(0.94,0.03,0.18,mTopo).translateY(y).translateZ(0.235));
+      g.add(bloco(0.92,0.008,0.17,madeira).translateY(y-0.012).translateZ(0.235));
+      g.add(bloco(0.92,0.07,0.008,vV).translateY(y+0.03).translateZ(0.318));
+      for(const sx of [-0.40,0.40])if(rnd(o.var,830+i*2+(sx>0?1:0))<0.7){
+        g.add(bloco(0.12,0.03,0.05,mTopo).translateX(sx).translateY(y+0.03).translateZ(0.295));
+        const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.05,0),i%2?folha:folha2);m.scale.set(1.3,0.8,0.8);m.position.set(sx,y+0.085,0.298);g.add(m);}
     }
   }
+  if(est===0)for(const sx of [-0.455,-0.152,0.152,0.455])g.add(bloco(0.03,H,0.05,mTopo).translateX(sx).translateY(AT).translateZ(0.176));
   // Cobertura: penthouse recuada + terraço
   const yC=AT+H;
   const cPH=bloco(0.62,0.24,0.36,vidroAceso3d('#9fc0c6'));cPH.position.set(0,yC+0.005,-0.29);g.add(cPH);
@@ -1473,7 +1841,9 @@ function predioNobre3d(g,t,o,nivel){
     g.add(cilindro3d(0.012,0.06,matCor('#6a5a3a'),6).translateX(px).translateY(0.02).translateZ(pz));
     g.add(new THREE.Mesh(new THREE.ConeGeometry(0.06,0.09,8),matCor('#3f7a3a')).translateX(px).translateY(0.09).translateZ(pz));
   }
-  g.add(bloco(0.94,0.06,0.01,matCor('#f0f0f0')).translateY(0.01).translateZ(0.47));
+  g.add(pos(planoRep3d(0.34,0.13,matGrade3d('#1c1c1c'),0.12),-0.30,0.075,0.475));   // grade preta de ferro, como nas fotos
+  let sp=t.x*7+3;while(rnd(sp,1)>=0.25)sp++;   // semente que dá palmeira
+  g.add(pos(arvore3d(sp,0.62),-0.32,0.012,0.36));
   g.add(bloco(0.11,0.11,0.11,matCor('#e9e4d8')).translateX(0.42).translateY(0.01).translateZ(0.42));
   g.add(bloco(0.2,0.04,0.1,matCor('#111111')).translateX(0.30).translateY(0.022).translateZ(0.32));
   g.add(bloco(0.12,0.03,0.08,matCor('#1a1a1a')).translateX(0.30).translateY(0.062).translateZ(0.32));

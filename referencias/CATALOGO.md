@@ -509,11 +509,18 @@ Madureira, Irajá e Vicente de Carvalho já catalogadas acima.
   degraus, sobrado de veneziana, tijolinho com marquise, laje com 3º andar começado, prédio de pastilha com cobogó, galeria). Uma cor de
   material por vértice (`pintarPorVertice3d`): menos chamadas de desenho que antes. Desligar: `COMERCIO_ZONA_NORTE = false`.
 
-## Supermercado, shopping, delegacia, posto e a parte nobre (24/12/2026)
-- **Sem foto conferida nesta etapa:** o Wikimedia Commons limitou os downloads (erro 429). Por ver: *Avenida Vieira Souto, Ipanema, Rio de Janeiro, maio
-  de 2025 (1).jpg* e *(2).jpg* (categoria "Avenida Vieira Souto"). Tudo o que segue é **Inferido** do conhecimento geral, a conferir.
-- **Lido em texto:** a Vieira Souto é quase toda residencial e, no Leblon, passa a chamar-se Delfim Moreira (Wikipedia, "Avenida Vieira Souto").
-- **Inferido:** prédios de luxo com varandas de ponta a ponta e vidro verde ou fumê, cobertura com piscina, pilotis, jardim e guarita; delegacia do
-  programa Delegacia Legal com estrutura metálica e vidro; viatura preta e branca; táxi amarelo com faixa azul.
-- **Decisão artística:** o lado y = 59 da orla é Ipanema/Leblon (`ehOrlaNobre3d`, calçadão `pedraIpanema`); o lado x = 59 continua Copacabana. 3 estilos
-  de prédio (anos 70, contemporâneo, granito) e a mansão. Desligar: `ORLA_NOBRE = false`. O "Testar tudo" já traz uma amostra (x 38–55, y 54–58).
+## Zona Norte e parte nobre conferidas em foto real (24/12/2026)
+Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada para o jogo nem guardada no repositório).
+- **Delegacia (Observado):** 29ª DP Madureira (Extra, O Globo, O Dia, UOL): painel e pórtico amarelo-ocre, corpo creme, letras "Delegacia Policial" cinza no
+  painel, placa branca "29ª DP", viaturas pretas com branco (Civil) e azul-clara com branco (PM). A 22ª DP também é creme e amarela. A versão azul anterior estava errada.
+- **Bombeiros (Observado):** 14º GBM, 8º GBM e quartel de Madureira/Campinho (1925 e hoje): vermelho com pilastras e molduras brancas, frontão triangular.
+- **CIEP (Observado):** Wikipédia, RioOnWatch, Agência Brasil, G1: vãos largos de canto redondo, peitoril colorido (amarelo, verde, azul), térreo em arcos. Sem pilar em V.
+- **Escola (Observado):** E.M. José Veríssimo: azul forte com cobogó. **Por fazer:** uma variante toda azul.
+- **Shopping (Observado):** Carioca Shopping: placas creme quase sem janela, volume curvo de vidro verde, tenda branca na entrada. Madureira Shopping: painéis coloridos.
+- **Supermercado (Observado):** Guanabara e Mundial: chapa metálica em cima, letreiro vermelho enorme, vitrine corrida, táxis à porta.
+  **Decisão artística:** losango amarelo e nome de paródia, sem copiar a marca.
+- **Vieira Souto e Delfim Moreira (Observado):** prédios baixos (4–6 andares) dos anos 50/60 com janela em fita ao lado de torres de 12 a 17; parapeito maciço branco em
+  faixas (mais comum que vidro verde); granito escuro com quinas curvas; novos com teto de madeira e plantas; jardim com palmeiras e grade preta.
+- **Decisão artística:** o lado y = 59 da orla é Ipanema/Leblon (`ehOrlaNobre3d`, 4 estilos em `predioNobre3d`); o lado x = 59 continua Copacabana.
+  As mansões são raras na avenida de verdade: ficam só no nível 1. Desligar: `ORLA_NOBRE = false`.
+- **Posto:** só vi fotos soltas (cobertura larga com faixa colorida, totem de preços); não mudou.
