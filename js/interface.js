@@ -1126,7 +1126,7 @@ function atualizarPainel() {
     if (!r.ok) linhas.push(`<div class="falta">${r.motivo}</div>`);
   } else if (!o) {
     titulo = terreno;
-    if (t.tipo === 'mata') linhas.push(t.h >= alturaDoTopo() - 3 ? 'Mata atlântica no alto do morro. Só um monumento sobe aqui: o ✝️ Cristo Redentor (🏟️ Monumentos, tecla K).' : 'Área de floresta preservada. Aqui não se constrói.');
+    if (t.tipo === 'mata') linhas.push(t.h >= alturaDoTopo() - 3 ? 'Mata atlântica no alto do morro. Só dois monumentos sobem aqui: o ✝️ Cristo Redentor e a ⛪ Capela da Pedra (🏟️ Monumentos, tecla K).' : 'Área de floresta preservada. Aqui não se constrói.');
     else if (t.tipo === 'rua') {
       linhas.push(ehRuaNova(t) ? 'Rua feita pela prefeitura. Dá para desfazer com 🔨 Demolir.' : 'Rua do asfalto. As escadarias do morro começam encostadas nela.');
       if (t.trilho) linhas.push('Passagem de nível: a cancela desce quando o trem vem. Pare, olhe e escute!');
@@ -1256,10 +1256,10 @@ function atualizarPainel() {
   } else if (ehMonumento(o.tipo)) {
     // MONUMENTO (landmark do Cities: Skylines)
     const def = OBRAS[o.tipo];
-    titulo = (o.tipo === 'cristo' ? '✝️ ' : '🏟️ ') + def.nome;
+    titulo = def.icone + ' ' + def.nome;
     linhas.push(def.descricao);
     const ativo = monumentoAtivo(t);
-    linhas.push(`⚙️ Aberto à visitação: ${sim(ativo)}` + (o.tipo === 'maracana' ? ` · 🪜 Rua do lado: ${sim(t.acesso)}` : ' · <small>sobe-se pelo trem do Corcovado</small>'));
+    linhas.push(`⚙️ Aberto à visitação: ${sim(ativo)}` + (def.semRua ? ` · <small>${def.semRua}</small>` : ` · 🪜 Rua do lado: ${sim(t.acesso)}`));
     if (zonaFechada(t.zona)) linhas.push('<div class="alerta">💥 Tiroteio/operação na zona: visitação suspensa, turista voltou para o hotel.</div>');
     const turismo = ativo ? def.turismo * (o.tipo === 'maracana' && diaDeClassico() ? 2 : 1) : 0;
     linhas.push(`📸 Turismo: <b>${formatarDinheiro(turismo)}/dia</b>` + (o.tipo === 'maracana' ? ' <small>(o dobro em dia de clássico, 1 vez por semana)</small>' : ''));

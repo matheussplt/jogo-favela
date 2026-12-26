@@ -2,3 +2,5 @@ dist/
 testes/saida/
 __pycache__/
 node_modules/
+ferramentas/blender/marcos/saida/
+ferramentas/blender/marcos/__pycache__/

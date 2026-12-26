@@ -1,5 +1,17 @@
 # Handoff para o Codex — Morro Acima
 
+## Nuvem — 26/12/2026: marcos dos bairros da Zona Norte (branch `claude/bairros-zona-norte`)
+
+Quatro monumentos novos, modelados no Blender por fotos reais (`referencias/bairros/`): **Igreja da Penha** (3 × 3, com a pedra, a escadaria e o bondinho),
+**Mercadão do Madureirão** (3 × 3), **Igreja antiga de Irajá** e **Capela da Pedra** (1 lote). Também: mureta de cobogó no canal (`muretaDoCanal3d`) e Kombi verde e branca.
+- Receita: `ferramentas/blender/marcos/kit_marcos.py` + um script por marco → `python3 ferramentas/glb/embutir_marcos.py nome` → `js/marcos-dados.js` → `js/marcos3d.js`.
+- Regras: só entradas novas em `OBRAS` (`js/config.js`); `semRua`, `orgulho`, `do`, `icone` e `inauguracao` substituem os casos especiais do Cristo e do Maracanã no núcleo.
+  Sem construir os marcos, 60 dias dão os mesmos números da `main`. "Testar tudo" já traz os quatro.
+- 2ª leva: **Parque Madureira** (monumento 3 × 3), **Estação do BRTalvez** (1 lote) e **Estação de metrô** de Irajá (3 × 3), as duas em Transporte e mais caras por vaga
+  do que o ônibus e o trem; **sobrados antigos de Madureira** (`SOBRADOS_ANTIGOS`, `sobradoAntigo3d`) no lugar de algumas casas de nível 2 ou mais (só desenho; no mapa real
+  usa `nomeDoBairroRio` e são muito mais comuns em Madureira e Vaz Lobo). Peças soltas prontas para o mapa: `semaforo` e `antenas_morro` (`pecasDoMarco3d(nome)`).
+- `deepseek.py --sem-pensar`: para código longo; sem isso o modelo gastava os tokens todos a pensar e devolvia vazio.
+
 ## Nuvem — 26/12/2026: a versão de testes passa para o jogo principal (PR #44)
 
 O dono aprovou ("pode acrescentar tudo no jogo principal, houve melhor estética significativa"; sobre o Modo Desafio: "sim, quero"). Entram na `main`: loop de
