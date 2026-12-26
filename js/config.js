@@ -429,7 +429,9 @@ const MAPA_REAL = (() => {
     if (typeof MAPA_REAL_FORCADO !== 'undefined' && MAPA_REAL_FORCADO) return true;
     const q = new URLSearchParams(location.search).get('mapa');
     if (q) return q === 'rio';
-    return localStorage.getItem('morro-acima-mapa') === 'rio';   // escolhido no menu de início
+    const escolhido = localStorage.getItem('morro-acima-mapa');   // escolhido no menu de início
+    if (escolhido) return escolhido === 'rio';
+    return typeof MAPA_PADRAO !== 'undefined' && MAPA_PADRAO === 'rio';   // a página pode abrir já no mapa real
   } catch (e) { return false; }
 })();
 if (MAPA_REAL) {
