@@ -12,6 +12,7 @@ const ui = {
   ultimoTileAcao: null,
   mapaTerritorio: false, // modo que pinta as zonas com a cor de cada facção (tecla T)
   mapaCalor: null,       // v0.8: mapa de calor ligado (id do modo: 'valor', 'satisfacao'...) ou null (tecla M)
+  abaGrupo: {},          // aba do catálogo lembrada por grupo (ex.: Comércio → 'basico')
 };
 
 const $ = id => document.getElementById(id);
@@ -43,38 +44,84 @@ function mostrarSalvo() {
 
 // ---------- Barra de ferramentas ----------
 
-// Cria um botão da barra (com mini-desenho quando é uma construção)
-function criarBotao(id, nome, preco, titulo, icone) {
-  const botao = document.createElement('button');
-  botao.className = 'ferramenta';
-  botao.dataset.id = id;
-  botao.title = titulo;
-  if (icone) {
-    const span = document.createElement('span');
-    span.className = 'icone-texto';
-    span.textContent = icone;
-    botao.appendChild(span);
-  } else {
-    const c = document.createElement('canvas');
-    c.width = 56; c.height = 46;
-    desenharIcone(c, id);
-    botao.appendChild(c);
+// Ícones da barra e do catálogo: SVG traçado (nada de emoji como ícone principal).
+// O mesmo desenho serve à barra inferior e ao cabeçalho do catálogo.
+const ICONES_SVG = {
+  selecionar: '<path d="M2.8 12S6.3 6 12 6s9.2 6 9.2 6-3.5 6-9.2 6S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+  vias: '<path d="M4 20h4v-4h4v-4h4V8h4"/><path d="M3 20h18"/>',
+  casa: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/>',
+  caixa: '<path d="M12 3.5c3 3.5 6 6.9 6 10a6 6 0 0 1-12 0c0-3.1 3-6.5 6-10Z"/>',
+  comercio: '<path d="M4.5 8.5h15l-1 11.5h-13l-1-11.5Z"/><path d="M8.5 8.5V6.8a3.5 3.5 0 0 1 7 0v1.7"/>',
+  asfalto: '<path d="M9 4 6 20M15 4l3 16"/><path d="M12 5v3M12 11v3M12 17v3"/>',
+  transporte: '<rect x="4" y="4.5" width="16" height="12" rx="2"/><path d="M4 11h16M8 20v-2.5M16 20v-2.5"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/>',
+  decoracao: '<path d="M12 20v-5"/><path d="M12 15c-4 0-6.5-2.5-6.5-5.5S8 4 12 4s6.5 2.5 6.5 5.5S16 15 12 15Z"/>',
+  servicos: '<path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5 9.5V19M9 9.5V19M15 9.5V19M19 9.5V19"/><path d="M3 20h18"/>',
+  industria: '<path d="M3.5 20V10l5 3V10l5 3V6h3v14"/><path d="M3.5 20h17"/><path d="M16.5 6h3.5v14"/>',
+  monumentos: '<path d="M3.5 20V10a8.5 8.5 0 0 1 17 0v10"/><path d="M7.5 20v-9a4.5 4.5 0 0 1 9 0v9"/><path d="M2.5 20h19"/>',
+  subir: '<path d="M12 20V5"/><path d="m6.5 10.5 5.5-5.5 5.5 5.5"/><path d="M5 20h14"/>',
+  demolir: '<path d="m13.5 4.5 6 6-2.8 2.8-6-6 2.8-2.8Z"/><path d="m10.7 10.7-6.2 6.2 2.6 2.6 6.2-6.2"/>',
+  obra: '<path d="M4 20V8l8-4 8 4v12"/><path d="M4 20h16M9 20v-6h6v6"/>',
+  chevronBaixo: '<path d="m6 9 6 6 6-6"/>',
+  chevronCima: '<path d="m6 15 6-6 6 6"/>',
+  cadeado: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3"/>',
+  visto: '<path d="m5 12 4.5 4.5L19 7.5"/>',
+};
+
+function iconeSvg(nome, classe) {
+  return `<svg class="icone-svg${classe ? ' ' + classe : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONES_SVG[nome] || ICONES_SVG.obra}</svg>`;
+}
+
+// Subcategorias são só de apresentação (o jogo não muda): agrupam as opções que já existem.
+// Comércio segue o catálogo aprovado (Básico / Alimentação / Varejo / Serviços).
+const SUBCATEGORIAS = {
+  comercio: [
+    { id: 'basico', nome: 'Básico', itens: ['birosca', 'mercadinho', 'hortifruti', 'roupa', 'celular'] },
+    { id: 'alimentacao', nome: 'Alimentação', itens: ['pipoca', 'padaria', 'acougue'] },
+    { id: 'varejo', nome: 'Varejo', itens: ['gas', 'bebidas', 'oficina'] },
+    { id: 'servicos', nome: 'Serviços', itens: ['salao', 'largo'] },
+  ],
+};
+
+// Devolve as subcategorias do grupo, mas só se TODAS as opções estiverem classificadas uma única vez.
+// Se o config ganhar/retirar uma loja, a interface volta sozinha à lista completa (sem inventar aba).
+function subcategoriasDe(grupo) {
+  const abas = grupo && SUBCATEGORIAS[grupo.id];
+  if (!abas) return null;
+  const vistas = new Set();
+  for (const aba of abas) for (const id of aba.itens) {
+    if (!grupo.grupo.includes(id) || vistas.has(id)) return null;
+    vistas.add(id);
   }
-  const n = document.createElement('div');
-  n.className = 'nome';
-  n.textContent = nome;
-  botao.appendChild(n);
-  const p = document.createElement('div');
-  p.className = 'preco';
-  p.textContent = preco;
-  botao.appendChild(p);
-  return botao;
+  return vistas.size === grupo.grupo.length ? abas : null;
 }
 
 function textoPreco(id) {
   if (id === 'casa') return `R$ ${OBRAS.casa.custo} / ${OBRAS.casa.custoSuburbio}`;
   return `R$ ${OBRAS[id].custo.toLocaleString('pt-BR')}`;
 }
+
+// Cria um botão da barra inferior: ícone traçado + nome. O preço fica no catálogo e no balão do mouse.
+function criarBotaoBarra(f) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'ferramenta' + (f.grupo ? ' grupo' : '');
+  botao.dataset.id = f.id;
+  const obra = OBRAS[f.id];
+  botao.title = f.grupo
+    ? `${f.nome}: ${f.grupo.length} opções (tecla ${f.tecla})`
+    : `${f.nome}${obra ? ' — ' + textoPreco(f.id) : ''} (tecla ${f.tecla})`;
+  botao.innerHTML = iconeSvg(f.id) + `<span class="nome">${f.nome}</span>`;
+  botao.addEventListener('click', () => {
+    // clicar de novo no grupo já aberto recolhe/abre a lista de opções
+    const jaAberto = Boolean(f.grupo) && grupoDe(ui.ferramenta) === f && !$('sub-ferramentas').classList.contains('escondido');
+    if (jaAberto) alternarSubBarra();
+    else escolherFerramenta(f.id);
+  });
+  return botao;
+}
+
+// Separadores discretos entre grupos funcionais (modo / construir / serviços / ações).
+const SEPARADOR_DEPOIS = new Set(['caixa', 'asfalto', 'monumentos']);
 
 // O grupo (Comércio ou Praças) a que uma construção pertence
 function grupoDe(id) {
@@ -83,95 +130,202 @@ function grupoDe(id) {
 
 function montarFerramentas() {
   ui.escolhaGrupo = ui.escolhaGrupo || {};
+  ui.abaGrupo = ui.abaGrupo || {};
   const barra = $('barra-ferramentas');
   barra.innerHTML = '';
   for (const f of FERRAMENTAS) {
-    let botao;
-    if (f.grupo) {
-      ui.escolhaGrupo[f.id] = ui.escolhaGrupo[f.id] || f.grupo[0];
-      botao = criarBotao(f.id, f.nome, `${f.grupo.length} opções ▲`, `${f.nome}: clique para ver as opções (tecla ${f.tecla})`, f.icone);
-    } else {
-      const obra = OBRAS[f.id];
-      botao = criarBotao(f.id, f.nome, obra ? textoPreco(f.id) : f.tecla,
-        (obra ? obra.descricao : f.nome) + `  (tecla ${f.tecla})`, obra ? null : f.icone);
+    if (f.grupo) ui.escolhaGrupo[f.id] = ui.escolhaGrupo[f.id] || f.grupo[0];
+    barra.appendChild(criarBotaoBarra(f));
+    if (SEPARADOR_DEPOIS.has(f.id)) {
+      const sep = document.createElement('span');
+      sep.className = 'separador';
+      sep.setAttribute('aria-hidden', 'true');
+      barra.appendChild(sep);
     }
-    botao.addEventListener('click', () => {
-      // clicar de novo no grupo já aberto recolhe/abre a lista de opções
-      const jaAberto = Boolean(f.grupo) && grupoDe(ui.ferramenta) === f && !$('sub-ferramentas').classList.contains('escondido');
-      if (jaAberto) alternarSubBarra();
-      else escolherFerramenta(f.id);
-    });
-    barra.appendChild(botao);
   }
   escolherFerramenta(ui.ferramenta);
 }
 
-// A segunda barra, com as opções do grupo aberto (Comércio, Praças...).
-// É um painel com cabeçalho (nome + botão de recolher) e uma lista que rola por dentro: com 13 opções
-// ele não pode crescer até tapar o mapa (a altura máxima fica no CSS).
+// O catálogo contextual do grupo aberto (Comércio, Praças...).
+// Cabeçalho (categoria + abas + recolher) e cartas compactas; a altura máxima e o scroll ficam no CSS.
 let subBarraGrupo = null;
+
 function montarSubBarra(grupo) {
   const sub = $('sub-ferramentas');
   if (!grupo) { sub.classList.add('escondido'); subBarraGrupo = null; return; }
   sub.classList.remove('escondido');
-  if (subBarraGrupo === grupo.id) return;
+  if (subBarraGrupo === grupo.id) { atualizarSubBarraRecolher(grupo); return; }
   subBarraGrupo = grupo.id;
   sub.classList.remove('recolhida'); // trocar de categoria sempre abre o painel
   sub.innerHTML = '';
 
+  const abas = subcategoriasDe(grupo);
   const cab = document.createElement('div');
   cab.className = 'sub-cabecalho';
-  const titulo = document.createElement('span');
-  titulo.className = 'sub-titulo';
-  titulo.textContent = `${grupo.icone || ''} ${grupo.nome}` + (grupo.grupo.length > 6 ? ` · ${grupo.grupo.length} opções` : ''); // grupo pequeno: painel estreito
+  const area = document.createElement('div');
+  area.className = 'sub-titulo-area';
+  cab.appendChild(area);
+
+  if (abas) {
+    const nav = document.createElement('div');
+    nav.className = 'cat-abas';
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', `Categorias de ${grupo.nome}`);
+    for (const aba of abas) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat-aba';
+      b.dataset.aba = aba.id;
+      b.setAttribute('role', 'tab');
+      b.innerHTML = `${aba.nome}<small>${aba.itens.length}</small>`;
+      b.addEventListener('click', () => mostrarAba(grupo, aba.id, abas));
+      nav.appendChild(b);
+    }
+    cab.appendChild(nav);
+  }
+
   const recolher = document.createElement('button');
+  recolher.type = 'button';
   recolher.className = 'sub-recolher';
+  recolher.title = 'Recolher o catálogo para ver o mapa inteiro (a ferramenta continua ativa)';
   recolher.addEventListener('click', () => alternarSubBarra());
-  cab.append(titulo, recolher);
+  cab.appendChild(recolher);
   sub.appendChild(cab);
 
   const lista = document.createElement('div');
   lista.className = 'sub-lista';
-  for (const id of grupo.grupo) {
-    const o = OBRAS[id];
-    const livre = desbloqueado(id);
-    const preco = livre ? textoPreco(id) : `🔒 ${o.desbloqueio} moradores`;
-    const botao = criarBotao(id, o.nome, preco, livre ? o.descricao : `Liberado quando a cidade chegar a ${o.desbloqueio} moradores. ${o.descricao}`);
-    if (!livre) botao.classList.add('bloqueada');
-    botao.addEventListener('click', () => {
-      if (!desbloqueado(id)) { avisar(`${o.nome}: liberado com ${o.desbloqueio} moradores (a cidade já teve ${estado.popMaxima}).`, 'erro'); return; }
-      escolherFerramenta(id);
-    });
-    lista.appendChild(botao);
-  }
+  lista.setAttribute('role', 'listbox');
+  lista.setAttribute('aria-label', grupo.nome);
+  for (const id of grupo.grupo) lista.appendChild(criarCarta(id, abas));
   lista.addEventListener('scroll', atualizarSubBarraRolagem);
   sub.appendChild(lista);
-  ajustarColunasSubBarra();
-  atualizarSubBarraRecolher();
+
+  // aba inicial: a última usada; senão a da ferramenta ativa; senão a primeira
+  let aba = abas ? ui.abaGrupo[grupo.id] : null;
+  if (abas && !abas.some(a => a.id === aba)) {
+    const daFerramenta = abas.find(a => a.itens.includes(ui.ferramenta));
+    aba = daFerramenta ? daFerramenta.id : abas[0].id;
+  }
+  atualizarSubBarraRecolher(grupo);
+  if (abas) mostrarAba(grupo, aba, abas);
+  else ajustarColunasSubBarra();
   requestAnimationFrame(atualizarSubBarraRolagem);
 }
 
-// Largura do painel = número de colunas (no máximo 6, e só as que cabem na janela): grupo pequeno = painel pequeno
+// Cria uma carta do catálogo: miniatura gerada pelo próprio jogo, nome, preço e estado.
+function criarCarta(id, abas) {
+  const o = OBRAS[id];
+  const livre = desbloqueado(id);
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'ferramenta carta';
+  botao.dataset.id = id;
+  if (abas) {
+    const aba = abas.find(a => a.itens.includes(id));
+    if (aba) botao.dataset.aba = aba.id;
+  }
+  const c = document.createElement('canvas');
+  c.width = 56; c.height = 46;
+  c.className = 'carta-icone';
+  desenharIcone(c, id);
+  const nome = document.createElement('span');
+  nome.className = 'carta-nome';
+  nome.textContent = o.nome;
+  const preco = document.createElement('span');
+  preco.className = 'carta-preco';
+  preco.textContent = textoPreco(id);
+  botao.append(c, nome, preco);
+  if (livre) {
+    const marca = document.createElement('span');
+    marca.className = 'carta-marca';
+    marca.innerHTML = iconeSvg('visto');
+    botao.appendChild(marca);
+  } else {
+    botao.classList.add('bloqueada');
+    const req = document.createElement('span');
+    req.className = 'carta-requisito';
+    req.innerHTML = iconeSvg('cadeado') + `<span>${o.desbloqueio} hab.</span>`;
+    botao.appendChild(req);
+  }
+  botao.title = livre
+    ? `${o.descricao} — ${textoPreco(id)}`
+    : `Liberado quando a cidade chegar a ${o.desbloqueio} moradores. ${o.descricao}`;
+  botao.setAttribute('aria-pressed', id === ui.ferramenta ? 'true' : 'false');
+  botao.addEventListener('click', () => {
+    if (!desbloqueado(id)) {
+      avisar(`${o.nome}: liberado com ${o.desbloqueio} moradores (a cidade já teve ${estado.popMaxima}).`, 'erro');
+      return;
+    }
+    escolherFerramenta(id);
+  });
+  return botao;
+}
+
+// Mostra só as cartas da aba escolhida; a ferramenta ativa continua valendo.
+function mostrarAba(grupo, abaId, abas) {
+  const sub = $('sub-ferramentas');
+  if (!sub || !abas) return;
+  if (!abas.some(a => a.id === abaId)) abaId = abas[0].id;
+  const abaAnterior = ui.abaGrupo[grupo.id];
+  ui.abaGrupo[grupo.id] = abaId;
+  for (const b of sub.querySelectorAll('.cat-aba')) {
+    const ativa = b.dataset.aba === abaId;
+    b.classList.toggle('ativa', ativa);
+    b.setAttribute('aria-selected', ativa ? 'true' : 'false');
+  }
+  for (const b of sub.querySelectorAll('.sub-lista .carta')) b.hidden = b.dataset.aba !== abaId;
+  if (abaAnterior !== abaId) {
+    const lista = sub.querySelector('.sub-lista');
+    if (lista) { lista.scrollTop = 0; lista.scrollLeft = 0; }
+  }
+  ajustarColunasSubBarra();
+  requestAnimationFrame(atualizarSubBarraRolagem);
+}
+
+// Largura do painel = número de cartas visíveis (no máximo 7, e só as que cabem na janela).
 function ajustarColunasSubBarra() {
   const sub = $('sub-ferramentas');
-  const n = sub.querySelectorAll('.ferramenta').length;
-  const cabem = Math.max(1, Math.floor((window.innerWidth - 40) / 79));
-  sub.style.setProperty('--colunas', Math.max(1, Math.min(n, 6, cabem)));
+  if (!sub) return;
+  const visiveis = [...sub.querySelectorAll('.sub-lista .carta')].filter(b => !b.hidden).length;
+  const cabem = Math.max(1, Math.floor((window.innerWidth - 48) / 110));
+  sub.style.setProperty('--colunas', Math.max(1, Math.min(visiveis || 1, 7, cabem)));
 }
 
 // Recolhe/abre o painel de opções (a ferramenta escolhida continua valendo)
 function alternarSubBarra() {
-  $('sub-ferramentas').classList.toggle('recolhida');
-  atualizarSubBarraRecolher();
+  const sub = $('sub-ferramentas');
+  sub.classList.toggle('recolhida');
+  const grupo = FERRAMENTAS.find(f => f.id === subBarraGrupo);
+  const abas = grupo && subcategoriasDe(grupo);
+  // ao abrir, mostra a aba da ferramenta ativa (pode ter mudado pelo teclado com o painel recolhido)
+  if (!sub.classList.contains('recolhida') && abas) mostrarAba(grupo, ui.abaGrupo[grupo.id] || abas[0].id, abas);
+  atualizarSubBarraRecolher(grupo);
 }
 
-function atualizarSubBarraRecolher() {
+// Cabeçalho: aberto mostra a categoria e o número de opções; recolhido mostra a ferramenta ativa e o caminho de volta.
+function atualizarSubBarraRecolher(grupo) {
   const sub = $('sub-ferramentas');
   const b = sub.querySelector('.sub-recolher');
   if (!b) return;
+  grupo = grupo || FERRAMENTAS.find(f => f.id === subBarraGrupo);
   const recolhida = sub.classList.contains('recolhida');
-  b.textContent = recolhida ? '▴ Mostrar' : '▾ Recolher';
-  b.title = recolhida ? 'Abrir a lista de opções' : 'Esconder a lista de opções para ver o mapa inteiro';
+  b.setAttribute('aria-expanded', String(!recolhida));
+  const area = sub.querySelector('.sub-titulo-area');
+  if (recolhida) {
+    const o = OBRAS[ui.ferramenta];
+    const f = FERRAMENTAS.find(x => x.id === ui.ferramenta);
+    const nome = o ? o.nome : (f ? f.nome : 'Ferramenta');
+    const detalhe = o ? ` · ${textoPreco(ui.ferramenta)}` : '';
+    if (area) area.innerHTML = iconeSvg(o ? ui.ferramenta : (f ? f.id : 'obra'), 'icone-grupo') + `<span class="sub-titulo">${nome}${detalhe}</span>`;
+    b.innerHTML = iconeSvg('chevronCima') + '<span>Mostrar</span>';
+    b.title = 'Abrir o catálogo e ver todas as opções';
+  } else {
+    const n = grupo ? grupo.grupo.length : 0;
+    const texto = grupo ? `${grupo.nome} · ${n} ${n === 1 ? 'opção' : 'opções'}` : '';
+    if (area) area.innerHTML = iconeSvg(grupo ? grupo.id : 'obra', 'icone-grupo') + `<span class="sub-titulo">${texto}</span>`;
+    b.innerHTML = iconeSvg('chevronBaixo') + '<span>Recolher</span>';
+    b.title = 'Recolher o catálogo para ver o mapa inteiro (a ferramenta continua ativa)';
+  }
   requestAnimationFrame(atualizarSubBarraRolagem);
 }
 
@@ -179,7 +333,7 @@ function atualizarSubBarraRecolher() {
 function atualizarSubBarraRolagem() {
   const sub = $('sub-ferramentas');
   const l = sub.querySelector('.sub-lista');
-  if (!l) return;
+  if (!l || sub.classList.contains('recolhida')) return;
   const vertical = l.scrollHeight > l.clientHeight + 2;
   const horizontal = l.scrollWidth > l.clientWidth + 2;
   const fimV = l.scrollTop + l.clientHeight >= l.scrollHeight - 2;
@@ -208,18 +362,36 @@ function isolarPaineisDoMapa() {
 
 function escolherFerramenta(id) {
   // clicar num grupo escolhe a última opção usada dele (se ainda estiver bloqueada, a primeira livre)
+  ui.escolhaGrupo = ui.escolhaGrupo || {};
+  ui.abaGrupo = ui.abaGrupo || {};
   const f = FERRAMENTAS.find(x => x.id === id);
   if (f && f.grupo) {
+    ui.escolhaGrupo[f.id] = ui.escolhaGrupo[f.id] || f.grupo[0]; // estado limpo (testes/novo jogo)
     id = ui.escolhaGrupo[f.id];
     if (!desbloqueado(id)) id = f.grupo.find(desbloqueado) || f.grupo[0];
   }
   const grupo = grupoDe(id);
-  if (grupo) ui.escolhaGrupo[grupo.id] = id;
+  if (grupo) {
+    ui.escolhaGrupo[grupo.id] = id;
+    const abas = subcategoriasDe(grupo);
+    const aba = abas && abas.find(a => a.itens.includes(id));
+    if (aba) ui.abaGrupo[grupo.id] = aba.id; // a aba acompanha a ferramenta (teclado/categoria)
+  }
   ui.ferramenta = id;
   montarSubBarra(grupo);
+  // o grupo já estava aberto: garante que a aba da ferramenta escolhida está à vista
+  if (grupo && ui.abaGrupo[grupo.id] && !$('sub-ferramentas').classList.contains('recolhida')) {
+    const abas = subcategoriasDe(grupo);
+    const atual = $('sub-ferramentas').querySelector('.cat-aba.ativa');
+    if (abas && (!atual || atual.dataset.aba !== ui.abaGrupo[grupo.id])) mostrarAba(grupo, ui.abaGrupo[grupo.id], abas);
+  }
   document.querySelectorAll('#barra-ferramentas .ferramenta').forEach(b =>
     b.classList.toggle('ativa', b.dataset.id === id || Boolean(grupo && b.dataset.id === grupo.id)));
-  document.querySelectorAll('#sub-ferramentas .ferramenta').forEach(b => b.classList.toggle('ativa', b.dataset.id === id));
+  document.querySelectorAll('#sub-ferramentas .ferramenta').forEach(b => {
+    const ativa = b.dataset.id === id;
+    b.classList.toggle('ativa', ativa);
+    b.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+  });
   canvas.style.cursor = id === 'selecionar' ? 'grab' : 'crosshair';
   if (id !== 'selecionar') ui.selecionado = null;
 }

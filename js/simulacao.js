@@ -580,9 +580,9 @@ function prepararModoTeste() {
     }
   };
   // 2) COBRIR: põe um tipo até que toda casa (lote livre) fique no raio de um — escolhendo o lugar que cobre mais
-  const cobrir = (lotes, tipo, maximo) => {
+  const cobrir = (lotes, tipo, maximo, onde) => {   // onde = lugares permitidos para a obra (padrão: os próprios lotes)
     const raio = OBRAS[tipo].raio;
-    const coberto = new Set(), noGrupo = new Set(lotes);
+    const coberto = new Set(), noGrupo = new Set(onde || lotes);
     let feitos = 0;
     for (const a of lotes) {
       if (a.obra || coberto.has(a) || feitos >= (maximo || Infinity)) continue;
@@ -612,14 +612,35 @@ function prepararModoTeste() {
   colocar(morro, ['praca', 'hortifruti', 'roupa', 'celular', 'salao', 'acougue', 'gas', 'bebidas', 'oficina', 'largo', 'mototaxi'], 1);
   colocar(sub, ['estacao', 'estacao', 'estacao', 'posto', 'posto', 'onibus', 'onibus', 'escola', 'birosca', 'lanchonete', 'farmacia',
     'hortifruti', 'roupa', 'celular', 'praca', 'praca', 'galpao', 'galpao', 'galpao', 'fabrica', 'fabrica', 'fabrica'], 3);
+  // 3b) PARTE NOBRE (dez/2026): só no modo de teste, uma amostra já pronta da orla estilo Ipanema/Leblon. Uma rua de trás com o
+  // comércio e os serviços, uma faixa de praças e árvores, e os prédios de frente para o mar. O resto das áreas novas segue vazio.
+  const faixa = y => estado.tiles.filter(t => t.y === y && t.x >= 38 && t.x <= 55 && t.tipo === 'suburbio');
+  for (let x = 38; x <= 58; x++) { const t = tileEm(x, 55); if (t && t.tipo === 'suburbio') { t.obra = null; t.tipo = 'rua'; t.area = 'asfalto'; } }
+  for (const t of faixa(57)) por(t, t.x % 3 === 0 ? 'praca' : 'arvore');
+  const fundos = [...faixa(54), ...faixa(56)], frente = faixa(58);
+  for (const t of [...fundos, ...frente]) if (t.obra && t.obra.tipo === 'arvore') t.obra = null;
+  for (const tipo of ['elevatoria', 'ciep', 'delegacia', 'bombeiros', 'van', 'padaria', 'farmacia', 'mercadinho', 'lanchonete']) {
+    if (!OBRAS[tipo]) continue;
+    cobrir(frente, tipo, 0, fundos);
+  }
+  // o resto da rua de trás dá os empregos que as torres pedem (ônibus e van levam para o Centro)
+  colocar(fundos, ['supermercado', 'supermercado', 'van', 'onibus', 'onibus', 'onibus', 'onibus', 'onibus', 'van', 'van', 'roupa', 'celular',
+    'hortifruti', 'padaria', 'onibus', 'onibus', 'roupa', 'lanchonete', 'onibus', 'onibus'], 7);
   // 4) CASAS em todo lote que sobrou: começam no nível mais alto e descem até o que a família sustenta
-  for (const t of [...morro, ...sub]) if (!t.obra) por(t, 'casa', nivelMaximo(t));
+  for (const t of [...morro, ...sub, ...fundos, ...frente]) if (!t.obra) por(t, 'casa', nivelMaximo(t));
   const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa');
   const encher = () => { for (const t of casas) t.obra.moradores = Math.round(capacidadeDe(t) * 0.85); };
   for (let i = 0; i < 4; i++) {
     encher();
     recalcular();
     for (const t of casas) t.obra.nivel = Math.max(nivelMinimo(t), Math.min(t.obra.nivel, nivelSustentavel(t)));
+  }
+  // a orla nobre desceu demais nas contas de cima (faltava emprego antes de as torres esvaziarem): sobe até o que aguenta agora,
+  // com alturas variadas (mansão, prédio de 4, 8 ou 12 andares)
+  for (let i = 0; i < 2; i++) {
+    for (const t of [...frente, ...fundos]) if (t.obra.tipo === 'casa') t.obra.nivel = Math.min(naOrla(t) ? [4, 3, 1, 4, 3, 2, 4][Math.floor(sorte(t, 12) * 7)] : 3, nivelSustentavel(t));
+    encher();
+    recalcular();
   }
   encher();
   recalcular();

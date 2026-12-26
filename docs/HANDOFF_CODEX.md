@@ -1,5 +1,66 @@
 # Handoff para o Codex — Morro Acima
 
+## Nuvem — 26/12/2026: visual da versão de testes passa para o jogo principal (PR #44)
+
+O dono aprovou ("pode acrescentar tudo no jogo principal, houve melhor estética significativa"). Entram na `main`: loop de arte (#39), prédios Blender (#42),
+barra V4 (#41), texturas CC0, comércio/serviços da Zona Norte, orla nobre e ruas de comércio. **Fica de fora, à espera da resposta do dono:** a economia do
+Modo Desafio (#38, branch `claude/experimento-economia-vertical`). Conferido com a mesma semente de sorte: 60 dias de jogo dão números iguais aos da `main` anterior.
+
+## Nuvem — 24/12/2026: comércio, escolas e bombeiros da Zona Norte (branch `claude/artefacto-dezembro`)
+
+Junta o PR #42 (arte + Blender) e o PR #41 (barra V4) (o PR #38, Tranquilo/Desafio, saiu em 26/12); acrescenta texturas CC0 do Poly Haven e `js/comercio3d.js`
+(lojas, escolas, CIEP e quartel; só desenho). Interruptores: `TEXTURAS_CC0_ATIVAS`, `COMERCIO_ZONA_NORTE`. Fotos: `testes/comercio.js`.
+Referências e o que falta conferir em `referencias/CATALOGO.md`.
+2ª parte (mesmo dia): supermercado, shopping, delegacia e posto novos; **parte nobre** (`predioNobre3d`, `casaraoNobre3d`, `ORLA_NOBRE`) no lado y = 59 da orla,
+com calçadão de Ipanema. Delegacia, quartel, CIEP, shopping, supermercado e orla foram depois corrigidos por foto real (ver o catálogo). `prepararModoTeste` (só o "Testar tudo") ganhou a rua de trás em y = 55 e os prédios já prontos; economia do jogo normal intacta.
+3ª parte: **ruas de comércio de Madureira e do Méier**: painéis gigantes no 2º andar (`painelFachada3d`, `PAINEL_GIGANTE`) e camelôs/fregueses instanciados
+(`geosCamelo3d` + `montarVidaDoSuburbio3d`). Peso: +9 chamadas de desenho por vista. No three r149, malhas instanciadas com e sem cor não podem dividir o mesmo material.
+
+## Dell — 20/11/2026: DeepSeek + Blender, protótipo de mercearia
+
+O estado recente da arte está em `arte/loop-grafico` @ `708d470` (ciclo 09; PR #39 em rascunho), ainda fora da `main`. Na branch `codex/deepseek-blender-loop` (PR #42), a mercearia e três prédios Blender para a transição urbana da missão V3 foram integrados no desenho do jogo e comparados na câmara real. Resultado, testes e limites em [`arte/BLENDER_LOOP_2026-11-20.md`](arte/BLENDER_LOOP_2026-11-20.md). A API DeepSeek funciona para pedidos curtos; pedidos de script completo devolveram resposta vazia. O link jogável não foi publicado.
+## DeepSeek — 15/11/2026: UI V4, redesign da barra de construção (PR draft)
+
+**Missão:** redesign só de interface da barra inferior e do catálogo contextual, na linha do Cities: Skylines 1.
+**Branch:** `deepseek/redesign-barra-construcao` · **Base:** `arte/loop-grafico` @ `708d470` (PR #39) ·
+**Commit de código principal:** `adbb8dc` (+ acabamento `e976b79`, `80e5d37`, `8fdfe25`) · **PR:** `#41` (draft, depende do #39).
+
+- **Documentação completa (ler primeiro):** [`docs/ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md`](ui/REDESIGN_BARRA_CONSTRUCAO_2026-11-15.md)
+  — diagnóstico, arquitetura, estados, contrato de seletores, decisões, testes, limitações, manutenção e capturas.
+- **O que mudou:** barra full-width de 62 px (66 px ≥1600), 13 ícones SVG traçados (sem emojis), 3 separadores,
+  linha âmbar fina no ativo; catálogo contextual compacto (562×156 em 1366×555) com abas de Comércio
+  (Básico/Alimentação/Varejo/Serviços), cartas de 104 px com miniatura do jogo, nome, preço e requisito;
+  recolhido vira uma pílula de 38 px com ferramenta ativa + preço + “Mostrar”.
+- **Preservado:** `ui.ferramenta`, `ui.escolhaGrupo`, `ui.abaGrupo`, `subBarraGrupo`, `.recolhida`/`.escondido`,
+  `alternarSubBarra`, `escolherFerramenta`, `montarSubBarra`, `isolarPaineisDoMapa`, `--barra-h`; atalhos, construção,
+  demolição, Olhar, bloqueios, dinheiro, saves e eventos do mapa. **Não houve recolha automática nova.**
+- **Testes:** `ui-barra.js` novo — 1366×555, 1366×768 e 1920×1080 com `FALHAS: []`/`erros []`, incluindo construir e
+  demolir com clique real e o painel recolhido; `menus.js` nas 7 janelas — `FALHAS: []`; `barra.js` — `FALHAS: []`;
+  arquivo único (`publicar.py` + `ALVO=dist`) — OK; `orquestracao-smoke` — OK; `modoteste` — `erros []`.
+  `c3d` funcional à parte: 81/0, escadaria construída, 3D↔clássico OK (o teste completo com fotos estoura os 30 s do
+  screenshot no software, já conhecido).
+- **Limites:** sem GPU real/FPS; 1920×1080 “depois” em modo clássico; móvel parado (o `menus.js` móvel passou);
+  PR em draft para revisão independente. **Não integrar antes do #39.**
+- **Capturas:** `docs/ui/evidencias/antes/` e `docs/ui/evidencias/depois/` (1366×555, 1366×768, 1920×1080 + recortes).
+
+## DeepSeek no PC — 15/11/2026: ciclo 09 (V3 lote 3) sem o Claude
+
+O Claude ficou sem créditos; o dono autorizou o DeepSeek a continuar o loop sozinho, no PC, a partir da branch
+`arte/loop-grafico` @ `9797b94` (ciclo 08). Commit `e0557b2`.
+
+- **Feito:** `js/modelos3d.js` — `VEGETACAO_NA_FAVELA` (árvore de quintal na fresta entre dois lotes, 34% dos lotes do morro, copa
+  acima dos telhados) e `GRANITO_NO_TOPO` (no alto do morro, 45% dos quadrados de mata perdem as árvores e ganham lajes de granito).
+  Nenhuma mudança em simulação, economia, saves, interface ou config.
+- **Medido:** chamadas de desenho +3 no pior caso (favela 2437→2440, morro 4292→4295, horizonte 6784→6787; +0,1%); triângulos +0,2%.
+  Cidade "Testar tudo" tem **0 lotes vazios** no morro (215/215 com obra) — é por isso que a árvore vai para a fresta, e não para um quintal.
+- **Testes feitos:** `node ferramentas/orquestracao/validar.cjs` (303 ficheiros, ok), `testes/orquestracao-smoke.cjs` (fonte e arquivo
+  único: início, cidade de teste, 3 dias e save OK), `node --check` em todos os `js/*.js`, fotos `testes/ciclo.js` nas 5 vistas
+  (qualidade Baixa; **o PC demora ~1 min a carregar e a foto estoura os 30 s do teste original** — usar uma cópia com timeout maior).
+- **Não verificado:** GPU real, Alta/Ultra, celular (parado por decisão do dono), revisão independente (não houve Claude).
+- **Limite honesto:** o ganho lê-se na vista `morro`; na vista `favela` (de perto) as copas ficam ao nível dos telhados. O próximo
+  lote do plano V3 é o §6/P1-a (transição avenida → lojas → praça → becos), e a maior diferença que resta com as fotos continua
+  a ser o **chão/platôs claros** e a **silhueta das casas** — ver `docs/arte/V3_IDENTIDADE_CARIOCA.md`.
+
 ## Dell — 06/11/2026: caminho do OpenCode
 
 No Dell, o OpenCode Desktop instala a CLI em `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\`. O `executor.cjs` e o `oficina.cjs` agora também procuram aí (`ferramentas/orquestracao/opencode-cli.cjs`). Por verificar no Dell: login do fornecedor e `probe` (chamada real ao modelo).

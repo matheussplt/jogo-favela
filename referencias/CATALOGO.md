@@ -480,3 +480,57 @@ do objetivo"). Serve para **composição, cor e clima** (regra 1 da direção de
 ## Assets de fora (entram no jogo)
 
 Nenhum até agora: texturas e modelos são gerados pelo próprio jogo (canvas + three.js). Biblioteca: three.js (MIT, `js/lib/LICENSE-three.txt`).
+
+## Texturas CC0 do Poly Haven (dez/2026)
+Licença: CC0 (domínio público, uso comercial e redistribuição livres) — https://polyhaven.com/license
+Ficheiros em `ferramentas/texturas/cc0/` (512 px, tons ajustados aos do jogo), embutidos por `ferramentas/texturas/embutir_texturas.py` → `js/texturas-cc0-dados.js`.
+Desligar: `TEXTURAS_CC0_ATIVAS = false` em `js/desenho3d.js`.
+| Textura do jogo | Asset Poly Haven | Ajuste |
+|---|---|---|
+| amianto | corrugated_iron_02 | cinza médio (média 142,140,133) |
+| zinco | corrugated_iron_02 | cinza acastanhado (ferrugem leve) |
+| ceramica | clay_roof_tiles_02 | só luz, clara e quente (os 4 tons de TONS_TELHA continuam a pintar) |
+| telha | clay_roof_tiles_02 | barro escuro (média 142,78,55) |
+| chao | dry_ground_rocks | só luz, média 212 (detalhe do terreno inteiro) |
+- **Decisão artística:** de perto o chão da favela ganha cascalho e terra de verdade; de longe quase não muda. Morros continuam verdes (mata atlântica da Zona Norte), não dourados como a META 16 (que é imagem de IA).
+
+## Comércio, escolas e bombeiros da Zona Norte (24/12/2026)
+Fotos vistas em Wikimedia Commons (só referência; nenhuma foto entra no jogo): *Escola Municipal Barão de Macaúbas.jpg* e *Escola Municipal
+Tiradentes.jpg* (CC BY-SA 3.0); *CBMERJ (4867121647).jpg* e *CBMERJ (5310102619).jpg* (CC BY 2.0). Comércio: fotos do Méier, Bangu,
+Madureira, Irajá e Vicente de Carvalho já catalogadas acima.
+- **Observado:** escolas antigas = corpo simétrico creme, cunhais com faixas de tijolo ou bossagem amarela, janelas altas azul-acinzentadas em
+  arco, platibanda com frontão, muro baixo com gradil. Bombeiros = viaturas vermelhas com faixa amarela, letreiro BOMBEIROS branco.
+  Comércio = letreiro de ponta a ponta, porta de aço, mercadoria na calçada, sobrados colados de cores diferentes, prédio com loja embaixo.
+- **Descrito em texto (sem foto vista):** escolas dos anos 1960 (Francisco Bolonha; avaliação pós-ocupação da FAU/UFRJ na E.M. Albert
+  Schweitzer): telhado cerâmico, concreto e tijolo aparentes, cobogó, pátio coberto.
+- **Inferido (sem foto conferida):** CIEP — molduras de cantos redondos, pilares inclinados no térreo, quadra e biblioteca octogonal, do
+  projeto-tipo de Niemeyer; quartel — prédio vermelho e branco com vãos de garagem em arco e torre de exercício. **Falta conferir em foto real.**
+- **Decisão artística:** `js/comercio3d.js` = 3 escolas (antiga, cobogó, quadra coberta), CIEP, quartel e 6 prédios de comércio (platibanda em
+  degraus, sobrado de veneziana, tijolinho com marquise, laje com 3º andar começado, prédio de pastilha com cobogó, galeria). Uma cor de
+  material por vértice (`pintarPorVertice3d`): menos chamadas de desenho que antes. Desligar: `COMERCIO_ZONA_NORTE = false`.
+
+## Zona Norte e parte nobre conferidas em foto real (24/12/2026)
+Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada para o jogo nem guardada no repositório).
+- **Delegacia (Observado):** 29ª DP Madureira (Extra, O Globo, O Dia, UOL): painel e pórtico amarelo-ocre, corpo creme, letras "Delegacia Policial" cinza no
+  painel, placa branca "29ª DP", viaturas pretas com branco (Civil) e azul-clara com branco (PM). A 22ª DP também é creme e amarela. A versão azul anterior estava errada.
+- **Bombeiros (Observado):** 14º GBM, 8º GBM e quartel de Madureira/Campinho (1925 e hoje): vermelho com pilastras e molduras brancas, frontão triangular.
+- **CIEP (Observado):** Wikipédia, RioOnWatch, Agência Brasil, G1: vãos largos de canto redondo, peitoril colorido (amarelo, verde, azul), térreo em arcos. Sem pilar em V.
+- **Escola (Observado):** E.M. José Veríssimo: azul forte com cobogó. **Por fazer:** uma variante toda azul.
+- **Shopping (Observado):** Carioca Shopping: placas creme quase sem janela, volume curvo de vidro verde, tenda branca na entrada. Madureira Shopping: painéis coloridos.
+- **Supermercado (Observado):** Guanabara e Mundial: chapa metálica em cima, letreiro vermelho enorme, vitrine corrida, táxis à porta.
+  **Decisão artística:** losango amarelo e nome de paródia, sem copiar a marca.
+- **Vieira Souto e Delfim Moreira (Observado):** prédios baixos (4–6 andares) dos anos 50/60 com janela em fita ao lado de torres de 12 a 17; parapeito maciço branco em
+  faixas (mais comum que vidro verde); granito escuro com quinas curvas; novos com teto de madeira e plantas; jardim com palmeiras e grade preta.
+- **Decisão artística:** o lado y = 59 da orla é Ipanema/Leblon (`ehOrlaNobre3d`, 4 estilos em `predioNobre3d`); o lado x = 59 continua Copacabana.
+  As mansões são raras na avenida de verdade: ficam só no nível 1. Desligar: `ORLA_NOBRE = false`.
+- **Posto:** só vi fotos soltas (cobertura larga com faixa colorida, totem de preços); não mudou.
+
+## Ruas de comércio de Madureira e do Méier (24/12/2026)
+Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada nem guardada). Fontes vistas: O Globo, Extra, Pulsar Imagens, CBN e perfis de Madureira.
+- **Observado (calçadão de Madureira, Estrada do Portela):** tendas de camelô azuis em fila com roupa pendurada em volta; lonas amarelas e brancas
+  listradas; guarda-sol amarelo na carrocinha de comida; pano no chão com mercadoria; cartaz amarelo de preço; cestos brancos de arame e araras na porta;
+  chapa enorme com o nome da loja tapando o 2º andar, com refletores em braço; calçada cheia de gente.
+- **Observado (Rua Dias da Cruz, Méier):** letreiros largos, toldos, banca com guarda-sol colorido, prédios de 4 a 10 andares por cima das lojas.
+- **Inferido:** quanto mais lojas juntas, mais camelôs (as fotos são dos trechos mais cheios).
+- **Decisão artística:** `painelFachada3d` (5 estilos, a cor muda entre vizinhos) em cerca de 1/3 das lojas do asfalto; `geosCamelo3d` (tenda, guarda-sol,
+  carrocinha, arara, canga, cestos) espalhado por `montarVidaDoSuburbio3d`, longe de poste e árvore, só de dia. Nomes de paródia. Desligar os painéis: `PAINEL_GIGANTE = false`.

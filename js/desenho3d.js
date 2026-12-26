@@ -33,15 +33,40 @@ function modo3dAtivo() {
 
 // ---------- Texturas geradas (sem baixar nada) ----------
 
+// (dez/2026) fotos CC0 do Poly Haven (ferramentas/texturas/) por cima das texturas desenhadas, só para as que têm foto
+const TEXTURAS_CC0_ATIVAS = true; // false = volta as texturas desenhadas
+
 function texturaCanvas(nome, larg, alt, desenhar, repetir) {
   if (g3.tex[nome]) return g3.tex[nome];
+
+  let L = larg, A = alt, escala = 1, usarFoto = false;
+  if (TEXTURAS_CC0_ATIVAS && typeof TEXTURAS_CC0 !== 'undefined' && TEXTURAS_CC0[nome]) {
+    L = TEXTURAS_CC0[nome].larg;   // usa tamanho da foto (nao mudar depois)
+    A = TEXTURAS_CC0[nome].alt;
+    escala = TEXTURAS_CC0[nome].escala || 1;
+    usarFoto = true;
+  }
+
   const c = document.createElement('canvas');
-  c.width = larg; c.height = alt;
-  desenhar(c.getContext('2d'), larg, alt);
+  c.width = L; c.height = A;
+  const g = c.getContext('2d');
+  desenhar(g, L, A);                // reserva: desenho antigo no tamanho novo
+
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
   if (repetir !== false) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   t.anisotropy = 4;
+
+  if (usarFoto) {
+    if (repetir !== false) { t.repeat.set(escala, escala); }
+    const img = new Image();
+    img.onload = function () {
+      g.drawImage(img, 0, 0, L, A);  // sobrescreve com a foto todo o canvas
+      t.needsUpdate = true;
+    };
+    img.src = TEXTURAS_CC0[nome].src;
+  }
+
   g3.tex[nome] = t;
   return t;
 }
@@ -523,7 +548,9 @@ function texturaFavelaLonge() {
     const r = sorte3(301);
     g.fillStyle = '#4a433b'; g.fillRect(0, 0, w, h);                 // becos e sombras entre as casas
     // (sessão 23) mais tijolo e laje cinza, menos bege claro (o tapete rosado da favela de longe)
-    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a35a3a', '#9c5236', '#b36a48', '#8a7f74', '#a9a397', '#874c34'];
+    // (ciclo 02) e, de longe, o topo da favela é sobretudo CINZA (laje e fibrocimento): antes 4 dos 9 tons eram tijolo
+    // laranja e a encosta distante virava um tapete laranja — o tijolo fica só como acento, em alguns quadrantes
+    const cores = ['#9b968c', '#a29d93', '#8f8a82', '#a9a397', '#87847c', '#96938b', '#b0ada5', '#8a7f74', '#a35a3a'];
     for (let i = 0; i < 1400; i++) {
       const x = r() * w, y = r() * h, s1 = 4 + r() * 7, s2 = 4 + r() * 7;
       g.fillStyle = cores[Math.floor(r() * cores.length)];
@@ -715,7 +742,7 @@ function corDoChao3d(t) {
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') {
-    if (t.enfeite === 'favela') return '#8c7a62';
+    if (t.enfeite === 'favela') return '#6f5e44';
     const mata = misturar('#2f4f29', '#3d6232', n);
     // (sessão 23) serra dos arredores: fora da mancha de mata é capim (igual à serra de longe)
     return t.tipo === 'serra' && manchaMataLonge(t.x + 0.5, t.y + 0.5) < MATA_LIMITE ? misturar(mata, '#687a42', 0.6) : mata;
@@ -723,9 +750,12 @@ function corDoChao3d(t) {
   if (t.tipo === 'pedra') return '#8a857b';
   if (t.fundo) return t.enfeite && t.enfeite !== 'arvore' ? '#b3ada0' : misturar('#6e8048', '#7f9152', n);
   // (sessão 23, foto 11) beco de cimento cinza e encardido; em volta das casas, cimento com terra
-  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#77756f', '#86837b', n); // beco cimentado
-  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#7a7166', '#878075', n); // cimento e terra em volta das casas
-  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#6a5c4b', '#776853', n); // lote vazio no meio da favela: terra batida, sem grama
+  // (ciclo 06) o chão da favela parecia NEVE: os mesmos cinzas claros de antes, vistos de cima com o sol da tarde e a luz do
+  // céu, estouravam para o branco. Terra batida avermelhada/castanha, cimento escuro sujo e mato seco, como nas refs. 10 e 16.
+  if (t.area === 'favela' && t.obra && t.obra.tipo === 'escadaria') return misturar('#4f4d48', '#5d5b53', n); // beco cimentado
+  if (t.area === 'favela' && t.obra && !chaoDeGrama(t.obra.tipo)) return misturar('#5d5142', '#6b6152', n); // cimento e terra em volta das casas
+  if (t.area === 'favela' && achatado(t)) return misturar(misturar('#654a37', '#735b45', n), '#5a5c3c', n * 0.45); // patamar: terra batida com mato seco
+  if (t.tipo === 'morro' && favelaEmVolta(t)) return misturar('#654a37', '#735b45', n); // lote vazio no meio da favela: terra batida, sem grama
   // (sessão 23, fotos 04–08) no subúrbio quase não tem gramado: o lote com árvore é terreno de capim seco e terra
   if (achatado(t)) return t.area === 'suburbio' && t.obra && chaoDeGrama(t.obra.tipo) ? misturar(misturar('#6e8048', '#7f9152', n), '#8f805c', 0.5 + 0.3 * ruido(t.y, t.x))
     : t.area === 'suburbio' && t.obra && t.obra.tipo === 'casa' ? misturar('#9d968a', '#aaa294', n) : '#b1ab9e'; // quintal cimentado
@@ -932,12 +962,14 @@ const LARGURA_CALCADAO = 0.5;
 function calcadaoDaOrla3d() {
   const g = new THREE.Group();
   const N = CONFIG.tamanhoMapa, L = LARGURA_CALCADAO, topo = 0.03, fundo = -0.6;
-  const piso = [], pisoUv = [], parede = [], mureta = [], lados = [];
+  // (dez/2026) dois calçadões, como na vida real depois do Arpoador: ondas de Copacabana no lado x e o desenho de Ipanema no lado z
+  const pisos = [{ p: [], uv: [], mat: 'pedraOrla' }, { p: [], uv: [], mat: 'pedraIpanema' }], parede = [], mureta = [], lados = [];
   const faixa = (x0, z0, x1, z1, eixoZ) => {
     // piso: u corre ao longo da avenida (repete a cada quadrado), v vai da avenida (0) até o mar (1)
     const P = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
     const uv = P.map(([px, pz]) => eixoZ ? [pz, (px - N) / L] : [px, (pz - N) / L]);
-    for (const i of [0, 2, 1, 0, 3, 2]) { piso.push(P[i][0], topo, P[i][1]); pisoUv.push(uv[i][0], uv[i][1]); }
+    const alvo = pisos[eixoZ ? 0 : 1];
+    for (const i of [0, 2, 1, 0, 3, 2]) { alvo.p.push(P[i][0], topo, P[i][1]); alvo.uv.push(uv[i][0], uv[i][1]); }
   };
   const orla = t => t && t.tipo === 'rua' && !t.ponte;
   for (let k = 0; k < N; k++) {
@@ -960,14 +992,17 @@ function calcadaoDaOrla3d() {
     parede.push([N + L + 0.01, (topo + fundo) / 2, N + L / 2, 0.02, topo - fundo, L + 0.02], [N + L / 2, (topo + fundo) / 2, N + L + 0.01, L + 0.02, topo - fundo, 0.02]);
     mureta.push([N + L - 0.02, topo + 0.025, N + L / 2, 0.04, 0.05, L], [N + L / 2, topo + 0.025, N + L - 0.02, L, 0.05, 0.04]);
   }
-  if (!piso.length) return g;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(piso, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(pisoUv, 2));
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, matPedra3d('pedraOrla'));
-  m.receiveShadow = true;
-  g.add(m);
+  if (!lados.length) return g;
+  for (const { p, uv, mat } of pisos) {
+    if (!p.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, matPedra3d(mat));
+    m.receiveShadow = true;
+    g.add(m);
+  }
   // (praia) o paredão saiu: agora o calçadão desce para a AREIA por um meio-fio baixo de concreto, como em Copacabana
   const meioFio = mureta.map(([x, y, z, sx, sy, sz]) => [new THREE.BoxGeometry(sx, 0.04, sz), x + (sx < 0.1 ? 0.02 : 0), topo - 0.015, z + (sz < 0.1 ? 0.02 : 0), 0, 0, 0]);
   const mf = new THREE.Mesh(juntarGeo3d(meioFio), matCor('#d8d3c6'));
@@ -1360,21 +1395,30 @@ function atualizarCamera3d() {
 }
 
 // Luz da hora do dia: sol nasce, fica dourado à tarde, noite azulada
+// (ciclo 03) quanto o sol já está "de tarde": 0 no meio-dia e de noite, 1 por volta das 17h30.
+// Serve para a luz de fim de tarde mexer só nessa hora (as outras horas ficam como estavam).
+function forcaTarde3d(hora, luz) {
+  const t = Math.max(0, Math.min(1, (hora - 14) / 3.5));
+  return luz == null ? t : t * Math.max(0, Math.min(1, luz * 3));
+}
 function atualizarLuz3d(hora) {
   const luz = luzDoDia(hora), crep = Math.min(1, crepusculo(hora));
   const ang = ((hora - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
   const alt = Math.max(0.12, Math.sin(ang)) * 0.9;
+  const tarde = forcaTarde3d(hora, luz);
   // o sol vem do lado esquerdo da tela (como no desenho clássico) e um pouco de frente
-  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, alt * 1.4 + 0.25, 0.55 + 0.3 * Math.cos(ang)).normalize();
+  // (ciclo 03) de tarde o sol DESCE: fica mais de lado e as sombras compridas atravessam as ruas e os becos
+  const dir = new THREE.Vector3(-0.75 * Math.cos(ang) - 0.35, Math.max(0.12, alt * 1.4 + 0.25 - 0.68 * tarde), 0.55 + 0.3 * Math.cos(ang)).normalize();
   const a = g3.alvo3 || new THREE.Vector3(10, 0, 10);
   g3.sol.position.copy(a).addScaledVector(dir, 120);
   g3.sol.target.position.copy(a);
-  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print)
-  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb36b'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6)));
+  // quanto mais baixo o sol, mais dourado (como no fim de tarde do print); e de tarde o dourado é explícito
+  const corSol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ffb065'), Math.max(crep, 1 - Math.min(1, Math.sin(Math.max(0.01, ang)) * 1.6), tarde * 0.72));
   g3.sol.color.copy(corSol);
   g3.sol.intensity = 0.12 + 2.5 * luz;
   g3.hemi.intensity = 0.3 + 0.45 * luz;   // luz do céu: deixa a sombra azulada, não preta
-  g3.hemi.color.set(luz > 0.3 ? '#cfe3ff' : '#6f84c8');
+  // (ciclo 03) a sombra fica mais AZUL justamente quando o sol está dourado: contraste quente/frio
+  g3.hemi.color.set(luz > 0.3 ? misturar('#cfe3ff', '#a6c4ff', tarde) : '#6f84c8');
   if (luz < 0.35) {
     // de noite, a lua: luz azulada vinda do alto (para a cidade não sumir no escuro)
     const lua = 1 - luz / 0.35;
@@ -1390,7 +1434,7 @@ function atualizarLuz3d(hora) {
   u.sol.value.copy(dir);
   u.corSol.value.copy(corSol).multiplyScalar(luz);
   const tardeNevoa = Math.max(0, Math.min(1, (hora - 14) / 3));
-  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', tardeNevoa * 0.5), '#e9a878', crep * 0.5));
+  g3.cena.fog.color.set(misturar(misturar(misturar('#1a2440', '#e6d4bc', luz), '#e9b88a', Math.min(1, tardeNevoa * (0.5 + 0.2 * tarde))), '#e9a878', crep * 0.5));
   g3.renderer.toneMappingExposure = 0.85 + 0.05 * luz;
   g3.luz = luz;
   if (typeof atualizarAtmosfera3d === 'function') atualizarAtmosfera3d(hora, dir, corSol, luz, crep);
@@ -2282,6 +2326,7 @@ function postesEFios3d() {
     grupo.add(new THREE.LineSegments(geo, g3.mat.fio));
   }
   // árvores das calçadas: copa redonda (amendoeira, mangueira) ou palmeira
+  g3.obstaculosCalcada = [...postes.map(p => [p[0], p[2]]), ...arvoresRua.map(a => [a.x, a.z])];   // os camelôs não ficam em cima
   const comuns = arvoresRua.filter(a => !a.palmeira), palmeiras = arvoresRua.filter(a => a.palmeira);
   if (!g3.mat.copaRua) {
     g3.mat.troncoRua = new THREE.MeshStandardMaterial({ color: '#5b3b22', roughness: 0.9 });
@@ -2546,6 +2591,36 @@ function montarVidaDoSuburbio3d() {
       }
     }
   }
+  // (dez/2026, fotos do calçadão de Madureira e da Rua Dias da Cruz) RUA DE COMÉRCIO: quanto mais lojas juntas, mais camelô e
+  // mais gente comprando. Cada loja tem 3 vagas na beira da calçada; poste e árvore de rua ficam livres.
+  const camelos = { tenda: [], guarda: [], carroca: [], arara: [], canga: [], cestos: [] }, fregueses = [];
+  const CORES_LONA = { tenda: ['#1f4fa3', '#1f4fa3', '#2b7bd6', '#17387a', '#c62828', '#1f8a70'], guarda: ['#2b7bd6', '#f2c417', '#d8332a', '#1f8a70', '#e86aa6'], carroca: ['#f2c417', '#f2c417', '#d8332a'] };
+  const temLoja = q => q && q.obra && (ehComercio(q.obra.tipo) || ['supermercado', 'shopping', 'estacao', 'largo'].includes(q.obra.tipo));
+  const vagasTomadas = new Set();
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (!noSuburbio(t) || !temLoja(t)) continue;
+    let juntas = 0;
+    for (let a = -2; a <= 2; a++) { if (a && temLoja(tileEm(t.x + a, t.y))) juntas++; if (a && temLoja(tileEm(t.x, t.y + a))) juntas++; }
+    const chance = Math.min(0.85, 0.3 + juntas * 0.15);
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const v = tileEm(t.x + dx, t.y + dy);
+      if (!ehRua(v)) continue;
+      const naCalcada = (lado, fora) => { const x = t.x + 0.5 + dx * fora + (dy ? lado : 0), z = t.y + 0.5 + dy * fora + (dx ? lado : 0), q = fora > 0.5 ? v : t; return { x, y: chao(q, x - q.x, z - q.y), z }; };
+      for (let k = 0; k < 3; k++) {
+        if (rnd(o.var, 90 + k) > chance) continue;
+        const p = naCalcada((k - 1) * 0.31, 0.575);
+        if ((g3.obstaculosCalcada || []).some(([ox, oz]) => Math.hypot(ox - p.x, oz - p.z) < 0.17)) continue;
+        const r = rnd(o.var, 94 + k), tipo = r < 0.5 ? 'tenda' : r < 0.66 ? 'guarda' : r < 0.74 ? 'carroca' : r < 0.84 ? 'arara' : r < 0.92 ? 'canga' : 'cestos';
+        const lonas = CORES_LONA[tipo];
+        camelos[tipo].push({ ...p, giro: Math.atan2(dx, dy) + (rnd(o.var, 98 + k) < 0.6 ? Math.PI : 0), cor: lonas ? lonas[Math.floor(rnd(o.var, 102 + k) * lonas.length)] : '#ffffff' });
+        vagasTomadas.add(`${t.x},${t.y},${k}`);
+      }
+      const n = Math.round(chance * 7 * (0.5 + rnd(o.var, 106)));
+      for (let k = 0; k < n; k++) fregueses.push({ ...naCalcada((rnd(o.var, 110 + k) - 0.5) * 0.9, 0.44 + rnd(o.var, 120 + k) * 0.05 + (rnd(o.var, 125 + k) < 0.3 ? 0.22 : 0)), giro: rnd(o.var, 130 + k) * 6.28, sem: o.var * 13 + k });
+      break;
+    }
+  }
   // (sessão 23, fotos de Inhaúma e Valqueire) FRADES na calçada: balizadores de concreto pintados de amarelo e preto (ou
   // cinza) que impedem carro de subir na calçada — nas esquinas e na frente de comércio, posto e galpão
   const frades = [];
@@ -2570,24 +2645,10 @@ function montarVidaDoSuburbio3d() {
       if (!ehRua(v)) continue;
       for (let k = 0; k < 5; k++) {
         const lado = (k - 2) * 0.18;
+        if (vagasTomadas.has(`${t.x},${t.y},${Math.round(lado / 0.31) + 1}`)) continue;
         const x = t.x + 0.5 + dx * 0.62 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.62 + (dx ? lado : 0);
         frades.push({ x, y: chao(v, x - v.x, z - v.y), z, cor: k % 2 ? '#1d1d1d' : '#e3bf2c' });
       }
-      break;
-    }
-  }
-  // (sessão 23, fotos dos calçadões de Bangu e Campo Grande) CAMELÔ na calçada em frente ao comércio do subúrbio: mesa com
-  // mercadoria colorida e a lona azul ou listrada por cima, em 4 pés de ferro (de dia; some de noite com a gente da rua)
-  const camelos = [];
-  for (const t of estado.tiles) {
-    const o = t.obra;
-    if (!o || !noSuburbio(t) || !(ehComercio(o.tipo) || ['supermercado', 'shopping', 'estacao'].includes(o.tipo)) || rnd(o.var, 90) > 0.4) continue;
-    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-      const v = tileEm(t.x + dx, t.y + dy);
-      if (!ehRua(v)) continue;
-      const lado = (rnd(o.var, 91) - 0.5) * 0.5;
-      const x = t.x + 0.5 + dx * 0.66 + (dy ? lado : 0), z = t.y + 0.5 + dy * 0.66 + (dx ? lado : 0);
-      camelos.push({ x, y: chao(v, x - v.x, z - v.y), z, giro: Math.atan2(dx, dy), cor: ['#1e5bb8', '#2b7bd6', '#c62828', '#f2c94c', '#2e7d32'][Math.floor(rnd(o.var, 92) * 5)] });
       break;
     }
   }
@@ -2660,12 +2721,22 @@ function montarVidaDoSuburbio3d() {
   const mesa = juntarGeo3d([[new THREE.BoxGeometry(0.07, 0.006, 0.07), 0, 0.045, 0], [new THREE.BoxGeometry(0.008, 0.045, 0.008), 0, 0.022, 0]]);
   inst(mesa, matCorInst, mesas, true);
   inst(new THREE.CylinderGeometry(0.009, 0.011, 0.05, 6).translate(0, 0.025, 0), matCorInst, frades, true);
-  // camelô: mesa + mercadoria (cinza/colorida pela textura de loja não pesa: só caixas) + 4 pés; lona na cor da cópia
-  const barraca = juntarGeo3d([[new THREE.BoxGeometry(0.16, 0.012, 0.09), 0, 0.045, 0], [new THREE.BoxGeometry(0.14, 0.02, 0.07), 0, 0.06, 0],
-    ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [new THREE.BoxGeometry(0.005, 0.12, 0.005), sx * 0.08, 0.06, sz * 0.045])]);
-  inst(barraca, new THREE.MeshStandardMaterial({ color: '#8a8a86', roughness: 0.8 }), camelos, false);
-  const lona = new THREE.BoxGeometry(0.2, 0.008, 0.13).translate(0, 0.125, 0);
-  inst(lona, matCorInst, camelos, true);
+  // camelôs, araras, cangas e cestos (geometrias em comercio3d.js): uma cópia por vaga; a lona leva a cor da cópia
+  const rua = [];
+  const soDeDia = m => { if (m) rua.push(m); return m; };
+  const gc = g3.geosCamelo || (g3.geosCamelo = geosCamelo3d());
+  const matCamelo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+  const matCamelo2 = matCamelo.clone();   // separado: no three r149 o mesmo material não serve para cópias com e sem cor
+  for (const tipo of ['tenda', 'guarda', 'carroca']) { soDeDia(inst(gc[tipo + 'Base'], matCamelo, camelos[tipo], false)); soDeDia(inst(gc[tipo + 'Lona'], matCamelo2, camelos[tipo], true)); }
+  for (const tipo of ['arara', 'canga', 'cestos']) soDeDia(inst(gc[tipo], matCamelo, camelos[tipo], false));
+  // fregueses parados olhando a mercadoria (roupa comum ou camisa de time, como a gente que anda)
+  if (fregueses.length) {
+    const tronco = juntarGeo3d([[new THREE.BoxGeometry(0.024, 0.03, 0.015), 0, 0.047, 0], [new THREE.BoxGeometry(0.006, 0.027, 0.008), 0.016, 0.046, 0, 0, 0, 0.12], [new THREE.BoxGeometry(0.006, 0.027, 0.008), -0.016, 0.046, 0, 0, 0, -0.12]]);
+    tronco.setAttribute('aCamisa', new THREE.InstancedBufferAttribute(new Float32Array(fregueses.length), 1));
+    const corpos = soDeDia(inst(tronco, matCamisas3d(), fregueses, false)), cor = new THREE.Color();
+    fregueses.forEach((a, i) => { vestir3d(corpos, i, a.sem, cores, cor); a.cor = ['#f0c9a4', '#c68a5c', '#8d5a3a', '#5f3c28'][Math.floor(rnd(a.sem, 7) * 4)]; });
+    soDeDia(inst(geoPeleDaGente3d(), matCamelo2, fregueses, true));
+  }
   // vira-lata caramelo deitado: corpo, cabeça, rabo
   const cao = juntarGeo3d([[new THREE.BoxGeometry(0.06, 0.022, 0.026), 0, 0.011, 0], [new THREE.BoxGeometry(0.024, 0.022, 0.022), 0.038, 0.02, 0.004], [new THREE.BoxGeometry(0.03, 0.006, 0.006), -0.044, 0.008, 0.01, 0, 0.5]]);
   inst(cao, matCorInst, caes, true);
@@ -2675,6 +2746,6 @@ function montarVidaDoSuburbio3d() {
   // saco de lixo amarrado (preto, azul ou de ráfia)
   const saco = juntarGeo3d([[new THREE.IcosahedronGeometry(0.022, 0), 0, 0.02, 0], [new THREE.BoxGeometry(0.008, 0.012, 0.008), 0, 0.044, 0]]);
   inst(saco, new THREE.MeshStandardMaterial({ roughness: 0.45 }), lixo, true);
-  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa || m.geometry === barraca || m.geometry === lona);
+  g3.grupoGente = grupo.children.filter(m => m.geometry === cadeira || m.geometry === sentado || m.geometry === mesa).concat(rua);
   return grupo;
 }

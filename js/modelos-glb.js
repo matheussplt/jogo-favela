@@ -1,12 +1,12 @@
 // ============================================================
-// Modelos feitos no Blender (kit da oficina) DENTRO do jogo — teste (sessão 05–06/11/2026)
+// Modelos feitos no Blender (kit da oficina) DENTRO do jogo.
 // A geometria vem de js/modelos-glb-dados.js (gerado por ferramentas/glb/embutir_no_jogo.py).
 // As texturas são as do próprio jogo (o kit usa os mesmos nomes), então: leve, abre com duplo clique,
 // nada da internet, e a fachada acende as janelas de noite como as outras casas.
 // Só desenho: nada aqui mexe na simulação, na economia ou nos saves.
 // ============================================================
 
-// liga/desliga o teste (false = o jogo fica igual à versão anterior)
+// Liga/desliga os modelos Blender (false = desenho original para todas as casas).
 const CASAS_GLB_ATIVAS = true;
 
 function base64ParaArray3d(texto, Tipo) {
@@ -71,7 +71,22 @@ function casaGlb3d(nome) {
 // de condomínio e de boteco, em ~1 de cada 3 lotes (sorteio fixo pela semente da casa: não muda ao recarregar)
 function usaCasaGlb3d(t, o) {
   if (!CASAS_GLB_ATIVAS || typeof MODELOS_GLB === 'undefined') return null;
-  if (o.nivel > 2 || naOrla(t)) return null;
+  if (naOrla(t)) return null;
+  // Variantes de autor nos corredores: mantêm o nível, a capacidade e o lote da casa original.
+  if (typeof corredor3d === 'function' && corredor3d(t)) {
+    if (o.nivel === 2 && rnd(o.var, 1401) < 0.45) return 'mercearia_zona_norte';
+    if (o.nivel === 3) {
+      const s = rnd(o.var, 1402);
+      if (s < 0.12) return 'mercearia_zona_norte';
+      if (s < 0.40) return 'predio_comercial_03';
+    }
+    if (o.nivel === 4) {
+      const s = rnd(o.var, 1403);
+      if (s < 0.23) return 'predio_misto_05';
+      if (s < 0.33 && (t.x + t.y) % 2 === 0) return 'predio_corredor_08';
+    }
+  }
+  if (o.nivel > 2) return null;
   if (rnd(o.var, 97) >= 0.34) return null;
   return 'casa_suburbio_03';
 }
