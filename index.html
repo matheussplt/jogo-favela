@@ -60,9 +60,9 @@
   <div id="legenda-territorio" class="escondido"></div>
   <div id="painel-calor" class="escondido"></div>
 
-  <!-- Barra de ferramentas (construções) e a segunda barra (opções de Comércio / Praças) -->
-  <div id="sub-ferramentas" class="escondido"></div>
-  <div id="barra-ferramentas"></div>
+  <!-- Barra de ferramentas (construções) e o catálogo contextual (Comércio / Praças...) -->
+  <div id="sub-ferramentas" class="escondido" role="region" aria-label="Catálogo de construções"></div>
+  <div id="barra-ferramentas" role="toolbar" aria-label="Barra de construção"></div>
 
   <!-- Mensagens que aparecem e somem -->
   <div id="mensagens"></div>
@@ -79,6 +79,10 @@
       <div class="inicio-botoes">
         <button id="btn-comecar" title="O jogo normal: começa pela favela e vai liberando tudo aos poucos">▶️ Jogar (começa pela favela)</button>
         <button id="btn-modo-teste" title="Jogo novo com a cidade já montada, todas as áreas compradas, tudo liberado e R$ 1 milhão (para testar tudo sem passar pela progressão)">🧪 Testar tudo (cidade pronta)</button>
+      </div>
+      <div class="inicio-botoes" id="dificuldade" title="Pode trocar a qualquer momento (vale para este navegador)">
+        <button id="btn-dif-tranquilo" title="City builder tranquilo, como o SimCity 3000: foco em desenhar a cidade">🌴 Modo Tranquilo</button>
+        <button id="btn-dif-desafio" title="A cidade custa caro, o desemprego pesa, a caixa d'água tem limite e o fogo passa entre casas altas">🔥 Modo Desafio</button>
       </div>
       <ol>
         <li><b>Vias</b> 🪜 — a <b>Escadaria</b> começa encostada na <b>rua</b> (faixa cinza no pé do morro) e sobe o morro: é por ela que as pessoas chegam em casa. No subúrbio dá para fazer <b>Rua</b> nova (arraste).</li>
@@ -160,8 +164,10 @@
   <script src="js/desenho-cidade.js"></script>
   <script src="js/desenho-servicos.js"></script>
   <script src="js/lib/three.min.js"></script>
+  <script src="js/texturas-cc0-dados.js"></script>
   <script src="js/desenho3d.js"></script>
   <script src="js/modelos3d.js"></script>
+  <script src="js/comercio3d.js"></script>
   <script src="js/modelos-glb-dados.js"></script>
   <script src="js/modelos-glb.js"></script>
   <script src="js/visual3d.js"></script>

@@ -55,6 +55,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
   await page.screenshot({ path: 's6-zoom.png' });
   // salvar e recarregar
   await page.evaluate(() => salvarJogo());
+  await page.waitForTimeout(6000);   // o navegador demora a gravar o save no disco: recarregar logo dava "false" às vezes
   const antes = await page.evaluate(() => JSON.stringify(resumo()));
   await page.reload();
   await page.waitForTimeout(600);

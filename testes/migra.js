@@ -13,6 +13,7 @@ const { chromium, devices } = require(process.env.PLAYWRIGHT || '/opt/node22/lib
   const r = await page.evaluate(() => ({ obj: estado.objetivo, texto: OBJETIVOS[estado.objetivo].texto, noticia: estado.noticias[0].texto, versao: estado.versao,
     barra: document.getElementById('barra-ferramentas').getBoundingClientRect().width }));
   console.log(r, erros);
+  await page.close();   // já conferida: se ficasse a desenhar, a página do celular passava dos 30 s nesta máquina sem placa de vídeo
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   const m = await ctx.newPage();
   await m.addInitScript(q => { try { localStorage.setItem('morro-acima-qualidade', q); } catch (e) {} }, QUALIDADE_TESTE);

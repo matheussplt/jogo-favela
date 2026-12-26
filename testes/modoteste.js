@@ -21,15 +21,16 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
     return {
       modal: document.getElementById('modal-ajuda').classList.contains('escondido') ? 'fechado' : 'aberto',
       modoTeste: estado.modoTeste, areas: AREAS.every(a => estado.areas[a.id]), dinheiro: estado.dinheiro,
+      orlaNobre: Object.entries(estado.tiles.filter(t => t.y === 58 && t.x >= 38 && t.x <= 55 && t.obra && t.obra.tipo === 'casa').reduce((n, t) => { n['nível ' + t.obra.nivel] = (n['nível ' + t.obra.nivel] || 0) + 1; return n; }, {})).map(e => e.join(': ')).join(', '),
       tudoLiberado: Object.keys(OBRAS).every(k => desbloqueado(k)), objetivo: document.getElementById('obj-texto').textContent,
       populacao: resumo().populacao, faltando: precisa.filter(p => !tipos[p]),
       casasComAcesso: Math.round(100 * casas.filter(t => t.acesso).length / casas.length) + '%',
       favelaComAgua: Math.round(100 * casas.filter(t => !noSuburbio(t) && t.agua).length / casas.filter(t => !noSuburbio(t)).length) + '%',
-      areasNovasVazias: estado.tiles.filter(t => ehAreaNova(t.x, t.y) && t.obra && t.obra.tipo !== 'arvore').length === 0,
+      areasNovasVazias: estado.tiles.filter(t => ehAreaNova(t.x, t.y) && !(t.y >= 54 && t.x >= 38 && t.x <= 55) && t.obra && t.obra.tipo !== 'arvore').length === 0,
     };
   });
   // a simulação roda alguns dias sem erro
-  r.depoisDe5Dias = await page.evaluate(() => { for (let i = 0; i < 5; i++) novoDia(); return { dia: estado.dia, populacao: resumo().populacao, dinheiro: Math.round(estado.dinheiro) }; });
+  r.depoisDe5Dias = await page.evaluate(() => { for (let i = 0; i < 5; i++) novoDia(); return { dia: estado.dia, populacao: resumo().populacao, satisfacao: resumo().satisfacao, saldo: Math.round(resumo().saldo), dinheiro: Math.round(estado.dinheiro), orla: estado.tiles.filter(t => t.y === 58 && t.obra && t.obra.tipo === 'casa').map(t => t.obra.nivel).join('') }; });
   // o save lembra que é modo teste (lê de volta o que foi gravado; recarregar a página aqui é instável porque,
   // sem placa de vídeo, cada quadro leva ~1 s e o navegador às vezes não termina de gravar antes de recarregar)
   r.depoisDeRecarregar = await page.evaluate(() => { salvarJogo(); const c = carregarJogo(); return { modoTeste: c.modoTeste, dia: c.dia, casas: c.tiles.filter(t => t.obra && t.obra.tipo === 'casa').length }; });

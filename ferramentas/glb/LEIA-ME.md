@@ -22,3 +22,7 @@ Gerado por `node ferramentas/exportar-glb.js` (2026-11-01). São **as mesmas cas
   cobertura, terraço e estado de obra próprios. Gerados por `python ferramentas/blender/biblioteca_casas.py` com as peças de
   `ferramentas/blender/pecas_casa.py` (as mesmas da casa-modelo). As 36 originais em `favela/` continuam iguais (são a alternativa).
 - Comparar com as originais no jogo (só página de teste): `node testes/biblioteca.js PREFIXO`.
+
+## Corredores urbanos V3 (20/11/2026)
+
+`oficina/mercearia_zona_norte.glb`, `predio_comercial_03.glb`, `predio_misto_05.glb` e `predio_corredor_08.glb` são gerados pelos scripts `ferramentas/blender/mercearia_zona_norte.py` e `predios_zona_norte.py`. As prévias PNG ficam ao lado. Foram embutidos em `js/modelos-glb-dados.js` com `embutir_no_jogo.py --manter` e aparecem em parte dos lotes dos corredores do subúrbio. Ver `docs/arte/BLENDER_LOOP_2026-11-20.md` para comparação e limites.

@@ -4,7 +4,8 @@ O que faz: lê cada .glb, guarda só a GEOMETRIA (posições, normais, UV, cores
 js/modelos-glb-dados.js. As imagens do .glb NÃO entram: o kit usa as mesmas texturas que o jogo já
 desenha (favelaTijolo, favelaReboco, laje, zinco...), então o jogo usa as dele (fica leve).
 
-Uso:  python3 ferramentas/glb/embutir_no_jogo.py nome=caminho.glb [nome2=caminho2.glb ...]
+Uso:  python3 ferramentas/glb/embutir_no_jogo.py [--manter] nome=caminho.glb [nome2=caminho2.glb ...]
+--manter acrescenta modelos aos dados existentes sem substituir nomes já embutidos.
 """
 import base64, json, struct, sys
 
@@ -73,11 +74,20 @@ def modelo(caminho):
 
 
 if __name__ == '__main__':
+    args = sys.argv[1:]
+    manter = '--manter' in args
+    args = [a for a in args if a != '--manter']
     saida = {}
-    for arg in sys.argv[1:]:
+    if manter:
+        with open('js/modelos-glb-dados.js', encoding='utf-8') as f:
+            linha = f.read().split('const MODELOS_GLB = ', 1)[1].split(';', 1)[0]
+        saida = json.loads(linha)
+    for arg in args:
         nome, caminho = arg.split('=', 1)
+        if nome in saida:
+            raise SystemExit('modelo já existe: %s' % nome)
         saida[nome] = modelo(caminho)
-    with open('js/modelos-glb-dados.js', 'w') as f:
+    with open('js/modelos-glb-dados.js', 'w', encoding='utf-8') as f:
         f.write('// GERADO por ferramentas/glb/embutir_no_jogo.py — não editar à mão.\n')
         f.write('// Geometria dos modelos feitos no Blender (kit da oficina). As texturas são as do próprio jogo.\n')
         f.write('const MODELOS_GLB = ' + json.dumps(saida, separators=(',', ':')) + ';\n')
