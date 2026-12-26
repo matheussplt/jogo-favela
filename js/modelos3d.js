@@ -1310,6 +1310,8 @@ function casaSuburbio3d(t, o) {
   // ORLA: do nível 2 para cima é prédio de frente para o mar; o nível 1 (casarão) usa o sobrado do subúrbio
   if (ehOrlaNobre3d(t)) { if (nivel >= 2) predioNobre3d(g, t, o, nivel); else casaraoNobre3d(g, t, o); pintarPorVertice3d(g); return externo; }   // js/comercio3d.js
   if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
+  const antigo = sobradoAntigo3d(t, o);   // sobrado antigo de Madureira (js/marcos3d.js)
+  if (antigo) { desenharSobrado3d(g, antigo, o); return externo; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
   const mTelha = TELHA_CERAMICA ? matTelha3d(o.var) : null;   // lote 2: telha de cerâmica com 4 tons
@@ -2328,6 +2330,7 @@ function modelo3d(t) {
   if (o.tipo === 'parte') return null;               // pedaço do Maracanã: o modelo é do quadrado do centro
   if (o.tipo === 'maracana') return maracana3d(t, o);
   if (o.tipo === 'cristo') return cristo3d(t, o);
+  if (MODELO_DO_MARCO[o.tipo]) return marco3d(t, o);   // Igreja da Penha, Mercadão... (js/marcos3d.js)
   if (o.tipo === 'casa') return noSuburbio(t) ? casaSuburbio3d(t, o) : casaFavela3d(t, o);
   if (o.tipo === 'escadaria') return escadaria3d(t);
   const esp = especial3d(t, o);
@@ -2389,7 +2392,7 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) || SERVICOS_COM_FRENTE.includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) || SERVICOS_COM_FRENTE.includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : MODELO_DO_MARCO[o.tipo] ? giroDoMarco3d(t).toFixed(2) : '';
   const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }
@@ -2397,10 +2400,11 @@ function assinaturaObra3d(t) {
 function sincronizarObras3d() {
   if (!g3.tex.reboco) texturasFachada();
   const vistos = new Set();
-  let temCristo = false;
+  let temCristo = false, temCapela = false;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     if (t.obra.tipo === 'cristo') temCristo = t;
+    if (t.obra.tipo === 'capela') temCapela = t;
     const chave = t.x + ',' + t.y;
     vistos.add(chave);
     const ass = assinaturaObra3d(t);
@@ -2414,10 +2418,10 @@ function sincronizarObras3d() {
       // encaixada na encosta: o chão da casa fica entre o ponto alto e o baixo; embaixo, o embasamento de tijolo/concreto
       const k = cantos3d(t).map(h => h * ALT);
       const alto = Math.max(...k), baixo = Math.min(...k);
-      base = baixo + (alto - baixo) * 0.6;
+      base = baixo + (alto - baixo) * (t.obra.tipo === 'capela' ? 0.25 : 0.6);   // (a pedra da capela sai de dentro do morro)
       const emb = base - baixo + 0.05;
       if (emb > 0.06) {
-        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, t.obra.tipo === 'cristo' ? matCor('#6e6962', { roughness: 1 }) : rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
+        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, t.obra.tipo === 'cristo' || t.obra.tipo === 'capela' ? matCor('#6e6962', { roughness: 1 }) : rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
         pe.position.y = -emb;
         bruto.add(pe);
       }
@@ -2444,7 +2448,7 @@ function sincronizarObras3d() {
   for (const m of g3.matNoite || []) m.emissiveIntensity = noite * 1.6;
   if (g3.lampadas) for (const m of g3.lampadas) m.emissiveIntensity = noite * 2;
   // a clareira do Cristo: a mata do topo é montada uma vez; quando o Cristo aparece/some, remonta sem as árvores em volta dele
-  const chaveCristo = temCristo ? temCristo.x + ',' + temCristo.y : '';
+  const chaveCristo = [temCristo, temCapela].map(q => q ? q.x + ',' + q.y : '').join('|');
   if (g3.enfeiteMontado && g3.cristoDoEnfeite !== chaveCristo) { g3.grupoEnfeite.clear(); g3.enfeiteMontado = false; }
   if (!g3.enfeiteMontado) { g3.cristoDoEnfeite = chaveCristo; montarEnfeite3d(); g3.enfeiteMontado = true; }
 }
@@ -2511,12 +2515,12 @@ function montarEnfeite3d() {
       listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: (mm > MATA_LIMITE ? 1.3 : 0.9) + r() * 0.7, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
     }
   }
-  const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo');
+  const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo'), capela = estado.tiles.find(q => q.obra && q.obra.tipo === 'capela');
   // (V3 lote 3) granito à mostra no alto do morro (como no Juramento): numa mancha do topo a mata abre e ficam lajes de
   // pedra cinzenta, sem árvores por cima — é o que se vê nas fotos do alto (v3-04/v3-05).
   const GRANITO_NO_TOPO = true;
   for (const t of estado.tiles) {
-    if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1)) continue;   // clareira do mirante do Cristo
+    if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1) || (capela && distancia(t, capela) <= 1)) continue;   // clareira do mirante do Cristo e da capela
     const sem = t.x * 31 + t.y * 17;
     if (GRANITO_NO_TOPO && rnd(sem, 12) < 0.45) {
       for (let i = 0; i < 3; i++) {

@@ -521,3 +521,57 @@ function desenharCristo(t, cx, cy, noite) {
     pincel.fillStyle = g; pincel.fillRect(cx - 40, base - 60, 80, 80);
   }
 }
+
+// Marcos dos bairros no modo clássico (o 3D detalhado está em marcos3d.js): só a silhueta reconhecível
+function desenharMarco(tipo, cx, cy, noite) {
+  const igreja = (x, y, k, parede, torres) => {
+    caixaIso(x, y, 0.5 * k, 0, 20 * k, parede, misturar(parede, '#6b5a3a', 0.25), C('#a5583a'));
+    poligono([[x - 15 * k, y - 14 * k], [x + 1 * k, y - 7 * k], [x - 7 * k, y - 34 * k]], parede);
+    for (const dx of torres) {
+      caixaIso(x + dx * k, y, 0.14 * k, 0, 32 * k, parede, misturar(parede, '#6b5a3a', 0.25), parede);
+      poligono([[x + (dx - 4) * k, y - 32 * k], [x + (dx + 4) * k, y - 32 * k], [x + dx * k, y - (torres.length > 1 ? 58 : 42) * k]], C(torres.length > 1 ? '#7d6f6c' : '#e9e6dc'));
+    }
+  };
+  const claro = noite ? '#d8cda0' : C('#ecd896'), branco = noite ? '#cfd0dd' : C('#f4f1e8');
+  if (tipo === 'mercadao') {
+    caixaIso(cx, cy, 2.7, 0, 12, C('#4a4744'), C('#3f3c3a'), C('#d9d2c2'));
+    caixaIso(cx, cy, 2.6, 12, 58, C('#cbc79c'), C('#dcb29a'), C('#a8a399'));
+    for (let i = 0; i < 5; i++) for (const l of [-1, 1]) linha(cx, cy + 1.3 * TH - 18 - i * 11, cx + l * 1.25 * TW, cy - 18 - i * 11 + 0.05 * TH, noite ? '#e8d28a' : C('#5b7078'), 4);
+    return;
+  }
+  if (tipo === 'parquemadureira') {
+    caixaIso(cx, cy, 2.8, 0, 2, C('#6f8a3c'), C('#6f8a3c'), C('#7f9a45'));
+    pincel.fillStyle = C('#cfc4ae'); pincel.beginPath(); pincel.ellipse(cx, cy, TW * 0.95, TH * 0.95, 0, 0, 7); pincel.fill();
+    pincel.fillStyle = C('#5f9aa3'); pincel.beginPath(); pincel.ellipse(cx, cy, TW * 0.82, TH * 0.82, 0, 0, 7); pincel.fill();
+    linha(cx, cy, cx, cy - 22, C('#eaf6f8'), 3);   // chafariz
+    for (const [dx, dy] of [[-1.1, 0], [-0.55, 0.55], [0, 1.1], [0.55, 0.55], [1.1, 0]]) {
+      const x = cx + dx * TW, y = cy + dy * TH;
+      linha(x, y, x, y - 34, C('#a89a86'), 2.5);
+      for (const l of [-11, -6, 6, 11]) linha(x, y - 34, x + l, y - 30 + Math.abs(l) * 0.4, C('#4b7d2f'), 3);
+    }
+    return;
+  }
+  if (tipo === 'metro') {
+    caixaIso(cx, cy, 2.8, 0, 2, C('#b9b1a3'), C('#b9b1a3'), C('#b9b1a3'));
+    caixaIso(cx, cy - 6, 2.0, 2, 32, C('#b4b9be'), C('#9da2a7'), C('#55504a'));
+    for (let i = 0; i <= 4; i++) for (const l of [-1, 1]) { const x = cx + l * TW * i * 0.25, y = cy - 8 + TH * (1 - i * 0.25); linha(x, y, x, y - 42, C('#c6c0b3'), 6); }
+    caixaIso(cx, cy - 6, 2.3, 42, 8, C('#c3c7c6'), C('#a9adac'), C('#dfe2e1'));
+    return;
+  }
+  if (tipo === 'brt') {
+    caixaIso(cx, cy, 0.95, 0, 2, C('#c8c5bd'), C('#c8c5bd'), C('#c8c5bd'));
+    caixaIso(cx, cy, 0.6, 2, 13, noite ? '#8fb6c4' : C('#5d7883'), C('#3d4f58'), C('#eceeec'));
+    caixaIso(cx, cy, 0.85, 15, 3, C('#eceeec'), C('#cfd3d1'), C('#f6f7f6'));
+    return;
+  }
+  if (tipo === 'igrejapenha') {
+    const topo = cy - 44, W = 1.4 * TW;
+    poligono([[cx - W, cy], [cx - W * 0.7, cy - 28], [cx - W * 0.35, topo - 4], [cx + W * 0.35, topo - 4], [cx + W * 0.7, cy - 28], [cx + W, cy], [cx, cy + 1.4 * TH]], C('#7d7365'));
+    poligono([[cx - W, cy], [cx - W * 0.8, cy - 14], [cx, cy + TH * 0.6], [cx + W * 0.8, cy - 14], [cx + W, cy], [cx, cy + 1.4 * TH]], C('#5a7038'));
+    poligono([[cx - 24, topo + 4], [cx - 8, topo + 10], [cx - 30, cy + TH * 0.95], [cx - 52, cy + TH * 0.55]], C('#b9ae9c'));   // escadaria
+    igreja(cx, topo, 0.95, claro, [-14, 8]);
+    return;
+  }
+  if (tipo === 'capela') { caixaIso(cx, cy, 0.8, 0, 12, C('#8b8272'), C('#6a6256'), C('#97914f')); igreja(cx, cy - 12, 0.55, branco, []); return; }
+  igreja(cx + 4, cy, 0.9, branco, [-16]);
+}

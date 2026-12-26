@@ -234,6 +234,19 @@ const OBRAS = {
     descricao: 'Estação da SuperVaga encostada na linha do trem (como Madureira e Méier): leva 80 trabalhadores para o Centro. Atende 6 quadrados.',
     nomes: ['Estação Madureirinha', 'Estação Méier de Baixo', 'Estação Cascadurinha'],
   },
+  // Dez/2026 (pedido do dono: prédios reais dos bairros): modelos em js/marcos3d.js. Mais caros por vaga do que o ônibus e o trem.
+  brt: {
+    empregos: 6, nome: 'Estação do BRTalvez', categoria: 'transporte', grupo: 'transporte', custo: 1800, raio: 5, vagasFora: 50, manutencao: 8,
+    onde: 'asfalto', desbloqueio: 180,
+    descricao: 'Ônibus articulado em pista própria, com passarela, como na Av. Vicente de Carvalho (50 vagas lá fora). Passa sempre. Talvez. Encostada numa rua. Manutenção R$ 8/dia.',
+    nomes: ['BRTalvez Vicente de Carvalho', 'BRTalvez Mercadão', 'BRTalvez Vila da Penha', 'BRTalvez Vaz Lobo'],
+  },
+  metro: {
+    empregos: 20, nome: 'Estação de metrô', categoria: 'transporte', grupo: 'transporte', custo: 7500, raio: 8, vagasFora: 140, manutencao: 25,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 300,
+    descricao: 'Estação elevada de concreto, com mosaico na parede e camelô na porta, como a de Irajá (140 vagas lá fora). Ocupa 3 × 3 no plano, encostada na rua. Manutenção R$ 25/dia.',
+    nomes: ['Metrô Irajá', 'Metrô Vicente de Carvalho', 'Metrô Colégio'],
+  },
 
   // ---------- SERVIÇOS PÚBLICOS (como no Cities: Skylines) ----------
   //   manutencao: R$/dia · raio: até onde atende · educacao / policia / bombeiro / esgoto: o que oferece
@@ -317,12 +330,50 @@ const OBRAS = {
   maracana: {
     nome: 'Maracanã', categoria: 'monumento', grupo: 'monumentos', custo: 25000, manutencao: 60, empregos: 60, raio: 10,
     tamanho: 3, onde: 'suburbio', desbloqueio: 500, unico: true, turismo: 220, valor: 12, satisfacao: 6,
+    icone: '🏟️', do: 'do', orgulho: 'Orgulho: o Maracanã do bairro',
     descricao: 'O Maior do Mundo. Ocupa um quarteirão inteiro (3 × 3) no plano, encostado na rua. 60 empregos, turistas (R$ 220/dia, o dobro em dia de clássico) e valoriza o bairro em volta.',
   },
   cristo: {
     nome: 'Cristo Redentor', categoria: 'monumento', grupo: 'monumentos', custo: 18000, manutencao: 40, empregos: 20, raio: 14,
     onde: 'alto', desbloqueio: 350, unico: true, turismo: 260, valor: 10, satisfacao: 5, naMata: true,
+    icone: '✝️', do: 'do', orgulho: 'O Cristo de braços abertos', semRua: 'sobe-se pelo trem do Corcovado',
     descricao: 'De braços abertos sobre a cidade. Só no alto do morro (pode ser na mata). Turistas do mundo todo (R$ 260/dia); valoriza e alegra tudo num raio enorme. Tiroteio na zona fecha a visitação.',
+  },
+  // MARCOS DOS BAIRROS (dez/2026): modelos do Blender em js/marcos3d.js, feitos por fotos reais (referencias/bairros)
+  igrejapenha: {
+    nome: 'Igreja da Penha', categoria: 'monumento', grupo: 'monumentos', custo: 16000, manutencao: 35, empregos: 25, raio: 10,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 300, unico: true, turismo: 160, valor: 9, satisfacao: 5,
+    icone: '⛪', do: 'da', orgulho: 'A Penha olhando pela gente',
+    descricao: 'A igrejinha no alto da pedra, com a escadaria que o povo sobe pagando promessa. Vem com pedra e tudo: ocupa 3 × 3 no plano, encostada na rua. 25 empregos e romeiros o ano inteiro (R$ 160/dia).',
+    inauguracao: 'Fiéis sobem a escadaria da Penha de joelhos; prefeito sobe de bondinho e chega suado do mesmo jeito',
+  },
+  mercadao: {
+    nome: 'Mercadão do Madureirão', categoria: 'monumento', grupo: 'monumentos', custo: 13000, manutencao: 45, empregos: 90, raio: 8,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 220, unico: true, turismo: 110, valor: 6, satisfacao: 4,
+    icone: '🛍️', do: 'do', orgulho: 'Tem de tudo no Mercadão',
+    descricao: 'O mercado popular de Madureira: do balão de festa à erva de banho, tem de tudo e mais barato. Quarteirão inteiro (3 × 3) na esquina, encostado na rua. 90 empregos e gente de toda a cidade (R$ 110/dia).',
+    inauguracao: 'Mercadão abre as portas: quem entrou para comprar um pregador saiu com fantasia, panela e um bode',
+  },
+  igrejairaja: {
+    nome: 'Igreja antiga de Irajá', categoria: 'monumento', grupo: 'monumentos', custo: 3500, manutencao: 8, empregos: 4, raio: 6,
+    onde: 'suburbio', desbloqueio: 120, unico: true, turismo: 25, valor: 4, satisfacao: 3,
+    icone: '⛪', do: 'da', orgulho: 'Festa junina na igreja antiga',
+    descricao: 'Mais velha que o bairro: branca, de uma torre só, com bandeirinha de festa junina o ano todo. Cabe num lote. 4 empregos e visitas (R$ 25/dia).',
+    inauguracao: 'Igreja antiga de Irajá é restaurada; quermesse já tem fila para o caldo verde',
+  },
+  capela: {
+    nome: 'Capela da Pedra', categoria: 'monumento', grupo: 'monumentos', custo: 2500, manutencao: 5, empregos: 2, raio: 6,
+    onde: 'alto', desbloqueio: 90, unico: true, turismo: 20, valor: 3, satisfacao: 3, naMata: true,
+    icone: '⛪', do: 'da', orgulho: 'O sino da capela no alto da pedra', semRua: 'sobe-se a pé, pela escadinha',
+    descricao: 'A capelinha branca no alto do morro, como a de São José, em Madureira. Só no topo (pode ser na mata). 2 empregos e visitas (R$ 20/dia).',
+    inauguracao: 'Capela da Pedra ganha pintura nova; padre pede doação de protetor solar',
+  },
+  parquemadureira: {
+    nome: 'Parque Madureira', categoria: 'monumento', grupo: 'monumentos', custo: 9000, manutencao: 30, empregos: 15, raio: 9,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 160, unico: true, turismo: 60, valor: 10, satisfacao: 6,
+    icone: '🌴', do: 'do', orgulho: 'Domingo no Parque Madureira',
+    descricao: 'Lago com chafariz, ciclovia, pista de skate e palmeira imperial debaixo da linha de alta tensão. Quarteirão inteiro (3 × 3), encostado na rua. Valoriza muito o bairro e alegra todo mundo em volta.',
+    inauguracao: 'Parque Madureira abre com roda de samba; Portela e Império disputam quem fica com a sombra',
   },
   // pedaço de um monumento grande (os quadrados em volta do centro do Maracanã): não aparece na barra
   parte: { nome: 'Monumento', categoria: 'parte', custo: 0, descricao: '' },

@@ -916,6 +916,8 @@ function montarTerreno3d() {
     grupo.add(m);
   }
   grupo.add(aguaDoCanal3d());
+  const mureta = muretaDoCanal3d();
+  if (mureta) grupo.add(mureta);
   grupo.add(calcadaoDaOrla3d());
   const corrimao = corrimaoDasPontes3d();
   if (corrimao) grupo.add(corrimao);
@@ -1337,6 +1339,48 @@ function corrimaoDasPontes3d() {
   const m = new THREE.Mesh(geo, g3.mat.corrimao);
   m.castShadow = true;
   return m;
+}
+
+// Mureta de cobogó de concreto na beira do canal, como a do Rio Quitungo na Av. Oliveira Belo, Vila da Penha
+// (referencias/bairros/vilapenha-1.jpg): base cheia, painéis vazados entre pilaretes e um peitoril por cima.
+function muretaDoCanal3d() {
+  if (!g3.mat.muretaCobogo) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9a184'; g.fillRect(0, 0, 256, 64);
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) {   // furos em fileiras, com a borda de baixo mais escura
+      const x = i * 16 + 3, y = j * 16 + 3;
+      g.fillStyle = '#8c765c'; g.fillRect(x - 1, y + 9, 12, 2);
+      g.clearRect(x, y, 10, 9);
+    }
+    for (let i = 0; i < 26; i++) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(70,58,44,${0.05 + rnd(i, 5) * 0.12})`; g.fillRect(rnd(i, 1) * 256, 0, 2 + rnd(i, 2) * 7, 64); }
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; tex.wrapS = THREE.RepeatWrapping;
+    g3.mat.muretaCobogo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, alphaTest: 0.5, side: THREE.DoubleSide });
+    g3.mat.muretaConcreto = new THREE.MeshStandardMaterial({ color: '#b09a7e', roughness: 0.95 });
+  }
+  const cheios = [], pos = [], uv = [];
+  const caixa = (x, y, z, lx, ly, lz) => cheios.push([new THREE.BoxGeometry(lx, ly, lz), x, y + ly / 2, z]);
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'canal') continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = quadradoEm(t.x + dx, t.y + dy);
+      if (!v || v.tipo === 'canal' || v.ponte || v.trilho || v.tipo === 'trilho') continue;
+      const cx = t.x + 0.5 + dx * 0.478, cz = t.y + 0.5 + dy * 0.478, aoLongoZ = dx !== 0;
+      const L = (c, a) => aoLongoZ ? [a, c] : [c, a];
+      const barra = (y, alto, esp) => { const [lx, lz] = L(1, esp); caixa(cx, y, cz, lx, alto, lz); };
+      barra(-0.01, 0.028, 0.03); barra(0.082, 0.012, 0.032);
+      for (let i = 0; i < 3; i++) { const p = -0.5 + (i + 0.5) / 3; caixa(cx + (aoLongoZ ? 0 : p), 0, cz + (aoLongoZ ? p : 0), 0.03, 0.09, 0.03); }
+      const A = aoLongoZ ? [cx, cz - 0.5] : [cx - 0.5, cz], B = aoLongoZ ? [cx, cz + 0.5] : [cx + 0.5, cz];
+      for (const [P, y, u, w] of [[A, 0.018, 0, 0], [B, 0.018, 3, 0], [B, 0.082, 3, 1], [A, 0.018, 0, 0], [B, 0.082, 3, 1], [A, 0.082, 0, 1]]) { pos.push(P[0], y, P[1]); uv.push(u, w); }
+    }
+  }
+  if (!cheios.length) return null;
+  const g = new THREE.Group(), vazado = new THREE.BufferGeometry();
+  vazado.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  vazado.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  vazado.computeVertexNormals();
+  for (const m of [new THREE.Mesh(juntarGeo3d(cheios), g3.mat.muretaConcreto), new THREE.Mesh(vazado, g3.mat.muretaCobogo)]) { m.receiveShadow = true; g.add(m); }
+  return g;
 }
 
 function empurrarTri(lista, listaUv, c, uvs) {
@@ -2154,7 +2198,7 @@ function muroDoTrem3d() {
 // Na rua: um poste de concreto a cada 2 quadrados na calçada, 4 fios caídos até o próximo poste,
 // fios descendo para as casas dos dois lados da rua e, em vários postes, o bolo de fios do "gato".
 // No morro: postes ao lado das escadarias, ligados uns aos outros e às casas em volta (bem mais bagunçado).
-const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo']);
+const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo', 'igrejapenha', 'mercadao', 'igrejairaja', 'capela', 'parquemadureira', 'metro', 'brt']);
 const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
 
 function postesEFios3d() {
@@ -2423,7 +2467,8 @@ function montarChaoDoCalor3d() {
   return m;
 }
 
-const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#3d8a4f', '#8fb7c9', '#efece4'];
+// o verde repetido = as Kombis "cabritinho" do Complexo da Penha, brancas e verdes (referencias/bairros/complexo-penha-1.jpg)
+const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#4fae50', '#8fb7c9', '#efece4', '#4fae50', '#4fae50'];
 // ---------- Veículos 3D (v0.8.2): carro, Kombi, ônibus e caminhão com rodas, vidros e faróis ----------
 // Cada veículo é uma lista de peças (corpo, vidro, pneus, faróis...). Cada peça vira uma malha instanciada,
 // e todas as peças de um veículo recebem a mesma posição. "cor: true" = a peça pega a cor do veículo.
@@ -2477,7 +2522,7 @@ function modelosVeiculos3d() {
     ],
     // a Kombi: saia colorida embaixo, branca em cima, faixa de janelas e a frente reta
     kombi: [
-      { geo: juntarGeo3d([[B(0.2, 0.05, 0.098), 0, 0.046, 0]]), mat: M.corpo, cor: true },
+      { geo: juntarGeo3d([[B(0.2, 0.05, 0.098), 0, 0.046, 0], [B(0.05, 0.022, 0.099), 0.0765, 0.082, 0], [B(0.05, 0.01, 0.0985), 0.0765, 0.1125, 0]]), mat: M.corpo, cor: true },   // (a cara da Kombi também é pintada)
       { geo: juntarGeo3d([[B(0.2, 0.046, 0.098), 0, 0.094, 0], [B(0.188, 0.012, 0.09), 0, 0.123, 0]]), mat: M.branco },
       { geo: juntarGeo3d([[B(0.204, 0.024, 0.1), -0.004, 0.097, 0]]), mat: M.vidro },
       { geo: juntarGeo3d(rodas([-0.062, 0.062], 0.046, pneu, 0.02)), mat: M.pneu },
