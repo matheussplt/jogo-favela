@@ -420,3 +420,21 @@ const CLUBES = {
 
 // Experimento: modo Tranquilo (jogo da v0.8.7) ou Desafio (CONFIG.equilibrio), guardado neste navegador
 try { const d = localStorage.getItem('morro-acima-dificuldade'); if (d) CONFIG.equilibrio.ativo = d === 'desafio'; } catch (e) {}
+
+// ---------- MAPA REAL (dez/2026) ----------
+// ?mapa=rio no endereço (ou MAPA_REAL_FORCADO = true antes deste arquivo) troca o mapa inventado pelo pedaço
+// de verdade da Zona Norte (js/mapa-rio.js + js/mapa-rio-dados.js). Tem save próprio: não mistura com o outro mapa.
+const MAPA_REAL = (() => {
+  try {
+    if (typeof MAPA_REAL_FORCADO !== 'undefined' && MAPA_REAL_FORCADO) return true;
+    return new URLSearchParams(location.search).get('mapa') === 'rio';
+  } catch (e) { return false; }
+})();
+if (MAPA_REAL) {
+  CONFIG.tamanhoMapa = 120;      // 120 x 120 quadrados de 40 m = 4,8 km (o máximo que o jogo aguenta bem hoje)
+  CONFIG.linhaTrem = [];         // o trem real é torto: vem dos dados, não de fileiras fixas
+  CONFIG.colunaCanal = -999;
+  CONFIG.ladoComRuas = 0;
+  CONFIG.tamanhoMorro = 0;       // não há "morro no canto": as favelas estão onde estão na cidade
+  CONFIG.chaveSave += '-rio';
+}

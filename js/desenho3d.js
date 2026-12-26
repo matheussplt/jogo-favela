@@ -696,6 +696,7 @@ function achatado3d(t) {
 // No 3D, o morro desce suave nos últimos quadrados antes da avenida (como um morro de verdade, igual ao print).
 // Só o desenho muda: a altura do jogo (t.h) continua a mesma.
 function descidaDaBorda(cx, cy) {
+  if (MAPA_REAL) return 1;   // mapa real: o relevo já é o de verdade
   const d = Math.min(M - 1 - cx, M - 1 - cy);   // distância do canto até a avenida
   if (d >= 4) return 1;
   const f = Math.max(0, d) / 4;
