@@ -2,7 +2,7 @@
 
 Jogo de construir cidade numa favela do Rio, em HTML + JavaScript puro + three.js. Sem build, sem dependências.
 Comece por: [`README.md`](README.md) → [`docs/HANDOFF_CODEX.md`](docs/HANDOFF_CODEX.md) → [`docs/VISAO_E_ROADMAP.md`](docs/VISAO_E_ROADMAP.md).
-Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por assunto; não precisa ler inteiro).
+Regras do dono: [`CLAUDE.md`](CLAUDE.md) (enxuto). Diário técnico e detalhes de desenho: [`docs/design/`](docs/design/) e [`docs/ROADMAP_DETALHADO.md`](docs/ROADMAP_DETALHADO.md).
 
 > **Operação atual (04/11/2026):** ler [`docs/ORQUESTRACAO_AGENTES.md`](docs/ORQUESTRACAO_AGENTES.md). Codex ou Opus coordena, OpenCode/Nemotron é executor opcional. `TAREFA_ATUAL.md` é uma tarefa anterior de Blender, não uma ordem de arranque automático.
 
@@ -20,7 +20,7 @@ Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por 
 - **Continuar em three.js/WebGL.** Não migrar de engine. Nada de imagem de fundo fingindo cenário: tudo renderizado.
 - **Não mexer sem pedido do dono** em simulação, economia, saves e progressão ao fazer mudanças visuais.
 - **Textos do jogo em português do Brasil.** Sátira: nomes de empresas, marcas, políticos e facções são inventados.
-- **Geografia real do Rio** como referência (morro = favela ou mata; subúrbio só no plano). Ver "Regras de referência" no `CLAUDE.md`.
+- **Geografia real do Rio** como referência (morro = favela ou mata; subúrbio só no plano). Ver [`docs/design/regras-e-direcao-de-arte.md`](docs/design/regras-e-direcao-de-arte.md).
 - Mudança pequena e focada. Sem refatorações não relacionadas. Código novo no estilo do arquivo vizinho (português, comentários curtos).
 
 ## Comandos
