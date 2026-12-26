@@ -6,6 +6,8 @@ Regras do dono e diário técnico longo: [`CLAUDE.md`](CLAUDE.md) (consulte por 
 
 > **Operação atual (04/11/2026):** ler [`docs/ORQUESTRACAO_AGENTES.md`](docs/ORQUESTRACAO_AGENTES.md). Codex ou Opus coordena, OpenCode/Nemotron é executor opcional. `TAREFA_ATUAL.md` é uma tarefa anterior de Blender, não uma ordem de arranque automático.
 
+> **Diretriz de 09/11/2026:** Codex e Opus são coordenadores paritários, com igual autonomia efetiva dentro das permissões disponíveis. Se um atingir limites, o outro pode assumir após verificar checkpoint, branches e processos ativos, sem trabalho duplicado. O protocolo e os limites do failover estão em [`docs/COORDENACAO_PARITARIA_AGENTES_2026-11-09.md`](docs/COORDENACAO_PARITARIA_AGENTES_2026-11-09.md).
+
 ## Regras de ouro
 
 - **Agentes (decisão atual, 04/11/2026):** Codex também pode coordenar este projeto com autonomia de desenvolvimento, commits, pushes e merges após testes/revisão. Opus pode assumir com o mesmo protocolo, sem depender da continuidade da assinatura Codex. A nota de disponibilidade até 19/11 é histórica, não impede esta tarefa.
