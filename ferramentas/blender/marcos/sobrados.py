@@ -52,7 +52,7 @@ def loja_aberta(m, cx, larg, y=-0.40, z0=0.012, alt=0.36):
     m.peca = 'solido'
     m.caixa(cx - larg * .12, cx + larg * .12, y - 0.006, y, z0, z0 + 0.17, '#241f1a')   # passagem para dentro
     # parte enrolada em cima
-    m.caixa(x0, x1, y - 0.02, y, z0 + alt - 0.03, z0 + alt, '#8a8a86')
+    m.caixa(x0, x1, y - 0.014, y, z0 + alt - 0.03, z0 + alt, '#8a8a86')
     # guias laterais
     m.caixa(x0 - 0.012, x0, y - 0.015, y, z0, z0 + alt, '#6a6a66')
     m.caixa(x1, x1 + 0.012, y - 0.015, y, z0, z0 + alt, '#6a6a66')
@@ -123,7 +123,7 @@ def fios(m, alt, y=-0.40):
     m.cano((0.46, y - 0.01, 0.02), (0.46, y - 0.01, alt - 0.02), 0.004, '#666')
 
 # ---------- SOBRADO A ----------
-def sobrado_a():
+def sobrado_a(nome='sobrado_a', loja1='ARMAZEM', loja2='TECIDOS', placa1='#2a4a6a', placa2='#6a2a2a'):
     m = Marco(11)
     cor = '#7aa392'
     calçada(m)
@@ -150,8 +150,8 @@ def sobrado_a():
     # lojas: 2 lojas
     loja_aberta(m, -0.24, 0.34)
     loja_aberta(m, 0.24, 0.34)
-    letreiro(m, -0.24, 0.44, z=0.31, alt=0.095, cor='#2a4a6a', texto='ARMAZEM')
-    letreiro(m, 0.24, 0.44, z=0.31, alt=0.095, cor='#6a2a2a', texto='TECIDOS')
+    letreiro(m, -0.24, 0.44, z=0.31, alt=0.095, cor=placa1, texto=loja1)
+    letreiro(m, 0.24, 0.44, z=0.31, alt=0.095, cor=placa2, texto=loja2)
     toldo(m, -0.24, 0.42, z=0.30, cor='#a8281f')
     toldo(m, 0.24, 0.42, z=0.30, cor='#2a6a4a')
     # janelas: 4 por andar, 2 andares
@@ -167,7 +167,7 @@ def sobrado_a():
     arara(m, -0.30, -0.45)
     cesto(m, -0.10, -0.45)
     caixa_chao(m, 0.30, -0.45)
-    m.salvar('sobrado_a')
+    m.salvar(nome)
 
 # ---------- SOBRADO B ----------
 def sobrado_b():
@@ -265,7 +265,7 @@ def sobrado_c():
     m.salvar('sobrado_c')
 
 # ---------- SOBRADO D ----------
-def sobrado_d():
+def sobrado_d(nome='sobrado_d', loja='REI DO RETALHO', placa='#a8281f', letra='#f0efe8'):
     m = Marco(44)
     cor = '#9ab4bf'
     calçada(m)
@@ -274,8 +274,8 @@ def sobrado_d():
     fundos(m, cor, 0.68)
     # letreiro vermelho enorme, de um lado ao outro, por cima das portas
     for cx in (-0.31, 0.0, 0.31): loja_aberta(m, cx, 0.26, z0=0.012, alt=0.26)
-    m.caixa(-0.49, 0.49, -0.45, -0.40, 0.275, 0.415, '#a8281f'); m.caixa(-0.49, 0.49, -0.452, -0.45, 0.275, 0.285, '#e8c13a')
-    letras(m, 'REI DO RETALHO', 0.0, -0.45, 0.305, 0.085, '#f0efe8', larg_max=.9)
+    m.caixa(-0.49, 0.49, -0.45, -0.40, 0.275, 0.415, placa); m.caixa(-0.49, 0.49, -0.452, -0.45, 0.275, 0.285, letra)
+    letras(m, loja, 0.0, -0.45, 0.305, 0.085, letra, larg_max=.9)
     # 3 janelas de alumínio trocadas no andar de cima com grade
     for k in range(3):
         cx = -0.30 + k * 0.30
@@ -303,9 +303,14 @@ def sobrado_d():
     fios(m, 0.68)
     arara(m, -0.30, -0.45)
     cesto(m, 0.30, -0.45)
-    m.salvar('sobrado_d')
+    m.salvar(nome)
 
-sobrado_a()
-sobrado_b()
-sobrado_c()
-sobrado_d()
+# e e f = as mesmas formas com outras lojas, para a rua não repetir letreiro
+FAZER = {
+    'a': sobrado_a, 'b': sobrado_b, 'c': sobrado_c, 'd': sobrado_d,
+    'e': lambda: sobrado_a('sobrado_e', 'BAZAR', 'CALCADOS', '#8a5a1f', '#2f6b4a'),
+    'f': lambda: sobrado_d('sobrado_f', 'LOJAO DO POVO', '#1f4f9a', '#ffd84a'),
+}
+# uso: python sobrados.py e f   (sem letras faz todos; o Blender às vezes cai com muitos seguidos)
+for letra in (sys.argv[1:] or FAZER):
+    FAZER[letra]()

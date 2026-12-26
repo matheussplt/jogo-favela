@@ -74,6 +74,8 @@ const SOBRADOS_MADUREIRA = {
   sobrado_b: { cor: '#dcd2ac', tons: [null, '#c98f72', '#9fb39a', '#d9c0b4'], niveis: [2] },
   sobrado_c: { cor: '#cf9a6c', tons: [null, '#cfc3a0', '#8fa89c', '#c08a86'], niveis: [3, 4] },
   sobrado_d: { cor: '#9ab4bf', tons: [null, '#c7bda4', '#b9a07c', '#a9b08e'], niveis: [2, 3, 4] },
+  sobrado_e: { cor: '#7aa392', tons: ['#b98a78', '#c9b98f', '#8b9fb0', null], niveis: [3, 4] },   // = a, com outras lojas
+  sobrado_f: { cor: '#9ab4bf', tons: ['#c7bda4', null, '#a9b08e', '#b9a07c'], niveis: [2, 3, 4] },   // = d, com outra loja
 };
 // devolve o nome do modelo, ou '' (a casa continua como era). Em Madureira e Vaz Lobo do mapa real são muito mais comuns.
 function sobradoAntigo3d(t, o) {
@@ -82,8 +84,9 @@ function sobradoAntigo3d(t, o) {
   const bairro = typeof nomeDoBairroRio === 'function' ? nomeDoBairroRio(t.x, t.y) : null;
   const chance = bairro ? (/Madureira|Vaz Lobo/.test(bairro) ? 0.5 : 0.07) : 0.16;
   if (rnd(o.var, 91) >= chance) return '';
-  const deste = Object.keys(SOBRADOS_MADUREIRA).filter(k => SOBRADOS_MADUREIRA[k].niveis.includes(Math.min(4, o.nivel)));
-  return deste[(t.x + t.y) % deste.length];   // vizinhos de lado nunca saem iguais
+  const deste = Object.keys(SOBRADOS_MADUREIRA).filter(k => MARCOS_GLB[k] && SOBRADOS_MADUREIRA[k].niveis.includes(Math.min(4, o.nivel)));
+  if (!deste.length) return '';
+  return deste[(t.x * 2 + t.y * 3) % deste.length];   // vizinhos de lado nunca saem iguais
 }
 // troca a cor da parede, guardando as sombras: só mexe nos pontos que têm o tom da parede original
 function pecasPintadas3d(nome, tom) {
