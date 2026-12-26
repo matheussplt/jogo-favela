@@ -1,8 +1,14 @@
 # Handoff para o Codex — Morro Acima
 
+## Nuvem — 26/12/2026: visual da versão de testes passa para o jogo principal (PR #44)
+
+O dono aprovou ("pode acrescentar tudo no jogo principal, houve melhor estética significativa"). Entram na `main`: loop de arte (#39), prédios Blender (#42),
+barra V4 (#41), texturas CC0, comércio/serviços da Zona Norte, orla nobre e ruas de comércio. **Fica de fora, à espera da resposta do dono:** a economia do
+Modo Desafio (#38, branch `claude/experimento-economia-vertical`). Conferido com a mesma semente de sorte: 60 dias de jogo dão números iguais aos da `main` anterior.
+
 ## Nuvem — 24/12/2026: comércio, escolas e bombeiros da Zona Norte (branch `claude/artefacto-dezembro`)
 
-Junta o PR #42 (arte + Blender), o PR #41 (barra V4) e o PR #38 (Tranquilo/Desafio); acrescenta texturas CC0 do Poly Haven e `js/comercio3d.js`
+Junta o PR #42 (arte + Blender) e o PR #41 (barra V4) (o PR #38, Tranquilo/Desafio, saiu em 26/12); acrescenta texturas CC0 do Poly Haven e `js/comercio3d.js`
 (lojas, escolas, CIEP e quartel; só desenho). Interruptores: `TEXTURAS_CC0_ATIVAS`, `COMERCIO_ZONA_NORTE`. Fotos: `testes/comercio.js`.
 Referências e o que falta conferir em `referencias/CATALOGO.md`.
 2ª parte (mesmo dia): supermercado, shopping, delegacia e posto novos; **parte nobre** (`predioNobre3d`, `casaraoNobre3d`, `ORLA_NOBRE`) no lado y = 59 da orla,
