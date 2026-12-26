@@ -1016,6 +1016,8 @@ function montarTerreno3d() {
   if (muro) grupo.add(muro);
   const fiacao = postesEFios3d();
   if (fiacao) grupo.add(fiacao);
+  const sinais = semaforos3d();
+  if (sinais) grupo.add(sinais);
   grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
@@ -2291,6 +2293,34 @@ function muroDoTrem3d() {
 // No morro: postes ao lado das escadarias, ligados uns aos outros e às casas em volta (bem mais bagunçado).
 const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo', 'igrejapenha', 'mercadao', 'igrejairaja', 'capela', 'parquemadureira', 'metro', 'brt']);
 const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
+
+// (mapa real, foto iraja-3 da pasta referencias/bairros) semáforo de braço por cima da avenida nos cruzamentos de avenida.
+// A peça (marcos3d.js, 'semaforo') tem o poste na origem, o braço para +x e as luzes viradas para +z; 1 = um lote.
+// Dois por cruzamento, em quinas opostas, cada um com o braço por cima de uma das ruas.
+function semaforos3d() {
+  if (!MAPA_REAL || typeof pecasDoMarco3d !== 'function' || typeof rioPrincipal !== 'function') return null;
+  const pecas = pecasDoMarco3d('semaforo');
+  if (!pecas) return null;
+  const lugares = [];
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'rua' || t.ponte || t.trilho || !rioPrincipal(t.x, t.y)) continue;
+    const f = formaDaRua(t);
+    if (!f || f.forma !== 'cruz') continue;
+    const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT + 0.012;
+    lugares.push([t.x + 0.1, y, t.y + 0.1, 0], [t.x + 0.9, y, t.y + 0.9, Math.PI]);
+  }
+  if (!lugares.length) return null;
+  const grupo = new THREE.Group();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), um = new THREE.Vector3(1, 1, 1);
+  for (const p of pecas) {
+    const m = new THREE.InstancedMesh(p.geo, p.mat, lugares.length);
+    lugares.forEach(([x, y, z, giro], i) => { q.setFromEuler(e.set(0, giro, 0)); m4.compose(v.set(x, y, z), q, um); m.setMatrixAt(i, m4); });
+    m.frustumCulled = false;
+    m.castShadow = true;
+    grupo.add(m);
+  }
+  return grupo;
+}
 
 function postesEFios3d() {
   const grupo = new THREE.Group();

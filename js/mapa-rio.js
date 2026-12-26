@@ -252,6 +252,40 @@ function prepararCidadeRio(teste) {
   const acessoFavela = t => vizinhos4(t).some(v => v.tipo === 'rua' || (v.obra && v.obra.tipo === 'escadaria'));
   for (const t of morro) if (!t.obra && !acessoFavela(t) && (t.x + 2 * t.y) % 3 === 0) por(t, 'escadaria');
 
+  // 1b) MARCOS no lugar de verdade (posição do OpenStreetMap passada para o jogo com rioParaJogo): Mercadão de Madureira,
+  //     Parque Madureira, a igreja de N. S. da Apresentação (Irajá), metrô nas estações da Linha 2 e BRT em Vicente de
+  //     Carvalho e no Mercadão. Vão ANTES das casas; se o lugar exato não dá, o lote livre mais perto (até 6 quadrados).
+  const metroEm = new Set();
+  const livre3 = t => {
+    const pecas = pecasDoMonumento(t, 3);
+    return pecas.length === 9 && pecas.every(p => p.tipo === 'suburbio' && !p.obra) && pecas.some(p => vizinhos4(p).some(v => v.tipo === 'rua'));
+  };
+  const marcoPerto = (tipo, gx, gy, nome) => {
+    const grande = OBRAS[tipo] && OBRAS[tipo].tamanho;
+    let melhor = null, dm = 6.5;
+    for (const t of sub) {
+      const d = Math.hypot(t.x + 0.5 - gx, t.y + 0.5 - gy);
+      if (d >= dm || t.obra) continue;
+      if (grande ? livre3(t) : pode(tipo, t) && naBeiraDaRua(t)) { dm = d; melhor = t; }
+    }
+    if (!melhor) return null;
+    por(melhor, tipo);
+    if (nome) melhor.obra.nome = nome;
+    if (grande) for (const q of pecasDoMonumento(melhor, 3)) if (q !== melhor) q.obra = { tipo: 'parte', de: [melhor.x, melhor.y], nivel: 0, moradores: 0, var: melhor.obra.var };
+    return melhor;
+  };
+  if (OBRAS.mercadao) {
+    marcoPerto('mercadao', ...rioParaJogo(-43.33669, -22.87091));
+    marcoPerto('parquemadureira', ...rioParaJogo(-43.34125, -22.86823));
+    marcoPerto('igrejairaja', ...rioParaJogo(-43.32632, -22.83158));
+    for (const e of MAPA_RIO.estacoes) {
+      if (!e.metro || e.x < 0 || e.y < 0 || e.x >= N || e.y >= N) continue;
+      if (marcoPerto('metro', e.x, e.y, 'Metrô ' + e.nome)) metroEm.add(e.nome);
+    }
+    marcoPerto('brt', ...rioParaJogo(-43.31294, -22.85402), 'BRTalvez Vicente de Carvalho');
+    marcoPerto('brt', ...rioParaJogo(-43.33691, -22.87323), 'BRTalvez Mercadão');
+  }
+
   // 2) o que o mapa real diz que existe em cada lote
   const servico = { E: 'escola', B: 'bombeiros', D: 'delegacia', S: 'shopping', M: 'supermercado', P: 'praca' };
   for (const t of sub) {
@@ -270,7 +304,7 @@ function prepararCidadeRio(teste) {
   }
   // 3) as ESTAÇÕES de trem e metrô de verdade: no lote livre mais perto, encostado no trilho
   for (const e of MAPA_RIO.estacoes) {
-    if (e.x < 0 || e.y < 0 || e.x >= N || e.y >= N) continue;
+    if (e.x < 0 || e.y < 0 || e.x >= N || e.y >= N || metroEm.has(e.nome)) continue;
     let melhor = null, dm = 9;
     for (const t of sub) {
       if (t.obra) continue;
@@ -354,6 +388,12 @@ function prepararCidadeRio(teste) {
   }
   // beco do OSM que não liga a nada (trilha no meio da mata) sai: era só aviso vermelho no morro
   for (const t of morro) if (t.obra && t.obra.tipo === 'escadaria' && !t.conectado) t.obra = null;
+  // o que sobrou sem caminho até a rua (poucos lotes presos atrás de outros) vira lote vazio: sem aviso vermelho
+  recalcular();
+  for (const t of estado.tiles) {
+    const o = t.obra;
+    if (o && !t.acesso && (o.tipo === 'casa' || ehComercio(o.tipo) || ehTransporte(t) || ehServico(o.tipo) || ehIndustria(o.tipo))) t.obra = null;
+  }
   const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa');
   for (const t of casas) t.obra.moradores = Math.round(capacidadeDe(t) * 0.85);
   recalcular();
