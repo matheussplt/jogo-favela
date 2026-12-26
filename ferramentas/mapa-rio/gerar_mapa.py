@@ -118,7 +118,7 @@ def quadrados_da_linha(pts):
     return [(i, j) for i, j in out if 0 <= i < TOT and 0 <= j < TOT]
 
 
-def afinar_ruas(rua, fixos):
+def afinar_ruas(rua, fixos, principal=None):
     """Tira os 'bolos' de asfalto: onde 4 quadrados de rua formam um bloco 2 x 2, apaga um deles
     se isso não cortar a rua (o resto continua ligado). Repete até não ter mais o que tirar."""
     rua = rua.copy()
@@ -141,11 +141,15 @@ def afinar_ruas(rua, fixos):
                     if b not in vistos and abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1:
                         pilha.append(b)
         return n, viz
-    for _ in range(6):
+    if principal is None:
+        principal = np.zeros_like(rua)
+    # 1ª volta: só tira quadrados de rua comum; depois, se ainda sobrar bolo, tira também de avenida
+    for volta in range(12):
         tirou = 0
+        so_comum = volta < 6
         for j in range(1, H - 1):
             for i in range(1, Wd - 1):
-                if not rua[j, i] or fixos[j, i]:
+                if not rua[j, i] or fixos[j, i] or (so_comum and principal[j, i]):
                     continue
                 bloco = any(rua[j + a, i + b] and rua[j + a, i] and rua[j, i + b] for a in (-1, 1) for b in (-1, 1))
                 if not bloco:
@@ -155,8 +159,72 @@ def afinar_ruas(rua, fixos):
                 if n == 1 and lados >= 2:
                     rua[j, i] = False
                     tirou += 1
-        if not tirou:
+        if not tirou and not so_comum:
             break
+    return rua
+
+
+def escolher_ruas(vias, trilho):
+    """Com 40 m por quadrado, duas ruas paralelas a 20 m (pista dupla de avenida, rua de serviço ao lado) caem em
+    quadrados vizinhos e viram um 'bolo' de asfalto. Aqui: (1) a rua que passa quase toda COLADA noutra sai
+    (a mais curta primeiro); (2) os bolos 2 x 2 que sobrarem são afinados; (3) tocos de 1 quadrado num
+    cruzamento (sobra da escadinha) saem. Devolve rua, principal e o nome de cada quadrado."""
+    H, Wd = trilho.shape
+    conta = np.zeros((H, Wd), dtype=np.int32)
+    for v in vias:
+        for i, j in v['qs']:
+            conta[j, i] += 1
+    ordem = sorted(vias, key=lambda v: (v['k'] in RUAS_PRINCIPAIS, v['comp']))
+    for v in ordem:
+        dela = set(v['qs'])
+        proprios = [(i, j) for i, j in v['qs'] if conta[j, i] == 1]
+        if len(proprios) < 2:
+            continue
+        colado = 0
+        for i, j in proprios:
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = i + di, j + dj
+                if 0 <= a < Wd and 0 <= b < H and conta[b, a] and (a, b) not in dela:
+                    colado += 1
+                    break
+        # principal só sai se for a 2ª pista colada na 1ª (quase tudo colado)
+        limite = 0.8 if v['k'] in RUAS_PRINCIPAIS else 0.5
+        if colado >= limite * len(proprios):
+            for i, j in v['qs']:
+                conta[j, i] -= 1
+            v['fora'] = True
+    rua = conta > 0
+    principal = np.zeros((H, Wd), dtype=bool)
+    nomes_rua = {}
+    for v in vias:
+        if v.get('fora'):
+            continue
+        for i, j in v['qs']:
+            if v['k'] in RUAS_PRINCIPAIS:
+                principal[j, i] = True
+            if v['nome'] and (v['k'] in RUAS_PRINCIPAIS or (j, i) not in nomes_rua):
+                nomes_rua[(j, i)] = v['nome']
+    rua = afinar_ruas(rua, trilho, principal)
+    rua = tirar_tocos(rua, trilho)
+    principal &= rua
+    nomes_rua = {c: n for c, n in nomes_rua.items() if rua[c]}
+    return rua, principal, nomes_rua
+
+
+def tirar_tocos(rua, fixos):
+    """Toco = quadrado de rua com 1 só vizinho de rua, encostado num cruzamento (3+ vizinhos): é sobra da escadinha."""
+    rua = rua.copy()
+    H, Wd = rua.shape
+    def viz(j, i):
+        return [(j + b, i + a) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= i + a < Wd and 0 <= j + b < H and rua[j + b, i + a]]
+    for _ in range(2):
+        for j in range(H):
+            for i in range(Wd):
+                if not rua[j, i] or fixos[j, i]:
+                    continue
+                v = viz(j, i)
+                if len(v) == 0 or (len(v) == 1 and len(viz(*v[0])) >= 3):
+                    rua[j, i] = False
     return rua
 
 
@@ -265,12 +333,13 @@ def gerar(pasta, relevo_npy):
             if 0 <= gx < TOT and 0 <= gy < TOT:
                 estacoes.append({'nome': t['name'], 'x': round(gx - BORDA, 1), 'y': round(gy - BORDA, 1), 'metro': t.get('station') == 'subway' or t.get('subway') == 'yes'})
 
-    rua = np.zeros((TOT, TOT), dtype=bool)
-    principal = np.zeros((TOT, TOT), dtype=bool)
+    # cada rua do OSM vira uma lista de quadrados; depois escolhemos quais ficam (com 40 m por quadrado nem todas cabem)
+    vias = []
     for e in ler(pasta, 'ruas.json')['elements']:
         t = e.get('tags', {})
         k = t.get('highway')
-        if k not in RUAS or t.get('tunnel') == 'yes':
+        # alças e retornos (_link) só servem para o trevo: no tamanho do jogo viram um "bolo" de asfalto
+        if k not in RUAS or k.endswith('_link') or t.get('tunnel') == 'yes':
             continue
         pts = pontos_way(e)
         # ruinha curta (vila, travessa sem saída < 60 m) não vira quadrado de rua: com 40 m por quadrado
@@ -284,14 +353,9 @@ def gerar(pasta, relevo_npy):
         em_comum = sum(1 for i, j in qs if trilho[j, i])
         if em_comum > 3:
             qs = [(i, j) for i, j in qs if not trilho[j, i]]
-        for i, j in qs:
-            rua[j, i] = True
-            if k in RUAS_PRINCIPAIS:
-                principal[j, i] = True
-            if t.get('name') and (k in RUAS_PRINCIPAIS or (j, i) not in nomes_rua):
-                nomes_rua[(j, i)] = t['name']
-
-    rua = afinar_ruas(rua, principal | trilho)
+        if qs:
+            vias.append({'k': k, 'nome': t.get('name'), 'qs': list(dict.fromkeys(qs)), 'comp': comp})
+    rua, principal, nomes_rua = escolher_ruas(vias, trilho)
 
     # becos e escadarias de verdade dentro das favelas (caminhos a pé do OSM + ruas que viram beco na favela)
     beco = np.zeros((TOT, TOT), dtype=bool)

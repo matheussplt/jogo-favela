@@ -72,7 +72,19 @@ function criarTerrenoRio() {
     tiles.push(q);
   }
   // as vias reais já vêm prontas: ruas (acima) e os becos e escadarias de verdade das favelas
-  for (const t of tiles) if (t.tipo === 'morro' && rioBeco(t.x, t.y)) t.obra = { tipo: 'escadaria', nivel: 0, moradores: 0, var: t.x * 31 + t.y * 7 };
+  // (só os que ligam a uma rua por outros becos: trilha solta no meio da mata ficava com aviso vermelho)
+  const naGrade = new Map(tiles.map(t => [t.x + ',' + t.y, t]));
+  const ehBeco = t => t && t.tipo === 'morro' && rioBeco(t.x, t.y);
+  const ligado = new Set(), fila = [];
+  for (const t of tiles) {
+    if (!ehBeco(t)) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const v = naGrade.get((t.x + a) + ',' + (t.y + b)); return v && v.tipo === 'rua'; })) { ligado.add(t); fila.push(t); }
+  }
+  while (fila.length) {
+    const t = fila.pop();
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = naGrade.get((t.x + a) + ',' + (t.y + b)); if (ehBeco(v) && !ligado.has(v)) { ligado.add(v); fila.push(v); } }
+  }
+  for (const t of ligado) t.obra = { tipo: 'escadaria', nivel: 0, moradores: 0, var: t.x * 31 + t.y * 7 };
   // árvores soltas no subúrbio (como no mapa de sempre)
   for (const t of tiles) {
     if (t.tipo !== 'suburbio') continue;
@@ -300,6 +312,48 @@ function prepararCidadeRio(teste) {
     // favela consolidada da Zona Norte: quase tudo de alvenaria, 2–3 andares, alguma de 4
     por(t, 'casa', r < 0.1 ? 1 : r < 0.3 ? 2 : r < 0.6 ? 3 : r < 0.88 ? 4 : 5);
   }
+  // 6) a casa do morro que ficou sem caminho até a rua ganha uma escadaria até a escadaria (ou rua) mais perto que
+  //    já chega lá, e onde falta água entra uma caixa d'água — senão o morro ficava coberto de avisos vermelhos
+  recalcular();
+  const chega = v => v && (v.tipo === 'rua' || (v.obra && v.obra.tipo === 'escadaria' && v.acesso));
+  for (let volta = 0; volta < 3; volta++) {
+    let mexeu = 0;
+    for (const t of morro) {
+      if (!t.obra || t.obra.tipo !== 'casa' || t.acesso || vizinhos4(t).some(chega)) continue;
+      // busca em largura pelo morro até um quadrado encostado em quem chega
+      const de = new Map([[t, null]]), fila = [t];
+      let fim = null;
+      while (fila.length && !fim) {
+        const a = fila.shift();
+        if (de.size > 400) break;
+        for (const v of vizinhos4(a)) {
+          if (de.has(v) || v.tipo !== 'morro') continue;
+          if (v.obra && !['casa', 'escadaria', 'arvore'].includes(v.obra.tipo)) continue;
+          de.set(v, a); fila.push(v);
+          if (vizinhos4(v).some(chega)) { fim = v; break; }
+        }
+      }
+      for (let c = fim; c && c !== t; c = de.get(c)) { c.obra = null; por(c, 'escadaria'); mexeu++; }
+    }
+    if (!mexeu) break;
+    recalcular();
+  }
+  const R = OBRAS.caixa.raio || 3;
+  const perto = (o, c) => Math.hypot(o.x - c.x, o.y - c.y) <= R;
+  for (let volta = 0; volta < 6; volta++) {
+    let secas = morro.filter(t => t.obra && t.obra.tipo === 'casa' && t.acesso && !t.agua);
+    if (!secas.length) break;
+    // a caixa vai na casa que cobre mais casas secas; várias de uma vez, sem uma cobrir a outra
+    while (secas.length) {
+      let melhor = null, mv = 0;
+      for (const c of secas) { const n = secas.filter(o => perto(o, c)).length; if (n > mv) { mv = n; melhor = c; } }
+      melhor.obra = null; por(melhor, 'caixa');
+      secas = secas.filter(o => !perto(o, melhor));
+    }
+    recalcular();
+  }
+  // beco do OSM que não liga a nada (trilha no meio da mata) sai: era só aviso vermelho no morro
+  for (const t of morro) if (t.obra && t.obra.tipo === 'escadaria' && !t.conectado) t.obra = null;
   const casas = estado.tiles.filter(t => t.obra && t.obra.tipo === 'casa');
   for (const t of casas) t.obra.moradores = Math.round(capacidadeDe(t) * 0.85);
   recalcular();
