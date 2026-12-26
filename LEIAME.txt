@@ -1,0 +1,21 @@
+Dados geograficos - Penha / Vila da Penha / Vicente de Carvalho / Iraja / Madureira / Juramento, Rio de Janeiro
+
+A) OpenStreetMap (ODbL, (c) contribuidores OpenStreetMap). Descarregado a 2026-12-26 de overpass-api.de.
+   Caixa S,W,N,E = -22.895,-43.365,-22.815,-43.265. Formato [out:json], out geom.
+
+ficheiro               tamanho      elementos  (por tipo)
+agua_natureza.json        1.94 MB       859  relation=4, way=855
+bairros.json              1.80 MB        56  relation=56
+favelas_osm.json          3.43 MB       374  node=107, relation=63, way=204
+pontos.json               7.07 MB      1080  node=611, relation=129, way=340
+predios.json             15.30 MB     19848  way=19848
+ruas.json                 9.50 MB     13365  way=13365
+trem.json                 0.47 MB       265  node=41, way=224
+uso_solo.json             1.51 MB       826  relation=22, way=804
+
+B) Instituto Pereira Passos (Prefeitura do Rio), servidor ArcGIS pgeo3.rio.rj.gov.br. Cidade inteira, GeoJSON em WGS84 (EPSG:4326). Descarregado a 2026-12-26.
+   favelas_ipp.geojson = SABREN/Limites_de_Favelas/MapServer/13 (Limites de Favelas 2022); campos: nome, complexo, bairro, ra, pop_sabren, dom_sabren, upp, ...
+   bairros_ipp.geojson = Cartografia/Limites_administrativos/MapServer/4 (Limite de Bairros); campos: nome, regiao_adm, codbairro, ...
+
+bairros_ipp.geojson       4.32 MB       167  features
+favelas_ipp.geojson       3.46 MB      1072  features
