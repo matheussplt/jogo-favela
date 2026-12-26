@@ -539,6 +539,31 @@ function desenharMarco(tipo, cx, cy, noite) {
     for (let i = 0; i < 5; i++) for (const l of [-1, 1]) linha(cx, cy + 1.3 * TH - 18 - i * 11, cx + l * 1.25 * TW, cy - 18 - i * 11 + 0.05 * TH, noite ? '#e8d28a' : C('#5b7078'), 4);
     return;
   }
+  if (tipo === 'parquemadureira') {
+    caixaIso(cx, cy, 2.8, 0, 2, C('#6f8a3c'), C('#6f8a3c'), C('#7f9a45'));
+    pincel.fillStyle = C('#cfc4ae'); pincel.beginPath(); pincel.ellipse(cx, cy, TW * 0.95, TH * 0.95, 0, 0, 7); pincel.fill();
+    pincel.fillStyle = C('#5f9aa3'); pincel.beginPath(); pincel.ellipse(cx, cy, TW * 0.82, TH * 0.82, 0, 0, 7); pincel.fill();
+    linha(cx, cy, cx, cy - 22, C('#eaf6f8'), 3);   // chafariz
+    for (const [dx, dy] of [[-1.1, 0], [-0.55, 0.55], [0, 1.1], [0.55, 0.55], [1.1, 0]]) {
+      const x = cx + dx * TW, y = cy + dy * TH;
+      linha(x, y, x, y - 34, C('#a89a86'), 2.5);
+      for (const l of [-11, -6, 6, 11]) linha(x, y - 34, x + l, y - 30 + Math.abs(l) * 0.4, C('#4b7d2f'), 3);
+    }
+    return;
+  }
+  if (tipo === 'metro') {
+    caixaIso(cx, cy, 2.8, 0, 2, C('#b9b1a3'), C('#b9b1a3'), C('#b9b1a3'));
+    caixaIso(cx, cy - 6, 2.0, 2, 32, C('#b4b9be'), C('#9da2a7'), C('#55504a'));
+    for (let i = 0; i <= 4; i++) for (const l of [-1, 1]) { const x = cx + l * TW * i * 0.25, y = cy - 8 + TH * (1 - i * 0.25); linha(x, y, x, y - 42, C('#c6c0b3'), 6); }
+    caixaIso(cx, cy - 6, 2.3, 42, 8, C('#c3c7c6'), C('#a9adac'), C('#dfe2e1'));
+    return;
+  }
+  if (tipo === 'brt') {
+    caixaIso(cx, cy, 0.95, 0, 2, C('#c8c5bd'), C('#c8c5bd'), C('#c8c5bd'));
+    caixaIso(cx, cy, 0.6, 2, 13, noite ? '#8fb6c4' : C('#5d7883'), C('#3d4f58'), C('#eceeec'));
+    caixaIso(cx, cy, 0.85, 15, 3, C('#eceeec'), C('#cfd3d1'), C('#f6f7f6'));
+    return;
+  }
   if (tipo === 'igrejapenha') {
     const topo = cy - 44, W = 1.4 * TW;
     poligono([[cx - W, cy], [cx - W * 0.7, cy - 28], [cx - W * 0.35, topo - 4], [cx + W * 0.35, topo - 4], [cx + W * 0.7, cy - 28], [cx + W, cy], [cx, cy + 1.4 * TH]], C('#7d7365'));

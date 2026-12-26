@@ -1310,6 +1310,8 @@ function casaSuburbio3d(t, o) {
   // ORLA: do nível 2 para cima é prédio de frente para o mar; o nível 1 (casarão) usa o sobrado do subúrbio
   if (ehOrlaNobre3d(t)) { if (nivel >= 2) predioNobre3d(g, t, o, nivel); else casaraoNobre3d(g, t, o); pintarPorVertice3d(g); return externo; }   // js/comercio3d.js
   if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
+  const antigo = sobradoAntigo3d(t, o);   // sobrado antigo de Madureira (js/marcos3d.js)
+  if (antigo) { desenharSobrado3d(g, antigo, o); return externo; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
   const mTelha = TELHA_CERAMICA ? matTelha3d(o.var) : null;   // lote 2: telha de cerâmica com 4 tons

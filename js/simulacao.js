@@ -602,7 +602,8 @@ function prepararModoTeste() {
   for (const t of sub) if (!temAcesso(t)) por(t, sorte(t, 4) < 0.3 ? 'praca' : 'arvore');
   // MARCOS dos bairros (dez/2026): a Igreja da Penha e o Mercadão num quarteirão inteiro perto do trem, a igreja antiga de Irajá
   // num lote de esquina e a capela no alto do morro (o Maracanã e o Cristo ficam para o jogador erguer)
-  for (const [tipo, x, y] of [['igrejapenha', 17, 29], ['mercadao', 25, 29], ['igrejairaja', 18, 24], ['capela', 1, 2]]) {
+  for (const [tipo, x, y] of [['igrejapenha', 17, 29], ['mercadao', 25, 29], ['igrejairaja', 18, 24], ['capela', 2, 0],
+    ['parquemadureira', 21, 33], ['metro', 17, 33], ['brt', 24, 21]]) {
     const t = tileEm(x, y);
     if (!t || (OBRAS[tipo].tamanho && pecasDoMonumento(t, 3).some(p => p.tipo !== 'suburbio'))) continue;
     por(t, tipo);

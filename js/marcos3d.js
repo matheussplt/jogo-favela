@@ -6,7 +6,8 @@
 // ============================================================
 
 // obra -> nome do modelo
-const MODELO_DO_MARCO = { igrejapenha: 'igreja_penha', mercadao: 'mercadao', igrejairaja: 'igreja_iraja', capela: 'capela_pedra' };
+const MODELO_DO_MARCO = { igrejapenha: 'igreja_penha', mercadao: 'mercadao', igrejairaja: 'igreja_iraja', capela: 'capela_pedra',
+  parquemadureira: 'parque_madureira', metro: 'metro_iraja', brt: 'estacao_brt' };
 
 // materiais: tudo por cor de vértice. 'holofote' = paredes iluminadas à noite (a igreja acesa no alto da pedra);
 // 'luz' = globos dos postes e letreiro.
@@ -62,4 +63,46 @@ function marco3d(t, o) {
   const fora = new THREE.Group();   // (o giro fica no grupo de dentro: mesclarGrupo3d apaga o do grupo de fora)
   fora.add(g);
   return fora;
+}
+
+// ---------- SOBRADOS ANTIGOS DE MADUREIRA (Rua Carolina Machado, Domingos Lopes, Estrada do Portela) ----------
+// Loja embaixo e família em cima: entram no lugar de algumas casas de nível 2 ou mais do subúrbio (só desenho).
+const SOBRADOS_ANTIGOS = true;   // false = volta tudo ao desenho de antes
+// modelo -> cor da parede como veio do Blender e as cores para que pode mudar (vistas nas fotos de Madureira)
+const SOBRADOS_MADUREIRA = {
+  sobrado_a: { cor: '#7aa392', tons: [null, '#c9b98f', '#b98a78', '#8b9fb0'], niveis: [3, 4] },
+  sobrado_b: { cor: '#dcd2ac', tons: [null, '#c98f72', '#9fb39a', '#d9c0b4'], niveis: [2] },
+  sobrado_c: { cor: '#cf9a6c', tons: [null, '#cfc3a0', '#8fa89c', '#c08a86'], niveis: [3, 4] },
+  sobrado_d: { cor: '#9ab4bf', tons: [null, '#c7bda4', '#b9a07c', '#a9b08e'], niveis: [2, 3, 4] },
+};
+// devolve o nome do modelo, ou '' (a casa continua como era). Em Madureira e Vaz Lobo do mapa real são muito mais comuns.
+function sobradoAntigo3d(t, o) {
+  if (!SOBRADOS_ANTIGOS || typeof MARCOS_GLB === 'undefined' || o.nivel < 2 || !naBeiraDaRua(t)) return '';
+  if (naOrla(t) || ehCondominio3d(t) || ehBotecoDeEsquina3d(t)) return '';
+  const bairro = typeof nomeDoBairroRio === 'function' ? nomeDoBairroRio(t.x, t.y) : null;
+  const chance = bairro ? (/Madureira|Vaz Lobo/.test(bairro) ? 0.5 : 0.07) : 0.16;
+  if (rnd(o.var, 91) >= chance) return '';
+  const deste = Object.keys(SOBRADOS_MADUREIRA).filter(k => SOBRADOS_MADUREIRA[k].niveis.includes(Math.min(4, o.nivel)));
+  return deste[(t.x + t.y) % deste.length];   // vizinhos de lado nunca saem iguais
+}
+// troca a cor da parede, guardando as sombras: só mexe nos pontos que têm o tom da parede original
+function pecasPintadas3d(nome, tom) {
+  const base = pecasDoMarco3d(nome), { cor, tons } = SOBRADOS_MADUREIRA[nome];
+  if (!tons[tom]) return base;
+  const chave = nome + tom;
+  if (g3.marcos[chave]) return g3.marcos[chave];
+  const de = new THREE.Color(cor), para = new THREE.Color(tons[tom]);   // (já em escala linear, como as cores do modelo)
+  const md = Math.max(de.r, de.g, de.b);
+  return g3.marcos[chave] = base.map(p => {
+    if (p.mat !== materialDoMarco3d('solido')) return p;
+    const geo = p.geo.clone(), c = geo.attributes.color;
+    for (let i = 0; i < c.count; i++) {
+      const r = c.getX(i), g = c.getY(i), b = c.getZ(i), k = Math.max(r, g, b) / md;
+      if (Math.abs(r - de.r * k) + Math.abs(g - de.g * k) + Math.abs(b - de.b * k) < 0.05 * k) c.setXYZ(i, para.r * k, para.g * k, para.b * k);
+    }
+    return { geo, mat: p.mat };
+  });
+}
+function desenharSobrado3d(g, nome, o) {
+  for (const { geo, mat } of pecasPintadas3d(nome, Math.floor(rnd(o.var, 92) * 4))) g.add(new THREE.Mesh(geo, mat));
 }

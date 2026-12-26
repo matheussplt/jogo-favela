@@ -234,6 +234,19 @@ const OBRAS = {
     descricao: 'Estação da SuperVaga encostada na linha do trem (como Madureira e Méier): leva 80 trabalhadores para o Centro. Atende 6 quadrados.',
     nomes: ['Estação Madureirinha', 'Estação Méier de Baixo', 'Estação Cascadurinha'],
   },
+  // Dez/2026 (pedido do dono: prédios reais dos bairros): modelos em js/marcos3d.js. Mais caros por vaga do que o ônibus e o trem.
+  brt: {
+    empregos: 6, nome: 'Estação do BRTalvez', categoria: 'transporte', grupo: 'transporte', custo: 1800, raio: 5, vagasFora: 50, manutencao: 8,
+    onde: 'asfalto', desbloqueio: 180,
+    descricao: 'Ônibus articulado em pista própria, com passarela, como na Av. Vicente de Carvalho (50 vagas lá fora). Passa sempre. Talvez. Encostada numa rua. Manutenção R$ 8/dia.',
+    nomes: ['BRTalvez Vicente de Carvalho', 'BRTalvez Mercadão', 'BRTalvez Vila da Penha', 'BRTalvez Vaz Lobo'],
+  },
+  metro: {
+    empregos: 20, nome: 'Estação de metrô', categoria: 'transporte', grupo: 'transporte', custo: 7500, raio: 8, vagasFora: 140, manutencao: 25,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 300,
+    descricao: 'Estação elevada de concreto, com mosaico na parede e camelô na porta, como a de Irajá (140 vagas lá fora). Ocupa 3 × 3 no plano, encostada na rua. Manutenção R$ 25/dia.',
+    nomes: ['Metrô Irajá', 'Metrô Vicente de Carvalho', 'Metrô Colégio'],
+  },
 
   // ---------- SERVIÇOS PÚBLICOS (como no Cities: Skylines) ----------
   //   manutencao: R$/dia · raio: até onde atende · educacao / policia / bombeiro / esgoto: o que oferece
@@ -354,6 +367,13 @@ const OBRAS = {
     icone: '⛪', do: 'da', orgulho: 'O sino da capela no alto da pedra', semRua: 'sobe-se a pé, pela escadinha',
     descricao: 'A capelinha branca no alto do morro, como a de São José, em Madureira. Só no topo (pode ser na mata). 2 empregos e visitas (R$ 20/dia).',
     inauguracao: 'Capela da Pedra ganha pintura nova; padre pede doação de protetor solar',
+  },
+  parquemadureira: {
+    nome: 'Parque Madureira', categoria: 'monumento', grupo: 'monumentos', custo: 9000, manutencao: 30, empregos: 15, raio: 9,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 160, unico: true, turismo: 60, valor: 10, satisfacao: 6,
+    icone: '🌴', do: 'do', orgulho: 'Domingo no Parque Madureira',
+    descricao: 'Lago com chafariz, ciclovia, pista de skate e palmeira imperial debaixo da linha de alta tensão. Quarteirão inteiro (3 × 3), encostado na rua. Valoriza muito o bairro e alegra todo mundo em volta.',
+    inauguracao: 'Parque Madureira abre com roda de samba; Portela e Império disputam quem fica com a sombra',
   },
   // pedaço de um monumento grande (os quadrados em volta do centro do Maracanã): não aparece na barra
   parte: { nome: 'Monumento', categoria: 'parte', custo: 0, descricao: '' },

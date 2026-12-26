@@ -546,5 +546,11 @@ Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada nem guardada). 
   gradil com pilares brancos e bandeirinhas presas na janela do meio.
 - **Capela no alto da pedra (Observado, madureira-6):** branca, frontão pontudo, porta azul, escadaria estreita no meio do mato.
 - **Mureta do canal (Observado, vilapenha-1):** cobogó de concreto entre pilaretes na Av. Oliveira Belo. **Kombi (Observado, complexo-penha-1):** branca com a frente verde.
-- **Por fazer:** viaduto de Madureira, BRT e passarela de Vicente de Carvalho, metrô elevado de Irajá, topo de capim com antenas do Juramento, conjuntos de 4 andares da Penha.
-
+- **Parque Madureira (Observado, madureira-8):** lago de contorno curvo com chafariz, palmeiras imperiais finas em fila, torres de alta tensão. **Inferido:** ciclovia, skate e pórtico.
+- **BRT de Vicente de Carvalho (Observado, vicente-1/2/3, madureira-7):** cobertura branca em módulos com mastros e tirantes, veneziana branca, porta laranja, placa azul-escura, passarela
+  branca com arcos. **Decisão artística:** tudo num lote; nome BRTalvez.
+- **Metrô de Irajá (Observado, iraja-2):** pilares grossos de concreto, parede de pastilha cinza com mosaicos brancos e vermelhos, aba de chapa inclinada, treliça avermelhada por baixo,
+  viaduto que entra no prédio, rampa com corrimão azulado, camelôs de lona azul, frades brancos, placa verde.
+- **Sobrados de Madureira (Observado, madureira-4/5):** 2 a 3 andares, loja no térreo com letreiro enorme, verde/laranja/creme desbotados, platibanda. **Inferido:** ano 1928, 3º piso em tijolo.
+- **Semáforo em braço (Observado, iraja-3)** e **antena no topo do morro (Observado, vicente-5; ser o Juramento é inferido).**
+- **Por fazer:** viaduto Negrão de Lima, conjuntos de 4 andares com telha da Penha, Largo do Bicão (sem foto).

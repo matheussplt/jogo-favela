@@ -13,7 +13,11 @@ const VISTAS = {
   penhaNoite: [17.5, 28.3, 3, Math.PI / 4, 6, 20.5],
   mercadao: [25.5, 28.5, 3, Math.PI / 4, 8, 15],
   iraja: [18.5, 24.5, 7, 0.5, 0, 15],
-  capela: [1.5, 2.5, 6, 0.7, 4, 15.5],
+  capela: [2.5, 0.5, 6, 0.7, 4, 15.5],
+  parque: [21.5, 33.5, 3.4, Math.PI / 4, 10, 16.3],
+  metro: [17.5, 33, 3.6, 0.5, 4, 15],
+  metroNoite: [17.5, 33, 3.6, 0.5, 4, 20.5],
+  brt: [24.5, 21.5, 8, Math.PI / 4 - 2.2, 8, 15],
   cristo: [2.5, 0.5, 2.6, Math.PI / 4 + 0.2, 2, 15.5],
   cristoLonge: [8, 8, 1.4, Math.PI / 4 + 0.35, -2, 16.5],
   cristoNoite: [2.5, 0.5, 2.6, Math.PI / 4 + 0.2, 2, 21],
@@ -36,9 +40,9 @@ const VISTAS = {
     out.maraca = construir('maracana', tileEm(21, 29));
     out.segundo = podeConstruir('maracana', tileEm(25, 9)).motivo;
     out.cristoBaixo = podeConstruir('cristo', tileEm(10, 12)).ok === false;
-    out.cristo = construir('cristo', tileEm(2, 0));
+    out.cristo = construir('cristo', estado.tiles.filter(t => !t.obra && podeConstruir('cristo', t).ok).sort((a, b) => Math.abs(a.x - 5) + a.y - Math.abs(b.x - 5) - b.y)[0]);
     // marcos dos bairros (dez/2026): já vêm no "Testar tudo"; 3 × 3 = 8 partes cada; todos abertos à visitação
-    const marcos = ['igrejapenha', 'mercadao', 'igrejairaja', 'capela'].map(k => estado.tiles.find(t => t.obra && t.obra.tipo === k));
+    const marcos = ['igrejapenha', 'mercadao', 'igrejairaja', 'capela', 'parquemadureira'].map(k => estado.tiles.find(t => t.obra && t.obra.tipo === k));
     out.marcos = marcos.every(t => t && monumentoAtivo(t));
     out.marcos3d = marcos.every(t => marco3d(t, t.obra).children[0].children.length > 0);
     const res = resumo();
@@ -52,7 +56,7 @@ const VISTAS = {
     return out;
   });
   console.log(JSON.stringify(r, null, 1));
-  const ok = r.naoCabe && r.maraca && /Só existe um/.test(r.segundo) && r.cristoBaixo && r.cristo && r.turismo > 0 && r.partes === 24 && r.marcos && r.marcos3d && r.demoliu && r.refez && r.casaPerto && r.casaPerto.length;
+  const ok = r.naoCabe && r.maraca && /Só existe um/.test(r.segundo) && r.cristoBaixo && r.cristo && r.turismo > 0 && r.partes === 40 && r.marcos && r.marcos3d && r.demoliu && r.refez && r.casaPerto && r.casaPerto.length;
   console.log(ok ? 'MONUMENTOS OK' : 'MONUMENTOS ERRO');
   for (const [nome, [x, z, zoom, giro, incl, hora]] of Object.entries(VISTAS)) {
     if (so && !so.includes(nome)) continue;

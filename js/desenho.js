@@ -861,7 +861,7 @@ function desenharObraEm(t, cx, cy, noite) {
       break;
     }
     case 'cristo': desenharCristo(t, cx, cy, noite); break;
-    case 'igrejairaja': case 'capela': desenharMarco(o.tipo, cx, cy, noite); break;
+    case 'igrejairaja': case 'capela': case 'brt': desenharMarco(o.tipo, cx, cy, noite); break;
   }
 }
 
@@ -873,7 +873,8 @@ function alturaObra(t) {
   if (o.tipo === 'maracana') return 40;
   if (o.tipo === 'cristo') return 75;
   if (o.tipo === 'igrejapenha' || o.tipo === 'mercadao') return 90;
-  if (o.tipo === 'igrejairaja' || o.tipo === 'capela') return 45;
+  if (o.tipo === 'igrejairaja' || o.tipo === 'capela' || o.tipo === 'brt' || o.tipo === 'parquemadureira') return 45;
+  if (o.tipo === 'metro') return 60;
   if (o.tipo === 'parte') return 30;
   if (o.tipo === 'casa') {
     if (noSuburbio(t)) return [30, 30, 30, 58, 90][Math.min(4, o.nivel)];
