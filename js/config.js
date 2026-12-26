@@ -317,12 +317,43 @@ const OBRAS = {
   maracana: {
     nome: 'Maracanã', categoria: 'monumento', grupo: 'monumentos', custo: 25000, manutencao: 60, empregos: 60, raio: 10,
     tamanho: 3, onde: 'suburbio', desbloqueio: 500, unico: true, turismo: 220, valor: 12, satisfacao: 6,
+    icone: '🏟️', do: 'do', orgulho: 'Orgulho: o Maracanã do bairro',
     descricao: 'O Maior do Mundo. Ocupa um quarteirão inteiro (3 × 3) no plano, encostado na rua. 60 empregos, turistas (R$ 220/dia, o dobro em dia de clássico) e valoriza o bairro em volta.',
   },
   cristo: {
     nome: 'Cristo Redentor', categoria: 'monumento', grupo: 'monumentos', custo: 18000, manutencao: 40, empregos: 20, raio: 14,
     onde: 'alto', desbloqueio: 350, unico: true, turismo: 260, valor: 10, satisfacao: 5, naMata: true,
+    icone: '✝️', do: 'do', orgulho: 'O Cristo de braços abertos', semRua: 'sobe-se pelo trem do Corcovado',
     descricao: 'De braços abertos sobre a cidade. Só no alto do morro (pode ser na mata). Turistas do mundo todo (R$ 260/dia); valoriza e alegra tudo num raio enorme. Tiroteio na zona fecha a visitação.',
+  },
+  // MARCOS DOS BAIRROS (dez/2026): modelos do Blender em js/marcos3d.js, feitos por fotos reais (referencias/bairros)
+  igrejapenha: {
+    nome: 'Igreja da Penha', categoria: 'monumento', grupo: 'monumentos', custo: 16000, manutencao: 35, empregos: 25, raio: 10,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 300, unico: true, turismo: 160, valor: 9, satisfacao: 5,
+    icone: '⛪', do: 'da', orgulho: 'A Penha olhando pela gente',
+    descricao: 'A igrejinha no alto da pedra, com a escadaria que o povo sobe pagando promessa. Vem com pedra e tudo: ocupa 3 × 3 no plano, encostada na rua. 25 empregos e romeiros o ano inteiro (R$ 160/dia).',
+    inauguracao: 'Fiéis sobem a escadaria da Penha de joelhos; prefeito sobe de bondinho e chega suado do mesmo jeito',
+  },
+  mercadao: {
+    nome: 'Mercadão do Madureirão', categoria: 'monumento', grupo: 'monumentos', custo: 13000, manutencao: 45, empregos: 90, raio: 8,
+    tamanho: 3, onde: 'suburbio', desbloqueio: 220, unico: true, turismo: 110, valor: 6, satisfacao: 4,
+    icone: '🛍️', do: 'do', orgulho: 'Tem de tudo no Mercadão',
+    descricao: 'O mercado popular de Madureira: do balão de festa à erva de banho, tem de tudo e mais barato. Quarteirão inteiro (3 × 3) na esquina, encostado na rua. 90 empregos e gente de toda a cidade (R$ 110/dia).',
+    inauguracao: 'Mercadão abre as portas: quem entrou para comprar um pregador saiu com fantasia, panela e um bode',
+  },
+  igrejairaja: {
+    nome: 'Igreja antiga de Irajá', categoria: 'monumento', grupo: 'monumentos', custo: 3500, manutencao: 8, empregos: 4, raio: 6,
+    onde: 'suburbio', desbloqueio: 120, unico: true, turismo: 25, valor: 4, satisfacao: 3,
+    icone: '⛪', do: 'da', orgulho: 'Festa junina na igreja antiga',
+    descricao: 'Mais velha que o bairro: branca, de uma torre só, com bandeirinha de festa junina o ano todo. Cabe num lote. 4 empregos e visitas (R$ 25/dia).',
+    inauguracao: 'Igreja antiga de Irajá é restaurada; quermesse já tem fila para o caldo verde',
+  },
+  capela: {
+    nome: 'Capela da Pedra', categoria: 'monumento', grupo: 'monumentos', custo: 2500, manutencao: 5, empregos: 2, raio: 6,
+    onde: 'alto', desbloqueio: 90, unico: true, turismo: 20, valor: 3, satisfacao: 3, naMata: true,
+    icone: '⛪', do: 'da', orgulho: 'O sino da capela no alto da pedra', semRua: 'sobe-se a pé, pela escadinha',
+    descricao: 'A capelinha branca no alto do morro, como a de São José, em Madureira. Só no topo (pode ser na mata). 2 empregos e visitas (R$ 20/dia).',
+    inauguracao: 'Capela da Pedra ganha pintura nova; padre pede doação de protetor solar',
   },
   // pedaço de um monumento grande (os quadrados em volta do centro do Maracanã): não aparece na barra
   parte: { nome: 'Monumento', categoria: 'parte', custo: 0, descricao: '' },

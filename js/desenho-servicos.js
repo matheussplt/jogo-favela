@@ -521,3 +521,32 @@ function desenharCristo(t, cx, cy, noite) {
     pincel.fillStyle = g; pincel.fillRect(cx - 40, base - 60, 80, 80);
   }
 }
+
+// Marcos dos bairros no modo clássico (o 3D detalhado está em marcos3d.js): só a silhueta reconhecível
+function desenharMarco(tipo, cx, cy, noite) {
+  const igreja = (x, y, k, parede, torres) => {
+    caixaIso(x, y, 0.5 * k, 0, 20 * k, parede, misturar(parede, '#6b5a3a', 0.25), C('#a5583a'));
+    poligono([[x - 15 * k, y - 14 * k], [x + 1 * k, y - 7 * k], [x - 7 * k, y - 34 * k]], parede);
+    for (const dx of torres) {
+      caixaIso(x + dx * k, y, 0.14 * k, 0, 32 * k, parede, misturar(parede, '#6b5a3a', 0.25), parede);
+      poligono([[x + (dx - 4) * k, y - 32 * k], [x + (dx + 4) * k, y - 32 * k], [x + dx * k, y - (torres.length > 1 ? 58 : 42) * k]], C(torres.length > 1 ? '#7d6f6c' : '#e9e6dc'));
+    }
+  };
+  const claro = noite ? '#d8cda0' : C('#ecd896'), branco = noite ? '#cfd0dd' : C('#f4f1e8');
+  if (tipo === 'mercadao') {
+    caixaIso(cx, cy, 2.7, 0, 12, C('#4a4744'), C('#3f3c3a'), C('#d9d2c2'));
+    caixaIso(cx, cy, 2.6, 12, 58, C('#cbc79c'), C('#dcb29a'), C('#a8a399'));
+    for (let i = 0; i < 5; i++) for (const l of [-1, 1]) linha(cx, cy + 1.3 * TH - 18 - i * 11, cx + l * 1.25 * TW, cy - 18 - i * 11 + 0.05 * TH, noite ? '#e8d28a' : C('#5b7078'), 4);
+    return;
+  }
+  if (tipo === 'igrejapenha') {
+    const topo = cy - 44, W = 1.4 * TW;
+    poligono([[cx - W, cy], [cx - W * 0.7, cy - 28], [cx - W * 0.35, topo - 4], [cx + W * 0.35, topo - 4], [cx + W * 0.7, cy - 28], [cx + W, cy], [cx, cy + 1.4 * TH]], C('#7d7365'));
+    poligono([[cx - W, cy], [cx - W * 0.8, cy - 14], [cx, cy + TH * 0.6], [cx + W * 0.8, cy - 14], [cx + W, cy], [cx, cy + 1.4 * TH]], C('#5a7038'));
+    poligono([[cx - 24, topo + 4], [cx - 8, topo + 10], [cx - 30, cy + TH * 0.95], [cx - 52, cy + TH * 0.55]], C('#b9ae9c'));   // escadaria
+    igreja(cx, topo, 0.95, claro, [-14, 8]);
+    return;
+  }
+  if (tipo === 'capela') { caixaIso(cx, cy, 0.8, 0, 12, C('#8b8272'), C('#6a6256'), C('#97914f')); igreja(cx, cy - 12, 0.55, branco, []); return; }
+  igreja(cx + 4, cy, 0.9, branco, [-16]);
+}

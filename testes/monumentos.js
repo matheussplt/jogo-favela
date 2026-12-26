@@ -9,6 +9,11 @@ const VISTAS = {
   maraca: [21.5, 29.5, 4, Math.PI / 4 + 0.3, 14, 15.5],
   maracaCima: [21.5, 29.5, 3, Math.PI / 4, 40, 12],
   maracaNoite: [21.5, 29.5, 3.2, Math.PI / 4 + 0.3, 12, 21],
+  penha: [17.5, 28.3, 2.8, Math.PI / 4, 6, 15.5],
+  penhaNoite: [17.5, 28.3, 3, Math.PI / 4, 6, 20.5],
+  mercadao: [25.5, 28.5, 3, Math.PI / 4, 8, 15],
+  iraja: [18.5, 24.5, 7, 0.5, 0, 15],
+  capela: [1.5, 2.5, 6, 0.7, 4, 15.5],
   cristo: [2.5, 0.5, 2.6, Math.PI / 4 + 0.2, 2, 15.5],
   cristoLonge: [8, 8, 1.4, Math.PI / 4 + 0.35, -2, 16.5],
   cristoNoite: [2.5, 0.5, 2.6, Math.PI / 4 + 0.2, 2, 21],
@@ -32,15 +37,22 @@ const VISTAS = {
     out.segundo = podeConstruir('maracana', tileEm(25, 9)).motivo;
     out.cristoBaixo = podeConstruir('cristo', tileEm(10, 12)).ok === false;
     out.cristo = construir('cristo', tileEm(2, 0));
+    // marcos dos bairros (dez/2026): já vêm no "Testar tudo"; 3 × 3 = 8 partes cada; todos abertos à visitação
+    const marcos = ['igrejapenha', 'mercadao', 'igrejairaja', 'capela'].map(k => estado.tiles.find(t => t.obra && t.obra.tipo === k));
+    out.marcos = marcos.every(t => t && monumentoAtivo(t));
+    out.marcos3d = marcos.every(t => marco3d(t, t.obra).children[0].children.length > 0);
     const res = resumo();
     out.turismo = res.rendaTurismo;
     const casa = estado.tiles.find(t => t.obra && t.obra.tipo === 'casa' && t.monumentos.includes('maracana'));
     out.casaPerto = casa && casa.fatoresValor.filter(f => /Perto do/.test(f.texto)).map(f => f.texto + ' ' + f.valor);
     out.partes = estado.tiles.filter(t => t.obra && t.obra.tipo === 'parte').length;
+    demolir(tileEm(16, 28));   // um canto da pedra da Penha: sai a igreja inteira (e as 8 partes)
+    out.demoliu = !tileEm(17, 29).obra && !tileEm(18, 30).obra;
+    out.refez = construir('igrejapenha', tileEm(17, 29)) && tileEm(18, 30).obra.tipo === 'parte';
     return out;
   });
   console.log(JSON.stringify(r, null, 1));
-  const ok = r.naoCabe && r.maraca && /Só existe um/.test(r.segundo) && r.cristoBaixo && r.cristo && r.turismo > 0 && r.partes === 8 && r.casaPerto && r.casaPerto.length;
+  const ok = r.naoCabe && r.maraca && /Só existe um/.test(r.segundo) && r.cristoBaixo && r.cristo && r.turismo > 0 && r.partes === 24 && r.marcos && r.marcos3d && r.demoliu && r.refez && r.casaPerto && r.casaPerto.length;
   console.log(ok ? 'MONUMENTOS OK' : 'MONUMENTOS ERRO');
   for (const [nome, [x, z, zoom, giro, incl, hora]] of Object.entries(VISTAS)) {
     if (so && !so.includes(nome)) continue;
@@ -56,6 +68,9 @@ const VISTAS = {
     await page.evaluate(() => { const [x, y] = projetar(21.5, 29.5, 0); camera.zoom = 1.4; camera.x = innerWidth / 2 - x * camera.zoom; camera.y = innerHeight / 2 - y * camera.zoom; });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${pre}-classicoMaraca.png` });
+    await page.evaluate(() => { const [x, y] = projetar(21, 26.5, 0); camera.zoom = 1.2; camera.x = innerWidth / 2 - x * camera.zoom; camera.y = innerHeight / 2 - y * camera.zoom; });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${pre}-classicoMarcos.png` });
     await page.evaluate(() => { const [x, y] = projetar(2.5, 0.5, tileEm(2, 0).h); camera.zoom = 1.4; camera.x = innerWidth / 2 - x * camera.zoom; camera.y = innerHeight / 2 + 60 - y * camera.zoom; });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${pre}-classicoCristo.png` });

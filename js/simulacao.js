@@ -154,10 +154,15 @@ function pecasDoMonumento(t, tamanho) {
 function principalDe(t) {
   return t && t.obra && t.obra.tipo === 'parte' ? tileEm(t.obra.de[0], t.obra.de[1]) || t : t;
 }
+// "Só existe um Cristo" / "Só existe uma Igreja da Penha"
+function jaExisteUm(tipo) {
+  const dela = OBRAS[tipo].do === 'da';
+  return `Só existe ${dela ? 'uma' : 'um'} ${OBRAS[tipo].nome} — e ${dela ? 'ela' : 'ele'} já está no mapa.`;
+}
 // funcionando: o Maracanã precisa de rua; o Cristo tem o trem do Corcovado. Tiroteio/operação fecha os dois.
 function monumentoAtivo(t) {
   if (!t.obra || !ehMonumento(t.obra.tipo) || zonaFechada(t.zona) || t.obra.fogo) return false;
-  return t.obra.tipo === 'cristo' ? true : t.acesso;
+  return OBRAS[t.obra.tipo].semRua ? true : t.acesso;
 }
 // a altura do topo do morro (o terreno não muda: calcula uma vez)
 let topoDoMorro = null;
@@ -245,7 +250,7 @@ function fatoresSatisfacao(t) {
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
-  for (const m of t.monumentos || []) f.push({ texto: m === 'cristo' ? 'O Cristo de braços abertos' : 'Orgulho: o Maracanã do bairro', valor: OBRAS[m].satisfacao });
+  for (const m of t.monumentos || []) f.push({ texto: OBRAS[m].orgulho, valor: OBRAS[m].satisfacao });
   // facções, tiroteios e operações
   const faccao = faccaoDoTile(t);
   if (faccao) {
@@ -385,16 +390,16 @@ function podeConstruir(tipo, t) {
   if (t.tipo === 'trilho') return { ok: false, motivo: 'Linha do trem: aqui só passa a composição da SuperVaga.' };
   if (t.tipo === 'canal') return { ok: false, motivo: 'É o canal. Nem o prefeito constrói em cima da água (ainda).' };
   if (t.tipo === 'mata' && !OBRAS[tipo].naMata) return { ok: false, motivo: 'Mata atlântica: vamos preservar a floresta.' };
-  if (OBRAS[tipo].unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return { ok: false, motivo: `Só existe um ${OBRAS[tipo].nome} — e ele já está no mapa.` };
+  if (OBRAS[tipo].unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return { ok: false, motivo: jaExisteUm(tipo) };
   // monumento grande (Maracanã): todos os quadrados livres, planos e com rua do lado
   const tam = OBRAS[tipo].tamanho;
   if (tam) {
     const pecas = pecasDoMonumento(t, tam), nome = OBRAS[tipo].nome;
-    if (pecas.length < tam * tam) return { ok: false, motivo: `Não cabe: o ${nome} precisa de ${tam} × ${tam} quadrados.` };
+    if (pecas.length < tam * tam) return { ok: false, motivo: `Não cabe: ${nome} precisa de ${tam} × ${tam} quadrados.` };
     if (pecas.some(p => !areaLiberada(p))) return { ok: false, motivo: `Parte dos ${tam} × ${tam} quadrados é de uma área que a prefeitura ainda não comprou.` };
-    if (pecas.some(p => p.tipo !== 'suburbio' || p.area !== 'suburbio')) return { ok: false, motivo: `O ${nome} precisa de um quarteirão inteiro de terreno plano (${tam} × ${tam}, sem rua, trilho ou canal no meio).` };
-    if (pecas.some(p => p.obra && !chaoDeGrama(p.obra.tipo))) return { ok: false, motivo: `Tem construção no caminho: o ${nome} precisa de ${tam} × ${tam} quadrados livres.` };
-    if (!pecas.some(p => vizinhos4(p).some(v => v.tipo === 'rua'))) return { ok: false, motivo: `O ${nome} precisa encostar numa rua (é por ela que a torcida chega).` };
+    if (pecas.some(p => p.tipo !== 'suburbio' || p.area !== 'suburbio')) return { ok: false, motivo: `${nome} precisa de um quarteirão inteiro de terreno plano (${tam} × ${tam}, sem rua, trilho ou canal no meio).` };
+    if (pecas.some(p => p.obra && !chaoDeGrama(p.obra.tipo))) return { ok: false, motivo: `Tem construção no caminho: ${nome} precisa de ${tam} × ${tam} quadrados livres.` };
+    if (!pecas.some(p => vizinhos4(p).some(v => v.tipo === 'rua'))) return { ok: false, motivo: `${nome} precisa encostar numa rua (é por ela que o povo chega).` };
   }
   // árvore, banco e poste saem do caminho sozinhos (como no Cities: Skylines); o resto precisa demolir antes
   const tiraEnfeite = t.obra && chaoDeGrama(t.obra.tipo) && !chaoDeGrama(tipo);
@@ -434,6 +439,7 @@ function construir(tipo, t) {
     for (const p of pecasDoMonumento(t, OBRAS[tipo].tamanho)) if (p !== t) p.obra = { tipo: 'parte', de: [t.x, t.y], nivel: 0, moradores: 0, var: t.obra.var };
   }
   if (tipo === 'maracana') { noticiar('Prefeito inaugura o Maracanã do bairro: "é o maior do mundo", garante a placa'); avisar('🏟️ O Maracanã abriu os portões! Turistas, empregos e o bairro todo valorizado.', 'bom'); }
+  if (OBRAS[tipo].inauguracao) { noticiar(OBRAS[tipo].inauguracao); avisar(`${OBRAS[tipo].icone} ${OBRAS[tipo].nome}: inauguração hoje! O bairro em volta valorizou.`); }
   if (tipo === 'cristo') { noticiar('Cristo Redentor chega ao alto do morro: moradores ganham vizinho de braços abertos'); avisar('✝️ O Cristo Redentor está no alto do morro, de braços abertos sobre a cidade!', 'bom'); }
   recalcular();
   if ((tipo === 'casa' || ehComercio(tipo) || ehServico(tipo) || ehIndustria(tipo) || OBRAS[tipo].categoria === 'transporte') && !t.acesso) {
@@ -594,6 +600,14 @@ function prepararModoTeste() {
   const temAcesso = t => t.tipo === 'morro' ? vizinhos4(t).some(v => v.obra && v.obra.tipo === 'escadaria') : naBeiraDaRua(t);
   // miolo do quarteirão (sem rua do lado): praça ou árvore (no jogo normal ali precisa de um beco)
   for (const t of sub) if (!temAcesso(t)) por(t, sorte(t, 4) < 0.3 ? 'praca' : 'arvore');
+  // MARCOS dos bairros (dez/2026): a Igreja da Penha e o Mercadão num quarteirão inteiro perto do trem, a igreja antiga de Irajá
+  // num lote de esquina e a capela no alto do morro (o Maracanã e o Cristo ficam para o jogador erguer)
+  for (const [tipo, x, y] of [['igrejapenha', 17, 29], ['mercadao', 25, 29], ['igrejairaja', 18, 24], ['capela', 1, 2]]) {
+    const t = tileEm(x, y);
+    if (!t || (OBRAS[tipo].tamanho && pecasDoMonumento(t, 3).some(p => p.tipo !== 'suburbio'))) continue;
+    por(t, tipo);
+    if (OBRAS[tipo].tamanho) for (const p of pecasDoMonumento(t, 3)) if (p !== t) p.obra = { tipo: 'parte', de: [x, y], nivel: 0, moradores: 0, var: t.obra.var };
+  }
   // põe um de cada tipo da lista onde a regra do jogo deixar (lugar sorteado, sempre com acesso)
   const colocar = (lotes, tipos, k) => {
     const ordem = lotes.slice().sort((a, b) => sorte(a, k) - sorte(b, k));

@@ -42,9 +42,11 @@ def chave():
     return ""  # nuvem: o proxy injeta a chave
 
 
-def chamar(mensagens, modelo, max_tokens, temperatura):
-    corpo = json.dumps({"model": modelo, "messages": mensagens,
-                        "max_tokens": max_tokens, "temperature": temperatura}).encode()
+def chamar(mensagens, modelo, max_tokens, temperatura, sem_pensar=False):
+    pedido = {"model": modelo, "messages": mensagens, "max_tokens": max_tokens, "temperature": temperatura}
+    if sem_pensar:  # em pedidos longos de codigo o modelo gastava os tokens todos a pensar e devolvia vazio
+        pedido["thinking"] = {"type": "disabled"}
+    corpo = json.dumps(pedido).encode()
     cab = {"Content-Type": "application/json"}
     k = chave()
     if k:
@@ -81,6 +83,7 @@ def main():
     ap.add_argument("-m", "--modelo", default=MODELO_PADRAO, help="deepseek-flash (barato) ou deepseek-v4-pro (forte)")
     ap.add_argument("--max-tokens", type=int, default=8000)
     ap.add_argument("--temperatura", type=float, default=0.2)
+    ap.add_argument("--sem-pensar", action="store_true", help="responde logo (bom para codigo longo com medidas ja dadas)")
     ap.add_argument("--teste", action="store_true", help="chamada minima para confirmar que esta ligado")
     a = ap.parse_args()
 
@@ -99,7 +102,7 @@ def main():
         texto = "\n\n".join(partes)
 
     msgs = ([{"role": "system", "content": a.sistema}] if a.sistema else []) + [{"role": "user", "content": texto}]
-    resp = chamar(msgs, a.modelo, a.max_tokens, a.temperatura)
+    resp = chamar(msgs, a.modelo, a.max_tokens, a.temperatura, a.sem_pensar)
     if a.saida:
         with open(a.saida, "w", encoding="utf-8") as fh:
             fh.write(resp)
