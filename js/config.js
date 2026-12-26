@@ -427,7 +427,9 @@ try { const d = localStorage.getItem('morro-acima-dificuldade'); if (d) CONFIG.e
 const MAPA_REAL = (() => {
   try {
     if (typeof MAPA_REAL_FORCADO !== 'undefined' && MAPA_REAL_FORCADO) return true;
-    return new URLSearchParams(location.search).get('mapa') === 'rio';
+    const q = new URLSearchParams(location.search).get('mapa');
+    if (q) return q === 'rio';
+    return localStorage.getItem('morro-acima-mapa') === 'rio';   // escolhido no menu de início
   } catch (e) { return false; }
 })();
 if (MAPA_REAL) {

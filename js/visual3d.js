@@ -440,11 +440,13 @@ function manchaFavelaLonge(x, z) {
   return Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
 }
 function pesoFavelaLonge(x, z, h) {
+  if (MAPA_REAL) return pesoFavelaLongeRio(x, z);   // mapa real: as favelas de verdade (IPP)
   if (h <= 0.4 || h >= 10) return 0;
   return Math.max(0, Math.min(1, (manchaFavelaLonge(x, z) - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3);
 }
 // quanto o ponto está fora do mapa + arredores (0 = dentro; cresce para fora)
 function foraDoMapa3d(x, z) {
+  if (MAPA_REAL) return Math.max(-R3 - x, x - N - R3, -R3 - z, z - N - R3, 0);   // mapa real: arredores nos 4 lados
   return Math.max(-R3 - x, x - N, -R3 - z, z - N, 0);
 }
 function alcanceLonge3d() {
@@ -458,8 +460,10 @@ function sorteLonge(i, j, k) {
 // O que tem em cada célula da grade de longe. Usado pela cidade e pela floresta (as duas veem a mesma coisa).
 function celulasLonge3d(cada) {
   const P = CELULA_LONGE, alcance = alcanceLonge3d();
-  for (let i = 0; i < 186; i++) for (let j = 0; j < 186; j++) {
-    const x = -118 + (i + 0.5) * P, z = -118 + (j + 0.5) * P;
+  // mapa real: a cidade de longe em volta de todo o mapa (não tem mar na frente)
+  const ini = MAPA_REAL ? -150 : -118, cont = MAPA_REAL ? 232 : 186;
+  for (let i = 0; i < cont; i++) for (let j = 0; j < cont; j++) {
+    const x = ini + (i + 0.5) * P, z = ini + (j + 0.5) * P;
     const fora = foraDoMapa3d(x, z);
     if (fora < 2.5 || fora > alcance) continue;
     const h = alturaLonge(x, z);
@@ -467,7 +471,8 @@ function celulasLonge3d(cada) {
     let tipo;
     // no Rio não tem subúrbio no morro: subúrbio só no plano de verdade; encosta é favela ou mata
     const inclinado = h > 0.25 && Math.abs(alturaLonge(x + 0.8, z) - alturaLonge(x - 0.8, z)) + Math.abs(alturaLonge(x, z + 0.8) - alturaLonge(x, z - 0.8)) > 0.45;
-    if (h > 0.7 || inclinado) tipo = pesoFavelaLonge(x, z, Math.max(h, 0.5)) > 0.3 ? 'favela' : h > 17 ? 'pedra' : 'mata';
+    if (MAPA_REAL && pesoFavelaLonge(x, z, h) > 0.5) tipo = 'favela';   // favela real, até no plano (como quase todas da Zona Norte)
+    else if (h > 0.7 || inclinado) tipo = !MAPA_REAL && pesoFavelaLonge(x, z, Math.max(h, 0.5)) > 0.3 ? 'favela' : h > 17 ? 'pedra' : 'mata';
     else tipo = i % 5 === 0 || j % 5 === 0 ? 'rua' : 'suburbio';
     cada({ i, j, x, z, h, fora, tipo });
   }

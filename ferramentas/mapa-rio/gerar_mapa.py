@@ -8,6 +8,7 @@ a altura do terreno e de que bairro / favela ele faz parte. O resultado vai para
 
 Uso:
   python3 ferramentas/mapa-rio/gerar_mapa.py DADOS RELEVO.npy [saida.js] [previa.png]
+    (opcional) RELEVO_GRANDE.npy + caixa: relevo de ~18 km em volta, para a paisagem de longe (serras e baía reais)
     DADOS      = pasta com ruas.json, trem.json, agua_natureza.json, uso_solo.json (Overpass, "out geom")
                  e favelas_ipp.geojson, bairros_ipp.geojson (IPP). Estão na branch dados/mapa-rio-osm (.gz).
     RELEVO.npy = altitude em metros (numpy), da caixa CAIXA abaixo (ver baixar_relevo.py).
@@ -292,6 +293,88 @@ def gerar(pasta, relevo_npy):
 
     rua = afinar_ruas(rua, principal | trilho)
 
+    # becos e escadarias de verdade dentro das favelas (caminhos a pé do OSM + ruas que viram beco na favela)
+    beco = np.zeros((TOT, TOT), dtype=bool)
+    for e in ler(pasta, 'ruas.json')['elements']:
+        t = e.get('tags', {})
+        if t.get('highway') in {'footway', 'path', 'steps', 'pedestrian', 'service', 'track'} | RUAS:
+            for i, j in quadrados_da_linha(pontos_way(e)):
+                beco[j, i] = True
+
+    # ---------- O QUE EXISTE em cada lote hoje (para a "cidade real pronta" e o Testar tudo) ----------
+    # letra: H casa · A prédio de apartamentos · G galpão/indústria · E escola · B bombeiros · D polícia
+    #        S shopping · M supermercado/mercado · P praça/campo · K igreja · O hospital · . sem dado (a cidade enche com casa)
+    ocup = np.full((TOT, TOT), '.', dtype='<U1')
+    area_predio = np.zeros((TOT, TOT), dtype=np.float32)
+    n_apto = np.zeros((TOT, TOT), dtype=np.int32)
+    andares = np.zeros((TOT, TOT), dtype=np.float32)
+    for e in ler(pasta, 'predios.json')['elements']:
+        t = e.get('tags', {})
+        pts = pontos_way(e)
+        if len(pts) < 3:
+            continue
+        gs = [para_grade(lo, la) for lo, la in pts]
+        cx = sum(g[0] for g in gs) / len(gs); cy = sum(g[1] for g in gs) / len(gs)
+        i, j = int(cx), int(cy)
+        if not (0 <= i < TOT and 0 <= j < TOT):
+            continue
+        a = 0.0
+        for (x0, y0), (x1, y1) in zip(gs, gs[1:] + gs[:1]):
+            a += x0 * y1 - x1 * y0
+        a = abs(a) / 2 * METROS * METROS
+        area_predio[j, i] += a
+        b = t.get('building')
+        try:
+            lv = float(t.get('building:levels', '0').split(';')[0])
+        except ValueError:
+            lv = 0
+        andares[j, i] = max(andares[j, i], lv)
+        if b == 'apartments' or lv >= 3:
+            n_apto[j, i] += 1
+        if b in ('industrial', 'warehouse'):
+            ocup[j, i] = 'G'
+        elif b in ('school',):
+            ocup[j, i] = 'E'
+        elif b in ('church',):
+            ocup[j, i] = 'K'
+    for e in ler(pasta, 'uso_solo.json')['elements']:
+        t = e.get('tags', {})
+        letra = {'industrial': 'G', 'recreation_ground': 'P', 'village_green': 'P', 'grass': 'P'}.get(t.get('landuse'))
+        if not letra:
+            continue
+        m = mascara_poligonos(aneis_externos(e)) >= 0.5
+        ocup[m & (ocup == '.')] = letra
+    for nome in ('agua_natureza.json',):
+        for e in ler(pasta, nome)['elements']:
+            if e.get('tags', {}).get('leisure') in ('park', 'pitch', 'playground'):
+                m = mascara_poligonos(aneis_externos(e)) >= 0.5
+                ocup[m & (ocup == '.')] = 'P'
+    pontos_letra = {'school': 'E', 'fire_station': 'B', 'police': 'D', 'hospital': 'O', 'place_of_worship': 'K',
+                    'marketplace': 'M', 'mall': 'S', 'supermarket': 'M'}
+    for e in ler(pasta, 'pontos.json')['elements']:
+        t = e.get('tags', {})
+        letra = pontos_letra.get(t.get('amenity')) or pontos_letra.get(t.get('shop'))
+        if not letra:
+            continue
+        if e['type'] == 'node':
+            lon, lat = e['lon'], e['lat']
+        elif e['type'] == 'way' and e.get('geometry'):
+            pts = pontos_way(e); lon = sum(p[0] for p in pts) / len(pts); lat = sum(p[1] for p in pts) / len(pts)
+        else:
+            continue
+        gx, gy = para_grade(lon, lat)
+        i, j = int(gx), int(gy)
+        if 0 <= i < TOT and 0 <= j < TOT:
+            ocup[j, i] = letra
+    for j in range(TOT):
+        for i in range(TOT):
+            if ocup[j, i] != '.':
+                continue
+            if n_apto[j, i] >= 1 or andares[j, i] >= 3:
+                ocup[j, i] = 'A'
+            elif area_predio[j, i] > 0:
+                ocup[j, i] = 'H'
+
     # ---------- altura em degraus ----------
     # o chão da Zona Norte fica entre 5 e 30 m; o que passa disso é morro
     chao = np.percentile(alt[BORDA:-BORDA, BORDA:-BORDA], 30)
@@ -318,8 +401,57 @@ def gerar(pasta, relevo_npy):
     # e o subúrbio de verdade é quase plano. Quem sobe é o morro (favela e mata), com a altura real.
     h[~np.isin(tipo, ['f', 'm'])] = 0
 
-    return {'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
+    # serviço que caiu em cima da rua/trilho passa para o lote vizinho
+    for j in range(1, TOT - 1):
+        for i in range(1, TOT - 1):
+            if ocup[j, i] in 'EBDOKMS' and tipo[j, i] not in ('s', 'f'):
+                for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if tipo[j + dj, i + di] in ('s', 'f') and ocup[j + dj, i + di] in '.HA':
+                        ocup[j + dj, i + di] = ocup[j, i]
+                        break
+    beco &= (tipo == 'f')
+    return {'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
             'bairros': bairros, 'estacoes': estacoes, 'nomes_rua': nomes_rua, 'principal': principal, 'alt': alt}
+
+
+# ---------- paisagem de longe ----------
+# Grade grossa (1 ponto a cada LONGE_PASSO quadrados) de LONGE_DE até LONGE_ATE, em coordenadas do jogo.
+# Cada ponto: altura em degraus (letra; 0 = mar) e se é favela (1) ou não (0), pelos limites do IPP da cidade toda.
+LONGE_PASSO, LONGE_DE, LONGE_ATE = 3, -400, 520
+
+
+def paisagem_longe(pasta, dem_grande, caixa_grande, chao):
+    Sg, Wg, Ng, Eg = caixa_grande
+    hG, wG = dem_grande.shape
+    n = (LONGE_ATE - LONGE_DE) // LONGE_PASSO
+    alt = np.zeros((n, n), dtype=np.int32)
+    for b in range(n):
+        for a in range(n):
+            x = LONGE_DE + (a + 0.5) * LONGE_PASSO
+            z = LONGE_DE + (b + 0.5) * LONGE_PASSO
+            lon, lat = de_grade(x + BORDA - 0.5, z + BORDA - 0.5)
+            py = int((Ng - lat) / (Ng - Sg) * hG)
+            px = int((lon - Wg) / (Eg - Wg) * wG)
+            if 0 <= py < hG and 0 <= px < wG:
+                e = float(dem_grande[max(0, py - 1):py + 2, max(0, px - 1):px + 2].mean())
+            else:
+                e = chao
+            # 0 = mar; senão 1 + degraus acima do chão do subúrbio (podem ser 70+ no Maciço da Tijuca)
+            alt[b, a] = 0 if e < 1.0 else 1 + max(0, min(60, int(round((e - chao) / METROS_DEGRAU))))
+    img = Image.new('L', (n, n), 0)
+    d = ImageDraw.Draw(img)
+    for f in ler(pasta, 'favelas_ipp.geojson')['features']:
+        if not f.get('geometry'):
+            continue
+        for anel in aneis_geojson(f['geometry']):
+            pts = []
+            for lo, la in anel:
+                gx, gy = para_grade(lo, la)
+                pts.append(((gx - BORDA - LONGE_DE) / LONGE_PASSO, (gy - BORDA - LONGE_DE) / LONGE_PASSO))
+            if len(pts) > 2:
+                d.polygon(pts, fill=255)
+    fav = np.asarray(img) > 100
+    return alt, fav
 
 
 CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -349,7 +481,14 @@ def escrever_js(r, saida):
         'fonte': 'OpenStreetMap (ODbL, (c) contribuidores OpenStreetMap), IPP/Prefeitura do Rio (Limites de Favelas 2022, Limite de Bairros), relevo AWS Terrain Tiles (SRTM)',
         'tipo': linhas_tipo, 'h': linhas_h, 'favela': linhas_fav, 'bairro': linhas_bai, 'principal': principal,
         'favelas': r['favelas'], 'bairros': r['bairros'], 'estacoes': r['estacoes'], 'ruas': ruas,
+        'chaoMetros': round(r['chao'], 1),
+        'ocupacao': [''.join(r['ocup'][j]) for j in range(TOT)],
+        'beco': [''.join('1' if v else '0' for v in r['beco'][j]) for j in range(TOT)],
     }
+    if 'longe_alt' in r:
+        dados['longe'] = {'de': LONGE_DE, 'passo': LONGE_PASSO, 'n': r['longe_alt'].shape[0],
+                          'h': [''.join(CHARS[v] for v in linha) for linha in r['longe_alt']],
+                          'favela': [''.join('1' if v else '0' for v in linha) for linha in r['longe_fav']]}
     with open(saida, 'w', encoding='utf-8') as f:
         f.write('// MAPA-RIO-DADOS.JS — gerado por ferramentas/mapa-rio/gerar_mapa.py (não editar à mão).\n')
         f.write('// Recorte real: Irajá, Vila da Penha, Vicente de Carvalho, Vaz Lobo, Juramento, Tomás Coelho, Madureira.\n')
@@ -376,6 +515,10 @@ if __name__ == '__main__':
     pasta, relevo = sys.argv[1], sys.argv[2]
     saida = sys.argv[3] if len(sys.argv) > 3 else 'js/mapa-rio-dados.js'
     r = gerar(pasta, relevo)
+    grande = os.environ.get('RELEVO_GRANDE')   # caminho.npy;sul,oeste,norte,leste
+    if grande:
+        arq, cx = grande.split(';')
+        r['longe_alt'], r['longe_fav'] = paisagem_longe(pasta, np.load(arq), tuple(float(v) for v in cx.split(',')), r['chao'])
     escrever_js(r, saida)
     if len(sys.argv) > 4:
         previa(r, sys.argv[4])

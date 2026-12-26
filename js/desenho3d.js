@@ -435,6 +435,7 @@ function criarMar3d() {
   g3.mar = mar;
   g3.marUniforms = u;
   g3.cena.add(mar);
+  if (MAPA_REAL) { mar.geometry = new THREE.PlaneGeometry(1600, 1600); return; }   // mapa real: só a baía de verdade, lá longe
   criarCargueiros3d();
 }
 
@@ -503,6 +504,7 @@ function atualizarMar3d() {
 // Altura dos morros de fora do mapa (soma de "montanhas"); 0 perto do mapa e no mar da frente
 const OUTRA_MARGEM = 112;   // a partir daqui (x ou z), do outro lado da baía, é terra de novo
 function alturaLonge(x, z) {
+  if (MAPA_REAL) return alturaLongeRio(x, z);
   const picos = [
     [-30, -30, 26, 28], [-10, -45, 22, 30], [10, -40, 20, 24], [-45, 0, 22, 24], [-40, 25, 16, 20],
     [35, -45, 24, 26],   // Corcovado (com o Cristo)
@@ -590,7 +592,7 @@ function manchaMataLonge(x, z) {
   return Math.sin(x * 0.19 + 1.3) * Math.cos(z * 0.17 - 0.4) + 0.6 * Math.sin((x + z) * 0.11 + 2.1) + 0.35 * Math.cos(x * 0.43 - z * 0.37) + 0.15;
 }
 function criarPaisagemLonge3d() {
-  const tam = 300, passo = 1.5;
+  const tam = MAPA_REAL ? 800 : 300, passo = MAPA_REAL ? 4 : 1.5;   // mapa real: vai até o Maciço da Tijuca e a baía
   const n = tam / passo;
   const geo = new THREE.PlaneGeometry(tam, tam, n, n);
   geo.rotateX(-Math.PI / 2);
@@ -613,7 +615,7 @@ function criarPaisagemLonge3d() {
     cores.push(cor.r, cor.g, cor.b);
     // favela nas encostas de baixo (manchas, como Juramento e Serrinha vistos do subúrbio)
     const mancha = Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
-    const wf = h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
+    const wf = MAPA_REAL ? (h > -0.5 ? pesoFavelaLongeRio(x, z) : 0) : h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
     // (sessão 23) a pele de favela só onde as casinhas de longe existem (peso > 0,3, igual a celulasLonge3d);
     // antes ela vazava meio transparente por cima da mata e a serra ficava bege
     pesoFavela.push(Math.max(0, Math.min(1, (wf - 0.3) / 0.15)));
@@ -643,8 +645,9 @@ function criarPaisagemLonge3d() {
     m.renderOrder = 1;
     g3.cena.add(m);
   };
-  pele(pesoFavela, texturaFavelaLonge(), 60, 'f');
-  pele(pesoSub, texturaSuburbioLonge(), 50, 's');
+  pele(pesoFavela, texturaFavelaLonge(), MAPA_REAL ? 160 : 60, 'f');
+  pele(pesoSub, texturaSuburbioLonge(), MAPA_REAL ? 133 : 50, 's');
+  if (MAPA_REAL) { cristoReal3d(); return; }   // sem os prédios inventados da baía; o Cristo no Corcovado de verdade
 
   const r = sorte3(77);
   const m = new THREE.Matrix4();
@@ -674,6 +677,22 @@ function criarPaisagemLonge3d() {
   const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), branco); pedestal.position.y = -0.2;
   cristo.add(corpo, bracos, cabeca, pedestal);
   cristo.position.set(35, topo - 0.4, -45);
+  cristo.rotation.y = Math.PI / 4;
+  g3.cristo = cristo;
+  g3.cena.add(cristo);
+}
+
+// Mapa real: o Cristo no alto do Corcovado, na posição de verdade (lá longe, depois do Maciço da Tijuca)
+function cristoReal3d() {
+  const [x, z] = rioParaJogo(-43.2105, -22.9519);
+  const topo = alturaLonge(x, z);
+  const branco = new THREE.MeshStandardMaterial({ color: 0xf2eee4, roughness: 0.6, emissive: 0x332a18 });
+  const cristo = new THREE.Group();
+  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 6.4, 8), branco); corpo.position.y = 3.2;
+  const bracos = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.7, 0.8), branco); bracos.position.y = 5.4;
+  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.56, 8, 6), branco); cabeca.position.y = 6.8;
+  cristo.add(corpo, bracos, cabeca);
+  cristo.position.set(x, topo - 0.4, z);
   cristo.rotation.y = Math.PI / 4;
   g3.cristo = cristo;
   g3.cena.add(cristo);
@@ -884,7 +903,17 @@ function montarTerreno3d() {
         // e as calçadas da rua continuam aparecendo por baixo (antes era brita e dormente no meio da rua)
         const lista = t.tipo === 'rua' ? 'passagem' : 'trilho';
         const ct = cantos.map(([a, b, cc]) => [a, b + 0.004, cc]);
-        empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], ct, [[0, 1], [1, 1], [1, 0], [0, 0]]);
+        const ft = MAPA_REAL ? formaDoTrilho(t) : null;
+        if (ft && ft.forma === 'diagonal' && lista === 'trilho') {
+          // mapa real: o trem anda torto (escadinha de quadrados) → pedaço diagonal, como a rua
+          const d = pontosDaDiagonal(t, ft);
+          const yy = y0 + 0.004, P = ([px, pz]) => [px, yy, pz];
+          const ao = ([px, pz]) => (ft.dx === ft.dy ? px - pz : px + pz) * 0.7071;
+          empurrarTri(ruaPos.trilho, ruaPos.trilhoUv, [P(d.a), P(d.c), P(d.b)], [[ao(d.a), 0.15], [ao(d.c), 0.85], [ao(d.b), 0.15]]);
+        } else {
+          const uvs = ft && ft.eixo === 'y' ? [[0, 0], [0, 1], [1, 1], [1, 0]] : [[0, 1], [1, 1], [1, 0], [0, 0]];
+          empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], ct, uvs);
+        }
       }
     }
   }

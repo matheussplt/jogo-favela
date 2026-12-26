@@ -662,7 +662,7 @@ function ligarControles() {
     botao.textContent = botao.dataset.texto;
     apagarJogo();
     iniciarEstado(novoEstado());
-    prepararModoTeste();
+    if (MAPA_REAL) prepararCidadeRio(true); else prepararModoTeste();
     centralizarCamera();
     fecharAjuda();
     avisar('🧪 Modo teste: cidade pronta, todas as áreas compradas, tudo liberado e R$ 1 milhão. Bom teste!', 'bom');
@@ -670,6 +670,44 @@ function ligarControles() {
     salvarJogo();
   });
   $('btn-modo-teste').dataset.texto = $('btn-modo-teste').textContent;
+  // Mapa (dez/2026): inventado × Zona Norte real. Troca e recarrega (cada mapa tem o seu save)
+  const marcarMapa = () => {
+    $('btn-mapa-inventado').style.opacity = MAPA_REAL ? 0.45 : 1;
+    $('btn-mapa-rio').style.opacity = MAPA_REAL ? 1 : 0.45;
+    $('escolha-rio').style.display = MAPA_REAL ? '' : 'none';
+  };
+  const trocarMapa = rio => {
+    if (rio === MAPA_REAL) return;
+    salvarJogo();
+    try { localStorage.setItem('morro-acima-mapa', rio ? 'rio' : 'inventado'); } catch (e) {}
+    const u = new URL(location.href);
+    if (u.searchParams.has('mapa')) { u.searchParams.delete('mapa'); location.href = u.toString(); }
+    else location.reload();
+  };
+  $('btn-mapa-inventado').addEventListener('click', () => trocarMapa(false));
+  $('btn-mapa-rio').addEventListener('click', () => trocarMapa(true));
+  marcarMapa();
+  // Zona Norte real: começar com a cidade como ela é hoje (confirma se já tem jogo andando)
+  $('btn-rio-pronta').addEventListener('click', () => {
+    const botao = $('btn-rio-pronta');
+    const temJogo = estado.dia > 1 || estado.objetivo > 0;
+    if (temJogo && !botao.dataset.confirmar) {
+      botao.dataset.confirmar = '1';
+      botao.dataset.texto = botao.textContent;
+      botao.textContent = '⚠️ Isso apaga o jogo atual. Clique de novo';
+      setTimeout(() => { delete botao.dataset.confirmar; botao.textContent = botao.dataset.texto; }, 3500);
+      return;
+    }
+    delete botao.dataset.confirmar;
+    apagarJogo();
+    iniciarEstado(novoEstado());
+    prepararCidadeRio(false);
+    centralizarCamera();
+    fecharAjuda();
+    avisar('🏙️ A Zona Norte como ela é hoje. Tudo é teu: demole, troca e embeleza à vontade.', 'bom');
+    procuraQuadro = 0; ui.procuraAssinatura = null;
+    salvarJogo();
+  });
   // Novo jogo: o primeiro clique pede confirmação no próprio botão, o segundo apaga
   $('btn-novo').addEventListener('click', () => {
     const botao = $('btn-novo');
