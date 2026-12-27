@@ -148,6 +148,9 @@ body.barra-minima #barra-topo #velocidades button, body.barra-minima #barra-topo
 /* sessão 22: os dois jeitos de começar, no topo da janela (sem precisar rolar) */
 .inicio-botoes { display: flex; gap: 8px; margin: 10px 0 4px; }
 .inicio-botoes button { flex: 1; padding: 10px 8px; font-size: 14px; font-weight: 800; border-radius: 9px; cursor: pointer; }
+.inicio-passo { margin: 12px 0 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+#escolha-rio { display: contents; }
+.inicio-botoes button.escolhido { outline: 2px solid #ffd23f; }
 #btn-comecar { border: none; background: #94c973; color: #1a1a1a; }
 #btn-comecar:hover { background: #a8d987; }
 #btn-modo-teste { border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #f4f1ea; }
