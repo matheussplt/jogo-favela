@@ -2066,7 +2066,7 @@ function atualizarTransito3d(tempo) {
       q.setFromAxisAngle(eixoY, (it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? -Math.PI / 2 : 0) + virar);
       // (mapa real) a rua de verdade sobe o morro: o veículo/pessoa acompanha o chão
       let yChao = 0.012;
-      if (MAPA_REAL) { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + (tipo === 'vagao' ? 0.03 : 0.016); }
+      if (MAPA_REAL) { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + (tipo === 'vagao' ? 0.03 : 0.016); if (it.elev) yChao += it.elev; }
       v.set(it.x, yChao, it.y);
       s.set(1, 1, 1);
       m4.compose(v, q, s);

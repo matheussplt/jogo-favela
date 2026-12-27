@@ -18,6 +18,8 @@ const ITENS_VIA = {
   via_avenida: { ...TIPOS_VIA.via_avenida, custo: OBRAS.rua.custo * TIPOS_VIA.via_avenida.fator },
   via_avdupla: { ...TIPOS_VIA.via_avdupla, custo: OBRAS.rua.custo * TIPOS_VIA.via_avdupla.fator, desbloqueio: 100 },
   via_brt:     { ...TIPOS_VIA.via_brt, custo: OBRAS.rua.custo * TIPOS_VIA.via_brt.fator, desbloqueio: 250 },
+  via_viaduto: { ...TIPOS_VIA.via_viaduto, custo: OBRAS.rua.custo * TIPOS_VIA.via_viaduto.fator, desbloqueio: 150 },
+  via_tunel:   { ...TIPOS_VIA.via_tunel, custo: OBRAS.rua.custo * TIPOS_VIA.via_tunel.fator, desbloqueio: 200 },
   via_rotatoria: { ...TIPOS_VIA.via_rotatoria, custo: OBRAS.rua.custo * TIPOS_VIA.via_rotatoria.fator, desbloqueio: 60 },
   via_beco:    { nome: 'Beco / escadaria', custo: OBRAS.escadaria.custo, descricao: 'Caminho estreito do morro, desenhado em linha (reta ou curva): vira escadaria onde o morro sobe.' },
   via_demolir: { nome: 'Demolir trecho', custo: 0, descricao: 'Um clique tira a via inteira de um cruzamento ao outro (os cruzamentos, as pontes e as passagens de nível ficam).' },
@@ -27,7 +29,7 @@ const ITENS_VIA = {
 // o grupo Vias do mapa real (no mapa inventado continua Escadaria + Rua)
 if (MAPA_REAL) {
   const g = FERRAMENTAS.find(f => f.id === 'vias');
-  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'escadaria', 'via_trocar', 'via_demolir'];
+  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'escadaria', 'via_trocar', 'via_demolir'];
 }
 
 ui.via = { modo: 'reta', encaixe: true, pts: [], tipo: 'via_rua' };
@@ -52,7 +54,18 @@ desenharIcone = function (c, id) {
   g.clearRect(0, 0, c.width, c.height);
   const W = c.width, H = c.height;
   g.fillStyle = '#6e8048'; g.fillRect(0, H * 0.25, W, H * 0.5);
-  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5, via_rotatoria: 0, via_demolir: 0.42 }[id] * H;
+  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5, via_rotatoria: 0, via_demolir: 0.42, via_viaduto: 0, via_tunel: 0 }[id] * H;
+  if (id === 'via_viaduto') {
+    g.fillStyle = '#8f8a80'; g.fillRect(W * 0.28, H * 0.42, W * 0.08, H * 0.4); g.fillRect(W * 0.64, H * 0.42, W * 0.08, H * 0.4);
+    g.fillStyle = '#4d4c49'; g.fillRect(0, H * 0.3, W, H * 0.14); g.fillStyle = '#bdb6a6'; g.fillRect(0, H * 0.27, W, 2);
+    return;
+  }
+  if (id === 'via_tunel') {
+    g.fillStyle = '#6e8048'; g.beginPath(); g.arc(W / 2, H, H * 0.8, Math.PI, 0); g.fill();
+    g.fillStyle = '#9a958a'; g.beginPath(); g.arc(W / 2, H * 0.92, H * 0.34, Math.PI, 0); g.fill();
+    g.fillStyle = '#141312'; g.beginPath(); g.arc(W / 2, H * 0.92, H * 0.26, Math.PI, 0); g.fill();
+    return;
+  }
   if (id === 'via_rotatoria') {
     g.strokeStyle = '#4d4c49'; g.lineWidth = H * 0.22; g.beginPath(); g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#5f7040'; g.beginPath(); g.arc(W / 2, H / 2, H * 0.18, 0, Math.PI * 2); g.fill();

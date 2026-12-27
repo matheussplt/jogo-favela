@@ -20,10 +20,13 @@ const TIPOS_VIA = {
   via_avdupla: { nome: 'Avenida com canteiro', c: 'avdupla', o: 0, fator: 3, largura: 1.5, descricao: 'Pista dupla com canteiro e palmeiras no meio (como a Av. Brás de Pina).' },
   via_brt:     { nome: 'Corredor do BRT', c: 'brt', o: 0, fator: 5, largura: 1.9, descricao: 'Pista exclusiva de concreto do BRT no meio e as pistas dos carros dos lados (como a Transcarioca).' },
   // (ciclo 4, ideia do mod Roundabout Builder) um clique no cruzamento = rotatória pronta, mão única, com a ilha no meio
+  // (ciclo 8) viaduto e túnel: só as rampas das pontas viram rua no chão; o meio passa por cima (ou por baixo) do que existir
+  via_viaduto: { nome: 'Viaduto', c: 'av', o: 0, fator: 6, largura: 0.9, elevado: 1, descricao: 'Avenida no alto, em pilares: passa por cima de ruas, do trem e do canal sem mexer no que está embaixo (como o Viaduto de Madureira).' },
+  via_tunel:   { nome: 'Túnel', c: 'av', o: 0, fator: 8, largura: 0.9, elevado: -1, descricao: 'Avenida por baixo do morro: só as bocas do túnel aparecem (como o Túnel Noel Rosa).' },
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -85,7 +88,9 @@ function planejarVia(tipo, pontos) {
   const comp = comprimentoDaLinha(linha);
   const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], derrubar: [], familias: 0, custo: 0 };
   if (comp < 0.6) return { ...r, ok: false, motivo: 'Arraste mais: a via está curta demais.' };
-  let qs = quadradosDaVia(linha, T.largura);
+  if (T.elevado && comp < RAMPA_VIA * 2 + 0.6) return { ...r, ok: false, motivo: `Arraste mais: ${T.nome.toLowerCase()} precisa de pelo menos ${Math.round((RAMPA_VIA * 2 + 0.6) * (MAPA_RIO.metros || 40))} m (as duas rampas).` };
+  // elevada: só as pontas (onde a rampa ainda está perto do chão) viram rua; o meio não toca no que está embaixo
+  let qs = T.elevado ? quadradosDasPontas(linha, T.largura) : quadradosDaVia(linha, T.largura);
   // a ilha do meio da rotatória não vira rua nova (fica o que era)
   if (T.rotatoria) qs = qs.filter(t => t.tipo === 'rua' || Math.hypot(t.x + 0.5 - pontos[0][0], t.y + 0.5 - pontos[0][1]) > 0.45);
   r.quadrados = qs;
@@ -112,7 +117,8 @@ function planejarVia(tipo, pontos) {
   if (r.ok && !qs.some(t => t.tipo === 'rua' || vizinhos4(t).some(v => v.tipo === 'rua'))) { r.ok = false; r.motivo = 'A via nova precisa encostar numa rua que já existe.'; }
   // ponte custa 6 quadrados de rua; passagem de nível, 3 (cancela, sinal, placas de concreto)
   // derrubar um prédio no caminho custa mais 1 quadrado de rua por construção
-  r.custo = Math.round((r.novos.length + r.derrubar.length + r.travessias.reduce((n, t) => n + (t.tipo === 'canal' ? 6 : 3), 0)) * OBRAS.rua.custo * T.fator);
+  // viaduto/túnel: a estrutura custa meio quadrado por quadrado de comprimento (além das rampas)
+  r.custo = Math.round((r.novos.length + r.derrubar.length + (T.elevado ? comp * 0.5 : 0) + r.travessias.reduce((n, t) => n + (t.tipo === 'canal' ? 6 : 3), 0)) * OBRAS.rua.custo * T.fator);
   if (r.ok && estado.dinheiro < r.custo) { r.ok = false; r.motivo = `Falta dinheiro (custa R$ ${r.custo}).`; }
   return r;
 }
@@ -133,7 +139,7 @@ function construirVia(tipo, pontos) {
     if (!estado.rotatorias) estado.rotatorias = [];
     estado.rotatorias.push({ x: Math.round(r.linha.centro[0] * 20), z: Math.round(r.linha.centro[1] * 20), r: Math.round(T.raio * 20) });
   }
-  estado.vias.push({ c: T.c, o: T.o, p: r.linha.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).flatMap(([x, z]) => [Math.round(x * 20), Math.round(z * 20)]) });
+  estado.vias.push({ c: T.c, o: T.o, ...(T.elevado ? { e: T.elevado } : {}), p: r.linha.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).flatMap(([x, z]) => [Math.round(x * 20), Math.round(z * 20)]) });
   estado.versaoVias = (estado.versaoVias || 0) + 1;
   transito = null;
   recalcular();
@@ -149,14 +155,14 @@ function todasAsVias() {
   if (cacheVias.versao === ver && cacheVias.estado === estado) return cacheVias.lista;
   const trocas = estado.viasTrocadas || {};
   const reais = (MAPA_RIO.vias || []).map((v, i) => trocas[i] ? { ...v, c: trocas[i].c, o: trocas[i].o, p: trocas[i].p || v.p, j: trocas[i].p ? [] : v.j, ref: ['r', i] } : { ...v, ref: ['r', i] });
-  const minhas = (estado.vias || []).map((v, i) => ({ c: v.c, o: v.o, f: 0, p: v.p, j: [], ref: ['j', i] }));
+  const minhas = (estado.vias || []).map((v, i) => ({ c: v.c, o: v.o, e: v.e || 0, f: 0, p: v.p, j: [], ref: ['j', i] }));
   const lista = reais.concat(minhas);
   // quadrados das vias do jogador (para o desenho saber que aquela rua nova é desenhada pela linha)
   const quadrados = new Set();
   for (const v of minhas) {
     const l = [];
     for (let k = 0; k < v.p.length; k += 2) l.push([v.p[k] / 20, v.p[k + 1] / 20]);
-    for (const t of quadradosDaVia(linhaDensa(l), LARGURA_DA_CLASSE[v.c] || 0.72)) quadrados.add(t);
+    for (const t of (v.e ? quadradosDasPontas : quadradosDaVia)(linhaDensa(l), LARGURA_DA_CLASSE[v.c] || 0.72)) quadrados.add(t);
   }
   cacheVias = { versao: ver, estado, lista, quadrados };
   return lista;
@@ -226,6 +232,26 @@ function linhaParalela(v, xA, zA, xB, zB, encaixe) {
   const r = linhaDensa(limpa);
   r.distancia = d;
   return r;
+}
+
+// viaduto/túnel: altura da via (acima/abaixo do chão) a "s" do começo, numa via de comprimento L
+const RAMPA_VIA = 1.6;
+function alturaDaElevada(e, s, L) {
+  const u = Math.max(0, Math.min(1, s / RAMPA_VIA, (L - s) / RAMPA_VIA)), suave = u * u * (3 - 2 * u);
+  return e > 0 ? 0.75 * suave : e < 0 ? -0.9 * suave : 0;
+}
+// os pedaços da linha perto do chão (as rampas): os únicos que viram rua no mapa
+function pontasDaElevada(linha) {
+  const s = [0];
+  for (let i = 1; i < linha.length; i++) s.push(s[i - 1] + Math.hypot(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]));
+  const L = s[s.length - 1], lim = RAMPA_VIA * 0.45;
+  const a = linha.filter((_, i) => s[i] <= lim), b = linha.filter((_, i) => s[i] >= L - lim);
+  return [a, b];
+}
+function quadradosDasPontas(linha, largura) {
+  const set = new Set();
+  for (const pedaco of pontasDaElevada(linha)) if (pedaco.length) for (const t of quadradosDaVia(pedaco, largura)) set.add(t);
+  return [...set];
 }
 
 function linhaDensa(l) {

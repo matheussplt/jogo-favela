@@ -49,6 +49,71 @@ function quadradoEhRua3d(x, z) {
   return q.tipo === 'rua' || !!q.ponte || q.tipo === 'canal' || q.tipo === 'trilho';
 }
 
+// normal (para o lado) de cada ponto de uma linha
+function nor_(pts) {
+  const N = pts.length;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1];
+    const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    return [-tz, tx];
+  });
+}
+// pilares, laterais do tabuleiro e guarda-corpo do viaduto; a boca de concreto do túnel
+function estruturaDaElevada3d(v, pts, nor, y, elev, s, quad) {
+  const N = pts.length, W = (LARGURA_VIA3D[v.c] || 0.9) / 2 + 0.05;
+  const CONC = new THREE.Color('#9a958a'), CONC2 = new THREE.Color('#7d786e'), BOCA = new THREE.Color('#5d5952');
+  const chaoAqui = (x, z) => { const q = quadradoEm(Math.floor(x), Math.floor(z)); return q ? alturaNoPonto3d(q, x - q.x, z - q.y) * ALT : 0; };
+  if (v.e > 0) {
+    for (let i = 0; i < N - 1; i++) {
+      if (elev[i] < 0.08 && elev[i + 1] < 0.08) continue;
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], [a0, b0] = nor[i], [a1, b1] = nor[i + 1];
+      for (const l of [-1, 1]) {
+        const p0 = [x0 + a0 * W * l, z0 + b0 * W * l], p1 = [x1 + a1 * W * l, z1 + b1 * W * l];
+        // lateral do tabuleiro (viga) e o guarda-corpo (mureta New Jersey)
+        quad([p0[0], y[i] - 0.09, p0[1]], [p1[0], y[i + 1] - 0.09, p1[1]], [p1[0], y[i + 1] + 0.06, p1[1]], [p0[0], y[i] + 0.06, p0[1]], CONC);
+        const q0 = [x0 + a0 * (W - 0.04) * l, z0 + b0 * (W - 0.04) * l], q1 = [x1 + a1 * (W - 0.04) * l, z1 + b1 * (W - 0.04) * l];
+        quad([q0[0], y[i] + 0.06, q0[1]], [q1[0], y[i + 1] + 0.06, q1[1]], [p1[0], y[i + 1] + 0.06, p1[1]], [p0[0], y[i] + 0.06, p0[1]], CONC2);
+        quad([q0[0], y[i] + 0.014, q0[1]], [q1[0], y[i + 1] + 0.014, q1[1]], [q1[0], y[i + 1] + 0.06, q1[1]], [q0[0], y[i] + 0.06, q0[1]], CONC);
+      }
+      // a face de baixo do tabuleiro
+      const e0 = [x0 + a0 * W, z0 + b0 * W], e1 = [x1 + a1 * W, z1 + b1 * W], d0 = [x0 - a0 * W, z0 - b0 * W], d1 = [x1 - a1 * W, z1 - b1 * W];
+      quad([e0[0], y[i] - 0.09, e0[1]], [d0[0], y[i] - 0.09, d0[1]], [d1[0], y[i + 1] - 0.09, d1[1]], [e1[0], y[i + 1] - 0.09, e1[1]], CONC2);
+    }
+    // pilares no meio, a cada ~1,1 (onde o tabuleiro já está alto)
+    let prox = RAMPA_VIA * 0.8;
+    for (let i = 0; i < N; i++) {
+      if (s[i] < prox || elev[i] < 0.35) continue;
+      prox = s[i] + 1.1;
+      const [x, z] = pts[i], [a, b] = nor[i], yc = chaoAqui(x, z), yt = y[i] - 0.09, r = 0.07;
+      // pilar de seção quadrada (4 faces), mais largo em cima (o "T" que segura a viga)
+      const cantos = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([u, w]) => [x + a * u + b * w, z + b * u - a * w]);
+      for (let k = 0; k < 4; k++) {
+        const c0 = cantos[k], c1 = cantos[(k + 1) % 4];
+        quad([c0[0], yc, c0[1]], [c1[0], yc, c1[1]], [c1[0], yt, c1[1]], [c0[0], yt, c0[1]], k % 2 ? CONC : CONC2);
+      }
+      const t0 = [x + a * W * 0.8, z + b * W * 0.8], t1 = [x - a * W * 0.8, z - b * W * 0.8];
+      quad([t0[0], yt - 0.08, t0[1]], [t1[0], yt - 0.08, t1[1]], [t1[0], yt, t1[1]], [t0[0], yt, t0[1]], CONC2);
+    }
+  } else if (v.e < 0) {
+    // boca do túnel onde a via entra no morro (a rampa chega a −0,3)
+    for (let i = 1; i < N; i++) {
+      const entra = elev[i - 1] > -0.3 && elev[i] <= -0.3, sai = elev[i - 1] <= -0.3 && elev[i] > -0.3;
+      if (!entra && !sai) continue;
+      const [x, z] = pts[i], [a, b] = nor[i], yc = y[i], H = 0.42;
+      const e = [x + a * W, z + b * W], d = [x - a * W, z - b * W];
+      // moldura: dois pilares e a viga em cima, e um "buraco" escuro
+      quad([e[0], yc, e[1]], [d[0], yc, d[1]], [d[0], yc + H, d[1]], [e[0], yc + H, e[1]], new THREE.Color('#141312'));
+      for (const [p, l] of [[e, 1], [d, -1]]) {
+        const p2 = [p[0] + a * 0.12 * l, p[1] + b * 0.12 * l];
+        quad([p[0], yc, p[1]], [p2[0], yc, p2[1]], [p2[0], yc + H + 0.1, p2[1]], [p[0], yc + H + 0.1, p[1]], BOCA);
+      }
+      const e2 = [e[0] + a * 0.12, e[1] + b * 0.12], d2 = [d[0] - a * 0.12, d[1] - b * 0.12];
+      quad([e2[0], yc + H, e2[1]], [d2[0], yc + H, d2[1]], [d2[0], yc + H + 0.16, d2[1]], [e2[0], yc + H + 0.16, e2[1]], CONC);
+    }
+  }
+}
+
 function montarViasReais3d() {
   const vias = viasDoMapaReal3d();
   if (!vias) return null;
@@ -123,9 +188,18 @@ function montarViasReais3d() {
       const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
       return [-tz, tx];
     });
-    const y = pts.map(p => chao(p[0], p[1]));
+    // (ciclo 8) viaduto (e > 0) sobe em rampa e anda no alto; túnel (e < 0) desce e some dentro do morro
+    const elev = pts.map((_, i) => v.e && typeof alturaDaElevada === 'function' ? alturaDaElevada(v.e, s[i], s[N - 1]) : 0);
+    const y = pts.map((p, i) => chao(p[0], p[1]) + Math.max(0, elev[i]) + Math.min(0, elev[i]) * 0.25);
     // (27/12, dono: "poder demolir e construir ruas novas") o pedaço da via só aparece onde o quadrado ainda é rua
-    const aindaRua = pts.slice(0, -1).map((p, i) => quadradoEhRua3d((p[0] + pts[i + 1][0]) / 2, (p[1] + pts[i + 1][1]) / 2));
+    // (no viaduto, o meio no alto aparece sempre; no túnel, o meio dentro do morro nunca aparece)
+    const aindaRua = pts.slice(0, -1).map((p, i) => {
+      const el = (elev[i] + elev[i + 1]) / 2;
+      if (el > 0.15) return true;
+      if (el < -0.3) return false;
+      return quadradoEhRua3d((p[0] + pts[i + 1][0]) / 2, (p[1] + pts[i + 1][1]) / 2);
+    });
+    if (v.e) estruturaDaElevada3d(v, pts, nor_(pts), y, elev, s, quadP);
     // faixa entre os deslocamentos o0 e o1 (para o lado), da altura dy, só onde mostrar(sMeio) deixa
     const faixa = (o0, o1, dy, cc, ehAsfalto, mostrar) => {
       for (let i = 0; i < N - 1; i++) {

@@ -925,6 +925,12 @@ function montarTransito() {
       for (let k = 0; k < n; k++) denso.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
     }
     denso.push(pontos[pontos.length - 1]);
+    // (ciclo 8) viaduto/túnel: a altura de cada ponto vai junto (3º número); no meio dele a via não é cortada
+    if (v.e && typeof alturaDaElevada === 'function') {
+      let sd = 0;
+      for (let i = 0; i < denso.length; i++) { if (i) sd += Math.hypot(denso[i][0] - denso[i - 1][0], denso[i][1] - denso[i - 1][1]); denso[i] = [denso[i][0], denso[i][1], sd]; }
+      for (const d of denso) d[2] = alturaDaElevada(v.e, d[2], sd);
+    }
     let pedaco = [];
     const fecha = () => {
       let c = 0;
@@ -933,7 +939,7 @@ function montarTransito() {
       pedaco = [];
     };
     for (let i = 0; i < denso.length; i++) {
-      const ok = typeof quadradoEhRua3d !== 'function' || quadradoEhRua3d(denso[i][0], denso[i][1]);
+      const ok = typeof quadradoEhRua3d !== 'function' || Math.abs(denso[i][2] || 0) > 0.15 || quadradoEhRua3d(denso[i][0], denso[i][1]);
       if (ok) pedaco.push(denso[i]); else fecha();
     }
     fecha();
@@ -1069,7 +1075,10 @@ function prepararTransito(tempo) {
       const tipoD = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
       const alfa = Math.max(0, Math.min(1, p / 0.8, (f.comp - p) / 0.8));
       const angulo = Math.atan2(-(uy * v.sentido), ux * v.sentido);
-      guardar(Math.floor(x), Math.floor(y), { x, y, diagonal: true, angulo, sentido: v.sentido, alfa, tipo: tipoD, semente: v.semente });
+      // viaduto: o carro anda no alto; túnel: some dentro do morro
+      const el = f.pontos[i - 1][2] !== undefined ? f.pontos[i - 1][2] + ((f.pontos[i][2] || 0) - f.pontos[i - 1][2]) * Math.min(1, resto / L) : 0;
+      if (el < -0.3) continue;
+      guardar(Math.floor(x), Math.floor(y), { x, y, diagonal: true, angulo, sentido: v.sentido, alfa, tipo: tipoD, semente: v.semente, elev: el > 0 ? el : el * 0.25 });
       continue;
     }
     const ao = f.ini + p;                       // posição ao longo da rua
