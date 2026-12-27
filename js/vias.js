@@ -99,7 +99,7 @@ function planejarVia(tipo, pontos) {
       else { r.travessias.push(t); continue; }
     }
     else if (t.tipo !== 'suburbio') m = t.area === 'favela' ? 'No morro o caminho é beco ou escadaria (rua só no plano).' : 'Rua só no terreno plano do subúrbio.';
-    else if (t.obra && !chaoDeGrama(t.obra.tipo)) m = 'Tem uma construção no caminho. Demola antes.';
+    else if (t.obra && !chaoDeGrama(t.obra.tipo)) m = t.obra.moradores > 0 ? 'Tem família morando no caminho (ninguém é tirado de casa): desvie a via.' : 'Tem uma construção no caminho. Demola antes.';
     if (m) { r.bloqueados.push(t); if (!r.motivo) r.motivo = m; } else r.novos.push(t);
   }
   if (r.bloqueados.length) r.ok = false;

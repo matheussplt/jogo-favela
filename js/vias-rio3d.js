@@ -475,6 +475,7 @@ function montarTremReal3d() {
 function trensDoMapaReal(tempo, guardar) {
   const trens = tremDoMapaReal3d();
   if (!trens) return false;
+  transito.vagoesReais = [];
   if (!transito.corredoresTrem) {
     transito.corredoresTrem = [];
     for (const c of trens) {
@@ -507,10 +508,79 @@ function trensDoMapaReal(tempo, guardar) {
         const p = ponto(linha, s);
         if (!p) continue;
         const alfa = Math.max(0, Math.min(1, s / 1.5, (c.L - s) / 1.5));
+        transito.vagoesReais.push([p.x, p.z]);
         guardar(Math.floor(p.x), Math.floor(p.z), { x: p.x, y: p.z, tipo: 'vagao', alfa, angulo: p.ang + (sentido < 0 ? Math.PI : 0),
           primeiro: k === 0, ultimo: k === nVag - 1, frenteDireita: true, linha: c.m ? 1 : 0 });
       }
     });
   });
   return true;
+}
+
+
+// =============================================================
+// (27/12) CANCELAS nas passagens de nível do mapa real (as que já existiam e as que o jogador faz ao cruzar o trem):
+// poste branco com a cruz de Santo André ("PARE"), a cancela listrada vermelho e branco e o pisca vermelho.
+// A cancela desce quando um trem está perto (g3.cancelas, atualizada em atualizarCancelas3d).
+// =============================================================
+function cancelas3d() {
+  if (!MAPA_REAL) return null;
+  const lugares = [];
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'rua' || !t.trilho) continue;
+    // a direção da rua: os vizinhos que são rua sem trilho (senão, os vizinhos que não são trilho)
+    const ruaX = [[1, 0], [-1, 0]].some(([dx, dy]) => { const q = tileEm(t.x + dx, t.y + dy); return q && q.tipo === 'rua' && !q.trilho; });
+    const ruaY = [[0, 1], [0, -1]].some(([dx, dy]) => { const q = tileEm(t.x + dx, t.y + dy); return q && q.tipo === 'rua' && !q.trilho; });
+    if (ruaX === ruaY) continue;               // no meio de vários trilhos: a cancela fica só na beira
+    const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT;
+    // uma cancela de cada lado da linha, na mão de quem chega (lado direito)
+    for (const s of [1, -1]) {
+      const q = ruaX ? tileEm(t.x + s, t.y) : tileEm(t.x, t.y + s);
+      if (!q || q.tipo !== 'rua' || q.trilho) continue;
+      if (ruaX) lugares.push({ x: t.x + 0.5 + s * 0.48, z: t.y + 0.5 + s * 0.4, y, giro: s > 0 ? Math.PI / 2 : -Math.PI / 2 });
+      else lugares.push({ x: t.x + 0.5 - s * 0.4, z: t.y + 0.5 + s * 0.48, y, giro: s > 0 ? 0 : Math.PI });
+    }
+  }
+  if (!lugares.length) return null;
+  const grupo = new THREE.Group();
+  const branco = new THREE.MeshLambertMaterial({ color: 0xe8e4da }), vermelho = new THREE.MeshLambertMaterial({ color: 0xc62828 });
+  const pisca = new THREE.MeshBasicMaterial({ color: 0x551010 });
+  const caixa = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  g3.cancelas = [];
+  for (const L of lugares) {
+    const g = new THREE.Group();
+    g.position.set(L.x, L.y, L.z); g.rotation.y = L.giro;
+    const poste = new THREE.Mesh(caixa(0.025, 0.3, 0.025), branco); poste.position.y = 0.15; g.add(poste);
+    // cruz de Santo André
+    for (const a of [0.6, -0.6]) { const c = new THREE.Mesh(caixa(0.13, 0.022, 0.006), vermelho); c.position.set(0, 0.27, 0.016); c.rotation.z = a; g.add(c); }
+    const luz = new THREE.Mesh(caixa(0.035, 0.035, 0.02), pisca); luz.position.set(0, 0.21, 0.02); g.add(luz);
+    // braço da cancela: gira em volta do pé (desce para cima da rua, que fica em −x do poste neste giro)
+    const braco = new THREE.Group(); braco.position.set(0, 0.08, 0);
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(caixa(0.06, 0.018, 0.018), i % 2 ? branco : vermelho); b.position.x = -0.03 - i * 0.06; braco.add(b); }
+    braco.rotation.z = -1.35;                    // levantada
+    g.add(braco);
+    const base = new THREE.Mesh(caixa(0.06, 0.06, 0.06), branco); base.position.y = 0.03; g.add(base);
+    grupo.add(g);
+    g3.cancelas.push({ x: L.x, z: L.z, braco, luz, abertura: 1 });
+  }
+  return grupo;
+}
+
+// desce a cancela quando um trem do mapa real passa perto (a partir dos vagões guardados em transito)
+function atualizarCancelas3d() {
+  if (!g3.cancelas || !g3.cancelas.length) return;
+  const agora = performance.now(), dt = Math.min(0.2, (agora - (g3.cancelasAntes || agora)) / 1000);
+  g3.cancelasAntes = agora;
+  const vagoes = (transito && transito.vagoesReais) || [];
+  const t = performance.now() / 1000;
+  for (const c of g3.cancelas) {
+    let perto = false;
+    for (const v of vagoes) if (Math.abs(v[0] - c.x) < 3 && Math.abs(v[1] - c.z) < 3) { perto = true; break; }
+    const alvo = perto ? 0 : 1;
+    c.abertura += (alvo - c.abertura) * Math.min(1, dt * 2.5);
+    c.braco.rotation.z = c.abertura * -1.35;
+    if (!g3.matPiscaAceso) g3.matPiscaAceso = new THREE.MeshBasicMaterial({ color: 0xff3030 });
+    if (!c.apagado) c.apagado = c.luz.material;
+    c.luz.material = perto && Math.floor(t * 2) % 2 ? g3.matPiscaAceso : c.apagado;
+  }
 }

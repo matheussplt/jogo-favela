@@ -1032,6 +1032,8 @@ function montarTerreno3d() {
   if (viasReais) grupo.add(viasReais);
   const tremReal = typeof montarTremReal3d === 'function' ? montarTremReal3d() : null;
   if (tremReal) grupo.add(tremReal);
+  const cancelas = typeof cancelas3d === 'function' ? cancelas3d() : null;
+  if (cancelas) grupo.add(cancelas);
   grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
@@ -2181,6 +2183,7 @@ function atualizarTransito3d(tempo) {
   pele.count = n.pessoa; pele.instanceMatrix.needsUpdate = true;
   atualizarFumaca3d(tempo);
   atualizarMar3d();
+  if (typeof atualizarCancelas3d === 'function') atualizarCancelas3d();
 }
 
 // ---------- Fumaça em 3D (chaminé da fábrica e construção pegando fogo) ----------
@@ -2326,6 +2329,8 @@ function semaforos3d() {
   const lugares = [];
   for (const t of estado.tiles) {
     if (t.tipo !== 'rua' || t.ponte || t.trilho || !rioPrincipal(t.x, t.y)) continue;
+    // (27/12) rotatória do jogador: não tem semáforo (quem manda é a preferência de quem já está girando)
+    if ((estado.rotatorias || []).some(r => Math.hypot(t.x + 0.5 - r.x / 20, t.y + 0.5 - r.z / 20) < r.r / 20 + 0.9)) continue;
     const f = formaDaRua(t);
     if (!f || f.forma !== 'cruz') continue;
     const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT + 0.012;
