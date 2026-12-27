@@ -83,7 +83,7 @@ function planejarVia(tipo, pontos) {
   if (!T) return { ok: false, motivo: 'Tipo de via desconhecido.' };
   const linha = T.rotatoria ? circuloDaRotatoria(pontos[0], T.raio) : linhaDaVia(pontos);
   const comp = comprimentoDaLinha(linha);
-  const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], custo: 0 };
+  const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], derrubar: [], familias: 0, custo: 0 };
   if (comp < 0.6) return { ...r, ok: false, motivo: 'Arraste mais: a via está curta demais.' };
   let qs = quadradosDaVia(linha, T.largura);
   // a ilha do meio da rotatória não vira rua nova (fica o que era)
@@ -99,13 +99,20 @@ function planejarVia(tipo, pontos) {
       else { r.travessias.push(t); continue; }
     }
     else if (t.tipo !== 'suburbio') m = t.area === 'favela' ? 'No morro o caminho é beco ou escadaria (rua só no plano).' : 'Rua só no terreno plano do subúrbio.';
-    else if (t.obra && !chaoDeGrama(t.obra.tipo)) m = t.obra.moradores > 0 ? 'Tem família morando no caminho (ninguém é tirado de casa): desvie a via.' : 'Tem uma construção no caminho. Demola antes.';
+    else if (t.obra && !chaoDeGrama(t.obra.tipo)) {
+      // (27/12) como no Cities: a via derruba o que está no caminho (paga a obra); casa com família só no mapa real
+      const d = podeDemolir(t);
+      if (t.obra.tipo === 'parte' || (OBRAS[t.obra.tipo] && OBRAS[t.obra.tipo].categoria === 'monumento')) m = 'Monumento no caminho: desvie a via.';
+      else if (!d.ok) m = d.motivo;
+      else { r.derrubar.push(t); r.familias += d.familias || 0; }
+    }
     if (m) { r.bloqueados.push(t); if (!r.motivo) r.motivo = m; } else r.novos.push(t);
   }
   if (r.bloqueados.length) r.ok = false;
   if (r.ok && !qs.some(t => t.tipo === 'rua' || vizinhos4(t).some(v => v.tipo === 'rua'))) { r.ok = false; r.motivo = 'A via nova precisa encostar numa rua que já existe.'; }
   // ponte custa 6 quadrados de rua; passagem de nível, 3 (cancela, sinal, placas de concreto)
-  r.custo = Math.round((r.novos.length + r.travessias.reduce((n, t) => n + (t.tipo === 'canal' ? 6 : 3), 0)) * OBRAS.rua.custo * T.fator);
+  // derrubar um prédio no caminho custa mais 1 quadrado de rua por construção
+  r.custo = Math.round((r.novos.length + r.derrubar.length + r.travessias.reduce((n, t) => n + (t.tipo === 'canal' ? 6 : 3), 0)) * OBRAS.rua.custo * T.fator);
   if (r.ok && estado.dinheiro < r.custo) { r.ok = false; r.motivo = `Falta dinheiro (custa R$ ${r.custo}).`; }
   return r;
 }
@@ -115,6 +122,9 @@ function construirVia(tipo, pontos) {
   if (!r.ok) return r;
   const T = TIPOS_VIA[tipo];
   estado.dinheiro -= r.custo;
+  let saiu = { mudaram: 0, sairam: 0 };
+  for (const t of r.derrubar) if (t.obra && t.obra.moradores > 0) { const m = mudarFamilias(t); saiu.mudaram += m.mudaram; saiu.sairam += m.sairam; }
+  r.mudaram = saiu.mudaram; r.sairam = saiu.sairam;
   for (const t of r.novos) { t.obra = null; t.tipo = 'rua'; t.area = 'asfalto'; }
   if (!estado.travessias) estado.travessias = [];
   for (const t of r.travessias) { estado.travessias.push([t.x, t.y, t.tipo === 'canal' ? 'ponte' : 'nivel']); fazerTravessia(t, t.tipo === 'canal' ? 'ponte' : 'nivel'); }

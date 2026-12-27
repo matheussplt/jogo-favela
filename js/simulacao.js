@@ -250,6 +250,7 @@ function fatoresSatisfacao(t) {
   if (t.transporteMilicia) f.push({ texto: 'Van/mototáxi da Patrulha', valor: -3 });
   if (t.obra.nivel >= 1) f.push({ texto: 'Casa de tijolo', valor: 5 });
   if (t.h >= 8) f.push({ texto: 'Vista para o mar', valor: 5 });
+  if (vizinhosTiradosDeCasa(t)) f.push({ texto: 'Vizinhos tirados de casa para obra', valor: -6 });
   for (const m of t.monumentos || []) f.push({ texto: OBRAS[m].orgulho, valor: OBRAS[m].satisfacao });
   // facções, tiroteios e operações
   const faccao = faccaoDoTile(t);
@@ -497,6 +498,8 @@ function podeDemolir(t) {
   if (t && !t.obra && MAPA_REAL && t.tipo === 'rua' && !t.trilho && !t.ponte) return { ok: true, rua: true };
   if (!t || !t.obra) return { ok: false, motivo: 'Não tem nada para demolir aqui.' };
   if (t.obra.tipo === 'casa' && t.obra.moradores > 0) {
+    // (27/12) no mapa real dá para demolir (como no Cities): as famílias mudam para uma casa vaga ou deixam a cidade
+    if (MAPA_REAL) return { ok: true, familias: t.obra.moradores };
     return { ok: false, motivo: 'Tem família morando aqui. Ninguém vai ser tirado de casa.' };
   }
   return { ok: true };
@@ -517,9 +520,31 @@ function demolir(t) {
   if (OBRAS[t.obra.tipo] && OBRAS[t.obra.tipo].tamanho) {
     for (const p of pecasDoMonumento(t, OBRAS[t.obra.tipo].tamanho)) if (p.obra && p.obra.tipo === 'parte') p.obra = null;
   }
+  if (r.familias) mudarFamilias(t);
   t.obra = null;
   recalcular();
   return true;
+}
+
+// as famílias da casa demolida vão para a casa com vaga mais perto (o resto deixa a cidade); a vizinhança fica
+// chateada por 10 dias ("Vizinhos tirados de casa para obra", −6 na satisfação, raio 4)
+function mudarFamilias(t) {
+  let resta = t.obra.moradores, mudaram = 0;
+  const vagas = estado.tiles.filter(c => c !== t && c.obra && c.obra.tipo === 'casa' && c.acesso && c.obra.moradores < capacidadeDe(c))
+    .sort((a, b) => (Math.abs(a.x - t.x) + Math.abs(a.y - t.y)) - (Math.abs(b.x - t.x) + Math.abs(b.y - t.y)));
+  for (const c of vagas) {
+    if (!resta) break;
+    const n = Math.min(resta, capacidadeDe(c) - c.obra.moradores);
+    c.obra.moradores += n; resta -= n; mudaram += n;
+  }
+  t.obra.moradores = 0;
+  if (!estado.demolicoes) estado.demolicoes = [];
+  estado.demolicoes = estado.demolicoes.filter(d => estado.dia - d.dia < 10);
+  estado.demolicoes.push({ x: t.x, y: t.y, dia: estado.dia });
+  return { mudaram, sairam: resta };
+}
+function vizinhosTiradosDeCasa(t) {
+  return (estado.demolicoes || []).some(d => estado.dia - d.dia < 10 && Math.abs(d.x - t.x) + Math.abs(d.y - t.y) <= 4);
 }
 
 // ---------- Ruas novas (como as estradas do Cities: Skylines, mas só no subúrbio) ----------

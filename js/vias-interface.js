@@ -159,7 +159,7 @@ function cliqueDeVia() {
   if (pontos.length < 2) return;
   const r = f === 'via_beco' ? construirBeco(pontos) : construirVia(f, pontos);
   if (!r.ok) { avisar(r.motivo, 'erro'); return; }
-  avisar(`${obraOuVia(f).nome}: ${r.metros} m · R$ ${r.custo}`, 'ok');
+  avisar(`${obraOuVia(f).nome}: ${r.metros} m · R$ ${r.custo}` + (r.mudaram || r.sairam ? ` · ${r.mudaram} moradores mudaram de casa, ${r.sairam} deixaram a cidade` : ''), 'ok');
   // continua da ponta, na direção em que o trecho terminou (o modo livre segue essa direção)
   const l = r.linha, a = l[l.length - 2], b = l[l.length - 1];
   const dirFim = Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -207,6 +207,10 @@ atualizarDicaCursor = function () {
     const [a, b] = [p.pontos[0], p.pontos[p.pontos.length - 1]];
     const ang = Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + 360) % 180);
     texto = `${p.plano.metros} m · ${ang}° · R$ ${p.plano.custo}` + (p.plano.ok ? '' : ` · ${p.plano.motivo}`) + (p.fim.como ? ` · ${p.fim.como}` : '');
+  }
+  // quantas construções a via derruba e quantas famílias têm de se mudar (antes de pagar)
+  if (p.plano && p.plano.derrubar && p.plano.derrubar.length) {
+    texto += ` · derruba ${p.plano.derrubar.length} construç${p.plano.derrubar.length > 1 ? 'ões' : 'ão'}` + (p.plano.familias ? ` · ${p.plano.familias} morador${p.plano.familias > 1 ? 'es' : ''} se mudam` : '');
   }
   dica.textContent = texto;
   dica.style.display = texto ? 'block' : 'none';
@@ -257,6 +261,8 @@ function desenharFantasmaDaVia3d() {
   const pl = p.plano, ok = pl.ok;
   for (const t of pl.novos || []) poligono(cantosNaTela3d(t, 0.05), ok ? 'rgba(90,170,255,0.18)' : 'rgba(255,200,80,0.15)', ok ? 'rgba(120,190,255,0.7)' : null, 1);
   for (const t of pl.bloqueados || []) poligono(cantosNaTela3d(t, 0.05), 'rgba(255,60,60,0.35)', 'rgba(255,90,90,0.9)', 1.5);
+  // o que a via vai derrubar: laranja (com família morando, mais forte)
+  for (const t of pl.derrubar || []) poligono(cantosNaTela3d(t, 0.05), t.obra && t.obra.moradores ? 'rgba(255,140,30,0.45)' : 'rgba(255,170,60,0.3)', 'rgba(255,150,40,0.95)', 2);
   const larg = ui.ferramenta === 'via_beco' ? 0.24 : TIPOS_VIA[ui.ferramenta].largura;
   faixa(pl.linha, larg, ok ? 'rgba(80,160,255,0.5)' : 'rgba(255,70,70,0.5)', null);
   faixa(pl.linha, 0.03, 'rgba(255,255,255,0.85)', null);   // eixo da via
