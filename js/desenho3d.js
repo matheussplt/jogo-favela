@@ -808,6 +808,8 @@ function favelaEmVolta(t) {
 // Cor do chão de cada quadrado (a textura de grão multiplica por cima)
 function corDoChao3d(t) {
   const n = ruido(t.x, t.y);
+  // mapa real: o asfalto vem da linha da via (vias-rio3d.js); o quadrado de rua é a calçada de cimento em volta
+  if (t.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t)) return misturar('#8f897c', '#9d9688', n);
   if (t.tipo === 'rua') return formaDaRua(t).forma === 'diagonal' ? misturar('#6e8048', '#7f9152', n) : '#5a5955'; // esquina diagonal: o canto de fora é grama
   if (t.tipo === 'trilho') return '#857c71';
   if (t.tipo === 'canal') return '#3e4a42';
@@ -931,7 +933,8 @@ function montarTerreno3d() {
     if (t.tipo === 'rua' || t.trilho) {
       const y0 = (t.ponte ? 0 : k[0]) + 0.012;
       const cantos = [[x, y0, y], [x + 1, y0, y], [x + 1, y0, y + 1], [x, y0, y + 1]];
-      const f = t.tipo === 'rua' ? formaDaRua(t) : null;
+      const pelaVia = typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t);
+      const f = t.tipo === 'rua' && !pelaVia ? formaDaRua(t) : null;
       if (f && f.forma === 'diagonal') {
         // esquina vira um pedaço de rua diagonal: triângulo de asfalto (o canto de fora fica de grama)
         const d = pontosDaDiagonal(t, f);
@@ -1018,6 +1021,8 @@ function montarTerreno3d() {
   if (fiacao) grupo.add(fiacao);
   const sinais = semaforos3d();
   if (sinais) grupo.add(sinais);
+  const viasReais = typeof montarViasReais3d === 'function' ? montarViasReais3d() : null;
+  if (viasReais) grupo.add(viasReais);
   grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }

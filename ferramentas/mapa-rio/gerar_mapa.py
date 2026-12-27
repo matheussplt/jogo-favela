@@ -178,7 +178,7 @@ def escolher_ruas(vias, trilho):
     for v in ordem:
         dela = set(v['qs'])
         proprios = [(i, j) for i, j in v['qs'] if conta[j, i] == 1]
-        if len(proprios) < 2:
+        if len(proprios) < 2 or v['k'] == 'busway':
             continue
         colado = 0
         for i, j in proprios:
@@ -226,6 +226,108 @@ def tirar_tocos(rua, fixos):
                 if len(v) == 0 or (len(v) == 1 and len(viz(*v[0])) >= 3):
                     rua[j, i] = False
     return rua
+
+
+# largura (em quadrados, na escala que se VÊ no jogo: 1 quadrado ~ 10 m de rua) de cada tipo de via
+LARGURA_VIA = {'rua': 0.72, 'av': 0.9, 'avdupla': 1.5, 'brt': 1.9}
+
+
+def simplificar(pts, tol, fixos):
+    """Ramer-Douglas-Peucker, sem tirar os pontos fixos (cruzamentos)."""
+    if len(pts) < 3:
+        return list(range(len(pts)))
+    manter = {0, len(pts) - 1} | set(fixos)
+    def rdp(a, b):
+        (x0, y0), (x1, y1) = pts[a], pts[b]
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy) or 1e-9
+        melhor, im = -1, None
+        for i in range(a + 1, b):
+            d = abs(dy * (pts[i][0] - x0) - dx * (pts[i][1] - y0)) / L
+            if i in fixos:
+                d = 1e9
+            if d > melhor:
+                melhor, im = d, i
+        if im is not None and melhor > tol:
+            manter.add(im)
+            rdp(a, im)
+            rdp(im, b)
+    rdp(0, len(pts) - 1)
+    return sorted(manter)
+
+
+def vias_desenhadas(vias, trilho):
+    """As vias que ficaram, com a linha real em coordenadas do jogo, o tipo (rua, av, avdupla, brt), as faixas,
+    mão única e quais pontos são cruzamento (nó do OSM em 2+ vias). Devolve também os quadrados que a faixa ocupa."""
+    H, Wd = trilho.shape
+    ficam = [v for v in vias if not v.get('fora')]
+    # avenida de pista dupla: a 2ª pista saiu (colada); a que ficou desenha as duas mãos com canteiro.
+    # Pista de carro colada no corredor do BRT também saiu: o BRT desenha o corredor inteiro.
+    for v in vias:
+        if not v.get('fora') or v['k'] not in RUAS_PRINCIPAIS:
+            continue
+        dela = set(v['qs'])
+        perto = lambda w: sum(1 for i, j in w['qs'] if any((i + a, j + b) in dela for a in (-1, 0, 1) for b in (-1, 0, 1)))
+        for w in ficam:
+            if w['k'] in RUAS_PRINCIPAIS and perto(w) >= 0.5 * len(w['qs']):
+                w['dupla'] = True
+    conta_no = {}
+    for v in ficam:
+        for n in set(v['nos']):
+            conta_no[n] = conta_no.get(n, 0) + 1
+    saida = []
+    ocupa = np.zeros((H, Wd), dtype=bool)
+    # o BRT vem em 2 linhas (uma por sentido, a ~15 m): desenha o corredor uma vez só
+    brt_feitos = []
+    def perto_de_brt(g):
+        def dist(p, linha):
+            best = 1e9
+            for (x0, y0), (x1, y1) in zip(linha, linha[1:]):
+                L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2 or 1e-9
+                u = max(0, min(1, ((p[0] - x0) * (x1 - x0) + (p[1] - y0) * (y1 - y0)) / L2))
+                best = min(best, math.hypot(p[0] - x0 - u * (x1 - x0), p[1] - y0 - u * (y1 - y0)))
+            return best
+        return any(sum(1 for p in g if dist(p, l) < 0.8) >= 0.7 * len(g) for l in brt_feitos)
+    for v in ficam:
+        t = v['tags']
+        if v['k'] == 'busway':
+            g0 = [(x - BORDA, y - BORDA) for x, y in (para_grade(lo, la) for lo, la in v['pts'])]
+            if perto_de_brt(g0):
+                continue
+            brt_feitos.append(g0)
+        if v['k'] == 'busway':
+            c = 'brt'
+        elif v['k'] in RUAS_PRINCIPAIS:
+            c = 'avdupla' if v.get('dupla') else 'av'
+        else:
+            c = 'rua'
+        larg = LARGURA_VIA[c]
+        g = [para_grade(lo, la) for lo, la in v['pts']]
+        g = [(x - BORDA, y - BORDA) for x, y in g]
+        nos = v['nos'] if len(v['nos']) == len(g) else [None] * len(g)
+        cruz = [i for i, n in enumerate(nos) if n is not None and conta_no.get(n, 0) >= 2]
+        idx = simplificar(g, 0.04, cruz)
+        pts = [g[i] for i in idx]
+        juncoes = [k for k, i in enumerate(idx) if i in set(cruz)]
+        try:
+            faixas = int(str(t.get('lanes', '0')).split(';')[0])
+        except ValueError:
+            faixas = 0
+        saida.append({'c': c, 'f': faixas, 'o': 1 if t.get('oneway') == 'yes' else 0,
+                      'p': [round(c2 * 20) for xy in pts for c2 in xy], 'j': juncoes})
+        # quadrados cobertos pela faixa (centro a menos de meia largura + folga da linha)
+        r = larg / 2 + 0.05
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            L = math.hypot(x1 - x0, y1 - y0) or 1e-9
+            for j in range(int(min(y0, y1) - r) - 1, int(max(y0, y1) + r) + 2):
+                for i in range(int(min(x0, x1) - r) - 1, int(max(x0, x1) + r) + 2):
+                    cx, cy = i + 0.5, j + 0.5
+                    u = max(0, min(1, ((cx - x0) * (x1 - x0) + (cy - y0) * (y1 - y0)) / (L * L)))
+                    if math.hypot(cx - (x0 + u * (x1 - x0)), cy - (y0 + u * (y1 - y0))) <= r:
+                        a, b = i + BORDA, j + BORDA
+                        if 0 <= a < Wd and 0 <= b < H and not trilho[b, a]:
+                            ocupa[b, a] = True
+    return saida, ocupa
 
 
 RUAS_PRINCIPAIS = {'motorway', 'trunk', 'primary', 'secondary'}
@@ -339,7 +441,7 @@ def gerar(pasta, relevo_npy):
         t = e.get('tags', {})
         k = t.get('highway')
         # alças e retornos (_link) só servem para o trevo: no tamanho do jogo viram um "bolo" de asfalto
-        if k not in RUAS or k.endswith('_link') or t.get('tunnel') == 'yes':
+        if (k not in RUAS and k != 'busway') or k.endswith('_link') or t.get('tunnel') == 'yes':
             continue
         pts = pontos_way(e)
         # ruinha curta (vila, travessa sem saída < 60 m) não vira quadrado de rua: com 40 m por quadrado
@@ -354,8 +456,13 @@ def gerar(pasta, relevo_npy):
         if em_comum > 3:
             qs = [(i, j) for i, j in qs if not trilho[j, i]]
         if qs:
-            vias.append({'k': k, 'nome': t.get('name'), 'qs': list(dict.fromkeys(qs)), 'comp': comp})
+            vias.append({'k': k, 'nome': t.get('name'), 'qs': list(dict.fromkeys(qs)), 'comp': comp, 'pts': pts,
+                         'nos': e.get('nodes') or [], 'tags': t})
     rua, principal, nomes_rua = escolher_ruas(vias, trilho)
+    # (27/12, dono: "só temos escadarias ou ruas") a via de verdade: tipo, largura e a linha real, para o 3D desenhar
+    # a rua pela curva do mapa (por cima dos quadrados). O chão de rua passa a ser a faixa que essa via ocupa.
+    vias_vetor, rua_vetor = vias_desenhadas(vias, trilho)
+    rua |= rua_vetor
 
     # becos e escadarias de verdade dentro das favelas (caminhos a pé do OSM + ruas que viram beco na favela)
     beco = np.zeros((TOT, TOT), dtype=bool)
@@ -475,7 +582,8 @@ def gerar(pasta, relevo_npy):
                         break
     beco &= (tipo == 'f')
     return {'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
-            'bairros': bairros, 'estacoes': estacoes, 'nomes_rua': nomes_rua, 'principal': principal, 'alt': alt}
+            'bairros': bairros, 'estacoes': estacoes, 'nomes_rua': nomes_rua, 'principal': principal, 'alt': alt,
+            'vias': vias_vetor}
 
 
 # ---------- paisagem de longe ----------
@@ -548,6 +656,7 @@ def escrever_js(r, saida):
         'chaoMetros': round(r['chao'], 1),
         'ocupacao': [''.join(r['ocup'][j]) for j in range(TOT)],
         'beco': [''.join('1' if v else '0' for v in r['beco'][j]) for j in range(TOT)],
+        'vias': r['vias'],
     }
     if 'longe_alt' in r:
         dados['longe'] = {'de': LONGE_DE, 'passo': LONGE_PASSO, 'n': r['longe_alt'].shape[0],
