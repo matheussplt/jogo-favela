@@ -2050,7 +2050,10 @@ function atualizarTransito3d(tempo) {
       // o modelo olha para +x: no sentido negativo da rua, vira de frente para o outro lado
       const virar = it.angulo === undefined && it.sentido < 0 ? Math.PI : 0;
       q.setFromAxisAngle(eixoY, (it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? -Math.PI / 2 : 0) + virar);
-      v.set(it.x, 0.012, it.y);
+      // (mapa real) a rua de verdade sobe o morro: o veículo/pessoa acompanha o chão
+      let yChao = 0.012;
+      if (MAPA_REAL && tipo !== 'vagao') { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + 0.016; }
+      v.set(it.x, yChao, it.y);
       s.set(1, 1, 1);
       m4.compose(v, q, s);
       if (VEICULOS[tipo]) {
@@ -2383,8 +2386,81 @@ function postesEFios3d() {
     };
   }
 
+  // ---- mapa real: postes na calçada de cada via (vias-rio3d.js), a cada ~2 quadrados ao longo da linha real ----
+  const viasReais = typeof viasDoMapaReal3d === 'function' ? viasDoMapaReal3d() : null;
+  if (viasReais) {
+    const ruaNaVia = q => q && q.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(q);
+    const ch = (x, z) => { const q = quadradoEm(Math.floor(x), Math.floor(z)); return q ? chao(q, x - q.x, z - q.y) : 0; };
+    viasReais.forEach((via, iv) => {
+      const linha = [];
+      for (let i = 0; i < via.p.length; i += 2) linha.push([via.p[i] / 20, via.p[i + 1] / 20]);
+      if (linha.length < 2) return;
+      const W = (LARGURA_VIA3D[via.c] || 0.72) / 2;
+      const sAc = [0];
+      for (let i = 1; i < linha.length; i++) sAc.push(sAc[i - 1] + Math.hypot(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]));
+      const total = sAc[sAc.length - 1];
+      const sJ = (via.j || []).map(k => sAc[k]);
+      const naLinha = si => {
+        let i = 1; while (i < linha.length - 1 && sAc[i] < si) i++;
+        const [ax, az] = linha[i - 1], [bx, bz] = linha[i], L = (sAc[i] - sAc[i - 1]) || 1, u = (si - sAc[i - 1]) / L;
+        return [ax + (bx - ax) * u, az + (bz - az) * u, (bx - ax) / L, (bz - az) / L];
+      };
+      const lado = iv % 2 ? 1 : -1;                    // de que lado da rua ficam os postes desta via
+      const semFio = via.c === 'brt';
+      let ultimo = null;
+      for (let si = 0.6 + rnd(iv + 7, 1) * 0.8; si < total - 0.3; si += 2) {
+        if (sJ.some(q => Math.abs(q - si) < W + 0.35)) { ultimo = null; continue; }   // não no meio do cruzamento
+        const [cx, cz, tx, tz] = naLinha(si);
+        const nx = -tz * lado, nz = tx * lado;          // para a calçada do poste
+        const px = cx + nx * (W + 0.1), pz = cz + nz * (W + 0.1);
+        const q = quadradoEm(Math.floor(px), Math.floor(pz));
+        if (!q || (q.obra && !ruaNaVia(q) && q.tipo !== 'rua')) { ultimo = null; continue; }   // cairia dentro de uma casa
+        const b = ch(px, pz), sem = semente(Math.floor(px * 10), Math.floor(pz * 10));
+        postes.push([px, b, pz, 0]);
+        travessas.push([px, b + H - 0.03, pz, -Math.atan2(tz, tx) + Math.PI / 2]);
+        lampadas.push([px, b + H - 0.26, pz, Math.atan2(nz, -nx)]);
+        if (!semFio) {
+          if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + nz * 0.05, 0]);
+          if (ultimo) {
+            const [qx, bq, qz] = ultimo;
+            const telecom = [[0.02, H - 0.16]];
+            for (let k = 1; k < 2 + Math.floor(rnd(sem, 8) * 4); k++) telecom.push([(rnd(sem, 80 + k) - 0.5) * 0.06, H - 0.16 - k * 0.022]);
+            for (const [off, alt] of [[-0.07, H - 0.02], [0, H - 0.02], [0.07, H - 0.02], ...telecom]) {
+              const ox = nx * off, oz = nz * off;
+              fio([px + ox, b + alt, pz + oz], [qx + ox, bq + alt, qz + oz], 0.05 + rnd(sem, 4) * 0.04);
+            }
+          }
+          // fio para a casa de trás da calçada
+          const casa = quadradoEm(Math.floor(px + nx * 0.6), Math.floor(pz + nz * 0.6));
+          if (ehCasa(casa) && rnd(sem, 10) < 0.8) {
+            const ax = casa.x + 0.5 - nx * 0.38, az = casa.y + 0.5 - nz * 0.38;
+            fio([px, b + H - 0.12, pz], [ax, chao(casa, ax - casa.x, az - casa.y) + 0.42, az], 0.03);
+          }
+          if (rnd(sem, 9) < 0.45) rolos.push([px + nx * 0.02, b + H - 0.27 - rnd(sem, 7) * 0.08, pz + nz * 0.02, -Math.atan2(tz, tx)]);
+          if (rnd(sem, 5) < 0.35) {
+            const yn = b + H - 0.1;
+            ninhos.push([px, yn, pz, rnd(sem, 6) * 3]);
+            for (let i = 0; i < 3; i++) {
+              const ang = rnd(sem, 20 + i) * Math.PI * 2, r = 0.08 + rnd(sem, 30 + i) * 0.1;
+              fio([px, yn, pz], [px + Math.cos(ang) * r, yn - 0.02, pz + Math.sin(ang) * r], 0.08 + rnd(sem, 40 + i) * 0.08);
+            }
+          }
+        }
+        ultimo = [px, b, pz];
+        // árvore na calçada do outro lado (amendoeira/palmeira), fora da favela e sem cair em casa
+        const ax = cx - nx * (W + 0.12) + tx * 0.9, az = cz - nz * (W + 0.12) + tz * 0.9;
+        const qa = quadradoEm(Math.floor(ax), Math.floor(az));
+        if (qa && qa.area !== 'favela' && (!qa.obra || qa.tipo === 'rua') && rnd(sem, 15) < (via.c === 'avdupla' || via.c === 'brt' ? 0.75 : 0.5))
+          arvoresRua.push({ x: ax, y: ch(ax, az), z: az, s: 1 + rnd(sem, 16) * 0.6, palmeira: rnd(sem, 17) < 0.3, sem });
+        // no canteiro da avenida de pista dupla, palmeiras (Av. Brás de Pina, Av. Meriti)
+        if (via.c === 'avdupla' && rnd(sem, 18) < 0.7) arvoresRua.push({ x: cx + tx * 1.0, y: ch(cx, cz) + 0.034, z: cz + tz * 1.0, s: 1.1, palmeira: true, sem: sem + 1 });
+      }
+    });
+  }
+
   // ---- postes das ruas ----
   for (const t of [...estado.tiles, ...arredores]) {
+    if (viasReais && !(typeof ehRuaNova === 'function' && ehRuaNova(t))) continue;   // (mapa real: feitos acima)
     const d = temPoste(t);
     if (!d) continue;
     const [dx, dy] = d === 'x' ? [1, 0] : [0, 1];   // ao longo da rua
