@@ -23,7 +23,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'via_trocar'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -352,5 +352,52 @@ function construirBeco(pontos) {
   estado.versaoVias = (estado.versaoVias || 0) + 1;
   recalcular();
   if (typeof verificarObjetivos === 'function') verificarObjetivos();
+  return r;
+}
+
+// ---------- (ciclo 7) demolir um TRECHO inteiro (como o bulldozer do Cities: um clique tira a via de cruzamento a cruzamento) ----------
+// O trecho = os quadrados da via sob o mouse, andando para os dois lados até encontrar outra via (o cruzamento fica),
+// um trilho, uma ponte ou o fim da rua. Os quadrados voltam a ser terreno do subúrbio (o desenho corta a via ali).
+function planejarDemolirTrecho(x, z) {
+  const perto = viaPerto(x, z, 0.6);
+  if (!perto) return { ok: false, motivo: 'Aponte para uma rua.' };
+  const v = perto.via, l = linhaDensa(linhaDeUmaVia(v));
+  const larg = LARGURA_DA_CLASSE[v.c] || 0.72;
+  // quadrados das outras vias por perto (onde elas cruzam esta, o cruzamento fica)
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const [a, b] of l) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); z0 = Math.min(z0, b); z1 = Math.max(z1, b); }
+  const outros = new Set();
+  for (const o of todasAsVias()) {
+    if (o === v) continue;
+    const lo = linhaDeUmaVia(o);
+    if (!lo.some(([a, b]) => a > x0 - 2 && a < x1 + 2 && b > z0 - 2 && b < z1 + 2)) continue;
+    for (const t of quadradosDaVia(linhaDensa(lo), LARGURA_DA_CLASSE[o.c] || 0.72)) outros.add(t);
+  }
+  let i0 = 0, dm = 1e9;
+  l.forEach(([a, b], i) => { const d = Math.hypot(a - x, b - z); if (d < dm) { dm = d; i0 = i; } });
+  const fica = t => !t || t.tipo !== 'rua' || t.trilho || t.ponte || outros.has(t) || !areaLiberada(t);
+  const tiles = new Set();
+  let ini = i0, fim = i0;
+  const andar = passo => {
+    let i = i0, ultimo = i0;
+    while (i >= 0 && i < l.length) {
+      const qs = quadradosDaVia(i + 1 < l.length ? [l[i], l[i + 1]] : [l[i - 1] || l[i], l[i]], larg);
+      if (qs.some(fica)) break;
+      for (const t of qs) tiles.add(t);
+      ultimo = i; i += passo;
+    }
+    return ultimo;
+  };
+  ini = andar(-1); fim = andar(1);
+  if (!tiles.size) return { ok: false, motivo: 'Aqui é cruzamento, trilho ou ponte: aponte para o meio de uma rua.', via: v };
+  return { ok: true, motivo: '', via: v, quadrados: [...tiles], linha: l.slice(ini, fim + 1), metros: Math.round(comprimentoDaLinha(l.slice(ini, fim + 1)) * (MAPA_RIO.metros || 40)), custo: 0 };
+}
+function demolirTrecho(x, z) {
+  const r = planejarDemolirTrecho(x, z);
+  if (!r.ok) return r;
+  for (const t of r.quadrados) { t.tipo = 'suburbio'; t.area = 'suburbio'; }
+  estado.versaoVias = (estado.versaoVias || 0) + 1;
+  transito = null;
+  recalcular();
   return r;
 }

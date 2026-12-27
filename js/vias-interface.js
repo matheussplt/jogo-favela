@@ -20,13 +20,14 @@ const ITENS_VIA = {
   via_brt:     { ...TIPOS_VIA.via_brt, custo: OBRAS.rua.custo * TIPOS_VIA.via_brt.fator, desbloqueio: 250 },
   via_rotatoria: { ...TIPOS_VIA.via_rotatoria, custo: OBRAS.rua.custo * TIPOS_VIA.via_rotatoria.fator, desbloqueio: 60 },
   via_beco:    { nome: 'Beco / escadaria', custo: OBRAS.escadaria.custo, descricao: 'Caminho estreito do morro, desenhado em linha (reta ou curva): vira escadaria onde o morro sobe.' },
+  via_demolir: { nome: 'Demolir trecho', custo: 0, descricao: 'Um clique tira a via inteira de um cruzamento ao outro (os cruzamentos, as pontes e as passagens de nível ficam).' },
   via_trocar:  { nome: 'Trocar tipo', custo: 0, descricao: 'Clique numa rua para ela virar o tipo escolhido por último (rua → avenida...). Na mão única do mesmo tipo, inverte o sentido.' },
 };
 
 // o grupo Vias do mapa real (no mapa inventado continua Escadaria + Rua)
 if (MAPA_REAL) {
   const g = FERRAMENTAS.find(f => f.id === 'vias');
-  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'escadaria', 'via_trocar'];
+  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'escadaria', 'via_trocar', 'via_demolir'];
 }
 
 ui.via = { modo: 'reta', encaixe: true, pts: [], tipo: 'via_rua' };
@@ -39,7 +40,7 @@ desbloqueado = function (tipo) {
 };
 const textoPrecoAntesDaVia = textoPreco;
 textoPreco = function (id) {
-  if (ITENS_VIA[id]) return id === 'via_trocar' ? 'diferença' : id === 'via_beco' ? `R$ ${ITENS_VIA[id].custo}/quadrado` : `R$ ${ITENS_VIA[id].custo}/40 m`;
+  if (ITENS_VIA[id]) return id === 'via_demolir' ? 'grátis' : id === 'via_trocar' ? 'diferença' : id === 'via_beco' ? `R$ ${ITENS_VIA[id].custo}/quadrado` : `R$ ${ITENS_VIA[id].custo}/40 m`;
   return textoPrecoAntesDaVia(id);
 };
 const desenharIconeAntesDaVia = desenharIcone;
@@ -51,7 +52,7 @@ desenharIcone = function (c, id) {
   g.clearRect(0, 0, c.width, c.height);
   const W = c.width, H = c.height;
   g.fillStyle = '#6e8048'; g.fillRect(0, H * 0.25, W, H * 0.5);
-  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5, via_rotatoria: 0 }[id] * H;
+  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5, via_rotatoria: 0, via_demolir: 0.42 }[id] * H;
   if (id === 'via_rotatoria') {
     g.strokeStyle = '#4d4c49'; g.lineWidth = H * 0.22; g.beginPath(); g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#5f7040'; g.beginPath(); g.arc(W / 2, H / 2, H * 0.18, 0, Math.PI * 2); g.fill();
@@ -67,6 +68,7 @@ desenharIcone = function (c, id) {
   if (id === 'via_avdupla') { g.fillStyle = '#a59e8e'; g.fillRect(0, H / 2 - 3, W, 6); g.fillStyle = '#5f7040'; g.fillRect(0, H / 2 - 2, W, 4); }
   if (id === 'via_brt') { g.fillStyle = '#7f7a70'; g.fillRect(0, H / 2 - larg * 0.22, W, larg * 0.44); g.fillStyle = '#a59e8e'; g.fillRect(0, H / 2 - larg * 0.26, W, 2); g.fillRect(0, H / 2 + larg * 0.24, W, 2); }
   if (id === 'via_beco') { g.fillStyle = '#5d5a54'; for (let x = 3; x < W; x += 5) g.fillRect(x, y0, 1.5, larg); }
+  if (id === 'via_demolir') { g.strokeStyle = '#ff5a4a'; g.lineWidth = 3; g.beginPath(); g.moveTo(W * 0.3, H * 0.3); g.lineTo(W * 0.7, H * 0.7); g.moveTo(W * 0.7, H * 0.3); g.lineTo(W * 0.3, H * 0.7); g.stroke(); }
   if (id === 'via_trocar') { g.fillStyle = '#ffd23f'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.fillText('⇄', W / 2, H / 2 + 7); }
 };
 // o catálogo pega o nome/descrição em OBRAS: os itens de via respondem por lá sem virar obra de verdade
@@ -108,6 +110,7 @@ function pontosDoTrecho(fim) {
 function planoAgora() {
   const f = ui.ferramenta, fim = pontoDoMouse();
   if (!fim) return null;
+  if (f === 'via_demolir') return { demolir: true, fim, plano: planejarDemolirTrecho(fim.x, fim.z) };
   if (f === 'via_trocar') {
     const perto = viaPerto(fim.x, fim.z, 0.5);
     return { troca: true, perto, plano: perto ? planejarTroca(perto, ui.via.tipo) : null, fim };
@@ -130,6 +133,11 @@ function cliqueDeVia() {
     const perto = viaPerto(fim.x, fim.z, 0.5);
     const r = trocarVia(perto, v.tipo);
     avisar(r.ok ? `Via trocada para ${TIPOS_VIA[v.tipo].nome}${r.inverter ? ' (sentido invertido)' : ''} · R$ ${r.custo}` : r.motivo, r.ok ? 'ok' : 'erro');
+    return;
+  }
+  if (f === 'via_demolir') {
+    const r = demolirTrecho(fim.x, fim.z);
+    avisar(r.ok ? `Trecho demolido: ${r.metros} m (${r.quadrados.length} quadrados viraram terreno)` : r.motivo, r.ok ? 'ok' : 'erro');
     return;
   }
   if (f === 'via_rotatoria') {
@@ -197,7 +205,8 @@ atualizarDicaCursor = function () {
   const p = ui.via.ultimoPlano;
   if (!p || ui.arrastando || !ui.mouse) { dica.style.display = 'none'; return; }
   let texto = '';
-  if (p.troca) texto = p.plano ? (p.plano.ok ? `Virar ${TIPOS_VIA[ui.via.tipo].nome}${p.plano.inverter ? ' (inverter sentido)' : ''} · R$ ${p.plano.custo}` : p.plano.motivo) : 'Aponte para uma rua';
+  if (p.demolir) texto = p.plano.ok ? `Demolir ${p.plano.metros} m de rua (${p.plano.quadrados.length} quadrados)` : p.plano.motivo;
+  else if (p.troca) texto = p.plano ? (p.plano.ok ? `Virar ${TIPOS_VIA[ui.via.tipo].nome}${p.plano.inverter ? ' (inverter sentido)' : ''} · R$ ${p.plano.custo}` : p.plano.motivo) : 'Aponte para uma rua';
   else if (p.inicio && ui.via.modo === 'paralela') texto = p.base ? 'Clique para começar a via ao lado desta rua' : 'Aponte perto de uma rua que já existe';
   else if (p.inicio) texto = 'Clique onde a via começa' + (p.fim.como ? ` (${p.fim.como})` : '');
   else if (ui.ferramenta === 'via_rotatoria' && p.plano) texto = `Rotatória (${Math.round(TIPOS_VIA.via_rotatoria.raio * 2 * (MAPA_RIO.metros || 40))} m) · R$ ${p.plano.custo}` + (p.plano.ok ? '' : ` · ${p.plano.motivo}`);
@@ -241,6 +250,14 @@ function desenharFantasmaDaVia3d() {
     pincel.beginPath(); pincel.arc(c[0], c[1], 6, 0, Math.PI * 2);
     pincel.fillStyle = cor; pincel.fill(); pincel.strokeStyle = 'rgba(0,0,0,0.6)'; pincel.lineWidth = 1.5; pincel.stroke();
   };
+  if (p.demolir) {
+    if (p.plano && p.plano.ok) {
+      for (const t of p.plano.quadrados) poligono(cantosNaTela3d(t, 0.05), 'rgba(255,60,60,0.25)', 'rgba(255,90,90,0.8)', 1);
+      faixa(p.plano.linha, 0.6, 'rgba(255,60,60,0.45)', null);
+    }
+    atualizarDicaCursor();
+    return;
+  }
   if (p.troca) {
     if (p.perto) {
       const v = p.perto.via, l = [];
@@ -298,7 +315,7 @@ function montarPainelDeVia() {
   nome.style.cssText = 'padding:0 6px;font-weight:600';
   nome.textContent = f === 'via_trocar' ? `Trocar para: ${TIPOS_VIA[ui.via.tipo].nome}` : obraOuVia(f).nome;
   d.appendChild(nome);
-  if (f !== 'via_trocar' && f !== 'via_rotatoria') {
+  if (f !== 'via_trocar' && f !== 'via_rotatoria' && f !== 'via_demolir') {
     for (const [m, r, k] of [['reta', 'Reta', '1'], ['curva', 'Curva', '2'], ['livre', 'Livre', '3'], ['paralela', 'Paralela', '4']])
       d.appendChild(botao(`${r} (${k})`, ui.via.modo === m, () => { ui.via.modo = m; cancelarVia(); }, m === 'livre' ? 'A curva continua a direção do trecho anterior' : m === 'curva' ? 'Começo, ponto da curva e fim' : m === 'paralela' ? 'Clique perto de uma rua e arraste ao longo dela: a via nova sai ao lado' : 'Começo e fim'));
   }
@@ -321,7 +338,7 @@ escolherFerramenta = function (id) {
 window.addEventListener('keydown', e => {
   if (!ehFerramentaDeVia(ui.ferramenta) || e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') { if (cancelarVia()) e.stopImmediatePropagation(); }
-  else if (ui.ferramenta !== 'via_trocar' && ui.ferramenta !== 'via_rotatoria' && ['1', '2', '3', '4'].includes(e.key) && ui.via.pts.length + 1) {
+  else if (ui.ferramenta !== 'via_trocar' && ui.ferramenta !== 'via_rotatoria' && ui.ferramenta !== 'via_demolir' && ['1', '2', '3', '4'].includes(e.key) && ui.via.pts.length + 1) {
     // com a ferramenta de via, 1/2/3 escolhem o modo (como no Cities) em vez de trocar de ferramenta
     ui.via.modo = { 1: 'reta', 2: 'curva', 3: 'livre', 4: 'paralela' }[e.key]; cancelarVia(); montarPainelDeVia();
     e.stopImmediatePropagation(); e.preventDefault();
