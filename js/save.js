@@ -32,6 +32,8 @@ function salvarJogo() {
       areas: estado.areas,
       viuCalor: estado.viuCalor,
       modoTeste: estado.modoTeste,
+      // (27/12) vias desenhadas pelo jogador no mapa real (linha + tipo) e as vias reais trocadas de tipo
+      vias: estado.vias, viasTrocadas: estado.viasTrocadas, becos: estado.becos,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -58,6 +60,9 @@ function carregarJogo() {
     novo.velocidade = dados.velocidade ?? 1;
     novo.objetivo = dados.objetivo ?? 0;
     novo.ultimoSaldo = dados.ultimoSaldo ?? 0;
+    novo.vias = dados.vias || [];
+    novo.viasTrocadas = dados.viasTrocadas || {};
+    novo.becos = dados.becos || [];
     // Saves antigos (v0.1 e v0.2 prévia) começam com o território novo de 3 facções
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',

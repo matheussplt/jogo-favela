@@ -15,12 +15,18 @@
 
 const LARGURA_VIA3D = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
 
+// todas as vias desenhadas pela linha: as reais do mapa (com as trocas de tipo do jogador) e as que o jogador fez
+// (núcleo: js/vias.js, todasAsVias)
 function viasDoMapaReal3d() {
+  if (typeof todasAsVias === 'function') return todasAsVias();
   return MAPA_REAL && typeof MAPA_RIO !== 'undefined' && MAPA_RIO.vias && MAPA_RIO.vias.length ? MAPA_RIO.vias : null;
 }
-// quadrado de rua ORIGINAL do mapa real: o asfalto dele vem das vias (o quadrado só mostra a calçada)
+// quadrado de rua desenhado pela linha (rua original do mapa real, ou rua de uma via do jogador): o asfalto vem das
+// vias (o quadrado só mostra a calçada/canteiro)
 function ruaDesenhadaPeloMapa3d(t) {
-  return !!viasDoMapaReal3d() && t.tipo === 'rua' && !t.ponte && !(typeof ehRuaNova === 'function' && ehRuaNova(t));
+  if (!viasDoMapaReal3d() || t.tipo !== 'rua' || t.ponte) return false;
+  if (!(typeof ehRuaNova === 'function' && ehRuaNova(t))) return true;
+  return typeof quadradosDasViasDoJogador === 'function' && quadradosDasViasDoJogador().has(t);
 }
 
 // asfalto liso (sem faixa pintada: a faixa é desenhada por cima, como geometria), repetido pelo mundo
@@ -69,6 +75,11 @@ function montarViasReais3d() {
   const AMARELO = new THREE.Color('#d8c25a'), BRANCO = new THREE.Color('#e4e0d4'), MEIOFIO = new THREE.Color('#bdb6a6');
   const CANTEIRO = new THREE.Color('#5f7040'), SEPARADOR = new THREE.Color('#a59e8e'), CALCADA = new THREE.Color('#9a9385');
 
+  // as pontas das vias do jogador (para abrir o cruzamento na via em que encostam) e as próprias pontas delas
+  const pontasDoJogador = [];
+  for (const v of vias) if (v.ref && v.ref[0] === 'j') {
+    pontasDoJogador.push({ via: v, x: v.p[0] / 20, z: v.p[1] / 20 }, { via: v, x: v.p[v.p.length - 2] / 20, z: v.p[v.p.length - 1] / 20 });
+  }
   for (const v of vias) {
     // linha da via, mais densa (para seguir o morro), com a distância ao longo dela (s)
     const bruto = [];
@@ -86,6 +97,24 @@ function montarViasReais3d() {
     const s = [0];
     for (let i = 1; i < N; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const sJ = s.filter((_, i) => ehJ[i]);
+    // (27/12) onde a ponta de uma via do jogador encosta nesta via também é cruzamento: o meio-fio abre e as faixas param
+    for (const e of pontasDoJogador) {
+      if (e.via === v) continue;
+      let melhor = 9, sm = 0;
+      for (let i = 0; i < N - 1; i++) {
+        const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+        if (Math.abs(x0 - e.x) > 2.5 || Math.abs(z0 - e.z) > 2.5) continue;
+        const L2 = (x1 - x0) ** 2 + (z1 - z0) ** 2 || 1e-9, u = Math.max(0, Math.min(1, ((e.x - x0) * (x1 - x0) + (e.z - z0) * (z1 - z0)) / L2));
+        const d = Math.hypot(e.x - x0 - u * (x1 - x0), e.z - z0 - u * (z1 - z0));
+        if (d < melhor) { melhor = d; sm = s[i] + u * (s[i + 1] - s[i]); }
+      }
+      if (melhor < (LARGURA_VIA3D[v.c] || 0.72) / 2 + 0.2) sJ.push(sm);
+    }
+    // a própria via do jogador: as pontas que entram em outra rua também são cruzamento
+    if (v.ref && v.ref[0] === 'j') for (const [si, [px, pz]] of [[0, pts[0]], [s[N - 1], pts[N - 1]]]) {
+      const outra = typeof viaPerto === 'function' ? viaPerto(px, pz, 0.6, v) : null;
+      if (outra) sJ.push(si);
+    }
     const longeDoCruzamento = (si, d) => sJ.every(q => Math.abs(q - si) > d);
     // normal (para o lado) em cada ponto, com a quina limitada
     const nor = pts.map((p, i) => {
@@ -191,9 +220,10 @@ function montarViasReais3d() {
 // (BECOS_FINOS_SO = 'Juramento'); null = em todas as favelas.
 // =============================================================
 const BECOS_FINOS_SO = (typeof location !== 'undefined' && /becos=0/.test(location.search)) ? '#nenhuma' : null;   // prova no Juramento aprovada (27/12): agora em todas as favelas
-let becosPorTile3d = null;
+let becosPorTile3d = null, becosVersao3d = -1, becosEstado3d = null;
 function becosFinosPorTile3d() {
-  if (becosPorTile3d) return becosPorTile3d;
+  if (becosPorTile3d && becosVersao3d === (estado.versaoVias || 0) && becosEstado3d === estado) return becosPorTile3d;
+  becosVersao3d = estado.versaoVias || 0; becosEstado3d = estado;
   becosPorTile3d = new Map();
   if (!MAPA_REAL || typeof MAPA_RIO === 'undefined' || !MAPA_RIO.becos) return becosPorTile3d;
   const vale = (x, y) => {
@@ -201,7 +231,7 @@ function becosFinosPorTile3d() {
     const f = typeof favelaRio === 'function' ? favelaRio(x, y) : null;
     return !!f && ((f.complexo || '') + ' ' + (f.nome || '')).indexOf(BECOS_FINOS_SO) >= 0;
   };
-  for (const b of MAPA_RIO.becos) {
+  for (const b of MAPA_RIO.becos.concat(estado.becos || [])) {
     for (let k = 2; k < b.p.length; k += 2) {
       const x0 = b.p[k - 2] / 20, z0 = b.p[k - 1] / 20, x1 = b.p[k] / 20, z1 = b.p[k + 1] / 20;
       const comp = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(comp / 0.05));

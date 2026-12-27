@@ -1745,6 +1745,7 @@ function desenharDestaques3d(tempo, hora) {
     poligono(cantosNaTela3d(ui.hover, 0.04), valido ? 'rgba(255,255,255,0.25)' : 'rgba(255,70,70,0.35)', valido ? 'rgba(255,255,255,0.95)' : 'rgba(255,90,90,0.95)', 2);
   }
   if (ui.selecionado) poligono(cantosNaTela3d(ui.selecionado, 0.04), null, '#ffd23f', 2.5);
+  if (typeof desenharFantasmaDaVia3d === 'function') desenharFantasmaDaVia3d();   // a via sendo desenhada (vias-interface.js)
 
   // avisos (sem acesso / sem água) e setinha em cima da construção sob o mouse
   const pulo = Math.sin(tempo / 300) * 2;

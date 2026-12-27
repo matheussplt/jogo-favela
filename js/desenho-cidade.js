@@ -892,7 +892,7 @@ function montarTransito() {
   // (mapa real, 27/12) as ruas originais têm a linha de verdade (MAPA_RIO.vias): o carro anda por ela, na curva;
   // só a rua nova do jogador continua nos trechos retos de quadrados
   const viasReais = typeof viasDoMapaReal3d === 'function' && typeof g3 !== 'undefined' && g3 && g3.renderer ? viasDoMapaReal3d() : null;
-  const daVia = q => viasReais && !(typeof ehRuaNova === 'function' && ehRuaNova(q));
+  const daVia = q => viasReais && (!(typeof ehRuaNova === 'function' && ehRuaNova(q)) || (typeof quadradosDasViasDoJogador === 'function' && quadradosDasViasDoJogador().has(q)));
   const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua' && !daVia(q) && (viasReais || formaDaRua(q).forma !== 'diagonal'); };
   // procura trechos retos de rua (4 quadrados ou mais) em todas as fileiras e colunas:
   // assim as ruas novas do jogador também ganham carros

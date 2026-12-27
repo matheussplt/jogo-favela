@@ -214,7 +214,7 @@ function montarSubBarra(grupo) {
 
 // Cria uma carta do catálogo: miniatura gerada pelo próprio jogo, nome, preço e estado.
 function criarCarta(id, abas) {
-  const o = OBRAS[id];
+  const o = OBRAS[id] || (typeof ITENS_VIA !== 'undefined' && ITENS_VIA[id]);
   const livre = desbloqueado(id);
   const botao = document.createElement('button');
   botao.type = 'button';
