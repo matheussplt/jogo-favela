@@ -5,6 +5,8 @@
 //  - escolher o tipo no menu Vias (rua, mão única, avenida, avenida com canteiro, BRT, beco) ou "Trocar tipo";
 //  - modo RETA (tecla 1 no painel): clique no começo e clique no fim;
 //    modo CURVA (2): começo, ponto da curva, fim;   modo LIVRE (3): a curva continua a direção do trecho anterior;
+//    modo PARALELA (4): clique perto de uma rua e arraste ao longo dela: a via nova sai ao lado, à mesma distância;
+//  - ROTATÓRIA: um clique no cruzamento;
 //  - o desenho continua da ponta (vários trechos seguidos); botão direito (sem arrastar) ou Esc = parar;
 //  - ENCAIXE (S): gruda na ponta/no meio de outra rua e prende o ângulo em passos de 15° e o comprimento em 40 m;
 //  - o "fantasma" mostra a via em azul (dá) ou vermelho (não dá), os quadrados que viram rua, metros, ângulo e preço.
@@ -16,6 +18,7 @@ const ITENS_VIA = {
   via_avenida: { ...TIPOS_VIA.via_avenida, custo: OBRAS.rua.custo * TIPOS_VIA.via_avenida.fator },
   via_avdupla: { ...TIPOS_VIA.via_avdupla, custo: OBRAS.rua.custo * TIPOS_VIA.via_avdupla.fator, desbloqueio: 100 },
   via_brt:     { ...TIPOS_VIA.via_brt, custo: OBRAS.rua.custo * TIPOS_VIA.via_brt.fator, desbloqueio: 250 },
+  via_rotatoria: { ...TIPOS_VIA.via_rotatoria, custo: OBRAS.rua.custo * TIPOS_VIA.via_rotatoria.fator, desbloqueio: 60 },
   via_beco:    { nome: 'Beco / escadaria', custo: OBRAS.escadaria.custo, descricao: 'Caminho estreito do morro, desenhado em linha (reta ou curva): vira escadaria onde o morro sobe.' },
   via_trocar:  { nome: 'Trocar tipo', custo: 0, descricao: 'Clique numa rua para ela virar o tipo escolhido por último (rua → avenida...). Na mão única do mesmo tipo, inverte o sentido.' },
 };
@@ -23,7 +26,7 @@ const ITENS_VIA = {
 // o grupo Vias do mapa real (no mapa inventado continua Escadaria + Rua)
 if (MAPA_REAL) {
   const g = FERRAMENTAS.find(f => f.id === 'vias');
-  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_beco', 'escadaria', 'via_trocar'];
+  if (g) g.grupo = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'escadaria', 'via_trocar'];
 }
 
 ui.via = { modo: 'reta', encaixe: true, pts: [], tipo: 'via_rua' };
@@ -48,7 +51,13 @@ desenharIcone = function (c, id) {
   g.clearRect(0, 0, c.width, c.height);
   const W = c.width, H = c.height;
   g.fillStyle = '#6e8048'; g.fillRect(0, H * 0.25, W, H * 0.5);
-  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5 }[id] * H;
+  const larg = { via_rua: 0.42, via_mao: 0.42, via_avenida: 0.56, via_avdupla: 0.8, via_brt: 0.92, via_beco: 0.16, via_trocar: 0.5, via_rotatoria: 0 }[id] * H;
+  if (id === 'via_rotatoria') {
+    g.strokeStyle = '#4d4c49'; g.lineWidth = H * 0.22; g.beginPath(); g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#5f7040'; g.beginPath(); g.arc(W / 2, H / 2, H * 0.18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4d4c49'; g.fillRect(0, H / 2 - H * 0.1, W * 0.2, H * 0.2); g.fillRect(W * 0.8, H / 2 - H * 0.1, W * 0.2, H * 0.2);
+    return;
+  }
   const y0 = H / 2 - larg / 2;
   g.fillStyle = id === 'via_beco' ? '#86837c' : '#4d4c49'; g.fillRect(0, y0, W, larg);
   g.fillStyle = '#bdb6a6'; g.fillRect(0, y0 - 2, W, 2); g.fillRect(0, y0 + larg, W, 2);
@@ -76,6 +85,7 @@ function pontoDoMouse() {
   const p = pontoNaTela3d(ui.mouse.x, ui.mouse.y);
   if (!p) return null;
   const de = ui.via.pts.length ? ui.via.pts[ui.via.pts.length - 1] : null;
+  if (ui.via.modo === 'paralela' && ui.ferramenta !== 'via_rotatoria' && ui.ferramenta !== 'via_trocar') return { x: p.x, z: p.z, como: '' };
   return encaixarPonto(p.x, p.z, de, ui.via.encaixe);
 }
 
@@ -83,6 +93,10 @@ function pontoDoMouse() {
 function pontosDoTrecho(fim) {
   const v = ui.via, pts = v.pts.map(p => [p.x, p.z]);
   if (!fim) return pts;
+  if (v.modo === 'paralela' && v.pts.length && v.pts[0].viaBase) {
+    const a = v.pts[0];
+    return linhaParalela(a.viaBase, a.x, a.z, fim.x, fim.z, v.encaixe) || [pts[0]];
+  }
   if (v.modo === 'curva') return pts.length === 2 ? [pts[0], pts[1], [fim.x, fim.z]] : [pts[0], [fim.x, fim.z]];
   if (v.modo === 'livre' && pts.length === 1 && v.pts[0].dirLivre !== undefined) {
     const a = v.pts[0], d = Math.hypot(fim.x - a.x, fim.z - a.z) / 2;
@@ -98,9 +112,12 @@ function planoAgora() {
     const perto = viaPerto(fim.x, fim.z, 0.5);
     return { troca: true, perto, plano: perto ? planejarTroca(perto, ui.via.tipo) : null, fim };
   }
+  if (f === 'via_rotatoria') return { fim, pontos: [[fim.x, fim.z]], plano: planejarVia(f, [[fim.x, fim.z]]) };
+  if (ui.via.modo === 'paralela' && !ui.via.pts.length) { const base = viaPerto(fim.x, fim.z, 2); return { fim, inicio: true, base }; }
   if (!ui.via.pts.length) return { fim, inicio: true };
   if (ui.via.modo === 'curva' && ui.via.pts.length === 1 && ui.via.esperandoControle) return { fim, controle: true, pontos: pontosDoTrecho(fim) };
   const pontos = pontosDoTrecho(fim);
+  if (pontos.length < 2) return { fim, controle: false, plano: null };
   const plano = f === 'via_beco' ? planejarBeco(pontos) : planejarVia(f, pontos);
   return { fim, pontos, plano };
 }
@@ -113,6 +130,17 @@ function cliqueDeVia() {
     const perto = viaPerto(fim.x, fim.z, 0.5);
     const r = trocarVia(perto, v.tipo);
     avisar(r.ok ? `Via trocada para ${TIPOS_VIA[v.tipo].nome}${r.inverter ? ' (sentido invertido)' : ''} · R$ ${r.custo}` : r.motivo, r.ok ? 'ok' : 'erro');
+    return;
+  }
+  if (f === 'via_rotatoria') {
+    const r = construirVia(f, [[fim.x, fim.z]]);
+    avisar(r.ok ? `Rotatória pronta · R$ ${r.custo}` : r.motivo, r.ok ? 'ok' : 'erro');
+    return;
+  }
+  if (v.modo === 'paralela' && !v.pts.length) {
+    const base = viaPerto(fim.x, fim.z, 2);
+    if (!base) { avisar('No modo paralela, clique perto de uma rua que já existe.', 'erro'); return; }
+    v.pts = [{ x: fim.x, z: fim.z, viaBase: base.via }];
     return;
   }
   if (!v.pts.length) {
@@ -128,6 +156,7 @@ function cliqueDeVia() {
     return;
   }
   const pontos = pontosDoTrecho(fim);
+  if (pontos.length < 2) return;
   const r = f === 'via_beco' ? construirBeco(pontos) : construirVia(f, pontos);
   if (!r.ok) { avisar(r.motivo, 'erro'); return; }
   avisar(`${obraOuVia(f).nome}: ${r.metros} m · R$ ${r.custo}`, 'ok');
@@ -135,6 +164,7 @@ function cliqueDeVia() {
   const l = r.linha, a = l[l.length - 2], b = l[l.length - 1];
   const dirFim = Math.atan2(b[1] - a[1], b[0] - a[0]);
   v.pts = [{ x: b[0], z: b[1], dir: dirFim, dirLivre: dirFim }];
+  if (v.modo === 'paralela') v.pts = [];                       // a próxima paralela começa noutro clique
   v.esperandoControle = v.modo === 'curva';
 }
 function cancelarVia() {
@@ -168,7 +198,10 @@ atualizarDicaCursor = function () {
   if (!p || ui.arrastando || !ui.mouse) { dica.style.display = 'none'; return; }
   let texto = '';
   if (p.troca) texto = p.plano ? (p.plano.ok ? `Virar ${TIPOS_VIA[ui.via.tipo].nome}${p.plano.inverter ? ' (inverter sentido)' : ''} · R$ ${p.plano.custo}` : p.plano.motivo) : 'Aponte para uma rua';
+  else if (p.inicio && ui.via.modo === 'paralela') texto = p.base ? 'Clique para começar a via ao lado desta rua' : 'Aponte perto de uma rua que já existe';
   else if (p.inicio) texto = 'Clique onde a via começa' + (p.fim.como ? ` (${p.fim.como})` : '');
+  else if (ui.ferramenta === 'via_rotatoria' && p.plano) texto = `Rotatória (${Math.round(TIPOS_VIA.via_rotatoria.raio * 2 * (MAPA_RIO.metros || 40))} m) · R$ ${p.plano.custo}` + (p.plano.ok ? '' : ` · ${p.plano.motivo}`);
+  else if (ui.via.modo === 'paralela' && p.plano) texto = `${p.plano.metros} m a ${Math.round((p.pontos.distancia || 0) * (MAPA_RIO.metros || 40))} m da rua · R$ ${p.plano.custo}` + (p.plano.ok ? '' : ` · ${p.plano.motivo}`);
   else if (p.controle) texto = 'Clique no ponto da curva';
   else if (p.plano) {
     const [a, b] = [p.pontos[0], p.pontos[p.pontos.length - 1]];
@@ -215,6 +248,9 @@ function desenharFantasmaDaVia3d() {
     return;
   }
   marca(p.fim.x, p.fim.z, p.fim.como ? '#ffd23f' : 'rgba(255,255,255,0.9)');
+  // modo paralela: acende a rua que vai servir de guia
+  const guia = p.base ? p.base.via : (ui.via.pts[0] && ui.via.pts[0].viaBase);
+  if (guia && ui.via.modo === 'paralela') faixa(linhaDeUmaVia(guia), 0.1, 'rgba(255,210,63,0.55)', null);
   for (const q of ui.via.pts) marca(q.x, q.z, '#7fc4ff');
   if (p.controle) { const l = linhaDaVia(p.pontos); faixa(l, 0.06, 'rgba(255,255,255,0.7)', null); return; }
   if (!p.plano) return;
@@ -256,9 +292,9 @@ function montarPainelDeVia() {
   nome.style.cssText = 'padding:0 6px;font-weight:600';
   nome.textContent = f === 'via_trocar' ? `Trocar para: ${TIPOS_VIA[ui.via.tipo].nome}` : obraOuVia(f).nome;
   d.appendChild(nome);
-  if (f !== 'via_trocar') {
-    for (const [m, r, k] of [['reta', 'Reta', '1'], ['curva', 'Curva', '2'], ['livre', 'Livre', '3']])
-      d.appendChild(botao(`${r} (${k})`, ui.via.modo === m, () => { ui.via.modo = m; cancelarVia(); }, m === 'livre' ? 'A curva continua a direção do trecho anterior' : m === 'curva' ? 'Começo, ponto da curva e fim' : 'Começo e fim'));
+  if (f !== 'via_trocar' && f !== 'via_rotatoria') {
+    for (const [m, r, k] of [['reta', 'Reta', '1'], ['curva', 'Curva', '2'], ['livre', 'Livre', '3'], ['paralela', 'Paralela', '4']])
+      d.appendChild(botao(`${r} (${k})`, ui.via.modo === m, () => { ui.via.modo = m; cancelarVia(); }, m === 'livre' ? 'A curva continua a direção do trecho anterior' : m === 'curva' ? 'Começo, ponto da curva e fim' : m === 'paralela' ? 'Clique perto de uma rua e arraste ao longo dela: a via nova sai ao lado' : 'Começo e fim'));
   }
   d.appendChild(botao(`Encaixe (S): ${ui.via.encaixe ? 'sim' : 'não'}`, ui.via.encaixe, () => { ui.via.encaixe = !ui.via.encaixe; }, 'Gruda nas ruas e prende o ângulo em 15° e o comprimento em 40 m'));
   const ajuda = document.createElement('span');
@@ -271,7 +307,7 @@ function montarPainelDeVia() {
 const escolherFerramentaAntesDaVia = escolherFerramenta;
 escolherFerramenta = function (id) {
   escolherFerramentaAntesDaVia(id);
-  if (TIPOS_VIA[ui.ferramenta]) ui.via.tipo = ui.ferramenta;
+  if (TIPOS_VIA[ui.ferramenta] && !TIPOS_VIA[ui.ferramenta].rotatoria) ui.via.tipo = ui.ferramenta;
   cancelarVia();
   montarPainelDeVia();
 };
@@ -279,9 +315,9 @@ escolherFerramenta = function (id) {
 window.addEventListener('keydown', e => {
   if (!ehFerramentaDeVia(ui.ferramenta) || e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') { if (cancelarVia()) e.stopImmediatePropagation(); }
-  else if (ui.ferramenta !== 'via_trocar' && ['1', '2', '3'].includes(e.key) && ui.via.pts.length + 1) {
+  else if (ui.ferramenta !== 'via_trocar' && ui.ferramenta !== 'via_rotatoria' && ['1', '2', '3', '4'].includes(e.key) && ui.via.pts.length + 1) {
     // com a ferramenta de via, 1/2/3 escolhem o modo (como no Cities) em vez de trocar de ferramenta
-    ui.via.modo = { 1: 'reta', 2: 'curva', 3: 'livre' }[e.key]; cancelarVia(); montarPainelDeVia();
+    ui.via.modo = { 1: 'reta', 2: 'curva', 3: 'livre', 4: 'paralela' }[e.key]; cancelarVia(); montarPainelDeVia();
     e.stopImmediatePropagation(); e.preventDefault();
   } else if (e.key === 's' || e.key === 'S') { ui.via.encaixe = !ui.via.encaixe; montarPainelDeVia(); e.stopImmediatePropagation(); }
 }, true);

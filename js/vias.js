@@ -19,14 +19,17 @@ const TIPOS_VIA = {
   via_avenida: { nome: 'Avenida', c: 'av', o: 0, fator: 2, largura: 0.9, descricao: 'Quatro faixas, faixa dupla amarela no meio. Leva mais carros e valoriza o comércio.' },
   via_avdupla: { nome: 'Avenida com canteiro', c: 'avdupla', o: 0, fator: 3, largura: 1.5, descricao: 'Pista dupla com canteiro e palmeiras no meio (como a Av. Brás de Pina).' },
   via_brt:     { nome: 'Corredor do BRT', c: 'brt', o: 0, fator: 5, largura: 1.9, descricao: 'Pista exclusiva de concreto do BRT no meio e as pistas dos carros dos lados (como a Transcarioca).' },
+  // (ciclo 4, ideia do mod Roundabout Builder) um clique no cruzamento = rotatória pronta, mão única, com a ilha no meio
+  via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_beco', 'via_trocar'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_rotatoria', 'via_beco', 'via_trocar'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
 function linhaDaVia(pontos) {
   if (pontos.length < 2) return pontos.slice();
+  if (pontos.length > 3) return linhaDensa(pontos);           // linha pronta (modo paralelo): só adensa
   if (pontos.length === 2) {
     const [a, b] = pontos, L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.25));
     const out = [];
@@ -78,25 +81,31 @@ function quadradosDaVia(linha, largura) {
 function planejarVia(tipo, pontos) {
   const T = TIPOS_VIA[tipo];
   if (!T) return { ok: false, motivo: 'Tipo de via desconhecido.' };
-  const linha = linhaDaVia(pontos);
+  const linha = T.rotatoria ? circuloDaRotatoria(pontos[0], T.raio) : linhaDaVia(pontos);
   const comp = comprimentoDaLinha(linha);
-  const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], custo: 0 };
+  const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], custo: 0 };
   if (comp < 0.6) return { ...r, ok: false, motivo: 'Arraste mais: a via está curta demais.' };
-  const qs = quadradosDaVia(linha, T.largura);
+  let qs = quadradosDaVia(linha, T.largura);
+  // a ilha do meio da rotatória não vira rua nova (fica o que era)
+  if (T.rotatoria) qs = qs.filter(t => t.tipo === 'rua' || Math.hypot(t.x + 0.5 - pontos[0][0], t.y + 0.5 - pontos[0][1]) > 0.45);
   r.quadrados = qs;
   for (const t of qs) {
     if (t.tipo === 'rua') continue;                                   // cruzamento com rua que já existe: de graça
     let m = null;
     if (!areaLiberada(t)) m = 'Essa área ainda não é da prefeitura.';
-    else if (t.tipo === 'trilho') m = 'Não dá para passar por cima da linha do trem (use uma passagem de nível que já existe).';
-    else if (t.tipo === 'canal') m = 'Não dá para passar por cima do canal (use uma ponte que já existe).';
+    // (ciclo 6) atravessar o trem = passagem de nível com cancela; atravessar o canal = ponte (laje + corrimão azul)
+    else if (t.tipo === 'trilho' || t.tipo === 'canal') {
+      if (T.rotatoria) m = 'A rotatória não cabe em cima do trem nem do canal.';
+      else { r.travessias.push(t); continue; }
+    }
     else if (t.tipo !== 'suburbio') m = t.area === 'favela' ? 'No morro o caminho é beco ou escadaria (rua só no plano).' : 'Rua só no terreno plano do subúrbio.';
     else if (t.obra && !chaoDeGrama(t.obra.tipo)) m = 'Tem uma construção no caminho. Demola antes.';
     if (m) { r.bloqueados.push(t); if (!r.motivo) r.motivo = m; } else r.novos.push(t);
   }
   if (r.bloqueados.length) r.ok = false;
   if (r.ok && !qs.some(t => t.tipo === 'rua' || vizinhos4(t).some(v => v.tipo === 'rua'))) { r.ok = false; r.motivo = 'A via nova precisa encostar numa rua que já existe.'; }
-  r.custo = Math.round(r.novos.length * OBRAS.rua.custo * T.fator);
+  // ponte custa 6 quadrados de rua; passagem de nível, 3 (cancela, sinal, placas de concreto)
+  r.custo = Math.round((r.novos.length + r.travessias.reduce((n, t) => n + (t.tipo === 'canal' ? 6 : 3), 0)) * OBRAS.rua.custo * T.fator);
   if (r.ok && estado.dinheiro < r.custo) { r.ok = false; r.motivo = `Falta dinheiro (custa R$ ${r.custo}).`; }
   return r;
 }
@@ -107,7 +116,13 @@ function construirVia(tipo, pontos) {
   const T = TIPOS_VIA[tipo];
   estado.dinheiro -= r.custo;
   for (const t of r.novos) { t.obra = null; t.tipo = 'rua'; t.area = 'asfalto'; }
+  if (!estado.travessias) estado.travessias = [];
+  for (const t of r.travessias) { estado.travessias.push([t.x, t.y, t.tipo === 'canal' ? 'ponte' : 'nivel']); fazerTravessia(t, t.tipo === 'canal' ? 'ponte' : 'nivel'); }
   if (!estado.vias) estado.vias = [];
+  if (T.rotatoria) {
+    if (!estado.rotatorias) estado.rotatorias = [];
+    estado.rotatorias.push({ x: Math.round(r.linha.centro[0] * 20), z: Math.round(r.linha.centro[1] * 20), r: Math.round(T.raio * 20) });
+  }
   estado.vias.push({ c: T.c, o: T.o, p: r.linha.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).flatMap(([x, z]) => [Math.round(x * 20), Math.round(z * 20)]) });
   estado.versaoVias = (estado.versaoVias || 0) + 1;
   transito = null;
@@ -140,6 +155,69 @@ function quadradosDasViasDoJogador() {
   todasAsVias();
   return cacheVias.quadrados || new Set();
 }
+// a ponte/passagem de nível que o jogador fez (também usada ao carregar o save)
+function fazerTravessia(t, como) {
+  if (!t) return;
+  t.tipo = 'rua'; t.area = 'asfalto'; t.obra = null;
+  if (como === 'ponte') { t.ponte = true; t.h = 0; } else t.trilho = true;
+}
+
+// o círculo da rotatória (fechado: o último ponto = o primeiro), no sentido anti-horário visto de cima (mão do Brasil)
+function circuloDaRotatoria(c, raio) {
+  const n = 28, out = [];
+  for (let i = 0; i <= n; i++) { const a = -i / n * Math.PI * 2; out.push([c[0] + Math.cos(a) * raio, c[1] + Math.sin(a) * raio]); }
+  out.centro = [c[0], c[1]];
+  return out;
+}
+
+// (ciclo 5, ideia do mod Parallel Road Tool) via paralela: o trecho de uma via que já existe entre os pontos A e B,
+// afastado "d" para o lado. Devolve a linha (pontos) ou null.
+function linhaDeUmaVia(v) { const l = []; for (let k = 0; k < v.p.length; k += 2) l.push([v.p[k] / 20, v.p[k + 1] / 20]); return l; }
+function projetarNaLinha(l, x, z) {
+  let melhor = null, s = 0;
+  for (let i = 0; i + 1 < l.length; i++) {
+    const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1e-9;
+    const u = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / (L * L)));
+    const px = x0 + u * (x1 - x0), pz = z0 + u * (z1 - z0), d = Math.hypot(x - px, z - pz);
+    if (!melhor || d < melhor.d) {
+      const lado = Math.sign((x1 - x0) * (z - z0) - (z1 - z0) * (x - x0)) || 1;
+      melhor = { s: s + u * L, d, lado };
+    }
+    s += L;
+  }
+  return melhor;
+}
+function linhaParalela(v, xA, zA, xB, zB, encaixe) {
+  const l = linhaDensa(linhaDeUmaVia(v));
+  const a = projetarNaLinha(l, xA, zA), b = projetarNaLinha(l, xB, zB);
+  if (!a || !b) return null;
+  // distância: a do ponto B (onde está o mouse), em passos de meio quadrado com encaixe; nunca menos que a via caber ao lado
+  let d = b.d;
+  if (encaixe) d = Math.max(1, Math.round(d * 2) / 2);
+  const lado = b.lado, s0 = Math.min(a.s, b.s), s1 = Math.max(a.s, b.s);
+  if (s1 - s0 < 0.6) return null;
+  const out = [];
+  let s = 0;
+  for (let i = 0; i + 1 < l.length; i++) {
+    const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1e-9;
+    const nx = -(z1 - z0) / L * lado * d, nz = (x1 - x0) / L * lado * d;
+    // lado: o mesmo sinal de projetarNaLinha (produto vetorial); a normal (−dz, dx) aponta para o lado positivo
+    if (s + L >= s0 && s <= s1) {
+      const u0 = Math.max(0, (s0 - s) / L), u1 = Math.min(1, (s1 - s) / L);
+      if (!out.length) out.push([x0 + u0 * (x1 - x0) + nx, z0 + u0 * (z1 - z0) + nz]);
+      out.push([x0 + u1 * (x1 - x0) + nx, z0 + u1 * (z1 - z0) + nz]);
+    }
+    s += L;
+  }
+  // a via afastada pode ficar com bicos nas curvas por dentro: tira pontos que voltam para trás
+  const limpa = [out[0]];
+  for (let i = 1; i < out.length; i++) { const p = limpa[limpa.length - 1]; if (Math.hypot(out[i][0] - p[0], out[i][1] - p[1]) > 0.05) limpa.push(out[i]); }
+  if (limpa.length < 2) return null;
+  const r = linhaDensa(limpa);
+  r.distancia = d;
+  return r;
+}
+
 function linhaDensa(l) {
   const out = [];
   for (let i = 0; i + 1 < l.length; i++) {

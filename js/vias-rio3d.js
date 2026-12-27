@@ -179,6 +179,22 @@ function montarViasReais3d() {
     }
   }
 
+  // (ciclo 4) a ilha das rotatórias do jogador: canteiro de grama com meio-fio, um pouco mais alto que o asfalto
+  const GRAMA_ILHA = new THREE.Color('#6f8a45');
+  for (const ro of (typeof estado !== 'undefined' && estado.rotatorias) || []) {
+    const cx = ro.x / 20, cz = ro.z / 20, ri = ro.r / 20 - 0.36 - 0.03, n = 28, y0 = chao(cx, cz) + 0.04;
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+      const p0 = [cx + Math.cos(a0) * ri, cz + Math.sin(a0) * ri], p1 = [cx + Math.cos(a1) * ri, cz + Math.sin(a1) * ri];
+      const q0 = [cx + Math.cos(a0) * (ri - 0.05), cz + Math.sin(a0) * (ri - 0.05)], q1 = [cx + Math.cos(a1) * (ri - 0.05), cz + Math.sin(a1) * (ri - 0.05)];
+      const y = (x, z) => Math.max(y0, chao(x, z) + 0.04);
+      // grama (fatia até o centro), meio-fio em cima e a lateral do meio-fio descendo até o asfalto
+      quadP([cx, y0, cz], [cx, y0, cz], [q1[0], y(...q1), q1[1]], [q0[0], y(...q0), q0[1]], GRAMA_ILHA);
+      quadP([q0[0], y(...q0), q0[1]], [q1[0], y(...q1), q1[1]], [p1[0], y(...p1), p1[1]], [p0[0], y(...p0), p0[1]], MEIOFIO);
+      quadP([p0[0], y(...p0), p0[1]], [p1[0], y(...p1), p1[1]], [p1[0], chao(...p1) + 0.005, p1[1]], [p0[0], chao(...p0) + 0.005, p0[1]], MEIOFIO);
+    }
+  }
+
   const grupo = new THREE.Group();
   if (A.pos.length) {
     const g = new THREE.BufferGeometry();
