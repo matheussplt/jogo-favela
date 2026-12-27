@@ -26,7 +26,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_mover', 'via_zonear', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_setas', 'via_mover', 'via_zonear', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -555,4 +555,24 @@ function moverNo(no, x1, z1) {
   transito = null;
   recalcular();
   return r;
+}
+
+// ---------- (ciclo 11) SETAS DAS FAIXAS (ideia do mod TM:PE): cada clique na chegada de um cruzamento troca a seta ----------
+const MODOS_SETA = ['frente', 'direita', 'esquerda', 'frente-direita', 'frente-esquerda', 'todas', 'proibido'];
+const NOMES_SETA = { frente: 'só em frente', direita: 'só à direita', esquerda: 'só à esquerda', 'frente-direita': 'em frente ou à direita', 'frente-esquerda': 'em frente ou à esquerda', todas: 'todas as direções', proibido: 'proibido passar' };
+function trocarSeta(x, z) {
+  if (!viaPerto(x, z, 0.6)) return { ok: false, motivo: 'Clique numa rua, perto de um cruzamento.' };
+  if (!estado.setas) estado.setas = [];
+  let e = null, dm = 0.75;
+  for (const s of estado.setas) { const d = Math.hypot(s.x / 20 - x, s.z / 20 - z); if (d < dm) { dm = d; e = s; } }
+  let modo;
+  if (!e) { e = { x: Math.round(x * 20), z: Math.round(z * 20), m: 'frente' }; estado.setas.push(e); modo = e.m; }
+  else {
+    const i = MODOS_SETA.indexOf(e.m);
+    if (i === MODOS_SETA.length - 1) { estado.setas.splice(estado.setas.indexOf(e), 1); modo = null; }
+    else { e.m = MODOS_SETA[i + 1]; modo = e.m; }
+  }
+  estado.versaoVias = (estado.versaoVias || 0) + 1;
+  recalcular();
+  return { ok: true, modo, nome: modo ? NOMES_SETA[modo] : 'volta ao normal' };
 }

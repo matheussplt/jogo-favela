@@ -114,6 +114,27 @@ function estruturaDaElevada3d(v, pts, nor, y, elev, s, quad) {
   }
 }
 
+// a escolha de setas que o jogador fez perto deste ponto (estado.setas = [{ x, z, m }])
+function setaEscolhida3d(x, z) {
+  let melhor = null, dm = 0.75;
+  for (const e of estado.setas || []) { const d = Math.hypot(e.x / 20 - x, e.z / 20 - z); if (d < dm) { dm = d; melhor = e.m; } }
+  return melhor;
+}
+// seta pintada no chão: d = para onde anda, r = a direita; modo: frente, esquerda, direita, frente-direita, frente-esquerda, todas
+function desenharSeta3d(quad, x, y, z, dx, dz, rx, rz, modo, cor) {
+  const P = (f, l) => [x + dx * f + rx * l, y, z + dz * f + rz * l];
+  const reta = (f0, l0, f1, l1, w) => {
+    const ax = f1 - f0, al = l1 - l0, L = Math.hypot(ax, al) || 1, nf = -al / L * w, nl = ax / L * w;
+    quad(P(f0 + nf, l0 + nl), P(f1 + nf, l1 + nl), P(f1 - nf, l1 - nl), P(f0 - nf, l0 - nl), cor);
+  };
+  const ponta = (f, l, df, dl) => quad(P(f + df * 0.05, l + dl * 0.05), P(f - dl * 0.028, l + df * 0.028), P(f, l), P(f + dl * 0.028, l - df * 0.028), cor);
+  reta(-0.12, 0, 0, 0, 0.009);
+  if (modo === 'frente' || modo === 'frente-direita' || modo === 'frente-esquerda' || modo === 'todas') { reta(0, 0, 0.05, 0, 0.009); ponta(0.05, 0, 1, 0); }
+  if (modo === 'direita' || modo === 'frente-direita' || modo === 'todas') { reta(-0.01, 0, -0.01, 0.05, 0.009); ponta(-0.01, 0.05, 0, 1); }
+  if (modo === 'esquerda' || modo === 'frente-esquerda' || modo === 'todas') { reta(-0.01, 0, -0.01, -0.05, 0.009); ponta(-0.01, -0.05, 0, -1); }
+  if (modo === 'proibido') { reta(-0.04, -0.04, 0.04, 0.04, 0.008); reta(-0.04, 0.04, 0.04, -0.04, 0.008); }
+}
+
 function montarViasReais3d() {
   const vias = viasDoMapaReal3d();
   if (!vias) return null;
@@ -250,6 +271,27 @@ function montarViasReais3d() {
         // listras ao longo da via, lado a lado na largura
         for (let o = -m + 0.05; o < m - 0.05; o += 0.1) faixa(o, o + 0.05, 0.019, BRANCO, false, si => si >= lo && si <= hi);
       }
+    }
+    // 4) (ciclo 11, ideia do mod TM:PE) SETAS no asfalto antes de cada cruzamento, na faixa de quem chega.
+    // Avenida: sempre (padrão = todas as direções). Rua: só onde o jogador escolheu com a ferramenta Setas.
+    for (const sj of sJ) for (const lado of [-1, 1]) {
+      // lado −1: quem chega andando no sentido +s (antes do cruzamento); lado +1: quem chega no sentido −s
+      const sa = sj + lado * (folga + 0.3);
+      if (sa < 0.2 || sa > s[N - 1] - 0.2 || !longeDoCruzamento(sa, folga + 0.2)) continue;
+      let i = 0; while (i < N - 2 && s[i + 1] < sa) i++;
+      if (!aindaRua[i]) continue;
+      const u = (sa - s[i]) / ((s[i + 1] - s[i]) || 1);
+      const px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pz = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u, py = y[i] + (y[i + 1] - y[i]) * u;
+      const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) || 1;
+      const sent = -lado;                               // sentido de quem anda até o cruzamento
+      const dx = (pts[i + 1][0] - pts[i][0]) / L * sent, dz = (pts[i + 1][1] - pts[i][1]) / L * sent;
+      const rx = nor[i][0] * sent, rz = nor[i][1] * sent;   // a direita de quem anda (mão do Brasil)
+      const maoV = v.c === 'brt' ? 0.71 : v.c === 'avdupla' ? 0.4 : v.c === 'av' ? 0.22 : 0.16;
+      const cx = px + rx * (v.o ? 0 : maoV), cz = pz + rz * (v.o ? 0 : maoV);
+      if (v.o && sent < 0) continue;                    // mão única: só quem anda no sentido do desenho
+      const escolha = setaEscolhida3d(cx, cz);
+      if (!escolha && v.c === 'rua') continue;
+      desenharSeta3d(quadP, cx, py + 0.02, cz, dx, dz, rx, rz, escolha || 'todas', BRANCO);
     }
   }
 
