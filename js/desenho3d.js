@@ -809,9 +809,15 @@ function favelaEmVolta(t) {
 function corDoChao3d(t) {
   const n = ruido(t.x, t.y);
   // mapa real: o asfalto vem da linha da via (vias-rio3d.js); o quadrado de rua é a calçada de cimento em volta
-  if (t.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t)) return misturar('#8f897c', '#9d9688', n);
+  // (27/12) o resto do quadrado (fora do asfalto e da calçada desenhados pela linha) é canteiro de grama: acabou a
+  // "escadinha" cinza de quadrados em volta de toda rua torta
+  // (com casa do lado vira calçada de cimento até a parede, como no subúrbio de verdade)
+  if (t.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t)) {
+    const comCasa = vizinhos4(t).some(v => v.obra && !chaoDeGrama(v.obra.tipo));
+    return comCasa ? misturar('#8f897c', '#9d9688', n) : misturar(misturar('#6e8048', '#7f9152', n), '#8f897c', 0.25);
+  }
   if (t.tipo === 'rua') return formaDaRua(t).forma === 'diagonal' ? misturar('#6e8048', '#7f9152', n) : '#5a5955'; // esquina diagonal: o canto de fora é grama
-  if (t.tipo === 'trilho') return '#857c71';
+  if (t.tipo === 'trilho') return typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d() ? misturar('#6e7a4c', '#7c7f56', n) : '#857c71'; // mapa real: o leito vem da linha (vias-rio3d.js), em volta é capim
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') {
     if (t.enfeite === 'favela') return '#6f5e44';
@@ -930,7 +936,8 @@ function montarTerreno3d() {
     }
     if (t.ponte) lajeDaPonte3d(t, quad);
     // ruas, trilhos: uma "pele" com textura por cima do chão (na ponte, por cima da laje)
-    if (t.tipo === 'rua' || t.trilho) {
+    const trilhoPelaLinha = t.trilho && typeof tremDoMapaReal3d === 'function' && !!tremDoMapaReal3d();
+    if (t.tipo === 'rua' || (t.trilho && !trilhoPelaLinha)) {
       const y0 = (t.ponte ? 0 : k[0]) + 0.012;
       const cantos = [[x, y0, y], [x + 1, y0, y], [x + 1, y0, y + 1], [x, y0, y + 1]];
       const pelaVia = typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t);
@@ -962,7 +969,7 @@ function montarTerreno3d() {
         const uvs = cruz || f.eixo === 'x' ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
         empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], cantos, uvs);
       }
-      if (t.trilho) {
+      if (t.trilho && !trilhoPelaLinha) {
         // passagem de nível (rua cruzando a linha): só a faixa dos trilhos, com placas de concreto entre eles; o asfalto
         // e as calçadas da rua continuam aparecendo por baixo (antes era brita e dormente no meio da rua)
         const lista = t.tipo === 'rua' ? 'passagem' : 'trilho';
@@ -1023,6 +1030,8 @@ function montarTerreno3d() {
   if (sinais) grupo.add(sinais);
   const viasReais = typeof montarViasReais3d === 'function' ? montarViasReais3d() : null;
   if (viasReais) grupo.add(viasReais);
+  const tremReal = typeof montarTremReal3d === 'function' ? montarTremReal3d() : null;
+  if (tremReal) grupo.add(tremReal);
   grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
@@ -1525,6 +1534,7 @@ function atualizarCamera3d() {
     const o = Math.max(0, Math.min(1, (32 - dist) / 14));
     g3.mat.fio.opacity = o * 0.9;
     g3.mat.fio.visible = o > 0.02;
+    if (g3.fioUniforms) g3.fioUniforms.uFioLonge.value = Math.max(8, dist * 1.25 + 4);
   }
   // névoa: começa depois do que a câmera está olhando (perto fica nítido, longe fica azulado/quente)
   g3.cena.fog.near = dist * 0.9;
@@ -1897,6 +1907,7 @@ function geoTetoDoVagao3d() {
 // quadrados atravessando as duas linhas, fio de contato em cima de cada linha (a 0,42) e o cabo mensageiro com barriga.
 // Postes fora da passagem de nível e da ponte. Os fios usam o material dos fios dos postes (somem de longe).
 function catenaria3d() {
+  if (typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d()) return new THREE.Group();   // mapa real: vias-rio3d.js
   const geos = [], fios = [];
   const [l1, l2] = LINHA_TREM;
   const z1 = l1 + 0.12, z2 = l2 + 1 - 0.12, hV = 0.5;
@@ -2052,7 +2063,7 @@ function atualizarTransito3d(tempo) {
       q.setFromAxisAngle(eixoY, (it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? -Math.PI / 2 : 0) + virar);
       // (mapa real) a rua de verdade sobe o morro: o veículo/pessoa acompanha o chão
       let yChao = 0.012;
-      if (MAPA_REAL && tipo !== 'vagao') { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + 0.016; }
+      if (MAPA_REAL) { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + (tipo === 'vagao' ? 0.03 : 0.016); }
       v.set(it.x, yChao, it.y);
       s.set(1, 1, 1);
       m4.compose(v, q, s);
@@ -2066,7 +2077,8 @@ function atualizarTransito3d(tempo) {
       // (sessão 23, fotos da SuperVia) cabine nas duas pontas do trem: série 4000 verde-água, série 5000 azul
       if (tipo === 'vagao' && (it.primeiro || it.ultimo) && f.cabine && n.cabine < f.cabine.instanceMatrix.count) {
         const lado = (it.primeiro ? 1 : -1) * (it.frenteDireita ? 1 : -1);
-        m4.compose(v.set(it.x + lado * 0.455, 0.012, it.y), q.setFromAxisAngle(eixoY, lado > 0 ? 0 : Math.PI), s);
+        const ang = it.angulo !== undefined ? it.angulo : 0;
+        m4.compose(v.set(it.x + lado * 0.455 * Math.cos(ang), yChao, it.y - lado * 0.455 * Math.sin(ang)), q.setFromAxisAngle(eixoY, ang + (lado > 0 ? 0 : Math.PI)), s);
         f.cabine.setMatrixAt(n.cabine, m4);
         f.cabine.setColorAt(n.cabine, cor.set(it.linha ? '#2f5fc4' : '#2fb3c4'));
         n.cabine++;
@@ -2257,6 +2269,7 @@ function texturaMuroTrem() {
 }
 
 function muroDoTrem3d() {
+  if (typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d()) return null;   // mapa real: o muro segue a linha (vias-rio3d.js)
   const pos = [], uv = [], nor = [];
   const alt = 0.36, gross = 0.05;
   const ehTrilho = q => q && q.trilho;
@@ -2411,6 +2424,7 @@ function postesEFios3d() {
       for (let si = 0.6 + rnd(iv + 7, 1) * 0.8; si < total - 0.3; si += 2) {
         if (sJ.some(q => Math.abs(q - si) < W + 0.35)) { ultimo = null; continue; }   // não no meio do cruzamento
         const [cx, cz, tx, tz] = naLinha(si);
+        if (!quadradoEhRua3d(cx, cz)) { ultimo = null; continue; }   // pedaço de rua demolido pelo jogador
         const nx = -tz * lado, nz = tx * lado;          // para a calçada do poste
         const px = cx + nx * (W + 0.1), pz = cz + nz * (W + 0.1);
         const q = quadradoEm(Math.floor(px), Math.floor(pz));
@@ -2590,6 +2604,17 @@ function postesEFios3d() {
     g3.mat.trafo = new THREE.MeshStandardMaterial({ color: '#6f7a80', roughness: 0.5, metalness: 0.4 });
     g3.mat.lampadaRua = new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffc970', emissiveIntensity: 0 });
     g3.mat.fio = new THREE.LineBasicMaterial({ color: '#1a1a1a', transparent: true, opacity: 0.9 });
+    // (27/12, mapa real) de longe os fios da cidade inteira viravam faixas pretas no horizonte: cada fio some devagar
+    // com a distância até a câmera (uFioLonge = onde já sumiu, em unidades do mundo)
+    g3.fioUniforms = { uFioLonge: { value: 14 } };
+    g3.mat.fio.onBeforeCompile = sh => {
+      sh.uniforms.uFioLonge = g3.fioUniforms.uFioLonge;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vDistFio;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vDistFio = -mvPosition.z;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vDistFio;\nuniform float uFioLonge;\nvoid main() {')
+        .replace('#include <output_fragment>', '#include <output_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(uFioLonge * 0.45, uFioLonge, vDistFio);')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(uFioLonge * 0.45, uFioLonge, vDistFio);');
+    };
     (g3.lampadas = g3.lampadas || new Set()).add(g3.mat.lampadaRua);
   }
   inst(new THREE.CylinderGeometry(0.011, 0.017, H, 5).translate(0, H / 2, 0), g3.mat.poste, postes, true);

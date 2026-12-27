@@ -427,6 +427,54 @@ def gerar(pasta, relevo_npy):
         qs = quadrados_da_linha(pontos_way(e))
         for i, j in qs:
             trilho[j, i] = True
+        linhas_trem.append({'m': 1 if t.get('railway') == 'subway' else 0, 'pts': pontos_way(e)})
+    # (27/12, dono: "linhas de trem mais reais") cada via de verdade (Via A, B, C... e as do metrô) e as plataformas,
+    # em coordenadas do jogo, para o 3D desenhar os trilhos pela linha real
+    # No mapa as vias ficam a ~4 m uma da outra (0,1 quadrado): no desenho (≈ 10 m por unidade) iam ficar umas por cima
+    # das outras. Então juntamos as vias paralelas num CORREDOR (a linha mais comprida) e contamos quantas vias
+    # passam em cada ponto dele (n): o 3D desenha n trilhos lado a lado com o espaçamento do desenho.
+    def denso(g, passo=0.25):
+        out = []
+        for (x0, y0), (x1, y1) in zip(g, g[1:]):
+            k = max(1, int(math.hypot(x1 - x0, y1 - y0) / passo))
+            out += [(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k) for i in range(k)]
+        return out + g[-1:]
+    def dist_linha(p, linha):
+        best = 1e9
+        for (x0, y0), (x1, y1) in zip(linha, linha[1:]):
+            L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2 or 1e-9
+            u = max(0, min(1, ((p[0] - x0) * (x1 - x0) + (p[1] - y0) * (y1 - y0)) / L2))
+            best = min(best, math.hypot(p[0] - x0 - u * (x1 - x0), p[1] - y0 - u * (y1 - y0)))
+        return best
+    gs = []
+    for l in linhas_trem:
+        g = [(x - BORDA, y - BORDA) for x, y in (para_grade(lo, la) for lo, la in l['pts'])]
+        comp = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(g, g[1:]))
+        gs.append((comp, l['m'], g))
+    gs.sort(key=lambda z: -z[0])
+    corredores = []
+    for comp, m, g in gs:
+        d = denso(g)
+        if any(sum(1 for p in d if dist_linha(p, c['g']) < 0.6) >= 0.6 * len(d) for c in corredores):
+            continue
+        corredores.append({'m': m, 'g': g})
+    trem_vetor = []
+    for c in corredores:
+        idx = simplificar(c['g'], 0.02, [])
+        pts = [c['g'][k] for k in idx]
+        ns = []
+        for p in pts:
+            n = sum(1 for _, m2, g2 in gs if dist_linha(p, g2) < 0.45)
+            ns.append(max(2 if c['m'] == 0 else 2, min(4, n)))
+        # sem pulos: o número de vias muda devagar (máximo dos vizinhos)
+        ns = [max(ns[max(0, i - 1):i + 2]) for i in range(len(ns))]
+        trem_vetor.append({'m': c['m'], 'p': [round(v * 20) for xy in pts for v in xy], 'n': ns})
+    plataformas = []
+    for e in ler(pasta, 'trem.json')['elements']:
+        t = e.get('tags', {})
+        if e['type'] == 'way' and t.get('railway') == 'platform' and e.get('geometry'):
+            g = [(x - BORDA, y - BORDA) for x, y in (para_grade(lo, la) for lo, la in pontos_way(e))]
+            plataformas.append([round(c * 20) for xy in g for c in xy])
     estacoes = []
     for e in ler(pasta, 'trem.json')['elements']:
         t = e.get('tags', {})
@@ -466,11 +514,14 @@ def gerar(pasta, relevo_npy):
 
     # becos e escadarias de verdade dentro das favelas (caminhos a pé do OSM + ruas que viram beco na favela)
     beco = np.zeros((TOT, TOT), dtype=bool)
+    linhas_beco = []   # (27/12) a linha real de cada beco/escadaria, para o 3D desenhar a faixa fina pelo morro
     for e in ler(pasta, 'ruas.json')['elements']:
         t = e.get('tags', {})
         if t.get('highway') in {'footway', 'path', 'steps', 'pedestrian', 'service', 'track'} | RUAS:
             for i, j in quadrados_da_linha(pontos_way(e)):
                 beco[j, i] = True
+            if t.get('highway') in {'footway', 'path', 'steps', 'pedestrian', 'service', 'track', 'residential', 'unclassified', 'living_street'}:
+                linhas_beco.append((e, 1 if t.get('highway') == 'steps' else 0))
 
     # ---------- O QUE EXISTE em cada lote hoje (para a "cidade real pronta" e o Testar tudo) ----------
     # letra: H casa · A prédio de apartamentos · G galpão/indústria · E escola · B bombeiros · D polícia
@@ -581,7 +632,28 @@ def gerar(pasta, relevo_npy):
                         ocup[j + dj, i + di] = ocup[j, i]
                         break
     beco &= (tipo == 'f')
-    return {'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
+    # becos em faixa fina: só o trecho da linha que fica dentro da favela (e fora da rua de carro)
+    becos_vetor = []
+    for e, degrau in linhas_beco:
+        g = [(x - BORDA, y - BORDA) for x, y in (para_grade(lo, la) for lo, la in pontos_way(e))]
+        trecho = []
+        tem_favela = [False]
+        def fecha():
+            if len(trecho) >= 2 and tem_favela[0]:
+                idx = simplificar(trecho, 0.03, [])
+                becos_vetor.append({'e': degrau, 'p': [round(c * 20) for k in idx for c in trecho[k]]})
+        for x, y in g:
+            i, j = int(math.floor(x + BORDA)), int(math.floor(y + BORDA))
+            dentro = 0 <= i < TOT and 0 <= j < TOT and tipo[j, i] == 'f'
+            if dentro:
+                trecho.append((x, y)); tem_favela[0] = True
+            else:
+                if trecho:
+                    trecho.append((x, y)); fecha()
+                tem_favela[0] = False
+                trecho = [(x, y)] if 0 <= i < TOT and 0 <= j < TOT and tipo[j, i] == 'r' else []
+        fecha()
+    return {'becos': becos_vetor, 'trem': trem_vetor, 'plataformas': plataformas, 'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
             'bairros': bairros, 'estacoes': estacoes, 'nomes_rua': nomes_rua, 'principal': principal, 'alt': alt,
             'vias': vias_vetor}
 
@@ -657,6 +729,8 @@ def escrever_js(r, saida):
         'ocupacao': [''.join(r['ocup'][j]) for j in range(TOT)],
         'beco': [''.join('1' if v else '0' for v in r['beco'][j]) for j in range(TOT)],
         'vias': r['vias'],
+        'becos': r['becos'],
+        'trem': r['trem'], 'plataformas': r['plataformas'],
     }
     if 'longe_alt' in r:
         dados['longe'] = {'de': LONGE_DE, 'passo': LONGE_PASSO, 'n': r['longe_alt'].shape[0],

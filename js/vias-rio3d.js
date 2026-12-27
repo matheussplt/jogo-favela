@@ -35,6 +35,14 @@ function texturaAsfaltoVia3d() {
   });
 }
 
+// o ponto (x, z) cai num quadrado que é rua? (fora do mapa jogável: sim, é cidade de enfeite)
+function quadradoEhRua3d(x, z) {
+  const q = quadradoEm(Math.floor(x), Math.floor(z));
+  if (!q) return true;
+  if (q.fundo) return true;
+  return q.tipo === 'rua' || !!q.ponte || q.tipo === 'canal' || q.tipo === 'trilho';
+}
+
 function montarViasReais3d() {
   const vias = viasDoMapaReal3d();
   if (!vias) return null;
@@ -50,12 +58,16 @@ function montarViasReais3d() {
   const quadA = (a, b, c, d, cc) => {
     for (const p of [a, b, c, a, c, d]) { A.pos.push(p[0], p[1], p[2]); A.uv.push(p[0] * 0.5, p[2] * 0.5); A.cor.push(cc.r, cc.g, cc.b); }
   };
+  const K = { pos: [], cor: [] };   // calçada (por baixo do asfalto das outras vias)
+  const quadK = (a, b, c, d, cc) => {
+    for (const p of [a, b, c, a, c, d]) { K.pos.push(p[0], p[1], p[2]); K.cor.push(cc.r, cc.g, cc.b); }
+  };
   const quadP = (a, b, c, d, cc) => {
     for (const p of [a, b, c, a, c, d]) { P.pos.push(p[0], p[1], p[2]); P.cor.push(cc.r, cc.g, cc.b); }
   };
   const ASFALTO = new THREE.Color(1, 1, 1), CONCRETO = new THREE.Color('#7f7a70');
   const AMARELO = new THREE.Color('#d8c25a'), BRANCO = new THREE.Color('#e4e0d4'), MEIOFIO = new THREE.Color('#bdb6a6');
-  const CANTEIRO = new THREE.Color('#5f7040'), SEPARADOR = new THREE.Color('#a59e8e');
+  const CANTEIRO = new THREE.Color('#5f7040'), SEPARADOR = new THREE.Color('#a59e8e'), CALCADA = new THREE.Color('#9a9385');
 
   for (const v of vias) {
     // linha da via, mais densa (para seguir o morro), com a distância ao longo dela (s)
@@ -83,19 +95,26 @@ function montarViasReais3d() {
       return [-tz, tx];
     });
     const y = pts.map(p => chao(p[0], p[1]));
+    // (27/12, dono: "poder demolir e construir ruas novas") o pedaço da via só aparece onde o quadrado ainda é rua
+    const aindaRua = pts.slice(0, -1).map((p, i) => quadradoEhRua3d((p[0] + pts[i + 1][0]) / 2, (p[1] + pts[i + 1][1]) / 2));
     // faixa entre os deslocamentos o0 e o1 (para o lado), da altura dy, só onde mostrar(sMeio) deixa
     const faixa = (o0, o1, dy, cc, ehAsfalto, mostrar) => {
       for (let i = 0; i < N - 1; i++) {
+        if (!aindaRua[i]) continue;   // o jogador demoliu esse pedaço da rua
         if (mostrar && !mostrar((s[i] + s[i + 1]) / 2)) continue;
         const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], [nx0, nz0] = nor[i], [nx1, nz1] = nor[i + 1];
         const a = [x0 + nx0 * o0, y[i] + dy, z0 + nz0 * o0], b = [x1 + nx1 * o0, y[i + 1] + dy, z1 + nz1 * o0];
         const c = [x1 + nx1 * o1, y[i + 1] + dy, z1 + nz1 * o1], d = [x0 + nx0 * o1, y[i] + dy, z0 + nz0 * o1];
-        (ehAsfalto ? quadA : quadP)(a, b, c, d, cc);
+        (ehAsfalto === 'calcada' ? quadK : ehAsfalto ? quadA : quadP)(a, b, c, d, cc);
       }
     };
     const W = LARGURA_VIA3D[v.c] || 0.72, m = W / 2;
     const tracejado = (comp, vao, folga) => si => longeDoCruzamento(si, folga) && (si % (comp + vao)) < comp;
     const corrido = folga => si => longeDoCruzamento(si, folga);
+    // 0) calçada de cimento dos dois lados (larga na avenida), por baixo do asfalto de quem cruza
+    const lc = v.c === 'rua' ? 0.16 : 0.2;
+    faixa(-m - lc, -m, 0.013, CALCADA, 'calcada');
+    faixa(m, m + lc, 0.013, CALCADA, 'calcada');
     // 1) asfalto da via inteira
     faixa(-m, m, 0.014, ASFALTO, true);
     // 2) meio-fio dos dois lados (some no cruzamento, onde a outra rua entra)
@@ -143,6 +162,16 @@ function montarViasReais3d() {
     malha.receiveShadow = true;
     grupo.add(malha);
   }
+  if (K.pos.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(K.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(K.cor, 3));
+    g.computeVertexNormals();
+    if (!g3.mat.calcadaVia) g3.mat.calcadaVia = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, side: THREE.DoubleSide });
+    const malha = new THREE.Mesh(g, g3.mat.calcadaVia);
+    malha.receiveShadow = true;
+    grupo.add(malha);
+  }
   if (P.pos.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
@@ -154,4 +183,288 @@ function montarViasReais3d() {
     grupo.add(malha);
   }
   return grupo;
+}
+
+// =============================================================
+// BECOS FINOS (27/12, mapa real): os becos e escadarias de verdade das favelas (MAPA_RIO.becos) desenhados pela linha
+// real, dentro do quadrado de escadaria (js/modelos3d.js, becoFino3d). Prova primeiro no Juramento
+// (BECOS_FINOS_SO = 'Juramento'); null = em todas as favelas.
+// =============================================================
+const BECOS_FINOS_SO = (typeof location !== 'undefined' && /becos=0/.test(location.search)) ? '#nenhuma' : null;   // prova no Juramento aprovada (27/12): agora em todas as favelas
+let becosPorTile3d = null;
+function becosFinosPorTile3d() {
+  if (becosPorTile3d) return becosPorTile3d;
+  becosPorTile3d = new Map();
+  if (!MAPA_REAL || typeof MAPA_RIO === 'undefined' || !MAPA_RIO.becos) return becosPorTile3d;
+  const vale = (x, y) => {
+    if (!BECOS_FINOS_SO) return true;
+    const f = typeof favelaRio === 'function' ? favelaRio(x, y) : null;
+    return !!f && ((f.complexo || '') + ' ' + (f.nome || '')).indexOf(BECOS_FINOS_SO) >= 0;
+  };
+  for (const b of MAPA_RIO.becos) {
+    for (let k = 2; k < b.p.length; k += 2) {
+      const x0 = b.p[k - 2] / 20, z0 = b.p[k - 1] / 20, x1 = b.p[k] / 20, z1 = b.p[k + 1] / 20;
+      const comp = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(comp / 0.05));
+      const vistos = new Set();
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n;
+        const tx = Math.floor(x), tz = Math.floor(z), chave = tx + ',' + tz;
+        if (vistos.has(chave) || !vale(tx, tz)) continue;
+        vistos.add(chave);
+        if (!becosPorTile3d.has(chave)) becosPorTile3d.set(chave, []);
+        becosPorTile3d.get(chave).push([x0 - tx, z0 - tz, x1 - tx, z1 - tz]);
+      }
+    }
+  }
+  return becosPorTile3d;
+}
+// os trechos de beco real que passam por este quadrado (coordenadas do quadrado), ou null
+function linhaDoBeco3d(t) {
+  if (!MAPA_REAL || !t || t.area !== 'favela' || !t.obra || t.obra.tipo !== 'escadaria') return null;
+  return becosFinosPorTile3d().get(t.x + ',' + t.y) || null;
+}
+
+// =============================================================
+// LINHA DO TREM REAL (27/12, dono: "muito slop e non sense, principalmente com a linha de trem ... criar linhas de trem
+// mais reais"). Antes, no mapa real, o trilho era a pele de cada quadrado (escadinha), o muro só sabia ficar em x e o
+// trem andava nas fileiras y = 25/26 do mapa inventado (passava por cima das casas!). Agora vem tudo de MAPA_RIO.trem
+// (corredores do OSM: SuperVia e metrô Linha 2; n = quantas vias passam em cada ponto, 2 a 4) e MAPA_RIO.plataformas:
+// leito de brita, dormentes de concreto, 2 trilhos de aço por via, muro de placas dos dois lados (abre nas passagens
+// de nível e nas estações), catenária na SuperVia e as plataformas de verdade. O trem anda pelo corredor.
+// =============================================================
+const ENTRE_VIAS3D = 0.34, BITOLA3D = 0.13;
+function tremDoMapaReal3d() {
+  return MAPA_REAL && typeof MAPA_RIO !== 'undefined' && MAPA_RIO.trem && MAPA_RIO.trem.length ? MAPA_RIO.trem : null;
+}
+// pontos do corredor com o deslocamento lateral de cada via: [{x, z, ux, uz, n}] (ux/uz = direção, média nas quinas)
+function pontosDoCorredor3d(c) {
+  const p = [];
+  for (let k = 0; k < c.p.length; k += 2) p.push({ x: c.p[k] / 20, z: c.p[k + 1] / 20, n: c.n ? c.n[k / 2] : 2 });
+  for (let i = 0; i < p.length; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
+    const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    p[i].ux = (b.x - a.x) / L; p[i].uz = (b.z - a.z) / L;
+  }
+  return p;
+}
+// a linha de uma via (deslocada "off" para o lado), em pedaços de no máximo "passo"
+function viaDoCorredor3d(pts, off, passo) {
+  const out = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const L = Math.hypot(b.x - a.x, b.z - a.z), k = Math.max(1, Math.ceil(L / passo));
+    for (let j = 0; j < k; j++) {
+      const f = j / k;
+      const ux = a.ux + (b.ux - a.ux) * f, uz = a.uz + (b.uz - a.uz) * f, n = Math.hypot(ux, uz) || 1;
+      const o = typeof off === 'function' ? off(a.n + (b.n - a.n) * f) : off;
+      out.push({ x: a.x + (b.x - a.x) * f - (uz / n) * o, z: a.z + (b.z - a.z) * f + (ux / n) * o, ux: ux / n, uz: uz / n, nv: a.n + (b.n - a.n) * f });
+    }
+  }
+  const u = pts[pts.length - 1];
+  const o = typeof off === 'function' ? off(u.n) : off;
+  out.push({ x: u.x - u.uz * o, z: u.z + u.ux * o, ux: u.ux, uz: u.uz, nv: u.n });
+  return out;
+}
+// deslocamento da via i (de n) a partir do eixo do corredor
+const offDaVia3d = (i) => (n) => (i - (Math.round(n) - 1) / 2) * ENTRE_VIAS3D;
+
+function montarTremReal3d() {
+  const trens = tremDoMapaReal3d();
+  if (!trens) return null;
+  const chao = (x, z) => {
+    const q = quadradoEm(Math.floor(x), Math.floor(z));
+    if (!q || q.ponte) return 0;
+    return alturaNoPonto3d(q, x - q.x, z - q.y) * ALT;
+  };
+  const C = { pos: [], cor: [] }, M = { pos: [], uv: [], nor: [] };
+  const cor = new THREE.Color();
+  const tri = (A, a, b, c, cc) => { for (const p of [a, b, c]) { A.pos.push(p[0], p[1], p[2]); A.cor.push(cc.r, cc.g, cc.b); } };
+  const quad = (a, b, c, d, cc) => { tri(C, a, b, c, cc); tri(C, a, c, d, cc); };
+  // caixa orientada: centro (x, z), direção (ux, uz), comprimento, largura, do y0 ao y1 (sem fundo)
+  const caixa = (x, z, ux, uz, comp, larg, y0, y1, cc, lados = true) => {
+    const ax = ux * comp / 2, az = uz * comp / 2, bx = -uz * larg / 2, bz = ux * larg / 2;
+    const P = [[x - ax - bx, z - az - bz], [x + ax - bx, z + az - bz], [x + ax + bx, z + az + bz], [x - ax + bx, z - az + bz]];
+    const t = P.map(([px, pz]) => [px, y1, pz]), b = P.map(([px, pz]) => [px, y0, pz]);
+    quad(t[0], t[3], t[2], t[1], cc);
+    if (!lados) return;
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(b[i], b[j], t[j], t[i], cc); }
+  };
+  const BRITA = new THREE.Color('#6f6a61'), BRITA2 = new THREE.Color('#7b756a'), DORMENTE = new THREE.Color('#a9a69d');
+  const ACO = new THREE.Color('#6c6a68'), POSTE = new THREE.Color('#7d8186'), PLATAF = new THREE.Color('#a8a397');
+  const AMARELO = new THREE.Color('#d9b836'), BORDA = new THREE.Color('#8d877a');
+  const fios = [];
+  const ehRua = (x, z) => { const q = quadradoEm(Math.floor(x), Math.floor(z)); return !!(q && q.tipo === 'rua'); };
+  const naEstacao = (x, z) => {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const q = quadradoEm(Math.floor(x) + dx, Math.floor(z) + dz);
+      if (q && q.obra && (q.obra.tipo === 'estacao' || q.obra.tipo === 'metro')) return true;
+    }
+    return false;
+  };
+  const perto = (x, z, lista, r) => lista.some(p => Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r && Math.hypot(p[0] - x, p[1] - z) < r);
+  // plataformas de verdade: perto delas o muro abre
+  const plats = (MAPA_RIO.plataformas || []).map(pl => { const p = []; for (let k = 0; k < pl.length; k += 2) p.push([pl[k] / 20, pl[k + 1] / 20]); return p; });
+  const pontosPlat = [];
+  for (const p of plats) for (const q of p) pontosPlat.push(q);
+  for (const c of trens) {
+    const pts = pontosDoCorredor3d(c);
+    if (pts.length < 2) continue;
+    // 1) o leito de brita (largura conforme o número de vias)
+    const leito = viaDoCorredor3d(pts, 0, 0.25);
+    for (let i = 0; i + 1 < leito.length; i++) {
+      const a = leito[i], b = leito[i + 1];
+      const la = ((Math.round(a.nv) - 1) * ENTRE_VIAS3D + 0.42) / 2, lb = ((Math.round(b.nv) - 1) * ENTRE_VIAS3D + 0.42) / 2;
+      const ya = chao(a.x, a.z) + 0.028, yb = chao(b.x, b.z) + 0.028;
+      if (ehRua(a.x, a.z) && ehRua(b.x, b.z)) continue;   // na passagem de nível a rua passa por cima da brita
+      const cc = (i % 7) < 3 ? BRITA : BRITA2;
+      quad([a.x - a.uz * la, ya, a.z + a.ux * la], [a.x + a.uz * la, ya, a.z - a.ux * la], [b.x + b.uz * lb, yb, b.z - b.ux * lb], [b.x - b.uz * lb, yb, b.z + b.ux * lb], cc);
+      // talude do leito (some na grama)
+      for (const s of [1, -1]) quad([a.x - s * a.uz * la, ya, a.z + s * a.ux * la], [a.x - s * a.uz * (la + 0.06), ya - 0.03, a.z + s * a.ux * (la + 0.06)],
+        [b.x - s * b.uz * (lb + 0.06), yb - 0.03, b.z + s * b.ux * (lb + 0.06)], [b.x - s * b.uz * lb, yb, b.z + s * b.ux * lb], BRITA);
+    }
+    // 2) cada via: dormentes e os 2 trilhos
+    const nMax = Math.max(...pts.map(p => Math.round(p.n)));
+    for (let v = 0; v < nMax; v++) {
+      const linha = viaDoCorredor3d(pts, offDaVia3d(v), 0.11);
+      for (let i = 0; i + 1 < linha.length; i++) {
+        const a = linha[i], b = linha[i + 1];
+        if (v >= Math.round(a.nv) || v >= Math.round(b.nv)) continue;
+        const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, y = chao(mx, mz) + 0.028;
+        const rua = ehRua(mx, mz);
+        if (!rua) caixa(mx, mz, a.uz, -a.ux, 0.24, 0.035, y, y + 0.012, DORMENTE, false);
+        const comp = Math.hypot(b.x - a.x, b.z - a.z) + 0.004;
+        for (const s of [-1, 1]) {
+          const ox = -a.uz * s * BITOLA3D / 2, oz = a.ux * s * BITOLA3D / 2;
+          caixa(mx + ox, mz + oz, a.ux, a.uz, comp, 0.012, rua ? y - 0.02 : y + 0.012, y + (rua ? 0.002 : 0.03), ACO);
+        }
+      }
+    }
+    // 3) o muro de placas dos dois lados (pichado, igual ao do mapa inventado) e 4) a catenária (só a SuperVia)
+    const lado = s => n => s * (((Math.round(n) - 1) * ENTRE_VIAS3D) / 2 + 0.36);
+    for (const s of [-1, 1]) {
+      const m = viaDoCorredor3d(pts, lado(s), 0.2);
+      for (let i = 0; i + 1 < m.length; i++) {
+        const a = m[i], b = m[i + 1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+        const q = quadradoEm(Math.floor(mx), Math.floor(mz));
+        if (!q || q.tipo === 'rua' || q.tipo === 'canal' || q.ponte || (q.obra && q.obra.tipo !== 'arvore') || naEstacao(mx, mz) || perto(mx, mz, pontosPlat, 0.5)) continue;
+        const y = chao(mx, mz), comp = Math.hypot(b.x - a.x, b.z - a.z) + 0.01, alt = 0.32;
+        // placa de concreto com textura: frente e verso (normal para os dois lados), topo
+        const ux = (b.x - a.x) / comp, uz = (b.z - a.z) / comp, bx = -uz * 0.025, bz = ux * 0.025;
+        const u0 = (i * 0.2) / 1.2, u1 = u0 + comp / 1.2;
+        for (const sg of [1, -1]) {
+          const P = [[a.x + sg * bx, y, a.z + sg * bz], [b.x + sg * bx, y, b.z + sg * bz], [b.x + sg * bx, y + alt, b.z + sg * bz], [a.x + sg * bx, y + alt, a.z + sg * bz]];
+          const ord = sg > 0 ? [0, 1, 2, 0, 2, 3] : [1, 0, 3, 1, 3, 2];
+          const U = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]];
+          for (const k of ord) { M.pos.push(...P[k]); M.uv.push(...U[k]); M.nor.push(sg * -uz, 0, sg * ux); }
+        }
+        caixa(mx, mz, ux, uz, comp, 0.05, y + alt - 0.005, y + alt + 0.005, BORDA, false);
+      }
+    }
+    if (!c.m) {
+      const portico = viaDoCorredor3d(pts, 0, 1.3);
+      let ant = null;
+      for (const p of portico) {
+        if (ehRua(p.x, p.z) || naEstacao(p.x, p.z)) { ant = null; continue; }
+        const n = Math.round(p.nv), meio = ((n - 1) * ENTRE_VIAS3D) / 2 + 0.24, y = chao(p.x, p.z), hV = 0.55;
+        for (const s of [-1, 1]) caixa(p.x - p.uz * s * meio, p.z + p.ux * s * meio, p.ux, p.uz, 0.03, 0.03, y, y + hV, POSTE);
+        caixa(p.x, p.z, -p.uz, p.ux, meio * 2 + 0.04, 0.025, y + hV - 0.025, y + hV, POSTE);
+        if (ant) for (let v = 0; v < n; v++) {
+          const o = (v - (n - 1) / 2) * ENTRE_VIAS3D, ao = (v - (Math.round(ant.nv) - 1) / 2) * ENTRE_VIAS3D;
+          if (v >= Math.round(ant.nv)) continue;
+          fios.push(ant.x - ant.uz * ao, y + 0.46, ant.z + ant.ux * ao, p.x - p.uz * o, y + 0.46, p.z + p.ux * o);
+          fios.push(ant.x - ant.uz * ao, y + hV - 0.04, ant.z + ant.ux * ao, (ant.x + p.x) / 2 - ((ant.uz + p.uz) / 2) * o, y + hV - 0.08, (ant.z + p.z) / 2 + ((ant.ux + p.ux) / 2) * o);
+          fios.push((ant.x + p.x) / 2 - ((ant.uz + p.uz) / 2) * o, y + hV - 0.08, (ant.z + p.z) / 2 + ((ant.ux + p.ux) / 2) * o, p.x - p.uz * o, y + hV - 0.04, p.z + p.ux * o);
+        }
+        ant = p;
+      }
+    }
+  }
+  // 5) plataformas (polígono do OSM, levantado 0,1, borda amarela de segurança)
+  for (const p of plats) {
+    if (p.length < 3) continue;
+    let cx = 0, cz = 0;
+    for (const q of p) { cx += q[0]; cz += q[1]; }
+    cx /= p.length; cz /= p.length;
+    const y = chao(cx, cz) + 0.1;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      tri(C, [cx, y, cz], [b[0], y, b[1]], [a[0], y, a[1]], PLATAF);
+      quad([a[0], y - 0.1, a[1]], [b[0], y - 0.1, b[1]], [b[0], y, b[1]], [a[0], y, a[1]], BORDA);
+      // faixa amarela de segurança na beira
+      const ix = (cx - a[0]), iz = (cz - a[1]), L = Math.hypot(ix, iz) || 1, jx = (cx - b[0]), jz = (cz - b[1]), J = Math.hypot(jx, jz) || 1;
+      const e = 0.04;
+      tri(C, [a[0], y + 0.002, a[1]], [b[0] + jx / J * e, y + 0.002, b[1] + jz / J * e], [b[0], y + 0.002, b[1]], AMARELO);
+      tri(C, [a[0], y + 0.002, a[1]], [a[0] + ix / L * e, y + 0.002, a[1] + iz / L * e], [b[0] + jx / J * e, y + 0.002, b[1] + jz / J * e], AMARELO);
+    }
+  }
+  const g = new THREE.Group();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(C.pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C.cor, 3));
+  geo.computeVertexNormals();
+  if (!g3.mat.tremReal) g3.mat.tremReal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, g3.mat.tremReal);
+  m.receiveShadow = true; m.castShadow = true;
+  g.add(m);
+  if (M.pos.length) {
+    const gm = new THREE.BufferGeometry();
+    gm.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3));
+    gm.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));
+    gm.setAttribute('uv', new THREE.Float32BufferAttribute(M.uv, 2));
+    if (!g3.mat.muroTrem) g3.mat.muroTrem = new THREE.MeshStandardMaterial({ map: texturaMuroTrem(), roughness: 0.95 });
+    const mm = new THREE.Mesh(gm, g3.mat.muroTrem);
+    mm.castShadow = true; mm.receiveShadow = true;
+    g.add(mm);
+  }
+  if (fios.length && g3.mat.fio) {
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(fios, 3));
+    g.add(new THREE.LineSegments(lg, g3.mat.fio));
+  }
+  return g;
+}
+
+// os trens do mapa real: em cada corredor comprido, um trem em cada sentido (na via da ponta), 6 vagões (SuperVia)
+// ou 4 (metrô). Devolve os vagões como itens do trânsito (x, y, angulo).
+function trensDoMapaReal(tempo, guardar) {
+  const trens = tremDoMapaReal3d();
+  if (!trens) return false;
+  if (!transito.corredoresTrem) {
+    transito.corredoresTrem = [];
+    for (const c of trens) {
+      const pts = pontosDoCorredor3d(c);
+      let L = 0;
+      for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      if (L < 8) continue;
+      const vias = [0, Math.max(1, Math.min(...pts.map(p => Math.round(p.n)))) - 1];
+      transito.corredoresTrem.push({ L, m: c.m, linhas: vias.map(v => viaDoCorredor3d(pts, offDaVia3d(v), 0.5)) });
+    }
+  }
+  const ponto = (linha, s) => {
+    let ac = 0;
+    for (let i = 1; i < linha.length; i++) {
+      const a = linha[i - 1], b = linha[i], d = Math.hypot(b.x - a.x, b.z - a.z);
+      if (ac + d >= s) { const f = (s - ac) / (d || 1); return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, ang: Math.atan2(-(b.z - a.z), b.x - a.x) }; }
+      ac += d;
+    }
+    return null;
+  };
+  transito.corredoresTrem.forEach((c, ci) => {
+    const nVag = c.m ? 4 : 6, ciclo = c.L + nVag + 20;
+    c.linhas.forEach((linha, li) => {
+      const sentido = li === 0 ? 1 : -1;
+      const andou = (tempo * 1.6 + li * ciclo * 0.5 + ci * 7.3) % ciclo;
+      const cabeca = sentido > 0 ? andou - 2 : c.L + 2 - andou;
+      for (let k = 0; k < nVag; k++) {
+        const s = cabeca - sentido * (k * 1.0 + 0.5);
+        if (s < 0.5 || s > c.L - 0.5) continue;
+        const p = ponto(linha, s);
+        if (!p) continue;
+        const alfa = Math.max(0, Math.min(1, s / 1.5, (c.L - s) / 1.5));
+        guardar(Math.floor(p.x), Math.floor(p.z), { x: p.x, y: p.z, tipo: 'vagao', alfa, angulo: p.ang + (sentido < 0 ? Math.PI : 0),
+          primeiro: k === 0, ultimo: k === nVag - 1, frenteDireita: true, linha: c.m ? 1 : 0 });
+      }
+    });
+  });
+  return true;
 }

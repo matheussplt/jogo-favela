@@ -918,7 +918,25 @@ function montarTransito() {
     if (comp < 1.5) continue;
     // mão de cada sentido (distância do meio da via), como em vias-rio3d.js
     const mao = v.c === 'brt' ? 0.71 : v.c === 'avdupla' ? 0.4 : v.c === 'av' ? 0.22 : 0.16;
-    faixas.push({ diagonal: true, pontos, comp, ini: 0, mao, maoUnica: !!v.o, brt: v.c === 'brt', via: v.c });
+    // a via é cortada onde o jogador demoliu a rua: cada pedaço que sobra vira uma faixa
+    const denso = [];
+    for (let i = 0; i + 1 < pontos.length; i++) {
+      const [x0, z0] = pontos[i], [x1, z1] = pontos[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3));
+      for (let k = 0; k < n; k++) denso.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
+    }
+    denso.push(pontos[pontos.length - 1]);
+    let pedaco = [];
+    const fecha = () => {
+      let c = 0;
+      for (let i = 1; i < pedaco.length; i++) c += Math.hypot(pedaco[i][0] - pedaco[i - 1][0], pedaco[i][1] - pedaco[i - 1][1]);
+      if (c >= 1.5) faixas.push({ diagonal: true, pontos: pedaco, comp: c, ini: 0, mao, maoUnica: !!v.o, brt: v.c === 'brt', via: v.c });
+      pedaco = [];
+    };
+    for (let i = 0; i < denso.length; i++) {
+      const ok = typeof quadradoEhRua3d !== 'function' || quadradoEhRua3d(denso[i][0], denso[i][1]);
+      if (ok) pedaco.push(denso[i]); else fecha();
+    }
+    fecha();
   }
   const ehDiag = q => q && q.tipo === 'rua' && !viasReais && formaDaRua(q).forma === 'diagonal';
   const vizDiag = q => { const f = formaDaRua(q); return [quadradoEm(q.x + f.dx, q.y), quadradoEm(q.x, q.y + f.dy)].filter(ehDiag); };
@@ -1085,6 +1103,9 @@ function prepararTransito(tempo) {
     const x = f.eixo === 'y' ? lado : ao, y = f.eixo === 'y' ? ao : lado;
     guardar(Math.floor(x), Math.floor(y), { x, y, tipo: 'pessoa', alfa: 1, semente: g.semente });
   }
+  // mapa real: o trem anda pelos corredores de verdade (js/vias-rio3d.js), não nas fileiras do mapa inventado
+  transito.tremX = {};
+  if (typeof g3 !== 'undefined' && g3.renderer && typeof trensDoMapaReal === 'function' && trensDoMapaReal(transito.tempo, guardar)) return;
   // o trem do subúrbio: um em cada sentido, 6 vagões, passando de tempos em tempos
   const xIni = -RAIO_ARREDORES, xFim = N - 1, rota = xFim - xIni;
   const ciclo = rota + 6 + 24;

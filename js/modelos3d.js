@@ -1819,6 +1819,9 @@ function vizinhosDaEscada3d(t) {
 // Segue o caminho (reta, curva em L, "T" ou cruzamento), com patamar no meio e degraus seguindo a encosta.
 // No morro, os cantos do quadrado que encostam em casas viram casas coladas no beco (o beco some no meio delas).
 function escadaria3d(t) {
+  // (27/12, mapa real) beco/escadaria de verdade: a faixa fina segue a linha do OSM e as casinhas fecham o resto
+  const finos = typeof linhaDoBeco3d === 'function' ? linhaDoBeco3d(t) : null;
+  if (finos) return becoFino3d(t, finos);
   const g = new THREE.Group();
   // (sessão 23, fotos do Complexo do Alemão e do Juramento) degrau de concreto cinza-médio gasto, mureta mais escura e
   // encardida, CORRIMÃO de cano de ferro num dos lados (com montantes) — em toda escadaria comprida do morro
@@ -1899,10 +1902,17 @@ function escadaria3d(t) {
     else celulas.push({ x0: -meio, x1: meio, z0: dy * meio, z1: dy * borda, andares, k: 30 + dy });
   }
   const sem = t.x * 977 + t.y * 131;
-  for (const c of celulas) {
+  for (const c of celulas) casinhaDoBeco3d(g, c, sem, h);
+  return g;
+}
+
+// uma casinha colada no beco (a mesma receita para o beco antigo e para o beco fino do mapa real).
+// c = { x0, x1, z0, z1 (no quadrado, −0,5..0,5), andares, k (semente), bx/bz opcionais (para que lado fica o beco) }
+function casinhaDoBeco3d(g, c, sem, h) {
+  {
     const xa = Math.min(c.x0, c.x1), xb = Math.max(c.x0, c.x1), za = Math.min(c.z0, c.z1), zb = Math.max(c.z0, c.z1);
     const w = xb - xa, d = zb - za;
-    if (w < 0.08 || d < 0.08) continue;
+    if (w < 0.08 || d < 0.08) return;
     const alturas = [[xa, za], [xb, za], [xb, zb], [xa, zb]].map(([x, z]) => h(0.5 + x, 0.5 + z));
     const baixo = Math.min(...alturas), alto = Math.max(...alturas);
     // no máximo 2 andares: o beco continua aparecendo de cima (o jogador precisa ver o caminho)
@@ -1919,7 +1929,7 @@ function escadaria3d(t) {
     const emb = alto - baixo + 0.02;
     if (emb > 0.03) g.add(pos(bloco(w, emb, d, tij ? fachada : matFachadaFavela(true, TONS_TIJOLO[0])), cx, baixo - 0.02, cz));
     // de que lado fica o beco: casa do canto olha para os dois lados de dentro; a do lado, para o meio
-    const bx = c.k >= 30 ? 0 : -Math.sign(cx), bz = c.k >= 20 && c.k < 30 ? 0 : -Math.sign(cz);
+    const bx = c.bx !== undefined ? c.bx : c.k >= 30 ? 0 : -Math.sign(cx), bz = c.bz !== undefined ? c.bz : c.k >= 20 && c.k < 30 ? 0 : -Math.sign(cz);
     // (silhueta, melhoria C) em 35% das casinhas de 2 andares o de cima recua para o lado de fora (terraço sobre o beco,
     // nunca cobrindo-o: o recuo vai para o lado contrário ao beco) e a cobertura varia: duas águas (cumeeira no lado maior),
     // meia-água caindo para o beco, ou a laje plana com caixas d'água de sempre. Cobertura só dentro do lote da casinha.
@@ -1974,6 +1984,89 @@ function escadaria3d(t) {
       const o = g.children[i], ddx = o.position.x - cx, ddz = o.position.z - cz;
       o.position.x = cx + ddx * cg + ddz * sg; o.position.z = cz - ddx * sg + ddz * cg;
       o.rotation.y += giro;
+    }
+  }
+}
+
+// (27/12, mapa real — pedido do dono: "becos etc.") Beco fino pela linha real do OSM (MAPA_RIO.becos, js/vias-rio3d.js):
+// um caminho de cimento de ~0,22 de largura (≈ 2 m) que acompanha o chão do morro; onde o morro é íngreme, cada passo
+// vira degrau com espelho e aparece a mureta. O resto do quadrado (longe da linha) fecha com casinhas coladas viradas
+// para o beco, como nas fotos do Juramento e do Alemão. Segs = [[x0, z0, x1, z1], ...] em coordenadas do quadrado (0..1).
+function becoFino3d(t, segs) {
+  const g = new THREE.Group();
+  const conc = matCor('#77746d', { roughness: 0.95 }), espelho = matCor('#5d5a54', { roughness: 0.95 });
+  const mureta = matCor('#76736c', { roughness: 0.95 });
+  const h = (fx, fy) => alturaNoPonto3d(t, Math.max(0, Math.min(1, fx)), Math.max(0, Math.min(1, fy))) * ALT;
+  const LARG = 0.22, PASSO = 0.07;
+  const distSeg = (px, pz, [x0, z0, x1, z1]) => {
+    const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz || 1e-9;
+    const u = Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / L2));
+    const qx = x0 + u * dx, qz = z0 + u * dz;
+    return [Math.hypot(px - qx, pz - qz), qx, qz];
+  };
+  const perto = (px, pz) => {
+    let best = [9, 0, 0];
+    for (const sg of segs) { const r = distSeg(px, pz, sg); if (r[0] < best[0]) best = r; }
+    return best;
+  };
+  // 1) o caminho: um passo a cada PASSO ao longo de cada trecho (só a parte dentro do quadrado)
+  for (const [x0, z0, x1, z1] of segs) {
+    const comp = Math.hypot(x1 - x0, z1 - z0);
+    if (comp < 0.01) continue;
+    const ux = (x1 - x0) / comp, uz = (z1 - z0) / comp, ang = Math.atan2(-uz, ux);
+    const n = Math.max(1, Math.ceil(comp / PASSO));
+    let antes = null;
+    for (let i = 0; i < n; i++) {
+      const f0 = i / n, f1 = (i + 1) / n, fm = (f0 + f1) / 2;
+      const mx = x0 + (x1 - x0) * fm, mz = z0 + (z1 - z0) * fm;
+      if (mx < -0.02 || mx > 1.02 || mz < -0.02 || mz > 1.02) { antes = null; continue; }
+      const y = h(mx, mz);
+      const queda = Math.abs(h(x0 + (x1 - x0) * f1, z0 + (z1 - z0) * f1) - h(x0 + (x1 - x0) * f0, z0 + (z1 - z0) * f0));
+      const grossura = 0.05 + queda;
+      const d = bloco(comp / n + 0.006, grossura, LARG, conc);
+      d.position.set(mx - 0.5, y - grossura + 0.012, mz - 0.5);
+      d.rotation.y = ang;
+      g.add(d);
+      // espelho do degrau (risco escuro na frente de cada passo) onde o morro cai
+      if (queda > 0.012) {
+        const e = bloco(0.012, 0.014, LARG * 0.98, espelho);
+        e.position.set(mx - 0.5, y + 0.001, mz - 0.5); e.rotation.y = ang; g.add(e);
+      }
+      // mureta baixa nos dois lados quando é escadaria (ladeira forte)
+      if (queda > 0.02) for (const lado of [-1, 1]) {
+        const m = bloco(comp / n + 0.006, 0.05, 0.022, mureta);
+        m.position.set(mx - 0.5 - uz * lado * (LARG / 2 + 0.011), y + 0.005, mz - 0.5 + ux * lado * (LARG / 2 + 0.011));
+        m.rotation.y = ang; g.add(m);
+      }
+      antes = y;
+    }
+  }
+  // 2) as casinhas: grade 4×4 no quadrado; cada célula longe do caminho vira casa (as vizinhas da mesma fileira juntam)
+  const viz = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) viz.push(andaresDoVizinho3d(tileEm(t.x + dx, t.y + dy)));
+  const andaresViz = Math.max(...viz);
+  if (t.area !== 'favela' || !andaresViz) return g;
+  const sem = t.x * 977 + t.y * 131, N = 4, L = 1 / N;
+  const livre = (i, j) => {
+    const xa = i * L, za = j * L;
+    for (const [px, pz] of [[xa, za], [xa + L, za], [xa, za + L], [xa + L, za + L], [xa + L / 2, za + L / 2]])
+      if (perto(px, pz)[0] < LARG / 2 + 0.04) return false;
+    return true;
+  };
+  for (let j = 0; j < N; j++) {
+    let i = 0;
+    while (i < N) {
+      if (!livre(i, j)) { i++; continue; }
+      let k = i;
+      while (k + 1 < N && livre(k + 1, j) && k - i < 1) k++;
+      const xa = i * L, xb = (k + 1) * L, za = j * L, zb = (j + 1) * L;
+      const [, qx, qz] = perto((xa + xb) / 2, (za + zb) / 2);
+      const vx = qx - (xa + xb) / 2, vz = qz - (za + zb) / 2;
+      // a frente (porta) olha para o beco
+      const bx = Math.abs(vx) >= Math.abs(vz) ? Math.sign(vx) : 0, bz = Math.abs(vx) >= Math.abs(vz) ? 0 : Math.sign(vz);
+      casinhaDoBeco3d(g, { x0: xa - 0.5 + 0.005, x1: xb - 0.5 - 0.005, z0: za - 0.5 + 0.005, z1: zb - 0.5 - 0.005,
+        andares: andaresViz, k: 40 + j * N + i, bx, bz }, sem, h);
+      i = k + 1;
     }
   }
   return g;

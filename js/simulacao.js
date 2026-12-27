@@ -492,6 +492,9 @@ function podeDemolir(t) {
   t = principalDe(t);
   if (t && !areaLiberada(t)) return { ok: false, motivo: 'Essa área ainda não é da prefeitura.' };
   if (t && !t.obra && ehRuaNova(t)) return { ok: true, rua: true };
+  // (27/12, dono: "a ideia é que se possa demolir e construir ruas novas") no mapa real as ruas de verdade também
+  // podem ser demolidas (viram lote do subúrbio); passagem de nível e ponte ficam
+  if (t && !t.obra && MAPA_REAL && t.tipo === 'rua' && !t.trilho && !t.ponte) return { ok: true, rua: true };
   if (!t || !t.obra) return { ok: false, motivo: 'Não tem nada para demolir aqui.' };
   if (t.obra.tipo === 'casa' && t.obra.moradores > 0) {
     return { ok: false, motivo: 'Tem família morando aqui. Ninguém vai ser tirado de casa.' };
