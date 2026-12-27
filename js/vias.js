@@ -26,7 +26,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_zonear', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -426,4 +426,58 @@ function demolirTrecho(x, z) {
   transito = null;
   recalcular();
   return r;
+}
+
+// ---------- (ciclo 9) ZONEAMENTO como no Cities: lotes zoneados ao lado da rua ganham casa sozinhos ----------
+// estado.zonas = { "x,y": 'r' } — lote do subúrbio marcado como residencial. Todo dia, alguns lotes zoneados vazios,
+// com rua do lado e na área da prefeitura, ganham uma casa simples (de graça: quem constrói é o morador).
+function loteZoneavel(q) { return q && q.tipo === 'suburbio' && q.area === 'suburbio' && !q.obra && areaLiberada(q); }
+function zonearAoLadoDe(ruas) {
+  if (!estado.zonas) estado.zonas = {};
+  let n = 0;
+  for (const t of ruas) for (const q of vizinhos4(t)) {
+    if (!loteZoneavel(q)) continue;
+    const k = q.x + ',' + q.y;
+    if (!estado.zonas[k]) { estado.zonas[k] = 'r'; n++; }
+  }
+  return n;
+}
+function planejarZonearTrecho(x, z) {
+  const r = planejarDemolirTrecho(x, z);
+  if (!r.ok) return r;
+  const lotes = new Set();
+  for (const t of r.quadrados) for (const q of vizinhos4(t)) if (loteZoneavel(q)) lotes.add(q);
+  // tirar a zona: se todos já estão zoneados, o clique desfaz
+  const todos = [...lotes];
+  const desfazer = todos.length > 0 && todos.every(q => estado.zonas && estado.zonas[q.x + ',' + q.y]);
+  return { ...r, lotes: todos, desfazer, ok: todos.length > 0, motivo: todos.length ? '' : 'Não há lote vazio do lado dessa rua.' };
+}
+function zonearTrecho(x, z) {
+  const r = planejarZonearTrecho(x, z);
+  if (!r.ok) return r;
+  if (!estado.zonas) estado.zonas = {};
+  for (const q of r.lotes) { const k = q.x + ',' + q.y; if (r.desfazer) delete estado.zonas[k]; else estado.zonas[k] = 'r'; }
+  return r;
+}
+function crescerZonas() {
+  if (!estado.zonas) return 0;
+  const vazios = [];
+  for (const k in estado.zonas) {
+    const [x, y] = k.split(',').map(Number), q = tileEm(x, y);
+    if (!q || q.obra || q.tipo !== 'suburbio') { if (q && q.tipo !== 'suburbio') delete estado.zonas[k]; continue; }
+    if (areaLiberada(q) && vizinhos4(q).some(v => v.tipo === 'rua')) vazios.push(q);
+  }
+  // o ritmo acompanha a procura por moradia: quanto mais gente querendo casa, mais obra (no máximo 6 por dia)
+  let procura = 0.5;
+  try { const p = calcularProcura(); if (p && p.moradia != null) procura = p.moradia > 1 ? p.moradia / 100 : p.moradia; } catch (e) {}
+  const chance = 0.08 + 0.3 * Math.max(0, Math.min(1, procura));
+  let feitas = 0;
+  for (const q of vazios) {
+    if (feitas >= 6) break;
+    if (Math.random() > chance) continue;
+    q.obra = { tipo: 'casa', nivel: 1, moradores: 0, var: Math.floor(Math.random() * 1e6) };
+    feitas++;
+  }
+  if (feitas) recalcular();
+  return feitas;
 }

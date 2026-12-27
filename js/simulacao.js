@@ -762,6 +762,7 @@ function novoDia() {
   }
   // O motor: casas sobem/descem conforme emprego e serviços; famílias prósperas vão para o subúrbio
   evoluirCasas();
+  if (typeof crescerZonas === 'function') crescerZonas();   // (27/12) lotes zoneados ganham casa sozinhos
   migrarParaSuburbio();
   incendios();
   construcaoIrregularDaMilicia();
