@@ -26,7 +26,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_zonear', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_mover', 'via_zonear', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -341,9 +341,9 @@ function trocarVia(perto, tipo) {
   if (r.inverter) { p = []; for (let k = v.p.length - 2; k >= 0; k -= 2) p.push(v.p[k], v.p[k + 1]); }
   if (v.ref[0] === 'r') {
     if (!estado.viasTrocadas) estado.viasTrocadas = {};
-    estado.viasTrocadas[v.ref[1]] = { c: T.c, o: T.o, p: r.inverter ? p : undefined };
+    estado.viasTrocadas[v.ref[1]] = { c: T.c, o: T.o, p: (r.inverter || p !== MAPA_RIO.vias[v.ref[1]].p) ? p : undefined };
   } else {
-    estado.vias[v.ref[1]] = { c: T.c, o: T.o, p };
+    estado.vias[v.ref[1]] = { ...estado.vias[v.ref[1]], c: T.c, o: T.o, p };
   }
   estado.versaoVias = (estado.versaoVias || 0) + 1;
   transito = null;
@@ -480,4 +480,79 @@ function crescerZonas() {
   }
   if (feitas) recalcular();
   return feitas;
+}
+
+// ---------- (ciclo 10) ARRASTAR UM CRUZAMENTO / ponto da via (ideia do mod Move It, só a ideia) ----------
+// Pega o ponto da via mais perto (de qualquer via, real ou do jogador); todas as vias que passam nesse ponto mudam juntas.
+function noPerto(x, z, raio) {
+  let melhor = null;
+  for (const v of todasAsVias() || []) for (let k = 0; k < v.p.length; k += 2) {
+    const d = Math.hypot(v.p[k] / 20 - x, v.p[k + 1] / 20 - z);
+    if (d <= raio && (!melhor || d < melhor.d)) melhor = { d, x: v.p[k] / 20, z: v.p[k + 1] / 20 };
+  }
+  return melhor;
+}
+function planejarMoverNo(no, x1, z1) {
+  if (!no) return { ok: false, motivo: 'Aponte para um cruzamento ou ponto de uma rua.' };
+  const afetadas = [];
+  for (const v of todasAsVias()) {
+    const ks = [];
+    for (let k = 0; k < v.p.length; k += 2) if (Math.hypot(v.p[k] / 20 - no.x, v.p[k + 1] / 20 - no.z) < 0.08) ks.push(k);
+    if (ks.length) afetadas.push({ v, ks });
+  }
+  if (!afetadas.length) return { ok: false, motivo: 'Aponte para um cruzamento ou ponto de uma rua.' };
+  const velhos = new Set(), novos = new Set(), linhas = [];
+  for (const { v, ks } of afetadas) {
+    const larg = LARGURA_DA_CLASSE[v.c] || 0.72;
+    for (const t of quadradosDaVia(linhaDensa(linhaDeUmaVia(v)), larg)) velhos.add(t);
+    const p = v.p.slice();
+    for (const k of ks) { p[k] = Math.round(x1 * 20); p[k + 1] = Math.round(z1 * 20); }
+    const l = []; for (let k = 0; k < p.length; k += 2) l.push([p[k] / 20, p[k + 1] / 20]);
+    for (const t of quadradosDaVia(linhaDensa(l), larg)) novos.add(t);
+    linhas.push({ v, p, l });
+  }
+  // o que as outras vias usam fica como está
+  const outros = new Set();
+  const nomes = new Set(afetadas.map(a => a.v));
+  for (const o of todasAsVias()) {
+    if (nomes.has(o)) continue;
+    const lo = linhaDeUmaVia(o);
+    if (!lo.some(([a, b]) => Math.abs(a - no.x) < 8 && Math.abs(b - no.z) < 8)) continue;
+    for (const t of quadradosDaVia(linhaDensa(lo), LARGURA_DA_CLASSE[o.c] || 0.72)) outros.add(t);
+  }
+  const r = { ok: true, motivo: '', linhas, novos: [], remover: [], bloqueados: [], derrubar: [], familias: 0, custo: 0 };
+  for (const t of novos) {
+    if (t.tipo === 'rua') continue;
+    let m = null;
+    if (!areaLiberada(t)) m = 'Essa área ainda não é da prefeitura.';
+    else if (t.tipo !== 'suburbio') m = 'A rua só anda no terreno plano do subúrbio (trilho, canal e morro não).';
+    else if (t.obra && !chaoDeGrama(t.obra.tipo)) {
+      const d = podeDemolir(t);
+      if (!d.ok || OBRAS[t.obra.tipo] && OBRAS[t.obra.tipo].categoria === 'monumento') m = d.motivo || 'Monumento no caminho.';
+      else { r.derrubar.push(t); r.familias += d.familias || 0; }
+    }
+    if (m) { r.bloqueados.push(t); r.motivo = r.motivo || m; } else r.novos.push(t);
+  }
+  for (const t of velhos) if (!novos.has(t) && !outros.has(t) && t.tipo === 'rua' && !t.trilho && !t.ponte) r.remover.push(t);
+  if (r.bloqueados.length) r.ok = false;
+  r.custo = Math.round((r.novos.length + r.derrubar.length) * OBRAS.rua.custo);
+  if (r.ok && estado.dinheiro < r.custo) { r.ok = false; r.motivo = `Falta dinheiro (custa R$ ${r.custo}).`; }
+  return r;
+}
+function moverNo(no, x1, z1) {
+  const r = planejarMoverNo(no, x1, z1);
+  if (!r.ok) return r;
+  estado.dinheiro -= r.custo;
+  for (const t of r.derrubar) if (t.obra && t.obra.moradores > 0) mudarFamilias(t);
+  for (const t of r.novos) { t.obra = null; t.tipo = 'rua'; t.area = 'asfalto'; }
+  for (const t of r.remover) { t.tipo = 'suburbio'; t.area = 'suburbio'; }
+  if (!estado.viasTrocadas) estado.viasTrocadas = {};
+  for (const { v, p } of r.linhas) {
+    if (v.ref[0] === 'j') estado.vias[v.ref[1]].p = p;
+    else estado.viasTrocadas[v.ref[1]] = { c: v.c, o: v.o, p };
+  }
+  estado.versaoVias = (estado.versaoVias || 0) + 1;
+  transito = null;
+  recalcular();
+  return r;
 }
