@@ -926,10 +926,10 @@ function montarTransito() {
     }
     denso.push(pontos[pontos.length - 1]);
     // (ciclo 8) viaduto/túnel: a altura de cada ponto vai junto (3º número); no meio dele a via não é cortada
-    if (v.e && typeof alturaDaElevada === 'function') {
+    if (v.e && typeof elevacaoNaVia === 'function') {
       let sd = 0;
       for (let i = 0; i < denso.length; i++) { if (i) sd += Math.hypot(denso[i][0] - denso[i - 1][0], denso[i][1] - denso[i - 1][1]); denso[i] = [denso[i][0], denso[i][1], sd]; }
-      for (const d of denso) d[2] = alturaDaElevada(v.e, d[2], sd);
+      for (const d of denso) d[2] = elevacaoNaVia(v, d[2], sd);
     }
     let pedaco = [];
     const fecha = () => {

@@ -154,7 +154,9 @@ function todasAsVias() {
   const ver = estado.versaoVias || 0;
   if (cacheVias.versao === ver && cacheVias.estado === estado) return cacheVias.lista;
   const trocas = estado.viasTrocadas || {};
-  const reais = (MAPA_RIO.vias || []).map((v, i) => trocas[i] ? { ...v, c: trocas[i].c, o: trocas[i].o, p: trocas[i].p || v.p, j: trocas[i].p ? [] : v.j, ref: ['r', i] } : { ...v, ref: ['r', i] });
+  const altos = trechosAltosDasViasReais();
+  const reais = (MAPA_RIO.vias || []).map((v, i) => trocas[i] ? { ...v, c: trocas[i].c, o: trocas[i].o, p: trocas[i].p || v.p, j: trocas[i].p ? [] : v.j, ref: ['r', i] }
+    : altos[i] ? { ...v, e: 1, ev: altos[i], ref: ['r', i] } : { ...v, ref: ['r', i] });
   const minhas = (estado.vias || []).map((v, i) => ({ c: v.c, o: v.o, e: v.e || 0, f: 0, p: v.p, j: [], ref: ['j', i] }));
   const lista = reais.concat(minhas);
   // quadrados das vias do jogador (para o desenho saber que aquela rua nova é desenhada pela linha)
@@ -236,6 +238,81 @@ function linhaParalela(v, xA, zA, xB, zB, encaixe) {
 
 // viaduto/túnel: altura da via (acima/abaixo do chão) a "s" do começo, numa via de comprimento L
 const RAMPA_VIA = 1.6;
+// (31/12, dono: "vias e túneis ... reproduzir fielmente") viadutos reais do Rio: MAPA_RIO.elevados traz a linha de
+// cada viaduto do OpenStreetMap (Viaduto de Cascadura, Negrão de Lima, Tio Chiquinho, Transcarioca...). A via real
+// que passa por cima de uma dessas linhas ganha "ev" = os trechos no alto [s0, s1, nível], medidos ao longo dela.
+let cacheTrechosAltos = null;
+function trechosAltosDasViasReais() {
+  if (cacheTrechosAltos) return cacheTrechosAltos;
+  cacheTrechosAltos = {};
+  const elevados = (typeof MAPA_RIO !== 'undefined' && MAPA_RIO.elevados) || [];
+  if (!elevados.length) return cacheTrechosAltos;
+  const linhas = elevados.map(e => { const l = []; for (let k = 0; k < e.p.length; k += 2) l.push([e.p[k] / 20, e.p[k + 1] / 20]); return { l, nivel: e.l }; });
+  const distLinha = (x, z, l) => {
+    let m = Infinity;
+    for (let i = 0; i + 1 < l.length; i++) m = Math.min(m, distSegmento(x, z, l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]));
+    return m;
+  };
+  (MAPA_RIO.vias || []).forEach((v, iv) => {
+    const pts = [];
+    for (let k = 0; k < v.p.length; k += 2) pts.push([v.p[k] / 20, v.p[k + 1] / 20]);
+    const trechos = [];
+    let sAcum = 0, aberto = null;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.2));
+      for (let k = 0; k <= n; k++) {
+        if (k === n && i + 2 < pts.length) break;
+        const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, sx = sAcum + L * k / n;
+        let nivel = 0;
+        // o viaduto real tem de estar em cima da via E ir na mesma direção (senão é a rua que passa por baixo)
+        for (const e of linhas) if (distLinha(x, z, e.l) < 0.3 && distLinha(x0 + (x1 - x0) * Math.min(1, (k + 1) / n), z0 + (z1 - z0) * Math.min(1, (k + 1) / n), e.l) < 0.3 && L > 0.05) nivel = Math.max(nivel, e.nivel);
+        if (nivel > 0 && !aberto) aberto = [sx, sx, nivel];
+        else if (nivel > 0) { aberto[1] = sx; aberto[2] = Math.max(aberto[2], nivel); }
+        else if (aberto) { trechos.push(aberto); aberto = null; }
+      }
+      sAcum += L;
+    }
+    if (aberto) trechos.push(aberto);
+    // trecho curto demais (só um cruzamento por baixo) não vira viaduto
+    const bons = trechos.filter(t => t[1] - t[0] > 0.8);
+    if (bons.length) cacheTrechosAltos[iv] = { tr: bons, L: sAcum, a: pts[0], b: pts[pts.length - 1] };
+  });
+  // no OSM o viaduto vem em vários pedaços de via: onde um pedaço no alto encosta noutro também no alto, a via
+  // continua lá em cima (sem descer a rampa no meio do viaduto). -99 / 1e9 = "continua para lá"
+  const lista = Object.values(cacheTrechosAltos);
+  const altoNaPonta = (o, x, z) => {
+    const [px, pz] = Math.hypot(o.a[0] - x, o.a[1] - z) < 0.15 ? [0, 1] : Math.hypot(o.b[0] - x, o.b[1] - z) < 0.15 ? [o.L, 0] : [null];
+    if (px === null) return false;
+    return o.tr.some(t => pz ? t[0] < 0.4 : t[1] > o.L - 0.4);
+  };
+  for (const o of lista) {
+    const t0 = o.tr[0], t1 = o.tr[o.tr.length - 1];
+    if (t0[0] < 0.4 && lista.some(q => q !== o && altoNaPonta(q, o.a[0], o.a[1]))) t0[0] = -99;
+    if (t1[1] > o.L - 0.4 && lista.some(q => q !== o && altoNaPonta(q, o.b[0], o.b[1]))) t1[1] = 1e9;
+  }
+  for (const k in cacheTrechosAltos) cacheTrechosAltos[k] = cacheTrechosAltos[k].tr;
+  return cacheTrechosAltos;
+}
+function distSegmento(x, z, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+  const u = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+  return Math.hypot(x - ax - dx * u, z - az - dz * u);
+}
+// altura da via no ponto s (de 0 a L): via do jogador (e = ±1, rampa nas pontas) ou via real com trechos no alto (ev)
+function elevacaoNaVia(v, s, L) {
+  if (v.ev) {
+    let h = 0;
+    for (const [s0, s1, nivel] of v.ev) {
+      // a rampa começa um pouco antes do viaduto do mapa (no OSM o aterro da subida não é "bridge")
+      const a = s0 < -50 ? -1e9 : Math.max(0, s0 - RAMPA_VIA * 0.6), b = s1 > 1e8 ? 1e9 : Math.min(L, s1 + RAMPA_VIA * 0.6);
+      if (s <= a || s >= b) continue;
+      const u = Math.max(0, Math.min(1, (s - a) / RAMPA_VIA, (b - s) / RAMPA_VIA));
+      h = Math.max(h, (nivel > 1 ? 1.15 : 0.75) * u * u * (3 - 2 * u));
+    }
+    return h;
+  }
+  return v.e ? alturaDaElevada(v.e, s, L) : 0;
+}
 function alturaDaElevada(e, s, L) {
   const u = Math.max(0, Math.min(1, s / RAMPA_VIA, (L - s) / RAMPA_VIA)), suave = u * u * (3 - 2 * u);
   return e > 0 ? 0.75 * suave : e < 0 ? -0.9 * suave : 0;

@@ -653,7 +653,33 @@ def gerar(pasta, relevo_npy):
                 tem_favela[0] = False
                 trecho = [(x, y)] if 0 <= i < TOT and 0 <= j < TOT and tipo[j, i] == 'r' else []
         fecha()
-    return {'becos': becos_vetor, 'trem': trem_vetor, 'plataformas': plataformas, 'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
+    # (31/12, dono: "vias e túneis ... reproduzir fielmente") viadutos e túneis reais das ruas de carro: a linha e o
+    # nível (layer). Ponte curta (< 90 m, quase sempre sobre canal) não entra: no jogo ela já é a laje da ponte.
+    elevados = []
+    for e in ler(pasta, 'ruas.json')['elements']:
+        t = e.get('tags', {})
+        k = t.get('highway', '')
+        if e['type'] != 'way' or (k not in RUAS and k != 'busway' and not k.endswith('_link')):
+            continue
+        tunel = t.get('tunnel') == 'yes'
+        ponte = t.get('bridge') in ('yes', 'viaduct')
+        if not (tunel or ponte):
+            continue
+        pts = pontos_way(e)
+        comp = sum(math.hypot((b[0] - a[0]) * MX, (b[1] - a[1]) * MY) for a, b in zip(pts, pts[1:]))
+        if ponte and comp < 90 and t.get('bridge') != 'viaduct':
+            continue
+        try:
+            camada = int(t.get('layer', '-1' if tunel else '1'))
+        except ValueError:
+            camada = -1 if tunel else 1
+        g = [(x - BORDA, y - BORDA) for x, y in (para_grade(lo, la) for lo, la in pts)]
+        if not any(0 <= x < N and 0 <= y < N for x, y in g):
+            continue
+        elevados.append({'l': max(-2, min(3, camada if camada else (-1 if tunel else 1))), 'n': t.get('name', ''),
+                         'p': [round(c * 20) for xy in g for c in xy]})
+    print('viadutos/túneis no mapa:', len(elevados), sorted({x['n'] for x in elevados if x['n']}))
+    return {'elevados': elevados, 'becos': becos_vetor, 'trem': trem_vetor, 'plataformas': plataformas, 'chao': float(chao), 'ocup': ocup, 'beco': beco, 'tipo': tipo, 'h': h, 'favela_id': favela_id, 'favelas': favelas, 'bairro_id': bairro_id,
             'bairros': bairros, 'estacoes': estacoes, 'nomes_rua': nomes_rua, 'principal': principal, 'alt': alt,
             'vias': vias_vetor}
 
@@ -730,6 +756,7 @@ def escrever_js(r, saida):
         'beco': [''.join('1' if v else '0' for v in r['beco'][j]) for j in range(TOT)],
         'vias': r['vias'],
         'becos': r['becos'],
+        'elevados': r['elevados'],
         'trem': r['trem'], 'plataformas': r['plataformas'],
     }
     if 'longe_alt' in r:

@@ -210,7 +210,9 @@ function montarViasReais3d() {
       return [-tz, tx];
     });
     // (ciclo 8) viaduto (e > 0) sobe em rampa e anda no alto; túnel (e < 0) desce e some dentro do morro
-    const elev = pts.map((_, i) => v.e && typeof alturaDaElevada === 'function' ? alturaDaElevada(v.e, s[i], s[N - 1]) : 0);
+    const elev = pts.map((_, i) => v.e && typeof elevacaoNaVia === 'function' ? elevacaoNaVia(v, s[i], s[N - 1]) : 0);
+    // rua que cruza por baixo do viaduto não é cruzamento (não abre o meio-fio nem põe seta lá em cima)
+    if (v.ev) for (let k = sJ.length - 1; k >= 0; k--) if (elevacaoNaVia(v, sJ[k], s[N - 1]) > 0.3) sJ.splice(k, 1);
     const y = pts.map((p, i) => chao(p[0], p[1]) + Math.max(0, elev[i]) + Math.min(0, elev[i]) * 0.25);
     // (27/12, dono: "poder demolir e construir ruas novas") o pedaço da via só aparece onde o quadrado ainda é rua
     // (no viaduto, o meio no alto aparece sempre; no túnel, o meio dentro do morro nunca aparece)
