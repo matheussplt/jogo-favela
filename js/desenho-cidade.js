@@ -1072,9 +1072,13 @@ function prepararTransito(tempo) {
     porTile.get(chave).push(item);
   };
   const dtJogo = estado.preso ? 0 : dt * estado.velocidade;
+  if (transito.rede) {
+    if (!transito.comRota) transito.comRota = transito.veiculos.filter(v => v.rota);
+    moverCarrosDaRede(transito.rede, transito.comRota, dtJogo, transito.tempo);
+  }
   for (const v of transito.veiculos) {
     if (v.rota) {
-      const r = andarCarroNaRede(transito.rede, v, dtJogo);
+      const r = posicaoDoCarroNaRede(transito.rede, v);
       if (r.elev < -0.3) continue;
       const tipoR = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
       guardar(Math.floor(r.x), Math.floor(r.y), { x: r.x, y: r.y, diagonal: true, angulo: r.angulo, sentido: v.dir, alfa: 1, tipo: tipoR, semente: v.semente, elev: r.elev > 0 ? r.elev : r.elev * 0.25 });

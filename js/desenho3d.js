@@ -2184,6 +2184,7 @@ function atualizarTransito3d(tempo) {
   atualizarFumaca3d(tempo);
   atualizarMar3d();
   if (typeof atualizarCancelas3d === 'function') atualizarCancelas3d();
+  atualizarSemaforos3d();
 }
 
 // ---------- Fumaça em 3D (chaminé da fábrica e construção pegando fogo) ----------
@@ -2334,7 +2335,7 @@ function semaforos3d() {
     const f = formaDaRua(t);
     if (!f || f.forma !== 'cruz') continue;
     const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT + 0.012;
-    lugares.push([t.x + 0.1, y, t.y + 0.1, 0], [t.x + 0.9, y, t.y + 0.9, Math.PI]);
+    lugares.push([t.x + 0.1, y, t.y + 0.1, 0, t.x, t.y], [t.x + 0.9, y, t.y + 0.9, Math.PI, t.x, t.y]);
   }
   if (!lugares.length) return null;
   const grupo = new THREE.Group();
@@ -2346,7 +2347,37 @@ function semaforos3d() {
     m.castShadow = true;
     grupo.add(m);
   }
+  // (31/12) a luz ACESA de cada cabeça (2 por semáforo: no braço e no poste), trocada pelo ciclo em atualizarSemaforos3d
+  const acesas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }), lugares.length * 2);
+  acesas.frustumCulled = false;
+  acesas.setColorAt(0, new THREE.Color(1, 1, 1));
+  grupo.add(acesas);
+  g3.semaforosAcesos = { malha: acesas, lugares, ultimo: '' };
+  atualizarSemaforos3d(true);
   return grupo;
+}
+// acende verde, amarelo ou vermelho conforme corDoSemaforo (transito-rotas.js); as luzes olham para +z = fase A
+const COR_ACESA = { verde: [0.25, 1, 0.45], amarelo: [1, 0.75, 0.1], vermelho: [1, 0.12, 0.08] };
+const ALTURA_ACESA = { verde: 0, amarelo: 0.028, vermelho: 0.056 };
+function atualizarSemaforos3d(forcar) {
+  const sa = g3.semaforosAcesos;
+  if (!sa || typeof corDoSemaforo !== 'function') return;
+  const tempo = transito ? transito.tempo : 0;
+  const chave = Math.floor(tempo * 4);
+  if (!forcar && chave === sa.ultimo) return;
+  sa.ultimo = chave;
+  const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
+  sa.lugares.forEach(([x, y, z, giro, tx, ty], i) => {
+    const cor = corDoSemaforo(tx, ty, 'A', tempo), h = ALTURA_ACESA[cor], cs = Math.cos(giro), sn = Math.sin(giro);
+    [[0.33, 0.331], [0, 0.216]].forEach(([lx, ly], k) => {
+      const lz = 0.036;
+      m4.makeTranslation(x + lx * cs + lz * sn, y + ly + h, z - lx * sn + lz * cs);
+      sa.malha.setMatrixAt(i * 2 + k, m4);
+      sa.malha.setColorAt(i * 2 + k, c.setRGB(...COR_ACESA[cor]));
+    });
+  });
+  sa.malha.instanceMatrix.needsUpdate = true;
+  if (sa.malha.instanceColor) sa.malha.instanceColor.needsUpdate = true;
 }
 
 function postesEFios3d() {

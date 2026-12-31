@@ -165,18 +165,87 @@ function carrosDaRede(rede) {
   return carros;
 }
 
-// anda o carro dt (em segundos do jogo) e devolve onde ele está: { x, y, angulo, elev }
-function andarCarroNaRede(rede, car, dt) {
-  car.t += car.vel * dt;
-  let voltas = 0;
-  while (car.t >= rede.arestas[car.a].comp && voltas++ < 8) {
-    car.t -= rede.arestas[car.a].comp;
-    car.n++;
-    const [a, dir] = escolherProximaRota(rede, car, rnd(car.semente, 20 + (car.n % 997)));
-    car.a = a; car.dir = dir;
-    if (rede.arestas[a].maoUnica && !car.lado) car.lado = car.semente % 2 ? 1 : -1;
-    if (!rede.arestas[a].maoUnica) car.lado = 0;
+// ---------- SEMÁFOROS (31/12) ----------
+// Os cruzamentos de avenida que têm semáforo no 3D (semaforos3d, desenho3d.js) agora funcionam: fase A = quem anda
+// no eixo z do mapa (as luzes que se veem estão viradas para esse eixo), fase B = quem anda no eixo x.
+// Ciclo de 20 s do jogo: A verde 8,5 s, amarelo 1,5 s; depois B. Cada cruzamento começa num ponto diferente do ciclo.
+const CICLO_SEMAFORO = 20, VERDE_SEMAFORO = 8.5, AMARELO_SEMAFORO = 1.5;
+function temSemaforoNoQuadrado(tx, ty) {
+  if (typeof MAPA_REAL === 'undefined' || !MAPA_REAL || typeof rioPrincipal !== 'function') return false;
+  const t = typeof tileEm === 'function' ? tileEm(tx, ty) : null;
+  if (!t || t.tipo !== 'rua' || t.ponte || t.trilho || !rioPrincipal(t.x, t.y)) return false;
+  if ((estado.rotatorias || []).some(r => Math.hypot(t.x + 0.5 - r.x / 20, t.y + 0.5 - r.z / 20) < r.r / 20 + 0.9)) return false;
+  const f = formaDaRua(t);
+  return !!f && f.forma === 'cruz';
+}
+// cor da luz para a fase ('A' ou 'B') do semáforo do quadrado (tx, ty) no tempo do trânsito
+function corDoSemaforo(tx, ty, fase, tempo) {
+  let u = (tempo + rnd(tx * 131 + ty * 7, 3) * CICLO_SEMAFORO) % CICLO_SEMAFORO;
+  if (fase === 'B') u = (u + CICLO_SEMAFORO / 2) % CICLO_SEMAFORO;
+  return u < VERDE_SEMAFORO ? 'verde' : u < VERDE_SEMAFORO + AMARELO_SEMAFORO ? 'amarelo' : 'vermelho';
+}
+// o nó da rede tem semáforo? (guarda o quadrado no próprio nó)
+function semaforoDoNo(no) {
+  if (no.sem === undefined) {
+    no.sem = null;
+    const tx = Math.floor(no.x), ty = Math.floor(no.z);
+    if ((no.sai.length >= 3) && temSemaforoNoQuadrado(tx, ty)) no.sem = [tx, ty];
   }
+  return no.sem;
+}
+
+// ---------- ANDAR (com fila e semáforo) ----------
+const PARADA_SEMAFORO = 0.6;   // o carro para a esta distância do meio do cruzamento (antes da faixa de pedestre)
+function folgaDoCarro(car) { return car.tipo === 'onibus' ? 0.62 : car.tipo === 'pesado' ? 0.5 : 0.36; }
+// anda todos os carros da rede dt (segundos do jogo): ninguém passa por dentro do carro da frente nem no vermelho
+function moverCarrosDaRede(rede, carros, dt, tempo) {
+  // 1) cada carro quer andar; o semáforo vermelho/amarelo segura quem ainda não passou da linha
+  for (const car of carros) {
+    const ar = rede.arestas[car.a];
+    let alvo = car.t + car.vel * dt;
+    const no = rede.nos[car.dir > 0 ? ar.n1 : ar.n0], sem = semaforoDoNo(no);
+    car.parado = false;
+    if (sem) {
+      const linha = ar.comp - PARADA_SEMAFORO;
+      if (car.t <= linha + 0.02 && alvo > linha) {
+        const [dx, dz] = direcaoNaAresta(ar, car.dir, true);
+        const cor = corDoSemaforo(sem[0], sem[1], Math.abs(dz) >= Math.abs(dx) ? 'A' : 'B', tempo);
+        if (cor !== 'verde') { alvo = Math.max(car.t, linha); car.parado = true; }
+      }
+    }
+    car.alvo = alvo;
+  }
+  // 2) fila: na mesma aresta, sentido e faixa, cada carro fica atrás do da frente
+  const filas = new Map();
+  for (const car of carros) {
+    const k = car.a * 4 + (car.dir > 0 ? 0 : 2) + (car.lado > 0 ? 1 : 0);
+    if (!filas.has(k)) filas.set(k, []);
+    filas.get(k).push(car);
+  }
+  for (const fila of filas.values()) {
+    if (fila.length < 2) continue;
+    fila.sort((p, q) => q.t - p.t);
+    for (let i = 1; i < fila.length; i++) {
+      const frente = fila[i - 1], lim = frente.alvo - folgaDoCarro(frente) * 0.5 - folgaDoCarro(fila[i]) * 0.5;
+      if (fila[i].alvo > lim) { fila[i].alvo = Math.max(fila[i].t, lim); fila[i].parado = true; }
+    }
+  }
+  // 3) anda e, no fim da aresta, escolhe a próxima rua (mão única + setas)
+  for (const car of carros) {
+    car.t = car.alvo;
+    let voltas = 0;
+    while (car.t >= rede.arestas[car.a].comp && voltas++ < 8) {
+      car.t -= rede.arestas[car.a].comp;
+      car.n++;
+      const [a, dir] = escolherProximaRota(rede, car, rnd(car.semente, 20 + (car.n % 997)));
+      car.a = a; car.dir = dir;
+      if (rede.arestas[a].maoUnica && !car.lado) car.lado = car.semente % 2 ? 1 : -1;
+      if (!rede.arestas[a].maoUnica) car.lado = 0;
+    }
+  }
+}
+// onde o carro está agora: { x, y, angulo, elev }
+function posicaoDoCarroNaRede(rede, car) {
   const ar = rede.arestas[car.a], P = ar.pts;
   let p = car.dir > 0 ? car.t : ar.comp - car.t;
   p = Math.max(0, Math.min(ar.comp, p));
@@ -193,4 +262,9 @@ function andarCarroNaRede(rede, car, dt) {
   const x = ax + ux * resto - uy * mao, y = ay + uy * resto + ux * mao;
   const el = (P[i - 1][2] || 0) + ((P[i][2] || 0) - (P[i - 1][2] || 0)) * f;
   return { x, y, angulo: Math.atan2(-(uy * car.dir), ux * car.dir), elev: el };
+}
+// compatível com o teste antigo: anda um carro só (sem fila)
+function andarCarroNaRede(rede, car, dt) {
+  moverCarrosDaRede(rede, [car], dt, transito ? transito.tempo : 0);
+  return posicaoDoCarroNaRede(rede, car);
 }
