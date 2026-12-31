@@ -1015,7 +1015,20 @@ function montarTransito() {
         vel: 0.08 + rnd(sem, 3) * 0.08, lado: rnd(sem, 4) < 0.5 ? 0.07 : 0.93, semente: sem });
     }
   });
-  transito = { faixas, veiculos, pedestres, tempo: 0, ultimo: null, porTile: new Map(), tremX: {} };
+  // (31/12) mapa real: os carros andam numa REDE de vias e escolhem a rua em cada cruzamento (mão única e setas)
+  let rede = null;
+  if (viasReais && typeof montarRedeDeRotas === 'function') {
+    rede = montarRedeDeRotas(faixas);
+    if (rede && rede.arestas.length) {
+      for (let k = veiculos.length - 1; k >= 0; k--) {
+        const f = veiculos[k].faixa;
+        // fica só o ônibus do BRT (pista própria, lateral 0,2); os outros carros passam a andar pela rede
+        if (f.diagonal && f.via && !(f.brt && Math.abs(veiculos[k].lateral || 0) === 0.2)) veiculos.splice(k, 1);
+      }
+      for (const c of carrosDaRede(rede)) veiculos.push(c);
+    } else rede = null;
+  }
+  transito = { faixas, veiculos, pedestres, rede, tempo: 0, ultimo: null, porTile: new Map(), tremX: {} };
 }
 
 // Pessoa pequenininha (corpo + cabeça), só formas simples
@@ -1058,7 +1071,15 @@ function prepararTransito(tempo) {
     if (!porTile.has(chave)) porTile.set(chave, []);
     porTile.get(chave).push(item);
   };
+  const dtJogo = estado.preso ? 0 : dt * estado.velocidade;
   for (const v of transito.veiculos) {
+    if (v.rota) {
+      const r = andarCarroNaRede(transito.rede, v, dtJogo);
+      if (r.elev < -0.3) continue;
+      const tipoR = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
+      guardar(Math.floor(r.x), Math.floor(r.y), { x: r.x, y: r.y, diagonal: true, angulo: r.angulo, sentido: v.dir, alfa: 1, tipo: tipoR, semente: v.semente, elev: r.elev > 0 ? r.elev : r.elev * 0.25 });
+      continue;
+    }
     const f = v.faixa;
     let p = (v.pos0 + v.sentido * v.vel * transito.tempo) % f.comp;
     if (p < 0) p += f.comp;
