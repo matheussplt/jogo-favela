@@ -935,7 +935,7 @@ function montarTransito() {
     const fecha = () => {
       let c = 0;
       for (let i = 1; i < pedaco.length; i++) c += Math.hypot(pedaco[i][0] - pedaco[i - 1][0], pedaco[i][1] - pedaco[i - 1][1]);
-      if (c >= 1.5) faixas.push({ diagonal: true, pontos: pedaco, comp: c, ini: 0, mao, maoUnica: !!v.o, brt: v.c === 'brt', via: v.c });
+      if (c >= 1.5) faixas.push({ diagonal: true, pontos: pedaco, comp: c, ini: 0, mao, maoUnica: !!v.o, pistas: v.o ? Math.max(2, v.o) : 0, meia: (LARGURA_VIA3D[v.c] || 0.72) / 2, brt: v.c === 'brt', via: v.c });
       pedaco = [];
     };
     for (let i = 0; i < denso.length; i++) {

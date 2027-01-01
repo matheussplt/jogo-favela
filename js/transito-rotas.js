@@ -78,7 +78,7 @@ function montarRedeDeRotas(faixas) {
       for (let k = 1; k < pts.length; k++) comp += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
       if (comp < 0.05 || (n0 === n1 && comp < 1)) continue;
       const ia = arestas.length;
-      arestas.push({ pts, comp, n0, n1, maoUnica: f.maoUnica, mao: f.mao, via: f.via, faixa: f });
+      arestas.push({ pts, comp, n0, n1, maoUnica: f.maoUnica, pistas: f.pistas || 2, meia: f.meia || 0.36, mao: f.mao, via: f.via, faixa: f });
       nos[n0].sai.push({ a: ia, dir: 1 });
       if (!f.maoUnica) nos[n1].sai.push({ a: ia, dir: -1 });
     }
@@ -158,7 +158,7 @@ function carrosDaRede(rede) {
       carros.push({
         rota: true, a: i, dir, t: rnd(sem, 2) * ar.comp, vel: 0.35 + rnd(sem, 3) * 0.35, semente: sem, n: 0,
         tipo: r < 0.1 ? 'onibus' : r < 0.2 ? 'pesado' : r < 0.33 ? 'kombi' : 'carro',
-        lado: ar.maoUnica ? (k % 2 ? 1 : -1) : 0,
+        pista: k,
       });
     }
   });
@@ -210,7 +210,8 @@ function moverCarrosDaRede(rede, carros, dt, tempo) {
   // 2) fila: na mesma aresta, sentido e faixa, cada carro fica atrás do da frente
   const filas = new Map();
   for (const car of carros) {
-    const k = car.a * 4 + (car.dir > 0 ? 0 : 2) + (car.lado > 0 ? 1 : 0);
+    const ar = rede.arestas[car.a];
+    const k = car.a * 8 + (car.dir > 0 ? 0 : 4) + (ar.maoUnica ? car.pista % ar.pistas : 0);
     if (!filas.has(k)) filas.set(k, []);
     filas.get(k).push(car);
   }
@@ -231,8 +232,6 @@ function moverCarrosDaRede(rede, carros, dt, tempo) {
       car.n++;
       const [a, dir] = escolherProximaRota(rede, car, rnd(car.semente, 20 + (car.n % 997)));
       car.a = a; car.dir = dir;
-      if (rede.arestas[a].maoUnica && !car.lado) car.lado = car.semente % 2 ? 1 : -1;
-      if (!rede.arestas[a].maoUnica) car.lado = 0;
     }
   }
 }
@@ -249,7 +248,10 @@ function posicaoDoCarroNaRede(rede, car) {
   }
   const [ax, ay] = P[i - 1], [bx, by] = P[i];
   const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
-  const mao = car.lado ? car.lado * Math.min(ar.mao, 0.14) : (car.dir > 0 ? 1 : -1) * (ar.mao || 0.09);
+  // mão única: cada carro na sua faixa (2 ou 3 lado a lado); mão dupla: a mão de cada sentido
+  let mao;
+  if (ar.maoUnica) { const w = 2 * ar.meia * 0.86 / ar.pistas; mao = ((car.pista % ar.pistas) + 0.5) * w - ar.meia * 0.86; }
+  else mao = (car.dir > 0 ? 1 : -1) * (ar.mao || 0.09);
   const f = Math.min(1, resto / L);
   const x = ax + ux * resto - uy * mao, y = ay + uy * resto + ux * mao;
   const el = (P[i - 1][2] || 0) + ((P[i][2] || 0) - (P[i - 1][2] || 0)) * f;

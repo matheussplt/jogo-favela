@@ -16,6 +16,9 @@
 const TIPOS_VIA = {
   via_rua:     { nome: 'Rua de mão dupla', c: 'rua', o: 0, fator: 1, largura: 0.72, descricao: 'Rua de bairro, uma faixa para cada lado.' },
   via_mao:     { nome: 'Rua de mão única', c: 'rua', o: 1, fator: 1, largura: 0.72, descricao: 'Rua estreita de um sentido só (o sentido é o do desenho; a ferramenta Trocar inverte).' },
+  // (01/01, como no Cities) mão única mais larga: o número "o" = quantas faixas no mesmo sentido
+  via_mao2:    { nome: 'Mão única de 2 faixas', c: 'rua', o: 2, fator: 1.5, largura: 0.72, descricao: 'Duas faixas no mesmo sentido, tracejado branco no meio (como a Rua Uranos).' },
+  via_mao3:    { nome: 'Mão única de 3 faixas', c: 'av', o: 3, fator: 2.5, largura: 0.9, descricao: 'Três faixas no mesmo sentido, como uma pista da Av. Brasil. Use duas, uma para cada lado, para fazer uma avenida de pistas separadas.' },
   via_avenida: { nome: 'Avenida', c: 'av', o: 0, fator: 2, largura: 0.9, descricao: 'Quatro faixas, faixa dupla amarela no meio. Leva mais carros e valoriza o comércio.' },
   via_avdupla: { nome: 'Avenida com canteiro', c: 'avdupla', o: 0, fator: 3, largura: 1.5, descricao: 'Pista dupla com canteiro e palmeiras no meio (como a Av. Brás de Pina).' },
   via_brt:     { nome: 'Corredor do BRT', c: 'brt', o: 0, fator: 5, largura: 1.9, descricao: 'Pista exclusiva de concreto do BRT no meio e as pistas dos carros dos lados (como a Transcarioca).' },
@@ -26,7 +29,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_setas', 'via_semaforo', 'via_mover', 'via_zonear', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_mao2', 'via_mao3', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_sentido', 'via_setas', 'via_semaforo', 'via_mover', 'via_zonear', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -392,6 +395,24 @@ function encaixarPonto(x, z, de, comEncaixe) {
   return { x, z, como: '' };
 }
 
+// (01/01, como o "Reverse" do Cities / TM:PE) inverter o sentido da mão única com um clique, de graça
+function inverterSentido(perto) {
+  if (!perto) return { ok: false, motivo: 'Aponte para uma rua de mão única.' };
+  const v = perto.via;
+  if (!v.o) return { ok: false, motivo: 'Essa rua é de mão dupla. Para ela ter um sentido só, use Trocar com uma Mão única.' };
+  if (v.e) return { ok: false, motivo: 'Viaduto e túnel não invertem (refaça a via no outro sentido).' };
+  const p = [];
+  for (let k = v.p.length - 2; k >= 0; k -= 2) p.push(v.p[k], v.p[k + 1]);
+  if (v.ref[0] === 'r') {
+    if (!estado.viasTrocadas) estado.viasTrocadas = {};
+    estado.viasTrocadas[v.ref[1]] = { c: v.c, o: v.o, p };
+  } else estado.vias[v.ref[1]] = { ...estado.vias[v.ref[1]], p };
+  estado.versaoVias = (estado.versaoVias || 0) + 1;
+  transito = null;
+  recalcular();
+  return { ok: true };
+}
+
 // ---------- trocar o tipo da via (o "Upgrade" do Cities) e inverter o sentido da mão única ----------
 function planejarTroca(perto, tipo) {
   const T = TIPOS_VIA[tipo];
@@ -399,7 +420,7 @@ function planejarTroca(perto, tipo) {
   const v = perto.via, l = [];
   for (let k = 0; k < v.p.length; k += 2) l.push([v.p[k] / 20, v.p[k + 1] / 20]);
   const mesmo = v.c === T.c && v.o === T.o;
-  const inverter = mesmo && T.o === 1;
+  const inverter = mesmo && T.o >= 1;
   const linha = linhaDensa(l);
   const qs = quadradosDaVia(linha, T.largura);
   const novos = [], bloqueados = [];

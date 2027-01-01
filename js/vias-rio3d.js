@@ -249,6 +249,7 @@ function montarViasReais3d() {
     const folga = m + 0.15;
     if (v.c === 'rua') {
       if (!v.o) faixa(-0.012, 0.012, 0.018, AMARELO, false, tracejado(0.22, 0.26, folga));
+      else if (v.o >= 2) faixa(-0.01, 0.01, 0.018, BRANCO, false, tracejado(0.2, 0.3, folga));   // mão única de 2 faixas
     } else if (v.c === 'av') {
       if (!v.o) { faixa(-0.03, -0.012, 0.018, AMARELO, false, corrido(folga)); faixa(0.012, 0.03, 0.018, AMARELO, false, corrido(folga)); }
       for (const o of v.o ? [-m / 3, m / 3] : [-m / 2, m / 2]) faixa(o - 0.01, o + 0.01, 0.018, BRANCO, false, tracejado(0.2, 0.3, folga));
