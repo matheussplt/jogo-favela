@@ -33,7 +33,7 @@ function salvarJogo() {
       viuCalor: estado.viuCalor,
       modoTeste: estado.modoTeste,
       // (27/12) vias desenhadas pelo jogador no mapa real (linha + tipo) e as vias reais trocadas de tipo
-      vias: estado.vias, viasTrocadas: estado.viasTrocadas, becos: estado.becos, rotatorias: estado.rotatorias, travessias: estado.travessias, demolicoes: estado.demolicoes, zonas: estado.zonas, setas: estado.setas,
+      vias: estado.vias, viasTrocadas: estado.viasTrocadas, becos: estado.becos, rotatorias: estado.rotatorias, travessias: estado.travessias, demolicoes: estado.demolicoes, zonas: estado.zonas, setas: estado.setas, semaforos: estado.semaforos,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -96,6 +96,7 @@ function carregarJogo() {
     novo.demolicoes = dados.demolicoes || [];
     novo.zonas = dados.zonas || {};
     novo.setas = dados.setas || [];
+    novo.semaforos = dados.semaforos || {};
     if (typeof fazerTravessia === 'function') for (const [x, y, como] of novo.travessias) fazerTravessia(novo.tiles[y * N + x], como);
     return novo;
   } catch (erro) {

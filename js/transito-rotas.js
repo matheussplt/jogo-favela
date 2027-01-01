@@ -170,14 +170,6 @@ function carrosDaRede(rede) {
 // no eixo z do mapa (as luzes que se veem estão viradas para esse eixo), fase B = quem anda no eixo x.
 // Ciclo de 20 s do jogo: A verde 8,5 s, amarelo 1,5 s; depois B. Cada cruzamento começa num ponto diferente do ciclo.
 const CICLO_SEMAFORO = 20, VERDE_SEMAFORO = 8.5, AMARELO_SEMAFORO = 1.5;
-function temSemaforoNoQuadrado(tx, ty) {
-  if (typeof MAPA_REAL === 'undefined' || !MAPA_REAL || typeof rioPrincipal !== 'function') return false;
-  const t = typeof tileEm === 'function' ? tileEm(tx, ty) : null;
-  if (!t || t.tipo !== 'rua' || t.ponte || t.trilho || !rioPrincipal(t.x, t.y)) return false;
-  if ((estado.rotatorias || []).some(r => Math.hypot(t.x + 0.5 - r.x / 20, t.y + 0.5 - r.z / 20) < r.r / 20 + 0.9)) return false;
-  const f = formaDaRua(t);
-  return !!f && f.forma === 'cruz';
-}
 // cor da luz para a fase ('A' ou 'B') do semáforo do quadrado (tx, ty) no tempo do trânsito
 function corDoSemaforo(tx, ty, fase, tempo) {
   let u = (tempo + rnd(tx * 131 + ty * 7, 3) * CICLO_SEMAFORO) % CICLO_SEMAFORO;

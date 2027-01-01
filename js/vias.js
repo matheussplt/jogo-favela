@@ -26,7 +26,7 @@ const TIPOS_VIA = {
   via_rotatoria: { nome: 'Rotatória', c: 'rua', o: 1, fator: 1.5, largura: 0.72, rotatoria: true, raio: 1.05, descricao: 'Um clique no cruzamento: faz a rotatória em volta, com canteiro no meio (como a do Largo do Bicão).' },
 };
 const LARGURA_DA_CLASSE = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
-const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_setas', 'via_mover', 'via_zonear', 'via_demolir'];
+const FERRAMENTAS_VIA = ['via_rua', 'via_mao', 'via_avenida', 'via_avdupla', 'via_brt', 'via_viaduto', 'via_tunel', 'via_rotatoria', 'via_beco', 'via_trocar', 'via_setas', 'via_semaforo', 'via_mover', 'via_zonear', 'via_demolir'];
 function ehFerramentaDeVia(f) { return MAPA_REAL && FERRAMENTAS_VIA.includes(f); }
 
 // a linha da via: 2 pontos = reta; 3 pontos (A, controle, B) = curva (Bézier); devolve pontos a cada ~0,25
@@ -81,12 +81,19 @@ function quadradosDaVia(linha, largura) {
 }
 
 // O que custa e o que impede uma via (sem mudar nada no estado). Igual ao "fantasma" azul/vermelho do Cities.
-function planejarVia(tipo, pontos) {
-  const T = TIPOS_VIA[tipo];
-  if (!T) return { ok: false, motivo: 'Tipo de via desconhecido.' };
+// (31/12, como o Page Up / Page Down do Cities) altura escolhida ao desenhar: 0 = no chão, 1 a 3 = no alto (viaduto),
+// −1 = túnel. Sem escolha (null), o Viaduto vem no alto 1 e o Túnel no −1; as outras vias, no chão.
+const ALTURAS_VIA = [-1, 0, 1, 2, 3];
+function elevDaVia(T, altura) { return T.rotatoria ? 0 : altura == null ? (T.elevado || 0) : altura; }
+function planejarVia(tipo, pontos, altura) {
+  const T0 = TIPOS_VIA[tipo];
+  if (!T0) return { ok: false, motivo: 'Tipo de via desconhecido.' };
+  const E = elevDaVia(T0, altura);
+  // no alto/no túnel a via usa as regras da elevada (só as rampas tocam o chão); o nome no aviso continua o do tipo
+  const T = { ...T0, elevado: E, fator: E && !T0.elevado ? T0.fator + (E < 0 ? 6 : 3 + E) : T0.fator };
   const linha = T.rotatoria ? circuloDaRotatoria(pontos[0], T.raio) : linhaDaVia(pontos);
   const comp = comprimentoDaLinha(linha);
-  const r = { ok: true, motivo: '', linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], derrubar: [], familias: 0, custo: 0 };
+  const r = { ok: true, motivo: '', elev: E, linha, comprimento: comp, metros: Math.round(comp * (MAPA_RIO.metros || 40)), quadrados: [], novos: [], bloqueados: [], travessias: [], derrubar: [], familias: 0, custo: 0 };
   if (comp < 0.6) return { ...r, ok: false, motivo: 'Arraste mais: a via está curta demais.' };
   if (T.elevado && comp < RAMPA_VIA * 2 + 0.6) return { ...r, ok: false, motivo: `Arraste mais: ${T.nome.toLowerCase()} precisa de pelo menos ${Math.round((RAMPA_VIA * 2 + 0.6) * (MAPA_RIO.metros || 40))} m (as duas rampas).` };
   // elevada: só as pontas (onde a rampa ainda está perto do chão) viram rua; o meio não toca no que está embaixo
@@ -123,8 +130,8 @@ function planejarVia(tipo, pontos) {
   return r;
 }
 
-function construirVia(tipo, pontos) {
-  const r = planejarVia(tipo, pontos);
+function construirVia(tipo, pontos, altura) {
+  const r = planejarVia(tipo, pontos, altura);
   if (!r.ok) return r;
   const T = TIPOS_VIA[tipo];
   estado.dinheiro -= r.custo;
@@ -139,7 +146,7 @@ function construirVia(tipo, pontos) {
     if (!estado.rotatorias) estado.rotatorias = [];
     estado.rotatorias.push({ x: Math.round(r.linha.centro[0] * 20), z: Math.round(r.linha.centro[1] * 20), r: Math.round(T.raio * 20) });
   }
-  estado.vias.push({ c: T.c, o: T.o, ...(T.elevado ? { e: T.elevado } : {}), p: r.linha.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).flatMap(([x, z]) => [Math.round(x * 20), Math.round(z * 20)]) });
+  estado.vias.push({ c: T.c, o: T.o, ...(r.elev ? { e: r.elev } : {}), p: r.linha.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).flatMap(([x, z]) => [Math.round(x * 20), Math.round(z * 20)]) });
   estado.versaoVias = (estado.versaoVias || 0) + 1;
   transito = null;
   recalcular();
@@ -315,7 +322,8 @@ function elevacaoNaVia(v, s, L) {
 }
 function alturaDaElevada(e, s, L) {
   const u = Math.max(0, Math.min(1, s / RAMPA_VIA, (L - s) / RAMPA_VIA)), suave = u * u * (3 - 2 * u);
-  return e > 0 ? 0.75 * suave : e < 0 ? -0.9 * suave : 0;
+  // alto 1 = 0,75 (passa por cima do trem); cada nível a mais sobe 0,45 (viaduto por cima de viaduto)
+  return e > 0 ? (0.3 + 0.45 * e) * suave : e < 0 ? -0.9 * suave : 0;
 }
 // os pedaços da linha perto do chão (as rampas): os únicos que viram rua no mapa
 function pontasDaElevada(linha) {
@@ -635,6 +643,33 @@ function moverNo(no, x1, z1) {
 }
 
 // ---------- (ciclo 11) SETAS DAS FAIXAS (ideia do mod TM:PE): cada clique na chegada de um cruzamento troca a seta ----------
+// (01/01, como no TM:PE: "toggle traffic lights") semáforo por cruzamento. Padrão: cruzamento de avenida tem
+// semáforo, rotatória não. estado.semaforos = { "x,y": true | false } guarda o que o jogador ligou ou desligou.
+function cruzamentoDoQuadrado(t) {
+  if (!t || t.tipo !== 'rua' || t.ponte || t.trilho) return false;
+  if ((estado.rotatorias || []).some(r => Math.hypot(t.x + 0.5 - r.x / 20, t.y + 0.5 - r.z / 20) < r.r / 20 + 0.9)) return false;
+  const f = formaDaRua(t);
+  return !!f && f.forma === 'cruz';
+}
+function temSemaforoNoQuadrado(tx, ty) {
+  if (typeof MAPA_REAL === 'undefined' || !MAPA_REAL) return false;
+  const t = tileEm(tx, ty);
+  if (!cruzamentoDoQuadrado(t)) return false;
+  const escolha = (estado.semaforos || {})[tx + ',' + ty];
+  if (escolha !== undefined) return escolha;
+  return typeof rioPrincipal === 'function' && !!rioPrincipal(t.x, t.y);
+}
+function trocarSemaforo(x, z) {
+  const t = tileEm(Math.floor(x), Math.floor(z));
+  if (!cruzamentoDoQuadrado(t)) return { ok: false, motivo: 'Clique no meio de um cruzamento (rotatória não leva semáforo).' };
+  const liga = !temSemaforoNoQuadrado(t.x, t.y);
+  if (!estado.semaforos) estado.semaforos = {};
+  estado.semaforos[t.x + ',' + t.y] = liga;
+  estado.versaoVias = (estado.versaoVias || 0) + 1;
+  recalcular();
+  return { ok: true, liga };
+}
+
 const MODOS_SETA = ['frente', 'direita', 'esquerda', 'frente-direita', 'frente-esquerda', 'todas', 'proibido'];
 const NOMES_SETA = { frente: 'só em frente', direita: 'só à direita', esquerda: 'só à esquerda', 'frente-direita': 'em frente ou à direita', 'frente-esquerda': 'em frente ou à esquerda', todas: 'todas as direções', proibido: 'proibido passar' };
 function trocarSeta(x, z) {

@@ -2329,11 +2329,8 @@ function semaforos3d() {
   if (!pecas) return null;
   const lugares = [];
   for (const t of estado.tiles) {
-    if (t.tipo !== 'rua' || t.ponte || t.trilho || !rioPrincipal(t.x, t.y)) continue;
-    // (27/12) rotatória do jogador: não tem semáforo (quem manda é a preferência de quem já está girando)
-    if ((estado.rotatorias || []).some(r => Math.hypot(t.x + 0.5 - r.x / 20, t.y + 0.5 - r.z / 20) < r.r / 20 + 0.9)) continue;
-    const f = formaDaRua(t);
-    if (!f || f.forma !== 'cruz') continue;
+    // (01/01) quem decide é temSemaforoNoQuadrado (vias.js): avenida tem, rotatória não, e o jogador liga/desliga
+    if (t.tipo !== 'rua' || !temSemaforoNoQuadrado(t.x, t.y)) continue;
     const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT + 0.012;
     lugares.push([t.x + 0.1, y, t.y + 0.1, 0, t.x, t.y], [t.x + 0.9, y, t.y + 0.9, Math.PI, t.x, t.y]);
   }
