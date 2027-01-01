@@ -395,7 +395,7 @@ function montarPainelDeVia() {
   const botao = (rotulo, ativo, acao, dica) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = rotulo; b.title = dica;
-    b.style.cssText = `border:0;border-radius:7px;padding:5px 9px;cursor:pointer;font:inherit;background:${ativo ? '#ffd23f' : '#3a4250'};color:${ativo ? '#111' : '#fff'}`;
+    b.style.cssText = `white-space:nowrap;border:0;border-radius:7px;padding:5px 8px;cursor:pointer;font:inherit;background:${ativo ? '#ffd23f' : '#3a4250'};color:${ativo ? '#111' : '#fff'}`;
     b.addEventListener('click', e => { e.stopPropagation(); acao(); montarPainelDeVia(); });
     return b;
   };
@@ -408,25 +408,25 @@ function montarPainelDeVia() {
   const topo = [sub, barra].filter(e => e && e.offsetParent !== null && !e.classList.contains('escondido')).map(e => e.getBoundingClientRect().top);
   d.style.bottom = (window.innerHeight - (topo.length ? Math.min(...topo) : window.innerHeight - 120) + 8) + 'px';
   const nome = document.createElement('span');
-  nome.style.cssText = 'padding:0 6px;font-weight:600';
+  nome.style.cssText = 'padding:0 6px;font-weight:600;white-space:nowrap';
   nome.textContent = f === 'via_trocar' ? `Trocar para: ${TIPOS_VIA[ui.via.tipo].nome}` : obraOuVia(f).nome;
   d.appendChild(nome);
   if (f !== 'via_trocar' && f !== 'via_rotatoria' && f !== 'via_demolir' && f !== 'via_zonear' && f !== 'via_mover' && f !== 'via_setas' && f !== 'via_semaforo' && f !== 'via_sentido') {
     for (const [m, r, k] of [['reta', 'Reta', '1'], ['curva', 'Curva', '2'], ['livre', 'Livre', '3'], ['paralela', 'Paralela', '4']])
-      d.appendChild(botao(`${r} (${k})`, ui.via.modo === m, () => { ui.via.modo = m; cancelarVia(); }, m === 'livre' ? 'A curva continua a direção do trecho anterior' : m === 'curva' ? 'Começo, ponto da curva e fim' : m === 'paralela' ? 'Clique perto de uma rua e arraste ao longo dela: a via nova sai ao lado' : 'Começo e fim'));
+      d.appendChild(botao(`${k} ${r}`, ui.via.modo === m, () => { ui.via.modo = m; cancelarVia(); }, m === 'livre' ? 'A curva continua a direção do trecho anterior' : m === 'curva' ? 'Começo, ponto da curva e fim' : m === 'paralela' ? 'Clique perto de uma rua e arraste ao longo dela: a via nova sai ao lado' : 'Começo e fim'));
   }
-  if (TIPOS_VIA[f] && !elevDaVia(TIPOS_VIA[f], ui.via.altura)) d.appendChild(botao(`Zonear dos lados (Z): ${ui.via.zonear ? 'sim' : 'não'}`, ui.via.zonear, () => { ui.via.zonear = !ui.via.zonear; }, 'A rua nova já marca os lotes dos lados como residenciais: as casas nascem sozinhas'));
+  if (TIPOS_VIA[f] && !elevDaVia(TIPOS_VIA[f], ui.via.altura)) d.appendChild(botao(`Zonear (Z) ${ui.via.zonear ? '✓' : '✗'}`, ui.via.zonear, () => { ui.via.zonear = !ui.via.zonear; }, 'A rua nova já marca os lotes dos lados como residenciais: as casas nascem sozinhas'));
   if (TIPOS_VIA[f] && !TIPOS_VIA[f].rotatoria) {
     const E = elevDaVia(TIPOS_VIA[f], ui.via.altura);
     const nomeAlt = E < 0 ? 'túnel' : E === 0 ? 'no chão' : `no alto ${E}`;
-    d.appendChild(botao(`▼ (PgDn)`, false, () => mudarAlturaDaVia(-1), 'Desce a via: chão → túnel'));
-    const a = document.createElement('span'); a.style.cssText = 'padding:0 4px'; a.textContent = `Altura: ${nomeAlt}`; d.appendChild(a);
-    d.appendChild(botao(`▲ (PgUp)`, false, () => mudarAlturaDaVia(1), 'Sobe a via: viaduto por cima de ruas, do trem e de outro viaduto'));
+    d.appendChild(botao(`▼`, false, () => mudarAlturaDaVia(-1), 'Desce a via: chão → túnel'));
+    const a = document.createElement('span'); a.style.cssText = 'padding:0 2px;white-space:nowrap'; a.textContent = `${nomeAlt} (PgUp/PgDn)`; d.appendChild(a);
+    d.appendChild(botao(`▲`, false, () => mudarAlturaDaVia(1), 'Sobe a via: viaduto por cima de ruas, do trem e de outro viaduto'));
   }
-  d.appendChild(botao(`Encaixe (S): ${ui.via.encaixe ? 'sim' : 'não'}`, ui.via.encaixe, () => { ui.via.encaixe = !ui.via.encaixe; }, 'Gruda nas ruas e prende o ângulo em 15° e o comprimento em 40 m'));
+  d.appendChild(botao(`Encaixe (S) ${ui.via.encaixe ? '✓' : '✗'}`, ui.via.encaixe, () => { ui.via.encaixe = !ui.via.encaixe; }, 'Gruda nas ruas e prende o ângulo em 15° e o comprimento em 40 m'));
   const ajuda = document.createElement('span');
-  ajuda.style.cssText = 'opacity:0.75;padding:0 4px';
-  ajuda.textContent = f === 'via_trocar' ? 'clique numa rua' : 'botão direito ou Esc: parar';
+  ajuda.style.cssText = 'opacity:0.75;padding:0 4px;white-space:nowrap';
+  ajuda.textContent = f === 'via_trocar' ? 'clique numa rua' : 'Esc: parar';
   d.appendChild(ajuda);
 }
 

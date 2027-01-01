@@ -917,7 +917,7 @@ function montarTransito() {
     for (let i = 1; i < pontos.length; i++) comp += Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][1] - pontos[i - 1][1]);
     if (comp < 1.5) continue;
     // mão de cada sentido (distância do meio da via), como em vias-rio3d.js
-    const mao = v.c === 'brt' ? 0.71 : v.c === 'avdupla' ? 0.4 : v.c === 'av' ? 0.22 : 0.16;
+    const mao = (typeof MAO_VIA3D !== 'undefined' && MAO_VIA3D[v.c]) || 0.16;
     // a via é cortada onde o jogador demoliu a rua: cada pedaço que sobra vira uma faixa
     const denso = [];
     for (let i = 0; i + 1 < pontos.length; i++) {
@@ -999,7 +999,7 @@ function montarTransito() {
     }
     if (f.diagonal && f.via) {
       // mapa real: gente andando na calçada, dos dois lados da via
-      const meia = { rua: 0.36, av: 0.45, avdupla: 0.75, brt: 0.95 }[f.via] + 0.13;
+      const meia = (LARGURA_VIA3D[f.via] || 0.72) / 2 + calcadaDaVia3d(f.via) * 0.55;
       for (let k = 0; k < Math.max(1, Math.round(f.comp / 5)); k++) {
         const sem = i * 71 + k * 29 + 3;
         pedestres.push({ faixa: f, sentido: rnd(sem, 1) < 0.5 ? 1 : -1, pos0: rnd(sem, 2) * f.comp, vel: 0.08 + rnd(sem, 3) * 0.08, lateral: (rnd(sem, 4) < 0.5 ? -1 : 1) * meia, semente: sem });

@@ -13,7 +13,15 @@
 // Cruzamentos: as linhas pintadas e o meio-fio param perto do ponto de cruzamento (j), e nas avenidas há faixa de pedestre.
 // Só desenho: tudo num punhado de malhas (2 materiais), montado junto com o terreno.
 
-const LARGURA_VIA3D = { rua: 0.72, av: 0.9, avdupla: 1.5, brt: 1.9 };
+// (01/01, dono: "vias muito slop") largura DESENHADA de cada via, em quadrados de 40 m. Antes a rua tinha 0,72 (29 m
+// de asfalto + 13 m de calçada = uma rua de bairro do tamanho da Av. Brasil). Rua de subúrbio do Rio: ~8-10 m de asfalto.
+// No jogo fica um pouco mais larga que a real (para os carros e a leitura de longe), mas longe do "avenidão" de antes.
+// O núcleo (quais quadrados viram rua) continua com LARGURA_DA_CLASSE (vias.js): isto aqui é só desenho.
+const LARGURA_VIA3D = { rua: 0.46, av: 0.72, avdupla: 1.3, brt: 1.9 };
+// distância do meio da via até o meio da faixa de cada sentido (carros e setas)
+const MAO_VIA3D = { rua: 0.1, av: 0.17, avdupla: 0.36, brt: 0.71 };
+// largura da calçada de cada lado
+function calcadaDaVia3d(c) { return c === 'rua' ? 0.1 : 0.15; }
 
 // todas as vias desenhadas pela linha: as reais do mapa (com as trocas de tipo do jogador) e as que o jogador fez
 // (núcleo: js/vias.js, todasAsVias)
@@ -47,6 +55,103 @@ function quadradoEhRua3d(x, z) {
   if (!q) return true;
   if (q.fundo) return true;
   return q.tipo === 'rua' || !!q.ponte || q.tipo === 'canal' || q.tipo === 'trilho';
+}
+
+// Cruzamentos entre as vias (o "nó" do Cities): devolve, para cada via, as distâncias s (ao longo dela) onde há
+// cruzamento, e a lista de nós { x, z, r } para tapar o miolo com asfalto. Conta:
+//  - dois trechos que se cruzam (X ou +), mesmo sem ponto em comum no desenho;
+//  - a ponta de uma via encostando no meio de outra (T);
+// e não conta quando uma das duas está no alto ou no túnel (viaduto passa por cima sem cruzar).
+function cruzamentosDasVias3d(vias) {
+  const CEL = 1.5, celulas = new Map(), linhas = [];
+  vias.forEach((v, iv) => {
+    const l = [], s = [0];
+    for (let i = 0; i < v.p.length; i += 2) l.push([v.p[i] / 20, v.p[i + 1] / 20]);
+    for (let i = 1; i < l.length; i++) s.push(s[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+    const L = s[s.length - 1];
+    const meia = (LARGURA_VIA3D[v.c] || 0.72) / 2;
+    linhas.push({ v, l, s, L, meia });
+    for (let i = 0; i + 1 < l.length; i++) {
+      const x0 = Math.min(l[i][0], l[i + 1][0]), x1 = Math.max(l[i][0], l[i + 1][0]), z0 = Math.min(l[i][1], l[i + 1][1]), z1 = Math.max(l[i][1], l[i + 1][1]);
+      for (let cx = Math.floor((x0 - 1) / CEL); cx <= Math.floor((x1 + 1) / CEL); cx++) for (let cz = Math.floor((z0 - 1) / CEL); cz <= Math.floor((z1 + 1) / CEL); cz++) {
+        const k = cx + ',' + cz;
+        if (!celulas.has(k)) celulas.set(k, []);
+        celulas.get(k).push([iv, i]);
+      }
+    }
+  });
+  const altura = (o, s) => o.v.e && typeof elevacaoNaVia === 'function' ? elevacaoNaVia(o.v, s, o.L) : 0;
+  const juncoes = new Map(), nos = [];
+  const marcar = (o, sv) => { if (!juncoes.has(o.v)) juncoes.set(o.v, []); const l = juncoes.get(o.v); if (l.every(q => Math.abs(q - sv) > 0.15)) l.push(sv); };
+  const novoNo = (x, z, r) => {
+    for (const n of nos) if (Math.hypot(n.x - x, n.z - z) < Math.max(n.r, r) * 0.9) { n.r = Math.max(n.r, r); return; }
+    nos.push({ x, z, r });
+  };
+  const vistos = new Set(), cands = [], ligadas = new Map();
+  for (const lista of celulas.values()) {
+    for (let a = 0; a < lista.length; a++) for (let b = a + 1; b < lista.length; b++) {
+      const [ia, sa] = lista[a], [ib, sb] = lista[b];
+      if (ia === ib) continue;
+      const chave = ia < ib ? ia + ':' + sa + ':' + ib + ':' + sb : ib + ':' + sb + ':' + ia + ':' + sa;
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      const A = linhas[ia], B = linhas[ib];
+      const [p, q] = [A.l[sa], A.l[sa + 1]], [r, t] = [B.l[sb], B.l[sb + 1]];
+      // 1) os dois trechos se cruzam
+      const dax = q[0] - p[0], daz = q[1] - p[1], dbx = t[0] - r[0], dbz = t[1] - r[1];
+      const den = dax * dbz - daz * dbx;
+      let hit = null;
+      if (Math.abs(den) > 1e-9) {
+        const u = ((r[0] - p[0]) * dbz - (r[1] - p[1]) * dbx) / den, w = ((r[0] - p[0]) * daz - (r[1] - p[1]) * dax) / den;
+        if (u >= -0.001 && u <= 1.001 && w >= -0.001 && w <= 1.001) hit = [u, w];
+      }
+      // 2) a ponta de uma encosta na outra (T): a ponta fica a menos de meia largura + folga da linha da outra
+      const pontas = [];
+      if (!hit) {
+        const perto = (px, pz, a0, a1) => {
+          const lx = a1[0] - a0[0], lz = a1[1] - a0[1], L2 = lx * lx + lz * lz || 1e-9;
+          const u = Math.max(0, Math.min(1, ((px - a0[0]) * lx + (pz - a0[1]) * lz) / L2));
+          return [Math.hypot(px - a0[0] - lx * u, pz - a0[1] - lz * u), u];
+        };
+        if (sa === 0 || sa + 2 === A.l.length) for (const [ponta, u0] of sa === 0 && sa + 2 === A.l.length ? [[p, 0], [q, 1]] : sa === 0 ? [[p, 0]] : [[q, 1]]) {
+          const [d, w] = perto(ponta[0], ponta[1], r, t);
+          if (d < B.meia + 0.25) pontas.push([u0, w]);
+        }
+        if (sb === 0 || sb + 2 === B.l.length) for (const [ponta, w0] of sb === 0 && sb + 2 === B.l.length ? [[r, 0], [t, 1]] : sb === 0 ? [[r, 0]] : [[t, 1]]) {
+          const [d, u] = perto(ponta[0], ponta[1], p, q);
+          if (d < A.meia + 0.25) pontas.push([u, w0]);
+        }
+      }
+      for (const [u, w] of hit ? [hit] : pontas) {
+        const sA = A.s[sa] + u * (A.s[sa + 1] - A.s[sa]), sB = B.s[sb] + w * (B.s[sb + 1] - B.s[sb]);
+        if (Math.abs(altura(A, sA) - altura(B, sB)) > 0.2 || Math.abs(altura(A, sA)) > 0.15) continue;
+        // ponta com ponta = talvez só a mesma rua continuando (o mapa corta as ruas em pedaços): decide depois
+        const pontaA = sA < 0.05 || sA > A.L - 0.05, pontaB = sB < 0.05 || sB > B.L - 0.05;
+        cands.push({ A, B, sA, sB, x: p[0] + dax * u, z: p[1] + daz * u, cont: pontaA && pontaB });
+        if (pontaA) { if (!ligadas.has(A.v)) ligadas.set(A.v, [false, false]); ligadas.get(A.v)[sA < 0.05 ? 0 : 1] = true; }
+        if (pontaB) { if (!ligadas.has(B.v)) ligadas.set(B.v, [false, false]); ligadas.get(B.v)[sB < 0.05 ? 0 : 1] = true; }
+      }
+    }
+  }
+  // junta os candidatos do mesmo lugar: é cruzamento se alguém cruza/encosta pelo meio, ou se 3+ vias se encontram ali
+  const grupos = [];
+  for (const c of cands) {
+    let g = grupos.find(g => Math.hypot(g.x - c.x, g.z - c.z) < 0.35);
+    if (!g) grupos.push(g = { x: c.x, z: c.z, lista: [] });
+    g.lista.push(c);
+  }
+  for (const g of grupos) {
+    const vs = new Set();
+    for (const c of g.lista) { vs.add(c.A); vs.add(c.B); }
+    if (g.lista.every(c => c.cont) && vs.size < 3) {
+      // duas vias que continuam uma na outra: se mudam muito de direção, é esquina (arredonda o miolo); senão nada
+      continue;
+    }
+    let r = 0;
+    for (const c of g.lista) { marcar(c.A, c.sA); marcar(c.B, c.sB); r = Math.max(r, c.A.meia, c.B.meia); }
+    novoNo(g.x, g.z, r + 0.02);
+  }
+  return { juncoes, nosJ: nos, ligadas };
 }
 
 // normal (para o lado) de cada ponto de uma linha
@@ -161,11 +266,11 @@ function montarViasReais3d() {
   const AMARELO = new THREE.Color('#d8c25a'), BRANCO = new THREE.Color('#e4e0d4'), MEIOFIO = new THREE.Color('#bdb6a6');
   const CANTEIRO = new THREE.Color('#5f7040'), SEPARADOR = new THREE.Color('#a59e8e'), CALCADA = new THREE.Color('#9a9385');
 
-  // as pontas das vias do jogador (para abrir o cruzamento na via em que encostam) e as próprias pontas delas
-  const pontasDoJogador = [];
-  for (const v of vias) if (v.ref && v.ref[0] === 'j') {
-    pontasDoJogador.push({ via: v, x: v.p[0] / 20, z: v.p[1] / 20 }, { via: v, x: v.p[v.p.length - 2] / 20, z: v.p[v.p.length - 1] / 20 });
-  }
+  // (01/01, dono: "as vias ainda estão muito slop") CRUZAMENTOS DE VERDADE, como os "nós" do Cities: antes só contavam
+  // os pontos j do mapa e as pontas das vias do jogador, então uma rua nova que CRUZAVA outra pelo meio deixava o meio-fio,
+  // a calçada e as faixas pintadas de uma passando por cima da outra. Agora acha todo lugar onde duas vias se cruzam ou
+  // onde a ponta de uma encosta na outra (no mesmo nível: viaduto passando por cima não conta).
+  const { juncoes, nosJ, ligadas } = cruzamentosDasVias3d(vias);
   for (const v of vias) {
     // linha da via, mais densa (para seguir o morro), com a distância ao longo dela (s)
     const bruto = [];
@@ -183,24 +288,7 @@ function montarViasReais3d() {
     const s = [0];
     for (let i = 1; i < N; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const sJ = s.filter((_, i) => ehJ[i]);
-    // (27/12) onde a ponta de uma via do jogador encosta nesta via também é cruzamento: o meio-fio abre e as faixas param
-    for (const e of pontasDoJogador) {
-      if (e.via === v) continue;
-      let melhor = 9, sm = 0;
-      for (let i = 0; i < N - 1; i++) {
-        const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
-        if (Math.abs(x0 - e.x) > 2.5 || Math.abs(z0 - e.z) > 2.5) continue;
-        const L2 = (x1 - x0) ** 2 + (z1 - z0) ** 2 || 1e-9, u = Math.max(0, Math.min(1, ((e.x - x0) * (x1 - x0) + (e.z - z0) * (z1 - z0)) / L2));
-        const d = Math.hypot(e.x - x0 - u * (x1 - x0), e.z - z0 - u * (z1 - z0));
-        if (d < melhor) { melhor = d; sm = s[i] + u * (s[i + 1] - s[i]); }
-      }
-      if (melhor < (LARGURA_VIA3D[v.c] || 0.72) / 2 + 0.2) sJ.push(sm);
-    }
-    // a própria via do jogador: as pontas que entram em outra rua também são cruzamento
-    if (v.ref && v.ref[0] === 'j') for (const [si, [px, pz]] of [[0, pts[0]], [s[N - 1], pts[N - 1]]]) {
-      const outra = typeof viaPerto === 'function' ? viaPerto(px, pz, 0.6, v) : null;
-      if (outra) sJ.push(si);
-    }
+    for (const sj of juncoes.get(v) || []) sJ.push(sj);
     const longeDoCruzamento = (si, d) => sJ.every(q => Math.abs(q - si) > d);
     // normal (para o lado) em cada ponto, com a quina limitada
     const nor = pts.map((p, i) => {
@@ -238,7 +326,7 @@ function montarViasReais3d() {
     const tracejado = (comp, vao, folga) => si => longeDoCruzamento(si, folga) && (si % (comp + vao)) < comp;
     const corrido = folga => si => longeDoCruzamento(si, folga);
     // 0) calçada de cimento dos dois lados (larga na avenida), por baixo do asfalto de quem cruza
-    const lc = v.c === 'rua' ? 0.16 : 0.2;
+    const lc = calcadaDaVia3d(v.c);
     faixa(-m - lc, -m, 0.013, CALCADA, 'calcada');
     faixa(m, m + lc, 0.013, CALCADA, 'calcada');
     // 1) asfalto da via inteira
@@ -247,6 +335,28 @@ function montarViasReais3d() {
     faixa(-m - 0.035, -m, 0.02, MEIOFIO, false, corrido(m * 0.6 + 0.25));
     faixa(m, m + 0.035, 0.02, MEIOFIO, false, corrido(m * 0.6 + 0.25));
     const folga = m + 0.15;
+    // (01/01) rua sem saída: ponta redonda (meia-lua de asfalto, meio-fio e calçada em volta), como o "cul-de-sac" do
+    // Cities, em vez do corte reto no meio da grama
+    const lig = ligadas.get(v) || [false, false];
+    for (const [fim, i0, i1] of [[0, 0, 1], [1, N - 1, N - 2]]) {
+      if (lig[fim] || v.e || !aindaRua[fim ? N - 2 : 0]) continue;
+      const [cx, cz] = pts[i0];
+      if (cx < 0 || cz < 0 || cx > estado.tiles.length ** 0.5 || cz > estado.tiles.length ** 0.5) continue;   // borda do mapa
+      if (sJ.some(q => Math.abs(q - s[i0]) < m + 0.3)) continue;
+      let dx = cx - pts[i1][0], dz = cz - pts[i1][1];
+      const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const ang0 = Math.atan2(dz, dx), k = 10, yc = y[i0];
+      const arco = (r0, r1, dy, cc, q) => {
+        for (let j = 0; j < k; j++) {
+          const a0 = ang0 - Math.PI / 2 + j / k * Math.PI, a1 = ang0 - Math.PI / 2 + (j + 1) / k * Math.PI;
+          const P = (a, r) => [cx + Math.cos(a) * r, yc + dy, cz + Math.sin(a) * r];
+          q(P(a0, r0), P(a1, r0), P(a1, r1), P(a0, r1), cc);
+        }
+      };
+      arco(m, m + lc, 0.013, CALCADA, quadK);
+      arco(0, m, 0.014, ASFALTO, quadA);
+      arco(m, m + 0.035, 0.02, MEIOFIO, quadP);
+    }
     if (v.c === 'rua') {
       if (!v.o) faixa(-0.012, 0.012, 0.018, AMARELO, false, tracejado(0.22, 0.26, folga));
       else if (v.o >= 2) faixa(-0.01, 0.01, 0.018, BRANCO, false, tracejado(0.2, 0.3, folga));   // mão única de 2 faixas
@@ -257,7 +367,7 @@ function montarViasReais3d() {
       // canteiro central: meio-fio + grama (um pouco mais alto)
       faixa(-0.09, 0.09, 0.03, SEPARADOR, false, corrido(folga));
       faixa(-0.065, 0.065, 0.034, CANTEIRO, false, corrido(folga));
-      for (const o of [-0.45, 0.45]) faixa(o - 0.01, o + 0.01, 0.018, BRANCO, false, tracejado(0.2, 0.3, folga));
+      for (const o of [-(m + 0.09) / 2, (m + 0.09) / 2]) faixa(o - 0.01, o + 0.01, 0.018, BRANCO, false, tracejado(0.2, 0.3, folga));
     } else if (v.c === 'brt') {
       // corredor: carro | separador | BRT (concreto) | BRT | separador | carro
       faixa(-0.42, 0.42, 0.016, CONCRETO, false);
@@ -289,7 +399,7 @@ function montarViasReais3d() {
       const sent = -lado;                               // sentido de quem anda até o cruzamento
       const dx = (pts[i + 1][0] - pts[i][0]) / L * sent, dz = (pts[i + 1][1] - pts[i][1]) / L * sent;
       const rx = nor[i][0] * sent, rz = nor[i][1] * sent;   // a direita de quem anda (mão do Brasil)
-      const maoV = v.c === 'brt' ? 0.71 : v.c === 'avdupla' ? 0.4 : v.c === 'av' ? 0.22 : 0.16;
+      const maoV = MAO_VIA3D[v.c] || 0.1;
       const cx = px + rx * (v.o ? 0 : maoV), cz = pz + rz * (v.o ? 0 : maoV);
       if (v.o && sent < 0) continue;                    // mão única: só quem anda no sentido do desenho
       const escolha = setaEscolhida3d(cx, cz);
@@ -298,6 +408,15 @@ function montarViasReais3d() {
     }
   }
 
+  // (01/01) o miolo de cada cruzamento: asfalto liso cobrindo a emenda das vias (sem pontas de asfalto sobrando)
+  for (const n of nosJ) {
+    const k = 14, y0 = chao(n.x, n.z) + 0.0145;
+    for (let i = 0; i < k; i++) {
+      const a0 = i / k * Math.PI * 2, a1 = (i + 1) / k * Math.PI * 2;
+      const p0 = [n.x + Math.cos(a0) * n.r, n.z + Math.sin(a0) * n.r], p1 = [n.x + Math.cos(a1) * n.r, n.z + Math.sin(a1) * n.r];
+      quadA([n.x, y0, n.z], [n.x, y0, n.z], [p1[0], chao(...p1) + 0.0145, p1[1]], [p0[0], chao(...p0) + 0.0145, p0[1]], ASFALTO);
+    }
+  }
   // (ciclo 4) a ilha das rotatórias do jogador: canteiro de grama com meio-fio, um pouco mais alto que o asfalto
   const GRAMA_ILHA = new THREE.Color('#6f8a45');
   for (const ro of (typeof estado !== 'undefined' && estado.rotatorias) || []) {
