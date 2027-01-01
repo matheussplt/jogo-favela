@@ -228,6 +228,56 @@ function texturasBase() {
       g.fillRect(34, 20, w / 2 - 34, 2); g.fillRect(w / 2, h - 22, w / 2 - 34, 2); g.fillRect(20, h / 2, 2, h / 2 - 34); g.fillRect(w - 22, 34, 2, h / 2 - 34);
     }
   });
+  // (mapa real, dono: "as ruas estão muito slop") encontro de ruas que NÃO é cruzamento de 4: T, fim de rua e esquina.
+  // Antes tudo isso virava o quadrado "cruzamento" (asfalto de ponta a ponta) e a cidade parecia um lago de asfalto.
+  // Atlas 4 x 4: a célula m (bits 1 = −x, 2 = +x, 4 = −y, 8 = +y, onde há rua vizinha) tem calçada com meio-fio em
+  // cada lado SEM rua e a quina de calçada entre dois lados com rua. Cima do desenho = lado −y, esquerda = −x.
+  texturaCanvas('juncao', 512, 512, (g, w, h) => {
+    const r = sorte3(23), C = 128, CAL = 30;
+    for (let m = 0; m < 16; m++) {
+      const ox = (m % 4) * C, oy = Math.floor(m / 4) * C;
+      g.save(); g.beginPath(); g.rect(ox, oy, C, C); g.clip();
+      g.fillStyle = '#4c4b48'; g.fillRect(ox, oy, C, C);
+      for (let i = 0; i < 2200; i++) { const v = 55 + r() * 40; g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(ox + r() * C, oy + r() * C, 1, 1); }
+      for (let i = 0; i < 2; i++) { g.fillStyle = r() < 0.6 ? 'rgba(25,25,25,0.3)' : 'rgba(120,118,112,0.22)'; g.fillRect(ox + 34 + r() * 50, oy + 34 + r() * 50, 10 + r() * 20, 8 + r() * 14); }
+      const L = m & 1, R = m & 2, U = m & 4, D = m & 8;
+      const calcada = (x, y, cw, ch) => {
+        // placas de cimento irregulares (mesmo tom da rua reta), com junta
+        g.fillStyle = '#b3ab98'; g.fillRect(x, y, cw, ch);
+        const aoLongo = cw >= ch;
+        let p = 0, tam = aoLongo ? cw : ch;
+        while (p < tam) {
+          const lw = 12 + r() * 22, v = 160 + r() * 30;
+          g.fillStyle = `rgb(${v},${v - 4},${v - 14})`;
+          if (aoLongo) g.fillRect(x + p, y, lw, ch); else g.fillRect(x, y + p, cw, lw);
+          g.fillStyle = 'rgba(70,64,52,0.55)';
+          if (aoLongo) g.fillRect(x + p, y, 1.5, ch); else g.fillRect(x, y + p, cw, 1.5);
+          if (r() < 0.3) { g.fillStyle = 'rgba(80,110,50,0.6)'; if (aoLongo) g.fillRect(x + p - 1, y + r() * (ch - 6), 3, 5); else g.fillRect(x + r() * (cw - 6), y + p - 1, 5, 3); }
+          p += lw;
+        }
+      };
+      const meioFio = (x, y, cw, ch) => { g.fillStyle = '#c9c3b3'; g.fillRect(x, y, cw, ch); };
+      const sarjeta = (x, y, cw, ch) => { g.fillStyle = 'rgba(40,36,30,0.35)'; g.fillRect(x, y, cw, ch); };
+      // lados fechados: calçada inteira
+      if (!U) { calcada(ox, oy, C, CAL); meioFio(ox, oy + CAL, C, 4); sarjeta(ox, oy + CAL + 4, C, 3); }
+      if (!D) { calcada(ox, oy + C - CAL, C, CAL); meioFio(ox, oy + C - CAL - 4, C, 4); sarjeta(ox, oy + C - CAL - 7, C, 3); }
+      if (!L) { calcada(ox, oy, CAL, C); meioFio(ox + CAL, oy + (U ? CAL : 0), 4, C - (U ? CAL : 0) - (D ? CAL : 0)); }
+      if (!R) { calcada(ox + C - CAL, oy, CAL, C); meioFio(ox + C - CAL - 4, oy + (U ? CAL : 0), 4, C - (U ? CAL : 0) - (D ? CAL : 0)); }
+      // quina de calçada (arredondada) entre dois lados abertos
+      for (const [aX, aY, cx, cy] of [[L, U, ox, oy], [R, U, ox + C, oy], [L, D, ox, oy + C], [R, D, ox + C, oy + C]]) {
+        if (!aX || !aY) continue;
+        g.fillStyle = '#c9c3b3'; g.beginPath(); g.arc(cx, cy, CAL + 4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#b7af9c'; g.beginPath(); g.arc(cx, cy, CAL, 0, Math.PI * 2); g.fill();
+      }
+      // linha de retenção bem apagada na boca de cada rua que chega
+      g.fillStyle = 'rgba(235,230,215,0.18)';
+      if (L && (U || D || R)) g.fillRect(ox + 6, oy + CAL + 8, 2, C - 2 * CAL - 16);
+      if (R && (U || D || L)) g.fillRect(ox + C - 8, oy + CAL + 8, 2, C - 2 * CAL - 16);
+      if (U && (L || R || D)) g.fillRect(ox + CAL + 8, oy + 6, C - 2 * CAL - 16, 2);
+      if (D && (L || R || U)) g.fillRect(ox + CAL + 8, oy + C - 8, C - 2 * CAL - 16, 2);
+      g.restore();
+    }
+  }, false);
   // passagem de nível: placas de concreto/borracha entre e em volta dos trilhos, fundo transparente (a rua aparece)
   texturaCanvas('passagem', 256, 256, (g, w, h) => {
     const r = sorte3(19);
@@ -435,6 +485,7 @@ function criarMar3d() {
   g3.mar = mar;
   g3.marUniforms = u;
   g3.cena.add(mar);
+  if (MAPA_REAL) { mar.geometry = new THREE.PlaneGeometry(1600, 1600); return; }   // mapa real: só a baía de verdade, lá longe
   criarCargueiros3d();
 }
 
@@ -503,6 +554,7 @@ function atualizarMar3d() {
 // Altura dos morros de fora do mapa (soma de "montanhas"); 0 perto do mapa e no mar da frente
 const OUTRA_MARGEM = 112;   // a partir daqui (x ou z), do outro lado da baía, é terra de novo
 function alturaLonge(x, z) {
+  if (MAPA_REAL) return alturaLongeRio(x, z);
   const picos = [
     [-30, -30, 26, 28], [-10, -45, 22, 30], [10, -40, 20, 24], [-45, 0, 22, 24], [-40, 25, 16, 20],
     [35, -45, 24, 26],   // Corcovado (com o Cristo)
@@ -590,7 +642,7 @@ function manchaMataLonge(x, z) {
   return Math.sin(x * 0.19 + 1.3) * Math.cos(z * 0.17 - 0.4) + 0.6 * Math.sin((x + z) * 0.11 + 2.1) + 0.35 * Math.cos(x * 0.43 - z * 0.37) + 0.15;
 }
 function criarPaisagemLonge3d() {
-  const tam = 300, passo = 1.5;
+  const tam = MAPA_REAL ? 800 : 300, passo = MAPA_REAL ? 4 : 1.5;   // mapa real: vai até o Maciço da Tijuca e a baía
   const n = tam / passo;
   const geo = new THREE.PlaneGeometry(tam, tam, n, n);
   geo.rotateX(-Math.PI / 2);
@@ -613,7 +665,7 @@ function criarPaisagemLonge3d() {
     cores.push(cor.r, cor.g, cor.b);
     // favela nas encostas de baixo (manchas, como Juramento e Serrinha vistos do subúrbio)
     const mancha = Math.sin(x * 0.13 + 0.7) + Math.cos(z * 0.11 + 1.9) + Math.sin((x - z) * 0.07);
-    const wf = h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
+    const wf = MAPA_REAL ? (h > -0.5 ? pesoFavelaLongeRio(x, z) : 0) : h > 0.4 && h < 10 ? Math.max(0, Math.min(1, (mancha - 0.2) * 1.6)) * Math.min(1, (10 - h) / 3) : 0;
     // (sessão 23) a pele de favela só onde as casinhas de longe existem (peso > 0,3, igual a celulasLonge3d);
     // antes ela vazava meio transparente por cima da mata e a serra ficava bege
     pesoFavela.push(Math.max(0, Math.min(1, (wf - 0.3) / 0.15)));
@@ -643,8 +695,9 @@ function criarPaisagemLonge3d() {
     m.renderOrder = 1;
     g3.cena.add(m);
   };
-  pele(pesoFavela, texturaFavelaLonge(), 60, 'f');
-  pele(pesoSub, texturaSuburbioLonge(), 50, 's');
+  pele(pesoFavela, texturaFavelaLonge(), MAPA_REAL ? 160 : 60, 'f');
+  pele(pesoSub, texturaSuburbioLonge(), MAPA_REAL ? 133 : 50, 's');
+  if (MAPA_REAL) { cristoReal3d(); return; }   // sem os prédios inventados da baía; o Cristo no Corcovado de verdade
 
   const r = sorte3(77);
   const m = new THREE.Matrix4();
@@ -679,6 +732,22 @@ function criarPaisagemLonge3d() {
   g3.cena.add(cristo);
 }
 
+// Mapa real: o Cristo no alto do Corcovado, na posição de verdade (lá longe, depois do Maciço da Tijuca)
+function cristoReal3d() {
+  const [x, z] = rioParaJogo(-43.2105, -22.9519);
+  const topo = alturaLonge(x, z);
+  const branco = new THREE.MeshStandardMaterial({ color: 0xf2eee4, roughness: 0.6, emissive: 0x332a18 });
+  const cristo = new THREE.Group();
+  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 6.4, 8), branco); corpo.position.y = 3.2;
+  const bracos = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.7, 0.8), branco); bracos.position.y = 5.4;
+  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.56, 8, 6), branco); cabeca.position.y = 6.8;
+  cristo.add(corpo, bracos, cabeca);
+  cristo.position.set(x, topo - 0.4, z);
+  cristo.rotation.y = Math.PI / 4;
+  g3.cristo = cristo;
+  g3.cena.add(cristo);
+}
+
 // ---------- Terreno do mapa (área jogável + arredores) ----------
 
 const COR3 = (hex) => new THREE.Color(hex);
@@ -696,6 +765,7 @@ function achatado3d(t) {
 // No 3D, o morro desce suave nos últimos quadrados antes da avenida (como um morro de verdade, igual ao print).
 // Só o desenho muda: a altura do jogo (t.h) continua a mesma.
 function descidaDaBorda(cx, cy) {
+  if (MAPA_REAL) return 1;   // mapa real: o relevo já é o de verdade
   const d = Math.min(M - 1 - cx, M - 1 - cy);   // distância do canto até a avenida
   if (d >= 4) return 1;
   const f = Math.max(0, d) / 4;
@@ -738,8 +808,16 @@ function favelaEmVolta(t) {
 // Cor do chão de cada quadrado (a textura de grão multiplica por cima)
 function corDoChao3d(t) {
   const n = ruido(t.x, t.y);
+  // mapa real: o asfalto vem da linha da via (vias-rio3d.js); o quadrado de rua é a calçada de cimento em volta
+  // (27/12) o resto do quadrado (fora do asfalto e da calçada desenhados pela linha) é canteiro de grama: acabou a
+  // "escadinha" cinza de quadrados em volta de toda rua torta
+  // (com casa do lado vira calçada de cimento até a parede, como no subúrbio de verdade)
+  if (t.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t)) {
+    const comCasa = vizinhos4(t).some(v => v.obra && !chaoDeGrama(v.obra.tipo));
+    return comCasa ? misturar('#8f897c', '#9d9688', n) : misturar(misturar('#6e8048', '#7f9152', n), '#8f897c', 0.25);
+  }
   if (t.tipo === 'rua') return formaDaRua(t).forma === 'diagonal' ? misturar('#6e8048', '#7f9152', n) : '#5a5955'; // esquina diagonal: o canto de fora é grama
-  if (t.tipo === 'trilho') return '#857c71';
+  if (t.tipo === 'trilho') return typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d() ? misturar('#6e7a4c', '#7c7f56', n) : '#857c71'; // mapa real: o leito vem da linha (vias-rio3d.js), em volta é capim
   if (t.tipo === 'canal') return '#3e4a42';
   if (t.tipo === 'mata' || t.tipo === 'serra') {
     if (t.enfeite === 'favela') return '#6f5e44';
@@ -781,7 +859,7 @@ function corDaParede3d(t, v, altura) {
 // Monta (ou remonta) a malha do terreno inteiro. É rápido: ~2 mil quadrados.
 function montarTerreno3d() {
   const pos = [], nor = [], cor = [], uv = [];
-  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], cruz2: [], cruz2Uv: [], trilho: [], trilhoUv: [], passagem: [], passagemUv: [] };
+  const ruaPos = { reta: [], retaUv: [], cruz: [], cruzUv: [], cruz2: [], cruz2Uv: [], juncao: [], juncaoUv: [], trilho: [], trilhoUv: [], passagem: [], passagemUv: [] };
   const c = new THREE.Color();
   // normal suave de um canto (a partir das alturas dos cantos vizinhos), para o morro não ficar "facetado"
   const hCanto = (cx, cy) => alturaDoCanto(cx, cy) * ALT;
@@ -858,10 +936,12 @@ function montarTerreno3d() {
     }
     if (t.ponte) lajeDaPonte3d(t, quad);
     // ruas, trilhos: uma "pele" com textura por cima do chão (na ponte, por cima da laje)
-    if (t.tipo === 'rua' || t.trilho) {
+    const trilhoPelaLinha = t.trilho && typeof tremDoMapaReal3d === 'function' && !!tremDoMapaReal3d();
+    if (t.tipo === 'rua' || (t.trilho && !trilhoPelaLinha)) {
       const y0 = (t.ponte ? 0 : k[0]) + 0.012;
       const cantos = [[x, y0, y], [x + 1, y0, y], [x + 1, y0, y + 1], [x, y0, y + 1]];
-      const f = t.tipo === 'rua' ? formaDaRua(t) : null;
+      const pelaVia = typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(t);
+      const f = t.tipo === 'rua' && !pelaVia ? formaDaRua(t) : null;
       if (f && f.forma === 'diagonal') {
         // esquina vira um pedaço de rua diagonal: triângulo de asfalto (o canto de fora fica de grama)
         const d = pontosDaDiagonal(t, f);
@@ -871,19 +951,40 @@ function montarTerreno3d() {
         empurrarTri(ruaPos.reta, ruaPos.retaUv, [P(d.a), P(d.c), P(d.b)], [[ao(d.a), 0], [ao(d.c), 1], [ao(d.b), 0]]);
       } else if (f) {
         const cruz = f.forma === 'cruz';
-        // faixa de pedestre só nas avenidas e em ~40% das esquinas (como no subúrbio de verdade)
-        const comFaixa = x === 15 || y === 15 || y === 27 || rnd(Math.abs(x * 7919 + y * 104729) + 3, 1) < 0.4;
+        const rr = (a, b) => { const v = quadradoEm(a, b); return !!(v && v.tipo === 'rua'); };
+        const mask = (rr(x - 1, y) ? 1 : 0) | (rr(x + 1, y) ? 2 : 0) | (rr(x, y - 1) ? 4 : 0) | (rr(x, y + 1) ? 8 : 0);
+        const nViz = [1, 2, 4, 8].filter(b => mask & b).length;
+        // T, fim de rua (e quadrado solto): atlas com a calçada no lado fechado
+        if (!t.ponte && !t.trilho && (nViz === 3 || nViz <= 1)) {
+          const cu = (mask % 4) / 4, cv = 1 - (Math.floor(mask / 4) + 1) / 4, e = 1.5 / 512, q4 = 0.25;
+          empurrarQuad(ruaPos.juncao, ruaPos.juncaoUv, cantos, [[cu + e, cv + q4 - e], [cu + q4 - e, cv + q4 - e], [cu + q4 - e, cv + e], [cu + e, cv + e]]);
+          continue;
+        }
+        // faixa de pedestre só nas avenidas e em ~40% das esquinas (como no subúrbio de verdade); no mapa real só nos
+        // cruzamentos de avenida (rioPrincipal)
+        const comFaixa = MAPA_REAL ? (typeof rioPrincipal === 'function' && rioPrincipal(x, y))
+          : (x === 15 || y === 15 || y === 27 || rnd(Math.abs(x * 7919 + y * 104729) + 3, 1) < 0.4);
         const lista = cruz ? (comFaixa ? 'cruz' : 'cruz2') : 'reta';
         // a textura da rua reta vai ao longo de x; se a rua vai ao longo de y, gira os UVs
         const uvs = cruz || f.eixo === 'x' ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
         empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], cantos, uvs);
       }
-      if (t.trilho) {
+      if (t.trilho && !trilhoPelaLinha) {
         // passagem de nível (rua cruzando a linha): só a faixa dos trilhos, com placas de concreto entre eles; o asfalto
         // e as calçadas da rua continuam aparecendo por baixo (antes era brita e dormente no meio da rua)
         const lista = t.tipo === 'rua' ? 'passagem' : 'trilho';
         const ct = cantos.map(([a, b, cc]) => [a, b + 0.004, cc]);
-        empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], ct, [[0, 1], [1, 1], [1, 0], [0, 0]]);
+        const ft = MAPA_REAL ? formaDoTrilho(t) : null;
+        if (ft && ft.forma === 'diagonal' && lista === 'trilho') {
+          // mapa real: o trem anda torto (escadinha de quadrados) → pedaço diagonal, como a rua
+          const d = pontosDaDiagonal(t, ft);
+          const yy = y0 + 0.004, P = ([px, pz]) => [px, yy, pz];
+          const ao = ([px, pz]) => (ft.dx === ft.dy ? px - pz : px + pz) * 0.7071;
+          empurrarTri(ruaPos.trilho, ruaPos.trilhoUv, [P(d.a), P(d.c), P(d.b)], [[ao(d.a), 0.15], [ao(d.c), 0.85], [ao(d.b), 0.15]]);
+        } else {
+          const uvs = ft && ft.eixo === 'y' ? [[0, 0], [0, 1], [1, 1], [1, 0]] : [[0, 1], [1, 1], [1, 0], [0, 0]];
+          empurrarQuad(ruaPos[lista], ruaPos[lista + 'Uv'], ct, uvs);
+        }
       }
     }
   }
@@ -900,7 +1001,7 @@ function montarTerreno3d() {
 
   const grupo = new THREE.Group();
   grupo.add(malha);
-  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['cruz2', 'cruzamento2'], ['trilho', 'trilho'], ['passagem', 'passagem']]) {
+  for (const [lista, tex] of [['reta', 'rua'], ['cruz', 'cruzamento'], ['cruz2', 'cruzamento2'], ['juncao', 'juncao'], ['trilho', 'trilho'], ['passagem', 'passagem']]) {
     if (!ruaPos[lista].length) continue;
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(ruaPos[lista], 3));
@@ -916,6 +1017,8 @@ function montarTerreno3d() {
     grupo.add(m);
   }
   grupo.add(aguaDoCanal3d());
+  const mureta = muretaDoCanal3d();
+  if (mureta) grupo.add(mureta);
   grupo.add(calcadaoDaOrla3d());
   const corrimao = corrimaoDasPontes3d();
   if (corrimao) grupo.add(corrimao);
@@ -923,6 +1026,14 @@ function montarTerreno3d() {
   if (muro) grupo.add(muro);
   const fiacao = postesEFios3d();
   if (fiacao) grupo.add(fiacao);
+  const sinais = semaforos3d();
+  if (sinais) grupo.add(sinais);
+  const viasReais = typeof montarViasReais3d === 'function' ? montarViasReais3d() : null;
+  if (viasReais) grupo.add(viasReais);
+  const tremReal = typeof montarTremReal3d === 'function' ? montarTremReal3d() : null;
+  if (tremReal) grupo.add(tremReal);
+  const cancelas = typeof cancelas3d === 'function' ? cancelas3d() : null;
+  if (cancelas) grupo.add(cancelas);
   grupo.add(catenaria3d());
   grupo.add(montarVidaDoSuburbio3d());
   if (g3.terreno) { g3.cena.remove(g3.terreno); g3.terreno.traverse(o => o.geometry && o.geometry.dispose()); }
@@ -1339,6 +1450,48 @@ function corrimaoDasPontes3d() {
   return m;
 }
 
+// Mureta de cobogó de concreto na beira do canal, como a do Rio Quitungo na Av. Oliveira Belo, Vila da Penha
+// (referencias/bairros/vilapenha-1.jpg): base cheia, painéis vazados entre pilaretes e um peitoril por cima.
+function muretaDoCanal3d() {
+  if (!g3.mat.muretaCobogo) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9a184'; g.fillRect(0, 0, 256, 64);
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) {   // furos em fileiras, com a borda de baixo mais escura
+      const x = i * 16 + 3, y = j * 16 + 3;
+      g.fillStyle = '#8c765c'; g.fillRect(x - 1, y + 9, 12, 2);
+      g.clearRect(x, y, 10, 9);
+    }
+    for (let i = 0; i < 26; i++) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(70,58,44,${0.05 + rnd(i, 5) * 0.12})`; g.fillRect(rnd(i, 1) * 256, 0, 2 + rnd(i, 2) * 7, 64); }
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; tex.wrapS = THREE.RepeatWrapping;
+    g3.mat.muretaCobogo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, alphaTest: 0.5, side: THREE.DoubleSide });
+    g3.mat.muretaConcreto = new THREE.MeshStandardMaterial({ color: '#b09a7e', roughness: 0.95 });
+  }
+  const cheios = [], pos = [], uv = [];
+  const caixa = (x, y, z, lx, ly, lz) => cheios.push([new THREE.BoxGeometry(lx, ly, lz), x, y + ly / 2, z]);
+  for (const t of estado.tiles) {
+    if (t.tipo !== 'canal') continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = quadradoEm(t.x + dx, t.y + dy);
+      if (!v || v.tipo === 'canal' || v.ponte || v.trilho || v.tipo === 'trilho') continue;
+      const cx = t.x + 0.5 + dx * 0.478, cz = t.y + 0.5 + dy * 0.478, aoLongoZ = dx !== 0;
+      const L = (c, a) => aoLongoZ ? [a, c] : [c, a];
+      const barra = (y, alto, esp) => { const [lx, lz] = L(1, esp); caixa(cx, y, cz, lx, alto, lz); };
+      barra(-0.01, 0.028, 0.03); barra(0.082, 0.012, 0.032);
+      for (let i = 0; i < 3; i++) { const p = -0.5 + (i + 0.5) / 3; caixa(cx + (aoLongoZ ? 0 : p), 0, cz + (aoLongoZ ? p : 0), 0.03, 0.09, 0.03); }
+      const A = aoLongoZ ? [cx, cz - 0.5] : [cx - 0.5, cz], B = aoLongoZ ? [cx, cz + 0.5] : [cx + 0.5, cz];
+      for (const [P, y, u, w] of [[A, 0.018, 0, 0], [B, 0.018, 3, 0], [B, 0.082, 3, 1], [A, 0.018, 0, 0], [B, 0.082, 3, 1], [A, 0.082, 0, 1]]) { pos.push(P[0], y, P[1]); uv.push(u, w); }
+    }
+  }
+  if (!cheios.length) return null;
+  const g = new THREE.Group(), vazado = new THREE.BufferGeometry();
+  vazado.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  vazado.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  vazado.computeVertexNormals();
+  for (const m of [new THREE.Mesh(juntarGeo3d(cheios), g3.mat.muretaConcreto), new THREE.Mesh(vazado, g3.mat.muretaCobogo)]) { m.receiveShadow = true; g.add(m); }
+  return g;
+}
+
 function empurrarTri(lista, listaUv, c, uvs) {
   for (let i = 0; i < 3; i++) { lista.push(c[i][0], c[i][1], c[i][2]); listaUv.push(uvs[i][0], uvs[i][1]); }
 }
@@ -1383,6 +1536,7 @@ function atualizarCamera3d() {
     const o = Math.max(0, Math.min(1, (32 - dist) / 14));
     g3.mat.fio.opacity = o * 0.9;
     g3.mat.fio.visible = o > 0.02;
+    if (g3.fioUniforms) g3.fioUniforms.uFioLonge.value = Math.max(8, dist * 1.25 + 4);
   }
   // névoa: começa depois do que a câmera está olhando (perto fica nítido, longe fica azulado/quente)
   g3.cena.fog.near = dist * 0.9;
@@ -1593,6 +1747,7 @@ function desenharDestaques3d(tempo, hora) {
     poligono(cantosNaTela3d(ui.hover, 0.04), valido ? 'rgba(255,255,255,0.25)' : 'rgba(255,70,70,0.35)', valido ? 'rgba(255,255,255,0.95)' : 'rgba(255,90,90,0.95)', 2);
   }
   if (ui.selecionado) poligono(cantosNaTela3d(ui.selecionado, 0.04), null, '#ffd23f', 2.5);
+  if (typeof desenharFantasmaDaVia3d === 'function') desenharFantasmaDaVia3d();   // a via sendo desenhada (vias-interface.js)
 
   // avisos (sem acesso / sem água) e setinha em cima da construção sob o mouse
   const pulo = Math.sin(tempo / 300) * 2;
@@ -1755,6 +1910,7 @@ function geoTetoDoVagao3d() {
 // quadrados atravessando as duas linhas, fio de contato em cima de cada linha (a 0,42) e o cabo mensageiro com barriga.
 // Postes fora da passagem de nível e da ponte. Os fios usam o material dos fios dos postes (somem de longe).
 function catenaria3d() {
+  if (typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d()) return new THREE.Group();   // mapa real: vias-rio3d.js
   const geos = [], fios = [];
   const [l1, l2] = LINHA_TREM;
   const z1 = l1 + 0.12, z2 = l2 + 1 - 0.12, hV = 0.5;
@@ -1908,7 +2064,10 @@ function atualizarTransito3d(tempo) {
       // o modelo olha para +x: no sentido negativo da rua, vira de frente para o outro lado
       const virar = it.angulo === undefined && it.sentido < 0 ? Math.PI : 0;
       q.setFromAxisAngle(eixoY, (it.angulo !== undefined ? it.angulo : it.aoLongoDeY ? -Math.PI / 2 : 0) + virar);
-      v.set(it.x, 0.012, it.y);
+      // (mapa real) a rua de verdade sobe o morro: o veículo/pessoa acompanha o chão
+      let yChao = 0.012;
+      if (MAPA_REAL) { const qc = quadradoEm(Math.floor(it.x), Math.floor(it.y)); if (qc && !qc.ponte) yChao = alturaNoPonto3d(qc, it.x - qc.x, it.y - qc.y) * ALT + (tipo === 'vagao' ? 0.03 : 0.016); if (it.elev) yChao += it.elev; }
+      v.set(it.x, yChao, it.y);
       s.set(1, 1, 1);
       m4.compose(v, q, s);
       if (VEICULOS[tipo]) {
@@ -1921,7 +2080,8 @@ function atualizarTransito3d(tempo) {
       // (sessão 23, fotos da SuperVia) cabine nas duas pontas do trem: série 4000 verde-água, série 5000 azul
       if (tipo === 'vagao' && (it.primeiro || it.ultimo) && f.cabine && n.cabine < f.cabine.instanceMatrix.count) {
         const lado = (it.primeiro ? 1 : -1) * (it.frenteDireita ? 1 : -1);
-        m4.compose(v.set(it.x + lado * 0.455, 0.012, it.y), q.setFromAxisAngle(eixoY, lado > 0 ? 0 : Math.PI), s);
+        const ang = it.angulo !== undefined ? it.angulo : 0;
+        m4.compose(v.set(it.x + lado * 0.455 * Math.cos(ang), yChao, it.y - lado * 0.455 * Math.sin(ang)), q.setFromAxisAngle(eixoY, ang + (lado > 0 ? 0 : Math.PI)), s);
         f.cabine.setMatrixAt(n.cabine, m4);
         f.cabine.setColorAt(n.cabine, cor.set(it.linha ? '#2f5fc4' : '#2fb3c4'));
         n.cabine++;
@@ -2023,6 +2183,8 @@ function atualizarTransito3d(tempo) {
   pele.count = n.pessoa; pele.instanceMatrix.needsUpdate = true;
   atualizarFumaca3d(tempo);
   atualizarMar3d();
+  if (typeof atualizarCancelas3d === 'function') atualizarCancelas3d();
+  atualizarSemaforos3d();
 }
 
 // ---------- Fumaça em 3D (chaminé da fábrica e construção pegando fogo) ----------
@@ -2112,6 +2274,7 @@ function texturaMuroTrem() {
 }
 
 function muroDoTrem3d() {
+  if (typeof tremDoMapaReal3d === 'function' && tremDoMapaReal3d()) return null;   // mapa real: o muro segue a linha (vias-rio3d.js)
   const pos = [], uv = [], nor = [];
   const alt = 0.36, gross = 0.05;
   const ehTrilho = q => q && q.trilho;
@@ -2154,8 +2317,65 @@ function muroDoTrem3d() {
 // Na rua: um poste de concreto a cada 2 quadrados na calçada, 4 fios caídos até o próximo poste,
 // fios descendo para as casas dos dois lados da rua e, em vários postes, o bolo de fios do "gato".
 // No morro: postes ao lado das escadarias, ligados uns aos outros e às casas em volta (bem mais bagunçado).
-const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo']);
+const SEM_FIO = new Set(['escadaria', 'arvore', 'banco', 'poste', 'praca', 'rua', 'caixa', 'parte', 'maracana', 'cristo', 'igrejapenha', 'mercadao', 'igrejairaja', 'capela', 'parquemadureira', 'metro', 'brt']);
 const CASA_DE_ENFEITE = new Set(['sobrado', 'casa', 'predio', 'favela']);
+
+// (mapa real, foto iraja-3 da pasta referencias/bairros) semáforo de braço por cima da avenida nos cruzamentos de avenida.
+// A peça (marcos3d.js, 'semaforo') tem o poste na origem, o braço para +x e as luzes viradas para +z; 1 = um lote.
+// Dois por cruzamento, em quinas opostas, cada um com o braço por cima de uma das ruas.
+function semaforos3d() {
+  if (!MAPA_REAL || typeof pecasDoMarco3d !== 'function' || typeof rioPrincipal !== 'function') return null;
+  const pecas = pecasDoMarco3d('semaforo');
+  if (!pecas) return null;
+  const lugares = [];
+  for (const t of estado.tiles) {
+    // (01/01) quem decide é temSemaforoNoQuadrado (vias.js): avenida tem, rotatória não, e o jogador liga/desliga
+    if (t.tipo !== 'rua' || !temSemaforoNoQuadrado(t.x, t.y)) continue;
+    const y = alturaNoPonto3d(t, 0.5, 0.5) * ALT + 0.012;
+    lugares.push([t.x + 0.1, y, t.y + 0.1, 0, t.x, t.y], [t.x + 0.9, y, t.y + 0.9, Math.PI, t.x, t.y]);
+  }
+  if (!lugares.length) return null;
+  const grupo = new THREE.Group();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), um = new THREE.Vector3(1, 1, 1);
+  for (const p of pecas) {
+    const m = new THREE.InstancedMesh(p.geo, p.mat, lugares.length);
+    lugares.forEach(([x, y, z, giro], i) => { q.setFromEuler(e.set(0, giro, 0)); m4.compose(v.set(x, y, z), q, um); m.setMatrixAt(i, m4); });
+    m.frustumCulled = false;
+    m.castShadow = true;
+    grupo.add(m);
+  }
+  // (31/12) a luz ACESA de cada cabeça (2 por semáforo: no braço e no poste), trocada pelo ciclo em atualizarSemaforos3d
+  const acesas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }), lugares.length * 2);
+  acesas.frustumCulled = false;
+  acesas.setColorAt(0, new THREE.Color(1, 1, 1));
+  grupo.add(acesas);
+  g3.semaforosAcesos = { malha: acesas, lugares, ultimo: '' };
+  atualizarSemaforos3d(true);
+  return grupo;
+}
+// acende verde, amarelo ou vermelho conforme corDoSemaforo (transito-rotas.js); as luzes olham para +z = fase A
+const COR_ACESA = { verde: [0.25, 1, 0.45], amarelo: [1, 0.75, 0.1], vermelho: [1, 0.12, 0.08] };
+const ALTURA_ACESA = { verde: 0, amarelo: 0.028, vermelho: 0.056 };
+function atualizarSemaforos3d(forcar) {
+  const sa = g3.semaforosAcesos;
+  if (!sa || typeof corDoSemaforo !== 'function') return;
+  const tempo = transito ? transito.tempo : 0;
+  const chave = Math.floor(tempo * 4);
+  if (!forcar && chave === sa.ultimo) return;
+  sa.ultimo = chave;
+  const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
+  sa.lugares.forEach(([x, y, z, giro, tx, ty], i) => {
+    const cor = corDoSemaforo(tx, ty, 'A', tempo), h = ALTURA_ACESA[cor], cs = Math.cos(giro), sn = Math.sin(giro);
+    [[0.33, 0.331], [0, 0.216]].forEach(([lx, ly], k) => {
+      const lz = 0.036;
+      m4.makeTranslation(x + lx * cs + lz * sn, y + ly + h, z - lx * sn + lz * cs);
+      sa.malha.setMatrixAt(i * 2 + k, m4);
+      sa.malha.setColorAt(i * 2 + k, c.setRGB(...COR_ACESA[cor]));
+    });
+  });
+  sa.malha.instanceMatrix.needsUpdate = true;
+  if (sa.malha.instanceColor) sa.malha.instanceColor.needsUpdate = true;
+}
 
 function postesEFios3d() {
   const grupo = new THREE.Group();
@@ -2178,10 +2398,117 @@ function postesEFios3d() {
     const lx = ehRua(q.x - 1, q.y) || ehRua(q.x + 1, q.y), ly = ehRua(q.x, q.y - 1) || ehRua(q.x, q.y + 1);
     return lx && !ly ? 'x' : ly && !lx ? 'y' : null;
   };
-  const temPoste = q => { const d = direcao(q); return d && (d === 'x' ? q.x : q.y) % 2 === 0 ? d : null; };
+  let temPoste = q => { const d = direcao(q); return d && (d === 'x' ? q.x : q.y) % 2 === 0 ? d : null; };
+  // (mapa real, dono: "muitas ruas sem fio") as ruas de verdade são curtas e tortas: a regra "x par numa reta" deixava
+  // quarteirões inteiros sem poste. Aqui a direção também vale no T (a rua que passa reto) e no fim de rua, e os postes
+  // são espalhados a pelo menos 2 quadrados uns dos outros em TODA rua; o fio vai até o poste mais perto à frente.
+  let proximoPoste = (t, d, dx, dy) => { const p = quadradoEm(t.x + dx * 2, t.y + dy * 2); return temPoste(p) === d ? p : null; };
+  if (MAPA_REAL) {
+    const direcaoReal = q => {
+      if (!q || q.tipo !== 'rua' || q.ponte || q.trilho) return null;
+      const L = ehRua(q.x - 1, q.y), R = ehRua(q.x + 1, q.y), U = ehRua(q.x, q.y - 1), D = ehRua(q.x, q.y + 1);
+      const n = L + R + U + D;
+      if (n === 2 && L && R) return 'x';
+      if (n === 2 && U && D) return 'y';
+      if (n === 3) return L && R ? 'x' : 'y';
+      if (n === 1) return L || R ? 'x' : 'y';
+      return null;
+    };
+    const comPoste = new Map();
+    for (const q of [...estado.tiles, ...arredores]) {
+      const d = direcaoReal(q);
+      if (!d) continue;
+      let livre = true;
+      for (let a = -1; a <= 1 && livre; a++) for (let b = -1; b <= 1; b++) if (comPoste.has((q.x + a) + ',' + (q.y + b))) { livre = false; break; }
+      if (livre) comPoste.set(q.x + ',' + q.y, d);
+    }
+    temPoste = q => (q && comPoste.get(q.x + ',' + q.y)) || null;
+    proximoPoste = (t, d, dx, dy) => {
+      // à frente (2 ou 3 quadrados), também 1 para o lado (a rua real anda torta em escadinha)
+      for (const [k, l] of [[2, 0], [3, 0], [2, 1], [2, -1], [3, 1], [3, -1], [1, 1], [1, -1]]) {
+        const p = quadradoEm(t.x + dx * k + dy * l, t.y + dy * k + dx * l);
+        if (temPoste(p)) return p;
+      }
+      return null;
+    };
+  }
+
+  // ---- mapa real: postes na calçada de cada via (vias-rio3d.js), a cada ~2 quadrados ao longo da linha real ----
+  const viasReais = typeof viasDoMapaReal3d === 'function' ? viasDoMapaReal3d() : null;
+  if (viasReais) {
+    const ruaNaVia = q => q && q.tipo === 'rua' && typeof ruaDesenhadaPeloMapa3d === 'function' && ruaDesenhadaPeloMapa3d(q);
+    const ch = (x, z) => { const q = quadradoEm(Math.floor(x), Math.floor(z)); return q ? chao(q, x - q.x, z - q.y) : 0; };
+    viasReais.forEach((via, iv) => {
+      const linha = [];
+      for (let i = 0; i < via.p.length; i += 2) linha.push([via.p[i] / 20, via.p[i + 1] / 20]);
+      if (linha.length < 2) return;
+      const W = (LARGURA_VIA3D[via.c] || 0.72) / 2;
+      const sAc = [0];
+      for (let i = 1; i < linha.length; i++) sAc.push(sAc[i - 1] + Math.hypot(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]));
+      const total = sAc[sAc.length - 1];
+      const sJ = (via.j || []).map(k => sAc[k]);
+      const naLinha = si => {
+        let i = 1; while (i < linha.length - 1 && sAc[i] < si) i++;
+        const [ax, az] = linha[i - 1], [bx, bz] = linha[i], L = (sAc[i] - sAc[i - 1]) || 1, u = (si - sAc[i - 1]) / L;
+        return [ax + (bx - ax) * u, az + (bz - az) * u, (bx - ax) / L, (bz - az) / L];
+      };
+      const lado = iv % 2 ? 1 : -1;                    // de que lado da rua ficam os postes desta via
+      const semFio = via.c === 'brt';
+      let ultimo = null;
+      for (let si = 0.6 + rnd(iv + 7, 1) * 0.8; si < total - 0.3; si += 2) {
+        if (sJ.some(q => Math.abs(q - si) < W + 0.35)) { ultimo = null; continue; }   // não no meio do cruzamento
+        const [cx, cz, tx, tz] = naLinha(si);
+        if (!quadradoEhRua3d(cx, cz)) { ultimo = null; continue; }   // pedaço de rua demolido pelo jogador
+        const nx = -tz * lado, nz = tx * lado;          // para a calçada do poste
+        const px = cx + nx * (W + 0.1), pz = cz + nz * (W + 0.1);
+        const q = quadradoEm(Math.floor(px), Math.floor(pz));
+        if (!q || (q.obra && !ruaNaVia(q) && q.tipo !== 'rua')) { ultimo = null; continue; }   // cairia dentro de uma casa
+        const b = ch(px, pz), sem = semente(Math.floor(px * 10), Math.floor(pz * 10));
+        postes.push([px, b, pz, 0]);
+        travessas.push([px, b + H - 0.03, pz, -Math.atan2(tz, tx) + Math.PI / 2]);
+        lampadas.push([px, b + H - 0.26, pz, Math.atan2(nz, -nx)]);
+        if (!semFio) {
+          if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + nz * 0.05, 0]);
+          if (ultimo) {
+            const [qx, bq, qz] = ultimo;
+            const telecom = [[0.02, H - 0.16]];
+            for (let k = 1; k < 2 + Math.floor(rnd(sem, 8) * 4); k++) telecom.push([(rnd(sem, 80 + k) - 0.5) * 0.06, H - 0.16 - k * 0.022]);
+            for (const [off, alt] of [[-0.07, H - 0.02], [0, H - 0.02], [0.07, H - 0.02], ...telecom]) {
+              const ox = nx * off, oz = nz * off;
+              fio([px + ox, b + alt, pz + oz], [qx + ox, bq + alt, qz + oz], 0.05 + rnd(sem, 4) * 0.04);
+            }
+          }
+          // fio para a casa de trás da calçada
+          const casa = quadradoEm(Math.floor(px + nx * 0.6), Math.floor(pz + nz * 0.6));
+          if (ehCasa(casa) && rnd(sem, 10) < 0.8) {
+            const ax = casa.x + 0.5 - nx * 0.38, az = casa.y + 0.5 - nz * 0.38;
+            fio([px, b + H - 0.12, pz], [ax, chao(casa, ax - casa.x, az - casa.y) + 0.42, az], 0.03);
+          }
+          if (rnd(sem, 9) < 0.45) rolos.push([px + nx * 0.02, b + H - 0.27 - rnd(sem, 7) * 0.08, pz + nz * 0.02, -Math.atan2(tz, tx)]);
+          if (rnd(sem, 5) < 0.35) {
+            const yn = b + H - 0.1;
+            ninhos.push([px, yn, pz, rnd(sem, 6) * 3]);
+            for (let i = 0; i < 3; i++) {
+              const ang = rnd(sem, 20 + i) * Math.PI * 2, r = 0.08 + rnd(sem, 30 + i) * 0.1;
+              fio([px, yn, pz], [px + Math.cos(ang) * r, yn - 0.02, pz + Math.sin(ang) * r], 0.08 + rnd(sem, 40 + i) * 0.08);
+            }
+          }
+        }
+        ultimo = [px, b, pz];
+        // árvore na calçada do outro lado (amendoeira/palmeira), fora da favela e sem cair em casa
+        const ax = cx - nx * (W + 0.12) + tx * 0.9, az = cz - nz * (W + 0.12) + tz * 0.9;
+        const qa = quadradoEm(Math.floor(ax), Math.floor(az));
+        if (qa && qa.area !== 'favela' && (!qa.obra || qa.tipo === 'rua') && rnd(sem, 15) < (via.c === 'avdupla' || via.c === 'brt' ? 0.75 : 0.5))
+          arvoresRua.push({ x: ax, y: ch(ax, az), z: az, s: 1 + rnd(sem, 16) * 0.6, palmeira: rnd(sem, 17) < 0.3, sem });
+        // no canteiro da avenida de pista dupla, palmeiras (Av. Brás de Pina, Av. Meriti)
+        if (via.c === 'avdupla' && rnd(sem, 18) < 0.7) arvoresRua.push({ x: cx + tx * 1.0, y: ch(cx, cz) + 0.034, z: cz + tz * 1.0, s: 1.1, palmeira: true, sem: sem + 1 });
+      }
+    });
+  }
 
   // ---- postes das ruas ----
   for (const t of [...estado.tiles, ...arredores]) {
+    if (viasReais && !(typeof ehRuaNova === 'function' && ehRuaNova(t))) continue;   // (mapa real: feitos acima)
     const d = temPoste(t);
     if (!d) continue;
     const [dx, dy] = d === 'x' ? [1, 0] : [0, 1];   // ao longo da rua
@@ -2201,9 +2528,11 @@ function postesEFios3d() {
     }
     if (rnd(sem, 3) < 0.2) trafos.push([px + nx * 0.05, b + H - 0.3, pz + ny * 0.05, 0]);
     // 4 fios até o próximo poste (3 na travessa + o da TV/internet mais baixo)
-    const prox = quadradoEm(t.x + dx * 2, t.y + dy * 2);
-    if (temPoste(prox) === d) {
-      const qx = px + dx * 2, qz = pz + dy * 2, bq = chao(prox, qx - prox.x, qz - prox.y);
+    const prox = proximoPoste(t, d, dx, dy);
+    if (prox) {
+      // ponto do poste de lá (no mapa inventado é sempre 2 à frente no mesmo lado da rua)
+      const dp = temPoste(prox), [mx, my] = dp === 'x' ? [0, -1] : [-1, 0];
+      const qx = prox.x + 0.5 + mx * 0.43, qz = prox.y + 0.5 + my * 0.43, bq = chao(prox, qx - prox.x, qz - prox.y);
       // (sessão 23, ciclo 15) embaixo dos 3 fios da Light, o feixe de cabos de TV/internet de várias empresas (2 a 5,
       // cada um numa altura, com barrigas diferentes) — é ele que vira o "emaranhado" das fotos
       const telecom = [[0.02, H - 0.16]];
@@ -2309,6 +2638,17 @@ function postesEFios3d() {
     g3.mat.trafo = new THREE.MeshStandardMaterial({ color: '#6f7a80', roughness: 0.5, metalness: 0.4 });
     g3.mat.lampadaRua = new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffc970', emissiveIntensity: 0 });
     g3.mat.fio = new THREE.LineBasicMaterial({ color: '#1a1a1a', transparent: true, opacity: 0.9 });
+    // (27/12, mapa real) de longe os fios da cidade inteira viravam faixas pretas no horizonte: cada fio some devagar
+    // com a distância até a câmera (uFioLonge = onde já sumiu, em unidades do mundo)
+    g3.fioUniforms = { uFioLonge: { value: 14 } };
+    g3.mat.fio.onBeforeCompile = sh => {
+      sh.uniforms.uFioLonge = g3.fioUniforms.uFioLonge;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vDistFio;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vDistFio = -mvPosition.z;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vDistFio;\nuniform float uFioLonge;\nvoid main() {')
+        .replace('#include <output_fragment>', '#include <output_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(uFioLonge * 0.45, uFioLonge, vDistFio);')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(uFioLonge * 0.45, uFioLonge, vDistFio);');
+    };
     (g3.lampadas = g3.lampadas || new Set()).add(g3.mat.lampadaRua);
   }
   inst(new THREE.CylinderGeometry(0.011, 0.017, H, 5).translate(0, H / 2, 0), g3.mat.poste, postes, true);
@@ -2423,7 +2763,8 @@ function montarChaoDoCalor3d() {
   return m;
 }
 
-const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#3d8a4f', '#8fb7c9', '#efece4'];
+// o verde repetido = as Kombis "cabritinho" do Complexo da Penha, brancas e verdes (referencias/bairros/complexo-penha-1.jpg)
+const CORES_KOMBI = ['#2f7fb8', '#c62828', '#e0a83a', '#4fae50', '#8fb7c9', '#efece4', '#4fae50', '#4fae50'];
 // ---------- Veículos 3D (v0.8.2): carro, Kombi, ônibus e caminhão com rodas, vidros e faróis ----------
 // Cada veículo é uma lista de peças (corpo, vidro, pneus, faróis...). Cada peça vira uma malha instanciada,
 // e todas as peças de um veículo recebem a mesma posição. "cor: true" = a peça pega a cor do veículo.
@@ -2477,7 +2818,7 @@ function modelosVeiculos3d() {
     ],
     // a Kombi: saia colorida embaixo, branca em cima, faixa de janelas e a frente reta
     kombi: [
-      { geo: juntarGeo3d([[B(0.2, 0.05, 0.098), 0, 0.046, 0]]), mat: M.corpo, cor: true },
+      { geo: juntarGeo3d([[B(0.2, 0.05, 0.098), 0, 0.046, 0], [B(0.05, 0.022, 0.099), 0.0765, 0.082, 0], [B(0.05, 0.01, 0.0985), 0.0765, 0.1125, 0]]), mat: M.corpo, cor: true },   // (a cara da Kombi também é pintada)
       { geo: juntarGeo3d([[B(0.2, 0.046, 0.098), 0, 0.094, 0], [B(0.188, 0.012, 0.09), 0, 0.123, 0]]), mat: M.branco },
       { geo: juntarGeo3d([[B(0.204, 0.024, 0.1), -0.004, 0.097, 0]]), mat: M.vidro },
       { geo: juntarGeo3d(rodas([-0.062, 0.062], 0.046, pneu, 0.02)), mat: M.pneu },

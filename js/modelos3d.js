@@ -1310,6 +1310,8 @@ function casaSuburbio3d(t, o) {
   // ORLA: do nível 2 para cima é prédio de frente para o mar; o nível 1 (casarão) usa o sobrado do subúrbio
   if (ehOrlaNobre3d(t)) { if (nivel >= 2) predioNobre3d(g, t, o, nivel); else casaraoNobre3d(g, t, o); pintarPorVertice3d(g); return externo; }   // js/comercio3d.js
   if (naOrla(t)) { if (nivel >= 2) { predioDaOrla3d(g, t, o, nivel); return externo; } nivel = 2; }
+  const antigo = sobradoAntigo3d(t, o);   // sobrado antigo de Madureira (js/marcos3d.js)
+  if (antigo) { desenharSobrado3d(g, antigo, o); return externo; }
   const cor = CORES_PINTURA[o.var % CORES_PINTURA.length];
   const sorte = k => rnd(o.var, k);
   const mTelha = TELHA_CERAMICA ? matTelha3d(o.var) : null;   // lote 2: telha de cerâmica com 4 tons
@@ -1817,6 +1819,9 @@ function vizinhosDaEscada3d(t) {
 // Segue o caminho (reta, curva em L, "T" ou cruzamento), com patamar no meio e degraus seguindo a encosta.
 // No morro, os cantos do quadrado que encostam em casas viram casas coladas no beco (o beco some no meio delas).
 function escadaria3d(t) {
+  // (27/12, mapa real) beco/escadaria de verdade: a faixa fina segue a linha do OSM e as casinhas fecham o resto
+  const finos = typeof linhaDoBeco3d === 'function' ? linhaDoBeco3d(t) : null;
+  if (finos) return becoFino3d(t, finos);
   const g = new THREE.Group();
   // (sessão 23, fotos do Complexo do Alemão e do Juramento) degrau de concreto cinza-médio gasto, mureta mais escura e
   // encardida, CORRIMÃO de cano de ferro num dos lados (com montantes) — em toda escadaria comprida do morro
@@ -1897,10 +1902,17 @@ function escadaria3d(t) {
     else celulas.push({ x0: -meio, x1: meio, z0: dy * meio, z1: dy * borda, andares, k: 30 + dy });
   }
   const sem = t.x * 977 + t.y * 131;
-  for (const c of celulas) {
+  for (const c of celulas) casinhaDoBeco3d(g, c, sem, h);
+  return g;
+}
+
+// uma casinha colada no beco (a mesma receita para o beco antigo e para o beco fino do mapa real).
+// c = { x0, x1, z0, z1 (no quadrado, −0,5..0,5), andares, k (semente), bx/bz opcionais (para que lado fica o beco) }
+function casinhaDoBeco3d(g, c, sem, h) {
+  {
     const xa = Math.min(c.x0, c.x1), xb = Math.max(c.x0, c.x1), za = Math.min(c.z0, c.z1), zb = Math.max(c.z0, c.z1);
     const w = xb - xa, d = zb - za;
-    if (w < 0.08 || d < 0.08) continue;
+    if (w < 0.08 || d < 0.08) return;
     const alturas = [[xa, za], [xb, za], [xb, zb], [xa, zb]].map(([x, z]) => h(0.5 + x, 0.5 + z));
     const baixo = Math.min(...alturas), alto = Math.max(...alturas);
     // no máximo 2 andares: o beco continua aparecendo de cima (o jogador precisa ver o caminho)
@@ -1917,7 +1929,7 @@ function escadaria3d(t) {
     const emb = alto - baixo + 0.02;
     if (emb > 0.03) g.add(pos(bloco(w, emb, d, tij ? fachada : matFachadaFavela(true, TONS_TIJOLO[0])), cx, baixo - 0.02, cz));
     // de que lado fica o beco: casa do canto olha para os dois lados de dentro; a do lado, para o meio
-    const bx = c.k >= 30 ? 0 : -Math.sign(cx), bz = c.k >= 20 && c.k < 30 ? 0 : -Math.sign(cz);
+    const bx = c.bx !== undefined ? c.bx : c.k >= 30 ? 0 : -Math.sign(cx), bz = c.bz !== undefined ? c.bz : c.k >= 20 && c.k < 30 ? 0 : -Math.sign(cz);
     // (silhueta, melhoria C) em 35% das casinhas de 2 andares o de cima recua para o lado de fora (terraço sobre o beco,
     // nunca cobrindo-o: o recuo vai para o lado contrário ao beco) e a cobertura varia: duas águas (cumeeira no lado maior),
     // meia-água caindo para o beco, ou a laje plana com caixas d'água de sempre. Cobertura só dentro do lote da casinha.
@@ -1972,6 +1984,89 @@ function escadaria3d(t) {
       const o = g.children[i], ddx = o.position.x - cx, ddz = o.position.z - cz;
       o.position.x = cx + ddx * cg + ddz * sg; o.position.z = cz - ddx * sg + ddz * cg;
       o.rotation.y += giro;
+    }
+  }
+}
+
+// (27/12, mapa real — pedido do dono: "becos etc.") Beco fino pela linha real do OSM (MAPA_RIO.becos, js/vias-rio3d.js):
+// um caminho de cimento de ~0,22 de largura (≈ 2 m) que acompanha o chão do morro; onde o morro é íngreme, cada passo
+// vira degrau com espelho e aparece a mureta. O resto do quadrado (longe da linha) fecha com casinhas coladas viradas
+// para o beco, como nas fotos do Juramento e do Alemão. Segs = [[x0, z0, x1, z1], ...] em coordenadas do quadrado (0..1).
+function becoFino3d(t, segs) {
+  const g = new THREE.Group();
+  const conc = matCor('#77746d', { roughness: 0.95 }), espelho = matCor('#5d5a54', { roughness: 0.95 });
+  const mureta = matCor('#76736c', { roughness: 0.95 });
+  const h = (fx, fy) => alturaNoPonto3d(t, Math.max(0, Math.min(1, fx)), Math.max(0, Math.min(1, fy))) * ALT;
+  const LARG = 0.22, PASSO = 0.07;
+  const distSeg = (px, pz, [x0, z0, x1, z1]) => {
+    const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz || 1e-9;
+    const u = Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / L2));
+    const qx = x0 + u * dx, qz = z0 + u * dz;
+    return [Math.hypot(px - qx, pz - qz), qx, qz];
+  };
+  const perto = (px, pz) => {
+    let best = [9, 0, 0];
+    for (const sg of segs) { const r = distSeg(px, pz, sg); if (r[0] < best[0]) best = r; }
+    return best;
+  };
+  // 1) o caminho: um passo a cada PASSO ao longo de cada trecho (só a parte dentro do quadrado)
+  for (const [x0, z0, x1, z1] of segs) {
+    const comp = Math.hypot(x1 - x0, z1 - z0);
+    if (comp < 0.01) continue;
+    const ux = (x1 - x0) / comp, uz = (z1 - z0) / comp, ang = Math.atan2(-uz, ux);
+    const n = Math.max(1, Math.ceil(comp / PASSO));
+    let antes = null;
+    for (let i = 0; i < n; i++) {
+      const f0 = i / n, f1 = (i + 1) / n, fm = (f0 + f1) / 2;
+      const mx = x0 + (x1 - x0) * fm, mz = z0 + (z1 - z0) * fm;
+      if (mx < -0.02 || mx > 1.02 || mz < -0.02 || mz > 1.02) { antes = null; continue; }
+      const y = h(mx, mz);
+      const queda = Math.abs(h(x0 + (x1 - x0) * f1, z0 + (z1 - z0) * f1) - h(x0 + (x1 - x0) * f0, z0 + (z1 - z0) * f0));
+      const grossura = 0.05 + queda;
+      const d = bloco(comp / n + 0.006, grossura, LARG, conc);
+      d.position.set(mx - 0.5, y - grossura + 0.012, mz - 0.5);
+      d.rotation.y = ang;
+      g.add(d);
+      // espelho do degrau (risco escuro na frente de cada passo) onde o morro cai
+      if (queda > 0.012) {
+        const e = bloco(0.012, 0.014, LARG * 0.98, espelho);
+        e.position.set(mx - 0.5, y + 0.001, mz - 0.5); e.rotation.y = ang; g.add(e);
+      }
+      // mureta baixa nos dois lados quando é escadaria (ladeira forte)
+      if (queda > 0.02) for (const lado of [-1, 1]) {
+        const m = bloco(comp / n + 0.006, 0.05, 0.022, mureta);
+        m.position.set(mx - 0.5 - uz * lado * (LARG / 2 + 0.011), y + 0.005, mz - 0.5 + ux * lado * (LARG / 2 + 0.011));
+        m.rotation.y = ang; g.add(m);
+      }
+      antes = y;
+    }
+  }
+  // 2) as casinhas: grade 4×4 no quadrado; cada célula longe do caminho vira casa (as vizinhas da mesma fileira juntam)
+  const viz = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) viz.push(andaresDoVizinho3d(tileEm(t.x + dx, t.y + dy)));
+  const andaresViz = Math.max(...viz);
+  if (t.area !== 'favela' || !andaresViz) return g;
+  const sem = t.x * 977 + t.y * 131, N = 4, L = 1 / N;
+  const livre = (i, j) => {
+    const xa = i * L, za = j * L;
+    for (const [px, pz] of [[xa, za], [xa + L, za], [xa, za + L], [xa + L, za + L], [xa + L / 2, za + L / 2]])
+      if (perto(px, pz)[0] < LARG / 2 + 0.04) return false;
+    return true;
+  };
+  for (let j = 0; j < N; j++) {
+    let i = 0;
+    while (i < N) {
+      if (!livre(i, j)) { i++; continue; }
+      let k = i;
+      while (k + 1 < N && livre(k + 1, j) && k - i < 1) k++;
+      const xa = i * L, xb = (k + 1) * L, za = j * L, zb = (j + 1) * L;
+      const [, qx, qz] = perto((xa + xb) / 2, (za + zb) / 2);
+      const vx = qx - (xa + xb) / 2, vz = qz - (za + zb) / 2;
+      // a frente (porta) olha para o beco
+      const bx = Math.abs(vx) >= Math.abs(vz) ? Math.sign(vx) : 0, bz = Math.abs(vx) >= Math.abs(vz) ? 0 : Math.sign(vz);
+      casinhaDoBeco3d(g, { x0: xa - 0.5 + 0.005, x1: xb - 0.5 - 0.005, z0: za - 0.5 + 0.005, z1: zb - 0.5 - 0.005,
+        andares: andaresViz, k: 40 + j * N + i, bx, bz }, sem, h);
+      i = k + 1;
     }
   }
   return g;
@@ -2328,6 +2423,7 @@ function modelo3d(t) {
   if (o.tipo === 'parte') return null;               // pedaço do Maracanã: o modelo é do quadrado do centro
   if (o.tipo === 'maracana') return maracana3d(t, o);
   if (o.tipo === 'cristo') return cristo3d(t, o);
+  if (MODELO_DO_MARCO[o.tipo]) return marco3d(t, o);   // Igreja da Penha, Mercadão... (js/marcos3d.js)
   if (o.tipo === 'casa') return noSuburbio(t) ? casaSuburbio3d(t, o) : casaFavela3d(t, o);
   if (o.tipo === 'escadaria') return escadaria3d(t);
   const esp = especial3d(t, o);
@@ -2389,18 +2485,19 @@ function assinaturaObra3d(t) {
   // a escadaria muda de forma quando um vizinho vira escadaria ou rua (curvas)
   // (sessão 23) a casa da favela muda quando um vizinho vira (ou deixa de ser) beco: o puxadinho em balanço depende disso
   const becos = o.tipo === 'casa' && t.area === 'favela' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const v = tileEm(t.x + dx, t.y + dy); return v && v.obra && v.obra.tipo === 'escadaria' ? 1 : 0; }).join('') : '';
-  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) || SERVICOS_COM_FRENTE.includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : '';
-  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) : becos + rua;
+  const rua = o.tipo === 'casa' && noSuburbio(t) ? giroParaRua3d(t).toFixed(2) + (o.nivel >= 3 ? vizinhosCondo3d(t) : '') + (ehBotecoDeEsquina3d(t) ? 'B' + ruasDoLote3d(t).join(';') : '') : ehComercio(o.tipo) || ['onibus', 'van', 'mototaxi'].includes(o.tipo) || SERVICOS_COM_FRENTE.includes(o.tipo) ? giroParaAcesso3d(t).toFixed(2) : MODELO_DO_MARCO[o.tipo] ? giroDoMarco3d(t).toFixed(2) : '';
+  const extra = o.tipo === 'escadaria' ? ladosDaEscada(t).map(l => l.join(',')).join(';') + '|' + vizinhosDaEscada3d(t) + '|' + ((typeof linhaDoBeco3d === 'function' && (linhaDoBeco3d(t) || []).length) || 0) : becos + rua;
   return [o.tipo, o.nivel, o.var, o.fogo ? 1 : 0, zonaFechada(t.zona) ? 1 : 0, t.h, extra].join('|');
 }
 
 function sincronizarObras3d() {
   if (!g3.tex.reboco) texturasFachada();
   const vistos = new Set();
-  let temCristo = false;
+  let temCristo = false, temCapela = false;
   for (const t of estado.tiles) {
     if (!t.obra) continue;
     if (t.obra.tipo === 'cristo') temCristo = t;
+    if (t.obra.tipo === 'capela') temCapela = t;
     const chave = t.x + ',' + t.y;
     vistos.add(chave);
     const ass = assinaturaObra3d(t);
@@ -2414,10 +2511,10 @@ function sincronizarObras3d() {
       // encaixada na encosta: o chão da casa fica entre o ponto alto e o baixo; embaixo, o embasamento de tijolo/concreto
       const k = cantos3d(t).map(h => h * ALT);
       const alto = Math.max(...k), baixo = Math.min(...k);
-      base = baixo + (alto - baixo) * 0.6;
+      base = baixo + (alto - baixo) * (t.obra.tipo === 'capela' ? 0.25 : 0.6);   // (a pedra da capela sai de dentro do morro)
       const emb = base - baixo + 0.05;
       if (emb > 0.06) {
-        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, t.obra.tipo === 'cristo' ? matCor('#6e6962', { roughness: 1 }) : rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
+        const pe = caixa3d(LADO_FAVELA, emb, LADO_FAVELA, t.obra.tipo === 'cristo' || t.obra.tipo === 'capela' ? matCor('#6e6962', { roughness: 1 }) : rnd(t.obra.var, 77) < 0.5 ? matTex('tijoloCego') : matFachada('reboco', '#bdb6a8'), matTex('laje'));
         pe.position.y = -emb;
         bruto.add(pe);
       }
@@ -2444,7 +2541,7 @@ function sincronizarObras3d() {
   for (const m of g3.matNoite || []) m.emissiveIntensity = noite * 1.6;
   if (g3.lampadas) for (const m of g3.lampadas) m.emissiveIntensity = noite * 2;
   // a clareira do Cristo: a mata do topo é montada uma vez; quando o Cristo aparece/some, remonta sem as árvores em volta dele
-  const chaveCristo = temCristo ? temCristo.x + ',' + temCristo.y : '';
+  const chaveCristo = [temCristo, temCapela].map(q => q ? q.x + ',' + q.y : '').join('|');
   if (g3.enfeiteMontado && g3.cristoDoEnfeite !== chaveCristo) { g3.grupoEnfeite.clear(); g3.enfeiteMontado = false; }
   if (!g3.enfeiteMontado) { g3.cristoDoEnfeite = chaveCristo; montarEnfeite3d(); g3.enfeiteMontado = true; }
 }
@@ -2511,12 +2608,12 @@ function montarEnfeite3d() {
       listas.arvore.push({ x: t.x + fx, z: t.y + fy, s: (mm > MATA_LIMITE ? 1.3 : 0.9) + r() * 0.7, sem: t.x * 7 + t.y + i, h: alturaNoPonto3d(t, fx, fy) * ALT, mata: true });
     }
   }
-  const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo');
+  const cristo = estado.tiles.find(q => q.obra && q.obra.tipo === 'cristo'), capela = estado.tiles.find(q => q.obra && q.obra.tipo === 'capela');
   // (V3 lote 3) granito à mostra no alto do morro (como no Juramento): numa mancha do topo a mata abre e ficam lajes de
   // pedra cinzenta, sem árvores por cima — é o que se vê nas fotos do alto (v3-04/v3-05).
   const GRANITO_NO_TOPO = true;
   for (const t of estado.tiles) {
-    if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1)) continue;   // clareira do mirante do Cristo
+    if (t.tipo !== 'mata' || (cristo && distancia(t, cristo) <= 1) || (capela && distancia(t, capela) <= 1)) continue;   // clareira do mirante do Cristo e da capela
     const sem = t.x * 31 + t.y * 17;
     if (GRANITO_NO_TOPO && rnd(sem, 12) < 0.45) {
       for (let i = 0; i < 3; i++) {

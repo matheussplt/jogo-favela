@@ -92,6 +92,7 @@ function geografiaDoSuburbio(x, y) {
 }
 
 function criarTerreno() {
+  if (MAPA_REAL) return criarTerrenoRio();
   const tiles = [];
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
@@ -146,6 +147,7 @@ function noSuburbio(t) {
 // O quadrado é da ORLA (a quadra de frente para o mar, antes da Avenida Beira-Mar)? É plano como o subúrbio
 // (noSuburbio continua verdadeiro: rede de água, sem facção), mas tem nome, valor e prédios próprios.
 function naOrla(t) {
+  if (MAPA_REAL) return false;   // no pedaço real da Zona Norte não tem praia
   if (!noSuburbio(t) || t.tipo === 'rua') return false;
   const dMar = Math.min(N - 1 - t.x, N - 1 - t.y);   // a avenida da praia fica em x = N − 1 e y = N − 1
   return dMar >= 1 && dMar <= CONFIG.profundidadeOrla;
@@ -202,6 +204,7 @@ const arredoresPorPos = new Map();
 function criarArredores() {
   arredores = [];
   arredoresPorPos.clear();
+  if (MAPA_REAL) return criarArredoresRio(arredores, arredoresPorPos, RAIO_ARREDORES);
   const mod4 = v => ((v % 4) + 4) % 4;
   const sorte = (x, y, k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   for (let y = -RAIO_ARREDORES; y < N; y++) {
@@ -344,7 +347,7 @@ function quadradoEm(x, y) {
 // ÁREAS DO MAPA (sessão 9) — como no Cities: Skylines, o mapa é maior do que o começo:
 // as áreas novas são compradas pela prefeitura quando a cidade cresce.
 // =============================================================
-const AREAS = [
+const AREAS = MAPA_REAL ? areasDoRio() : [
   { id: 'inicial', nome: 'Morro e Centro do Bairro', custo: 0, pop: 0,
     dentro: (x, y) => x < 24 && y < 24, descricao: 'Onde tudo começa.' },
   { id: 'canal', nome: 'Beira do Canal', custo: 3000, pop: 100,

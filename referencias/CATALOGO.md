@@ -534,3 +534,23 @@ Pesquisa no Google Imagens, só para OLHAR (nenhuma foto copiada nem guardada). 
 - **Inferido:** quanto mais lojas juntas, mais camelôs (as fotos são dos trechos mais cheios).
 - **Decisão artística:** `painelFachada3d` (5 estilos, a cor muda entre vizinhos) em cerca de 1/3 das lojas do asfalto; `geosCamelo3d` (tenda, guarda-sol,
   carrocinha, arara, canga, cestos) espalhado por `montarVidaDoSuburbio3d`, longe de poste e árvore, só de dia. Nomes de paródia. Desligar os painéis: `PAINEL_GIGANTE = false`.
+
+## Marcos dos bairros da Zona Norte (26/12/2026)
+25 fotos de licença livre do Wikimedia Commons em `referencias/bairros/` (autor, licença e link em `FONTES.md`). Servem para OLHAR; nenhuma entra no jogo.
+- **Igreja da Penha (Observado, penha-1/2/3):** creme com frisos brancos, 3 portas em arco e 3 janelas azuis, frontão com pontas, 2 agulhas finas em xadrez rosado/cinza;
+  escadaria larga com corrimão no meio e fitas, postes de globo, trilho do bondinho à direita; pedra de granito arredondada, sozinha no meio do bairro plano.
+  **Decisão artística:** tudo em 3 × 3 lotes, por isso a escadaria é bem mais íngreme do que a verdadeira. O bondinho na escala do trilho é inferido.
+- **Mercadão de Madureira (Observado, madureira-3):** prédio comprido de ~6 andares com a quina curva, metade verde-claro e metade rosado, janelas em fita, marquise corrida e
+  letreiros coloridos no térreo. **Decisão artística:** nome de paródia, letreiro azul na quina e galpão atrás.
+- **Igreja de N. S. da Apresentação, Irajá (Observado, iraja-1):** branca com cunhais ocre, uma torre à esquerda com 2 arcos de sino por lado e cúpula, óculo em trevo,
+  gradil com pilares brancos e bandeirinhas presas na janela do meio.
+- **Capela no alto da pedra (Observado, madureira-6):** branca, frontão pontudo, porta azul, escadaria estreita no meio do mato.
+- **Mureta do canal (Observado, vilapenha-1):** cobogó de concreto entre pilaretes na Av. Oliveira Belo. **Kombi (Observado, complexo-penha-1):** branca com a frente verde.
+- **Parque Madureira (Observado, madureira-8):** lago de contorno curvo com chafariz, palmeiras imperiais finas em fila, torres de alta tensão. **Inferido:** ciclovia, skate e pórtico.
+- **BRT de Vicente de Carvalho (Observado, vicente-1/2/3, madureira-7):** cobertura branca em módulos com mastros e tirantes, veneziana branca, porta laranja, placa azul-escura, passarela
+  branca com arcos. **Decisão artística:** tudo num lote; nome BRTalvez.
+- **Metrô de Irajá (Observado, iraja-2):** pilares grossos de concreto, parede de pastilha cinza com mosaicos brancos e vermelhos, aba de chapa inclinada, treliça avermelhada por baixo,
+  viaduto que entra no prédio, rampa com corrimão azulado, camelôs de lona azul, frades brancos, placa verde.
+- **Sobrados de Madureira (Observado, madureira-4/5):** 2 a 3 andares, loja no térreo com letreiro enorme, verde/laranja/creme desbotados, platibanda. **Inferido:** ano 1928, 3º piso em tijolo.
+- **Semáforo em braço (Observado, iraja-3)** e **antena no topo do morro (Observado, vicente-5; ser o Juramento é inferido).**
+- **Por fazer:** viaduto Negrão de Lima, conjuntos de 4 andares com telha da Penha, Largo do Bicão (sem foto).

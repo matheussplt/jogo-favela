@@ -90,10 +90,10 @@ function motivoLugar(tipo, t) {
   if (def.onde === 'suburbio' && t.area !== 'suburbio') return 'Só cabe no subúrbio (terreno plano).';
   if ((def.onde === 'asfalto' || def.naRua) && !naBeiraDaRua(t)) return 'Precisa ficar encostado numa rua do asfalto.';
   if (def.onde === 'trilho' && !vizinhos4(t).some(v => v.tipo === 'trilho')) return 'A estação precisa ficar encostada na linha do trem.';
-  if (def.unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return `Só existe um ${def.nome} — e ele já está no mapa.`;
+  if (def.unico && estado.tiles.some(q => q.obra && q.obra.tipo === tipo)) return jaExisteUm(tipo);
   if (def.onde === 'alto') {
-    if (noSuburbio(t) || t.tipo === 'rua') return `O ${def.nome} fica no ALTO do morro, de braços abertos sobre a cidade.`;
-    if (t.h < alturaDoTopo() - 3) return `Mais para cima! O ${def.nome} só cabe no alto do morro (altura ${alturaDoTopo() - 3} ou mais; aqui é ${t.h}).`;
+    if (noSuburbio(t) || t.tipo === 'rua') return `${def.nome}: só no ALTO do morro, com vista para a cidade inteira.`;
+    if (t.h < alturaDoTopo() - 3) return `Mais para cima! ${def.nome} só cabe no alto do morro (altura ${alturaDoTopo() - 3} ou mais; aqui é ${t.h}).`;
   }
   if (def.monopolioMilicia) {
     const f = faccaoDoTile(t);
@@ -386,7 +386,7 @@ function fatoresValor(t) {
   const tipos = Object.keys(v.lojas).length;
   if (tipos) f.push({ texto: `Comércio perto (${tipos} tipo${tipos > 1 ? 's' : ''})`, valor: Math.min(VT.comercioMax, Math.round(tipos * 1.5)) });
   if (v.shopping) f.push({ texto: 'Shopping perto', valor: VT.shopping });
-  for (const m of Object.keys(v.monumentos || {})) f.push({ texto: `Perto do ${OBRAS[m].nome}`, valor: OBRAS[m].valor });
+  for (const m of Object.keys(v.monumentos || {})) f.push({ texto: `Perto ${OBRAS[m].do} ${OBRAS[m].nome}`, valor: OBRAS[m].valor });
   if (v.largo) f.push({ texto: 'Largo comercial perto', valor: VT.largo });
   if (v.poluicao) f.push({ texto: 'Fumaça da indústria', valor: Math.max(-20, v.poluicao * 2) });
   if (v.trem) f.push({ texto: 'Barulho do trem', valor: -VT.barulhoTrem });

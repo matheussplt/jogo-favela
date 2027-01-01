@@ -32,6 +32,8 @@ function salvarJogo() {
       areas: estado.areas,
       viuCalor: estado.viuCalor,
       modoTeste: estado.modoTeste,
+      // (27/12) vias desenhadas pelo jogador no mapa real (linha + tipo) e as vias reais trocadas de tipo
+      vias: estado.vias, viasTrocadas: estado.viasTrocadas, becos: estado.becos, rotatorias: estado.rotatorias, travessias: estado.travessias, demolicoes: estado.demolicoes, zonas: estado.zonas, setas: estado.setas, semaforos: estado.semaforos,
       // Para cada quadrado: altura, tipo e a construção (sem os valores calculados)
       tiles: estado.tiles.map(t => ({ h: t.h, tipo: t.tipo, obra: t.obra })),
     };
@@ -58,6 +60,10 @@ function carregarJogo() {
     novo.velocidade = dados.velocidade ?? 1;
     novo.objetivo = dados.objetivo ?? 0;
     novo.ultimoSaldo = dados.ultimoSaldo ?? 0;
+    novo.vias = dados.vias || [];
+    novo.viasTrocadas = dados.viasTrocadas || {};
+    novo.rotatorias = dados.rotatorias || [];
+    novo.becos = dados.becos || [];
     // Saves antigos (v0.1 e v0.2 prévia) começam com o território novo de 3 facções
     if ((dados.versao || 1) >= 3) {
       for (const campo of ['territorio', 'influencia', 'acordos', 'disputa', 'operacoes', 'diasSemDisputa', 'risco',
@@ -85,6 +91,13 @@ function carregarJogo() {
       // v0.3: casas do subúrbio usavam a escada da favela (até nível 5); agora o máximo é 4
       if (t.obra && t.obra.tipo === 'casa' && t.area === 'suburbio') t.obra.nivel = Math.min(4, Math.max(1, t.obra.nivel));
     });
+    // (27/12) pontes e passagens de nível feitas pelo jogador (canal e trilho não mudam de tipo no laço acima)
+    novo.travessias = dados.travessias || [];
+    novo.demolicoes = dados.demolicoes || [];
+    novo.zonas = dados.zonas || {};
+    novo.setas = dados.setas || [];
+    novo.semaforos = dados.semaforos || {};
+    if (typeof fazerTravessia === 'function') for (const [x, y, como] of novo.travessias) fazerTravessia(novo.tiles[y * N + x], como);
     return novo;
   } catch (erro) {
     console.warn('Save inválido, começando do zero:', erro);

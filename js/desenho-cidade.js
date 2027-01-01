@@ -889,7 +889,11 @@ function montarTransito() {
   const faixas = [];
   const R = RAIO_ARREDORES;
   // (a esquina que vira diagonal não entra nos trechos retos: o carro não passa por cima da calçada)
-  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua' && formaDaRua(q).forma !== 'diagonal'; };
+  // (mapa real, 27/12) as ruas originais têm a linha de verdade (MAPA_RIO.vias): o carro anda por ela, na curva;
+  // só a rua nova do jogador continua nos trechos retos de quadrados
+  const viasReais = typeof viasDoMapaReal3d === 'function' && typeof g3 !== 'undefined' && g3 && g3.renderer ? viasDoMapaReal3d() : null;
+  const daVia = q => viasReais && (!(typeof ehRuaNova === 'function' && ehRuaNova(q)) || (typeof quadradosDasViasDoJogador === 'function' && quadradosDasViasDoJogador().has(q)));
+  const ehRua = (a, b) => { const q = quadradoEm(a, b); return q && q.tipo === 'rua' && !daVia(q) && (viasReais || formaDaRua(q).forma !== 'diagonal'); };
   // procura trechos retos de rua (4 quadrados ou mais) em todas as fileiras e colunas:
   // assim as ruas novas do jogador também ganham carros
   for (const eixo of ['x', 'y']) {
@@ -906,7 +910,41 @@ function montarTransito() {
     }
   }
   // trechos DIAGONAIS (v0.8): esquinas em escadinha viram uma rua diagonal; os carros andam por ela (no 3D)
-  const ehDiag = q => q && q.tipo === 'rua' && formaDaRua(q).forma === 'diagonal';
+  if (viasReais) for (const v of viasReais) {
+    const pontos = [];
+    for (let i = 0; i < v.p.length; i += 2) pontos.push([v.p[i] / 20, v.p[i + 1] / 20]);
+    let comp = 0;
+    for (let i = 1; i < pontos.length; i++) comp += Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][1] - pontos[i - 1][1]);
+    if (comp < 1.5) continue;
+    // mão de cada sentido (distância do meio da via), como em vias-rio3d.js
+    const mao = (typeof MAO_VIA3D !== 'undefined' && MAO_VIA3D[v.c]) || 0.16;
+    // a via é cortada onde o jogador demoliu a rua: cada pedaço que sobra vira uma faixa
+    const denso = [];
+    for (let i = 0; i + 1 < pontos.length; i++) {
+      const [x0, z0] = pontos[i], [x1, z1] = pontos[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3));
+      for (let k = 0; k < n; k++) denso.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
+    }
+    denso.push(pontos[pontos.length - 1]);
+    // (ciclo 8) viaduto/túnel: a altura de cada ponto vai junto (3º número); no meio dele a via não é cortada
+    if (v.e && typeof elevacaoNaVia === 'function') {
+      let sd = 0;
+      for (let i = 0; i < denso.length; i++) { if (i) sd += Math.hypot(denso[i][0] - denso[i - 1][0], denso[i][1] - denso[i - 1][1]); denso[i] = [denso[i][0], denso[i][1], sd]; }
+      for (const d of denso) d[2] = elevacaoNaVia(v, d[2], sd);
+    }
+    let pedaco = [];
+    const fecha = () => {
+      let c = 0;
+      for (let i = 1; i < pedaco.length; i++) c += Math.hypot(pedaco[i][0] - pedaco[i - 1][0], pedaco[i][1] - pedaco[i - 1][1]);
+      if (c >= 1.5) faixas.push({ diagonal: true, pontos: pedaco, comp: c, ini: 0, mao, maoUnica: !!v.o, pistas: v.o ? Math.max(2, v.o) : 0, meia: (LARGURA_VIA3D[v.c] || 0.72) / 2, brt: v.c === 'brt', via: v.c });
+      pedaco = [];
+    };
+    for (let i = 0; i < denso.length; i++) {
+      const ok = typeof quadradoEhRua3d !== 'function' || Math.abs(denso[i][2] || 0) > 0.15 || quadradoEhRua3d(denso[i][0], denso[i][1]);
+      if (ok) pedaco.push(denso[i]); else fecha();
+    }
+    fecha();
+  }
+  const ehDiag = q => q && q.tipo === 'rua' && !viasReais && formaDaRua(q).forma === 'diagonal';
   const vizDiag = q => { const f = formaDaRua(q); return [quadradoEm(q.x + f.dx, q.y), quadradoEm(q.x, q.y + f.dy)].filter(ehDiag); };
   const visto = new Set();
   for (const t0 of [...estado.tiles, ...arredores]) {
@@ -947,10 +985,26 @@ function montarTransito() {
       const sem = i * 97 + k * 13 + 5;
       const r = rnd(sem, 1);
       veiculos.push({
-        faixa: f, sentido: k % 2 ? 1 : -1, pos0: rnd(sem, 2) * f.comp,
+        faixa: f, sentido: f.maoUnica ? 1 : k % 2 ? 1 : -1, pos0: rnd(sem, 2) * f.comp,
         vel: 0.35 + rnd(sem, 3) * 0.35, semente: sem,
         tipo: r < 0.1 ? 'onibus' : r < 0.2 ? 'pesado' : r < 0.33 ? 'kombi' : 'carro',
+        // mão única: as duas faixas no mesmo sentido, uma de cada lado do meio
+        lateral: f.maoUnica ? (k % 2 ? 1 : -1) * Math.min(f.mao, 0.14) : null,
       });
+    }
+    // corredor do BRT: os ônibus articulados na pista de concreto do meio
+    if (f.brt) for (let k = 0; k < Math.max(1, Math.round(f.comp / 8)); k++) {
+      const sem = i * 53 + k * 17 + 11;
+      veiculos.push({ faixa: f, sentido: k % 2 ? 1 : -1, pos0: rnd(sem, 2) * f.comp, vel: 0.5 + rnd(sem, 3) * 0.2, semente: sem, tipo: 'onibus', lateral: (k % 2 ? 1 : -1) * 0.2 });
+    }
+    if (f.diagonal && f.via) {
+      // mapa real: gente andando na calçada, dos dois lados da via
+      const meia = (LARGURA_VIA3D[f.via] || 0.72) / 2 + calcadaDaVia3d(f.via) * 0.55;
+      for (let k = 0; k < Math.max(1, Math.round(f.comp / 5)); k++) {
+        const sem = i * 71 + k * 29 + 3;
+        pedestres.push({ faixa: f, sentido: rnd(sem, 1) < 0.5 ? 1 : -1, pos0: rnd(sem, 2) * f.comp, vel: 0.08 + rnd(sem, 3) * 0.08, lateral: (rnd(sem, 4) < 0.5 ? -1 : 1) * meia, semente: sem });
+      }
+      return;
     }
     if (f.diagonal) return; // (gente andando só nas calçadas das ruas retas)
     // gente andando na calçada
@@ -961,7 +1015,20 @@ function montarTransito() {
         vel: 0.08 + rnd(sem, 3) * 0.08, lado: rnd(sem, 4) < 0.5 ? 0.07 : 0.93, semente: sem });
     }
   });
-  transito = { faixas, veiculos, pedestres, tempo: 0, ultimo: null, porTile: new Map(), tremX: {} };
+  // (31/12) mapa real: os carros andam numa REDE de vias e escolhem a rua em cada cruzamento (mão única e setas)
+  let rede = null;
+  if (viasReais && typeof montarRedeDeRotas === 'function') {
+    rede = montarRedeDeRotas(faixas);
+    if (rede && rede.arestas.length) {
+      for (let k = veiculos.length - 1; k >= 0; k--) {
+        const f = veiculos[k].faixa;
+        // fica só o ônibus do BRT (pista própria, lateral 0,2); os outros carros passam a andar pela rede
+        if (f.diagonal && f.via && !(f.brt && Math.abs(veiculos[k].lateral || 0) === 0.2)) veiculos.splice(k, 1);
+      }
+      for (const c of carrosDaRede(rede)) veiculos.push(c);
+    } else rede = null;
+  }
+  transito = { faixas, veiculos, pedestres, rede, tempo: 0, ultimo: null, porTile: new Map(), tremX: {} };
 }
 
 // Pessoa pequenininha (corpo + cabeça), só formas simples
@@ -1004,7 +1071,19 @@ function prepararTransito(tempo) {
     if (!porTile.has(chave)) porTile.set(chave, []);
     porTile.get(chave).push(item);
   };
+  const dtJogo = estado.preso ? 0 : dt * estado.velocidade;
+  if (transito.rede) {
+    if (!transito.comRota) transito.comRota = transito.veiculos.filter(v => v.rota);
+    moverCarrosDaRede(transito.rede, transito.comRota, dtJogo, transito.tempo);
+  }
   for (const v of transito.veiculos) {
+    if (v.rota) {
+      const r = posicaoDoCarroNaRede(transito.rede, v);
+      if (r.elev < -0.3) continue;
+      const tipoR = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
+      guardar(Math.floor(r.x), Math.floor(r.y), { x: r.x, y: r.y, diagonal: true, angulo: r.angulo, sentido: v.dir, alfa: 1, tipo: tipoR, semente: v.semente, elev: r.elev > 0 ? r.elev : r.elev * 0.25 });
+      continue;
+    }
     const f = v.faixa;
     let p = (v.pos0 + v.sentido * v.vel * transito.tempo) % f.comp;
     if (p < 0) p += f.comp;
@@ -1016,12 +1095,15 @@ function prepararTransito(tempo) {
       }
       const [ax, ay] = f.pontos[i - 1], [bx, by] = f.pontos[i];
       const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
-      const mao = v.sentido > 0 ? 0.09 : -0.09;
+      const mao = v.lateral != null ? v.lateral : (v.sentido > 0 ? 1 : -1) * (f.mao || 0.09);
       const x = ax + ux * resto - uy * mao, y = ay + uy * resto + ux * mao;
       const tipoD = v.tipo === 'pesado' ? (temIndustria ? 'caminhao' : 'carro') : v.tipo;
       const alfa = Math.max(0, Math.min(1, p / 0.8, (f.comp - p) / 0.8));
       const angulo = Math.atan2(-(uy * v.sentido), ux * v.sentido);
-      guardar(Math.floor(x), Math.floor(y), { x, y, diagonal: true, angulo, sentido: v.sentido, alfa, tipo: tipoD, semente: v.semente });
+      // viaduto: o carro anda no alto; túnel: some dentro do morro
+      const el = f.pontos[i - 1][2] !== undefined ? f.pontos[i - 1][2] + ((f.pontos[i][2] || 0) - f.pontos[i - 1][2]) * Math.min(1, resto / L) : 0;
+      if (el < -0.3) continue;
+      guardar(Math.floor(x), Math.floor(y), { x, y, diagonal: true, angulo, sentido: v.sentido, alfa, tipo: tipoD, semente: v.semente, elev: el > 0 ? el : el * 0.25 });
       continue;
     }
     const ao = f.ini + p;                       // posição ao longo da rua
@@ -1041,10 +1123,23 @@ function prepararTransito(tempo) {
     const f = g.faixa;
     let p = (g.pos0 + g.sentido * g.vel * transito.tempo) % f.comp;
     if (p < 0) p += f.comp;
+    if (f.diagonal) {
+      let resto = p, i = 1;
+      const seg = k => Math.hypot(f.pontos[k][0] - f.pontos[k - 1][0], f.pontos[k][1] - f.pontos[k - 1][1]);
+      while (i < f.pontos.length - 1 && resto > seg(i)) { resto -= seg(i); i++; }
+      const [ax, ay] = f.pontos[i - 1], [bx, by] = f.pontos[i];
+      const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L;
+      const x = ax + ux * resto - uy * g.lateral, y = ay + uy * resto + ux * g.lateral;
+      guardar(Math.floor(x), Math.floor(y), { x, y, tipo: 'pessoa', alfa: 1, semente: g.semente });
+      continue;
+    }
     const ao = f.ini + p, lado = f.fixo + g.lado;
     const x = f.eixo === 'y' ? lado : ao, y = f.eixo === 'y' ? ao : lado;
     guardar(Math.floor(x), Math.floor(y), { x, y, tipo: 'pessoa', alfa: 1, semente: g.semente });
   }
+  // mapa real: o trem anda pelos corredores de verdade (js/vias-rio3d.js), não nas fileiras do mapa inventado
+  transito.tremX = {};
+  if (typeof g3 !== 'undefined' && g3.renderer && typeof trensDoMapaReal === 'function' && trensDoMapaReal(transito.tempo, guardar)) return;
   // o trem do subúrbio: um em cada sentido, 6 vagões, passando de tempos em tempos
   const xIni = -RAIO_ARREDORES, xFim = N - 1, rota = xFim - xIni;
   const ciclo = rota + 6 + 24;

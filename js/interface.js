@@ -214,7 +214,7 @@ function montarSubBarra(grupo) {
 
 // Cria uma carta do catálogo: miniatura gerada pelo próprio jogo, nome, preço e estado.
 function criarCarta(id, abas) {
-  const o = OBRAS[id];
+  const o = OBRAS[id] || (typeof ITENS_VIA !== 'undefined' && ITENS_VIA[id]);
   const livre = desbloqueado(id);
   const botao = document.createElement('button');
   botao.type = 'button';
@@ -636,6 +636,8 @@ function ligarControles() {
   const marcarDificuldade = () => {
     $('btn-dif-tranquilo').style.opacity = CONFIG.equilibrio.ativo ? 0.45 : 1;
     $('btn-dif-desafio').style.opacity = CONFIG.equilibrio.ativo ? 1 : 0.45;
+    $('btn-dif-tranquilo').classList.toggle('escolhido', !CONFIG.equilibrio.ativo);
+    $('btn-dif-desafio').classList.toggle('escolhido', CONFIG.equilibrio.ativo);
   };
   const escolherDificuldade = d => {
     CONFIG.equilibrio.ativo = d === 'desafio';
@@ -662,7 +664,7 @@ function ligarControles() {
     botao.textContent = botao.dataset.texto;
     apagarJogo();
     iniciarEstado(novoEstado());
-    prepararModoTeste();
+    if (MAPA_REAL) prepararCidadeRio(true); else prepararModoTeste();
     centralizarCamera();
     fecharAjuda();
     avisar('🧪 Modo teste: cidade pronta, todas as áreas compradas, tudo liberado e R$ 1 milhão. Bom teste!', 'bom');
@@ -670,29 +672,72 @@ function ligarControles() {
     salvarJogo();
   });
   $('btn-modo-teste').dataset.texto = $('btn-modo-teste').textContent;
-  // Novo jogo: o primeiro clique pede confirmação no próprio botão, o segundo apaga
-  $('btn-novo').addEventListener('click', () => {
-    const botao = $('btn-novo');
-    if (!botao.dataset.confirmar) {
+  // Mapa (dez/2026): inventado × Zona Norte real. Troca e recarrega (cada mapa tem o seu save)
+  const marcarMapa = () => {
+    $('btn-mapa-inventado').style.opacity = MAPA_REAL ? 0.45 : 1;
+    $('btn-mapa-rio').style.opacity = MAPA_REAL ? 1 : 0.45;
+    $('escolha-rio').style.display = MAPA_REAL ? '' : 'none';
+    $('btn-mapa-inventado').classList.toggle('escolhido', !MAPA_REAL);
+    $('btn-mapa-rio').classList.toggle('escolhido', MAPA_REAL);
+  };
+  const trocarMapa = rio => {
+    if (rio === MAPA_REAL) return;
+    salvarJogo();
+    try { localStorage.setItem('morro-acima-mapa', rio ? 'rio' : 'inventado'); sessionStorage.setItem('morro-acima-abrir-inicio', '1'); } catch (e) {}
+    const u = new URL(location.href);
+    if (u.searchParams.has('mapa')) { u.searchParams.delete('mapa'); location.href = u.toString(); }
+    else location.reload();
+  };
+  $('btn-mapa-inventado').addEventListener('click', () => trocarMapa(false));
+  $('btn-mapa-rio').addEventListener('click', () => trocarMapa(true));
+  marcarMapa();
+  // Zona Norte real: começar com a cidade como ela é hoje (confirma se já tem jogo andando)
+  $('btn-rio-pronta').addEventListener('click', () => {
+    const botao = $('btn-rio-pronta');
+    const temJogo = estado.dia > 1 || estado.objetivo > 0;
+    if (temJogo && !botao.dataset.confirmar) {
       botao.dataset.confirmar = '1';
-      botao.textContent = '⚠️ Apagar o morro? Clique de novo';
-      botao.classList.add('confirmar');
+      botao.dataset.texto = botao.textContent;
+      botao.textContent = '⚠️ Isso apaga o jogo atual. Clique de novo';
+      setTimeout(() => { delete botao.dataset.confirmar; botao.textContent = botao.dataset.texto; }, 3500);
+      return;
+    }
+    delete botao.dataset.confirmar;
+    apagarJogo();
+    iniciarEstado(novoEstado());
+    prepararCidadeRio(false);
+    centralizarCamera();
+    fecharAjuda();
+    avisar('🏙️ A Zona Norte como ela é hoje. Tudo é teu: demole, troca e embeleza à vontade.', 'bom');
+    procuraQuadro = 0; ui.procuraAssinatura = null;
+    salvarJogo();
+  });
+  // (27/12, dono: "quando começo um novo jogo ele não me deixa escolher o modo") o 🔄 Novo abre a janela de início,
+  // onde se escolhe o mapa, a dificuldade e como começar; nada é apagado até clicar num dos botões do passo 3
+  $('btn-novo').addEventListener('click', () => { abrirAjuda(); const p = $('escolha-inicio'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'center' }); });
+  // 🆕 Do zero: jogo novo vazio no mapa escolhido (com jogo andando, confirma no próprio botão)
+  $('btn-do-zero').addEventListener('click', () => {
+    const botao = $('btn-do-zero');
+    const temJogo = estado.dia > 1 || estado.objetivo > 0 || estado.modoTeste;
+    if (temJogo && !botao.dataset.confirmar) {
+      botao.dataset.confirmar = '1';
+      botao.textContent = '⚠️ Isso apaga o jogo atual. Clique de novo';
       clearTimeout(botao.timerConfirmar);
-      botao.timerConfirmar = setTimeout(() => { delete botao.dataset.confirmar; botao.innerHTML = '🔄 <span class="so-texto">Novo</span>'; botao.classList.remove('confirmar'); }, 3500);
+      botao.timerConfirmar = setTimeout(() => { delete botao.dataset.confirmar; botao.textContent = botao.dataset.texto; }, 3500);
       return;
     }
     clearTimeout(botao.timerConfirmar);
     delete botao.dataset.confirmar;
-    botao.innerHTML = '🔄 <span class="so-texto">Novo</span>';
-    botao.classList.remove('confirmar');
-    {
-      apagarJogo();
-      iniciarEstado(novoEstado());
-      centralizarCamera();
-      avisar('Novo jogo começou. Boa sorte!', 'bom');
-      salvarJogo();
-    }
+    botao.textContent = botao.dataset.texto;
+    apagarJogo();
+    iniciarEstado(novoEstado());
+    centralizarCamera();
+    fecharAjuda();
+    avisar(MAPA_REAL ? '🆕 Jogo novo: o terreno e as ruas de verdade. A cidade é tua para construir.' : 'Novo jogo começou. Boa sorte!', 'bom');
+    procuraQuadro = 0; ui.procuraAssinatura = null;
+    salvarJogo();
   });
+  $('btn-do-zero').dataset.texto = $('btn-do-zero').textContent;
 
   // Botões dentro do painel de informações
   $('painel-info').addEventListener('click', e => {
@@ -909,7 +954,9 @@ function abrirAjuda() {
   $('modal-ajuda').classList.remove('escondido');
   // no começo é "Jogar"; aberta no meio do jogo (botão ❓), é só "Continuar"
   const andando = estado.dia > 1 || estado.objetivo > 0 || estado.modoTeste;
-  $('btn-comecar').textContent = andando ? '▶️ Continuar o jogo' : '▶️ Jogar (começa pela favela)';
+  // sem jogo andando, o botão de cima começa do zero (o mesmo que 🆕 Do zero)
+  $('btn-comecar').textContent = andando ? `▶️ Continuar o jogo (dia ${estado.dia}${estado.modoTeste ? ', testar tudo' : ''})` : (MAPA_REAL ? '▶️ Jogar do zero (terreno e ruas reais)' : '▶️ Jogar (começa pela favela)');
+  $('btn-do-zero').textContent = $('btn-do-zero').dataset.texto = MAPA_REAL ? '🆕 Do zero (só ruas reais)' : '🆕 Do zero (começa pela favela)';
   ui.velocidadeAntesAjuda = estado.velocidade;
   estado.velocidade = 0;
 }
@@ -1088,7 +1135,7 @@ function atualizarPainel() {
     if (!r.ok) linhas.push(`<div class="falta">${r.motivo}</div>`);
   } else if (!o) {
     titulo = terreno;
-    if (t.tipo === 'mata') linhas.push(t.h >= alturaDoTopo() - 3 ? 'Mata atlântica no alto do morro. Só um monumento sobe aqui: o ✝️ Cristo Redentor (🏟️ Monumentos, tecla K).' : 'Área de floresta preservada. Aqui não se constrói.');
+    if (t.tipo === 'mata') linhas.push(t.h >= alturaDoTopo() - 3 ? 'Mata atlântica no alto do morro. Só dois monumentos sobem aqui: o ✝️ Cristo Redentor e a ⛪ Capela da Pedra (🏟️ Monumentos, tecla K).' : 'Área de floresta preservada. Aqui não se constrói.');
     else if (t.tipo === 'rua') {
       linhas.push(ehRuaNova(t) ? 'Rua feita pela prefeitura. Dá para desfazer com 🔨 Demolir.' : 'Rua do asfalto. As escadarias do morro começam encostadas nela.');
       if (t.trilho) linhas.push('Passagem de nível: a cancela desce quando o trem vem. Pare, olhe e escute!');
@@ -1218,10 +1265,10 @@ function atualizarPainel() {
   } else if (ehMonumento(o.tipo)) {
     // MONUMENTO (landmark do Cities: Skylines)
     const def = OBRAS[o.tipo];
-    titulo = (o.tipo === 'cristo' ? '✝️ ' : '🏟️ ') + def.nome;
+    titulo = def.icone + ' ' + def.nome;
     linhas.push(def.descricao);
     const ativo = monumentoAtivo(t);
-    linhas.push(`⚙️ Aberto à visitação: ${sim(ativo)}` + (o.tipo === 'maracana' ? ` · 🪜 Rua do lado: ${sim(t.acesso)}` : ' · <small>sobe-se pelo trem do Corcovado</small>'));
+    linhas.push(`⚙️ Aberto à visitação: ${sim(ativo)}` + (def.semRua ? ` · <small>${def.semRua}</small>` : ` · 🪜 Rua do lado: ${sim(t.acesso)}`));
     if (zonaFechada(t.zona)) linhas.push('<div class="alerta">💥 Tiroteio/operação na zona: visitação suspensa, turista voltou para o hotel.</div>');
     const turismo = ativo ? def.turismo * (o.tipo === 'maracana' && diaDeClassico() ? 2 : 1) : 0;
     linhas.push(`📸 Turismo: <b>${formatarDinheiro(turismo)}/dia</b>` + (o.tipo === 'maracana' ? ' <small>(o dobro em dia de clássico, 1 vez por semana)</small>' : ''));

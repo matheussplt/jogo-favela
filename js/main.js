@@ -30,7 +30,10 @@ function iniciar() {
   // celular em pé: objetivo e procura começam encolhidos (toque para abrir)
   if (window.innerWidth < 600) document.getElementById('coluna-esquerda').classList.add('recolhida');
   ligarControles();
-  if (gravado) {
+  // trocou de mapa na janela de início: ela abre de novo para escolher como começar
+  let abrirInicio = false;
+  try { abrirInicio = sessionStorage.getItem('morro-acima-abrir-inicio') === '1'; sessionStorage.removeItem('morro-acima-abrir-inicio'); } catch (e) {}
+  if (gravado && !abrirInicio) {
     avisar(`Bem-vindo de volta! Dia ${estado.dia}.`, 'bom');
   } else {
     abrirAjuda();

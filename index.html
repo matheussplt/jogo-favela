@@ -77,12 +77,23 @@
       <p class="sub">Você é o <b>prefeito do Rio</b>. Sua missão: fazer o morro crescer — e aqui a cidade cresce <b>para cima</b>.
       Só que o morro é disputado por três facções, e a Polícia Federal está de olho em você.</p>
       <div class="inicio-botoes">
-        <button id="btn-comecar" title="O jogo normal: começa pela favela e vai liberando tudo aos poucos">▶️ Jogar (começa pela favela)</button>
-        <button id="btn-modo-teste" title="Jogo novo com a cidade já montada, todas as áreas compradas, tudo liberado e R$ 1 milhão (para testar tudo sem passar pela progressão)">🧪 Testar tudo (cidade pronta)</button>
+        <button id="btn-comecar" title="Volta para o jogo que está salvo neste mapa">▶️ Continuar o jogo</button>
       </div>
+      <div class="inicio-passo">1. Mapa</div>
+      <div class="inicio-botoes" id="escolha-mapa" title="Troca o mapa (cada mapa tem o seu jogo salvo)">
+        <button id="btn-mapa-inventado" title="O mapa de sempre: o morro no canto, o subúrbio e a orla">🗺️ Mapa inventado</button>
+        <button id="btn-mapa-rio" title="Um pedaço de verdade da Zona Norte (4,8 km): Vila da Penha, Vicente de Carvalho, Juramento, Irajá, Vaz Lobo e Madureira, com as ruas, o trem, os rios e as favelas nos lugares reais">🇧🇷 Zona Norte real</button>
+      </div>
+      <div class="inicio-passo">2. Dificuldade</div>
       <div class="inicio-botoes" id="dificuldade" title="Pode trocar a qualquer momento (vale para este navegador)">
         <button id="btn-dif-tranquilo" title="City builder tranquilo, como o SimCity 3000: foco em desenhar a cidade">🌴 Modo Tranquilo</button>
         <button id="btn-dif-desafio" title="A cidade custa caro, o desemprego pesa, a caixa d'água tem limite e o fogo passa entre casas altas">🔥 Modo Desafio</button>
+      </div>
+      <div class="inicio-passo">3. Começar um jogo novo</div>
+      <div class="inicio-botoes" id="escolha-inicio">
+        <button id="btn-do-zero" title="Jogo novo do começo: o mapa vazio (no mapa real, só o terreno e as ruas de verdade) e a cidade cresce aos poucos">🆕 Do zero</button>
+        <span id="escolha-rio" style="display:none"><button id="btn-rio-pronta" title="Começa com os bairros como são hoje (casas, prédios, escolas, comércio e as estações reais). Tudo é teu: demole, troca e embeleza à vontade">🏙️ Cidade real pronta</button></span>
+        <button id="btn-modo-teste" title="Jogo novo com a cidade já montada, todas as áreas compradas, tudo liberado e R$ 1 milhão (para testar tudo sem passar pela progressão)">🧪 Testar tudo (cidade pronta)</button>
       </div>
       <ol>
         <li><b>Vias</b> 🪜 — a <b>Escadaria</b> começa encostada na <b>rua</b> (faixa cinza no pé do morro) e sobe o morro: é por ela que as pessoas chegam em casa. No subúrbio dá para fazer <b>Rua</b> nova (arraste).</li>
@@ -153,25 +164,33 @@
 
   <!-- Os arquivos do jogo (a ordem importa) -->
   <script src="js/config.js"></script>
+  <script src="js/mapa-rio-dados.js"></script>
+  <script src="js/mapa-rio.js"></script>
   <script src="js/mapa.js"></script>
   <script src="js/satira.js"></script>
   <script src="js/faccoes.js"></script>
   <script src="js/simulacao.js"></script>
   <script src="js/economia.js"></script>
+  <script src="js/vias.js"></script>
   <script src="js/prefeitura.js"></script>
   <script src="js/save.js"></script>
   <script src="js/desenho.js"></script>
   <script src="js/desenho-cidade.js"></script>
+  <script src="js/transito-rotas.js"></script>
   <script src="js/desenho-servicos.js"></script>
   <script src="js/lib/three.min.js"></script>
   <script src="js/texturas-cc0-dados.js"></script>
   <script src="js/desenho3d.js"></script>
+  <script src="js/vias-rio3d.js"></script>
   <script src="js/modelos3d.js"></script>
   <script src="js/comercio3d.js"></script>
   <script src="js/modelos-glb-dados.js"></script>
   <script src="js/modelos-glb.js"></script>
+  <script src="js/marcos-dados.js"></script>
+  <script src="js/marcos3d.js"></script>
   <script src="js/visual3d.js"></script>
   <script src="js/interface.js"></script>
+  <script src="js/vias-interface.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
